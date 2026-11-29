@@ -160,6 +160,7 @@ def test_c01_a_checkpoint_from_before_the_key_is_read_as_rolling():
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.machine
 @pytest.mark.parametrize("kind", ["mlp", "transformer"])
 def test_c02_rolling_gives_the_statistics_of_the_code_before_this_spec(kind):
     """Three updates on the mock (mode "tokens"), the CPU, seed 3; a past checkpoint plays from update 2.
