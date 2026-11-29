@@ -28,13 +28,28 @@ def phase_of(obs: dict) -> np.ndarray:
     return obs["state"][:, start : start + size].argmax(axis=1)
 
 
+# Spec 010: the bid slots of klop (1), berač (8), solo brez (9) and valat (12). The tests of
+# flows A and B take them out of a legal set where another slot stays legal, so random play
+# keeps giving the normal contracts these tests are about (as `play_random` does in Rust).
+FLOW_C_BIDS = [1, 8, 9, 12]
+
+
+def flow_b_mask(mask: np.ndarray) -> np.ndarray:
+    """The legal mask without the flow C bids, at every table where something else is legal."""
+    out = mask.copy()
+    out[:, FLOW_C_BIDS] = False
+    keep = out.any(axis=1)
+    out[~keep] = mask[~keep]
+    return out
+
+
 def lowest_legal(obs: dict) -> np.ndarray:
-    return obs["mask"].argmax(axis=1)
+    return flow_b_mask(obs["mask"]).argmax(axis=1)
 
 
 def by_observation(obs: dict) -> np.ndarray:
     """A legal slot per table that depends on nothing but the table's own observation."""
-    mask = obs["mask"]
+    mask = flow_b_mask(obs["mask"])
     pick = (obs["tokens"].astype(np.int64).sum(axis=(1, 2)) + obs["n_tokens"]) % mask.sum(axis=1)
     order = np.argsort(~mask, axis=1, kind="stable")  # the legal slots first, lowest first
     return order[np.arange(len(mask)), pick]
@@ -325,7 +340,9 @@ def test_c45_the_round_is_in_play_and_its_entropy_is_logged():
         # Decisions of the round reach the learner, and their entropy has its own tag.
         assert "entropy/announcements" in stats
         assert 0.0 < stats["entropy/announcements"] <= np.log(12) + 1e-6  # at most the 12 slots of the round
-        assert stats["rollout/decisions_per_seat_deal_mean"] > 15  # flow A had about 14 per seat
+        # Flow A had about 14 decisions per seat. Since spec 010 an untrained network also bids
+        # klop, berač, solo brez and valat, whose deals are short (valat often ends at trick 1).
+        assert stats["rollout/decisions_per_seat_deal_mean"] > 2
     # The round has its own entry in the entropy control.
     assert len(trainer.entropy.weights) == len(C.PHASES)
 

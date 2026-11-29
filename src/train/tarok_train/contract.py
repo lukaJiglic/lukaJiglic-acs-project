@@ -160,8 +160,8 @@ CARD_LOCATION_CLASSES = 4
 REWARD_SCALE = 50
 # The score parts of section 8 (D121), in the contract's order. The decomposed value
 # predicts them. The environment gives `reward_parts`, one number per seat and part,
-# at the end of a deal; the parts of a seat add up to its reward. The last two
-# (klop, radelc) are zero until flow C of the engine.
+# at the end of a deal; the parts of a seat add up to its reward. The last two are
+# klop and the +70 of a cancelled radelc in training (spec 010, D117 B).
 SCORE_PARTS = (
     "game",
     "difference",

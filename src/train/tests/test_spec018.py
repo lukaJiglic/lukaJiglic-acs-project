@@ -41,6 +41,22 @@ PLAY_EVENT = C.EVENT_GROUPS["PLAY"][0]
 # --------------------------------------------------------------------------
 
 
+
+# Spec 010: the bid slots of klop (1), berač (8), solo brez (9) and valat (12). The tests of
+# flows A and B take them out of a legal set where another slot stays legal, so random play
+# keeps giving the normal contracts these tests are about (as `play_random` does in Rust).
+FLOW_C_BIDS = [1, 8, 9, 12]
+
+
+def flow_b_mask(mask: np.ndarray) -> np.ndarray:
+    """The legal mask without the flow C bids, at every table where something else is legal."""
+    out = mask.copy()
+    out[:, FLOW_C_BIDS] = False
+    keep = out.any(axis=1)
+    out[~keep] = mask[~keep]
+    return out
+
+
 def seat_deal(table, seat, deal, events, phases=(PLAY,), reward=0.0, padding=()):
     """One seat-deal: its token events (the event field), the phase of each decision, its reward.
 
@@ -273,7 +289,7 @@ def engine_deals(n_tables=64, seed=31):
     open_tables = np.ones(n_tables, dtype=bool)
     while open_tables.any():
         obs = env.observe()
-        action = pick(rows, obs)
+        action = pick(rows, {**obs, "mask": flow_b_mask(obs["mask"])})
         for table in np.flatnonzero(open_tables):
             said[table].append(int(action[table]))
             last_tokens[table] = obs["tokens"][table].copy()
@@ -757,11 +773,13 @@ def test_d155_freeing_the_acting_cache_before_the_update_changes_no_number():
     assert len(freed) == 3 and len({stats["loss/total"] for stats in freed}) == 3
     initial = ci_cfg()["model"]["cache_initial_tokens"] + 2
     # Every acting phase grew the cache past its first size; every update step ran without it.
-    assert len(before) == 3 and all(capacity > initial for capacity in before), before
+    # Since spec 010 the deals of an untrained network can be short (klop, valat ending at trick
+    # 1), so one acting phase may stay within the first size: the cache grew in some phase.
+    assert len(before) == 3 and max(before) > initial, before
     assert during == [(0, True)] * 3
     assert after == 0  # the run stops after an update: the cache is left freed
     # Without freeing, the update step ran with the cache at its full size.
-    assert [capacity for capacity, _ in during_kept] == before_kept and all(c > initial for c in before_kept)
+    assert [capacity for capacity, _ in during_kept] == before_kept and max(before_kept) > initial
 
 
 def test_d155_a_freed_cache_grows_again_from_its_first_size():

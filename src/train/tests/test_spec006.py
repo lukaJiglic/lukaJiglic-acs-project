@@ -291,6 +291,8 @@ def test_c21_parity_of_1000_deals_driven_from_python_with_a_pure_rust_run():
     rng = np.random.default_rng(21)
     choices = [[] for _ in range(tables)]  # the raw random numbers of the deal each table is in
     position = [(0, 0)] * tables  # (run, deal in run) of that deal
+    # Spec 010: the radelci each table carries into the deal it is in.
+    radelci = [[0, 0, 0, 0] for _ in range(tables)]
     compared = 0
     nonzero = 0
     while compared < 1000:
@@ -306,25 +308,32 @@ def test_c21_parity_of_1000_deals_driven_from_python_with_a_pure_rust_run():
             choices[t].append(int(raw[t]))
         done, reward, parts = env.step(actions)
         entries = env.entries
+        carried = env.get_state()["radelci"] if done.any() else None
         for t in np.flatnonzero(done):
             run, deal = position[t]
             seed = tarok_env.deal_seed(base_seed, int(t), run, deal)
             dealer = (tarok_env.first_dealer(int(t), run) + deal) % 4
-            rust_entries, decisions, slots = tarok_env.play_deal(seed, dealer, choices[t])
+            rust_entries, decisions, slots = tarok_env.play_deal(seed, dealer, choices[t], radelci[t])
             assert decisions == len(choices[t]) == len(slots)
             assert list(entries[t]) == rust_entries, f"table {t}, run {run}, deal {deal}"
-            # The reward follows from the same entries.
-            e = np.array(rust_entries, dtype=np.float64)
+            # The reward follows from the training entries: the paper entries plus the +70 of a
+            # cancelled radelc (D117 B).
+            training, _, _ = tarok_env.play_deal(seed, dealer, choices[t], radelci[t], training=True)
+            e = np.array(training, dtype=np.float64)
             expected = (e - (e.sum() - e) / 3.0) / C.REWARD_SCALE
             # Rewards are 32-bit numbers. With kontra (spec 009) a reward can be above 100, where
             # its last place is about 1e-5: the room grows with the largest reward of the deal
             # (D147, 1 a). For rewards up to 1 it is the 1e-6 it was.
             room = 1e-6 * max(1.0, float(np.abs(expected).max()))
             assert np.abs(reward[t] - expected).max() < room
-            assert np.abs(parts[t].sum(axis=-1) - reward[t]).max() < room
+            # Since spec 010 the parts can cancel (a radelc doubles them): the room of their sum
+            # also grows with the largest part (docs/encoding.md section 4).
+            part_room = 1e-6 * max(1.0, float(np.abs(expected).max()), float(np.abs(parts[t]).max()))
+            assert np.abs(parts[t].sum(axis=-1) - reward[t]).max() < part_room
             nonzero += int(any(rust_entries))
             compared += 1
             choices[t] = []
+            radelci[t] = [int(count) for count in carried[t]]
             deal += 1
             position[t] = (run + 1, 0) if deal == tarok_env.DEALS_PER_RUN else (run, deal)
         for t in range(tables):
@@ -415,10 +424,10 @@ def test_c22_step_gives_done_reward_and_parts_once_per_deal(kind):
         # (D147, 1 a). Per table, as in test_c21: a large reward at one table widens nothing
         # at another.
         assert not reward[~done].any() and not parts[~done].any()
-        room = 1e-5 * np.maximum(1.0, np.abs(reward).max(axis=1))
+        # Since spec 010 the parts can cancel (a radelc doubles them): the room also grows with
+        # the largest part (docs/encoding.md section 4). Klop and radelc parts are in use.
+        room = 1e-5 * np.maximum(1.0, np.maximum(np.abs(reward).max(axis=1), np.abs(parts).max(axis=(1, 2))))
         assert (np.abs(parts.sum(axis=-1) - reward).max(axis=1) < room).all()
-        assert not parts[..., C.SCORE_PARTS.index("klop")].any()
-        assert not parts[..., C.SCORE_PARTS.index("radelc")].any()
         # A finished table starts its next deal at once: the deal counter moves there and only there.
         deal_after = env.observe()["deal"]
         assert np.array_equal(deal_after, deal_before + done)

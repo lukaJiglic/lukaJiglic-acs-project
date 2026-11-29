@@ -22,8 +22,8 @@
 
 use numpy::ndarray::Dimension;
 use numpy::{
-    Element, IntoPyArray, PyArrayMethods, PyReadonlyArray, PyReadonlyArray1, PyReadonlyArray2,
-    PyReadwriteArray, PyReadwriteArray1, PyReadwriteArray2, PyReadwriteArray3,
+    Element, IntoPyArray, PyArray1, PyArrayMethods, PyReadonlyArray, PyReadonlyArray1,
+    PyReadonlyArray2, PyReadwriteArray, PyReadwriteArray1, PyReadwriteArray2, PyReadwriteArray3,
     PyUntypedArrayMethods,
 };
 use pyo3::exceptions::PyValueError;
@@ -32,7 +32,7 @@ use pyo3::types::PyDict;
 use tarok_engine::game::MAX_ACTIONS;
 use tarok_engine::record::Record;
 use tarok_engine::vecenv::{self, EnvState, ObservationBuffers, ResultBuffers, VecEnvError};
-use tarok_engine::{Action, Game, Phase, Seat, encode};
+use tarok_engine::{Action, Deal, Game, Phase, Seat, encode};
 
 /// An engine error as a Python `ValueError`.
 fn value_error(error: impl std::fmt::Display) -> PyErr {
@@ -177,6 +177,13 @@ impl Tables {
     #[getter]
     fn base_seed(&self) -> u64 {
         self.inner.base_seed()
+    }
+
+    /// The contract of each deal that ended with the last step, by table:
+    /// its ladder index (0 klop to 11 valat), or -1 where no deal ended
+    /// (spec 010, criterion 39).
+    fn finished_contracts<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
+        self.inner.finished_contracts().into_pyarray(py)
     }
 
     /// `(run, deal in the run, deals finished)` of a table.
@@ -345,6 +352,18 @@ impl Tables {
                 .into_pyarray(py),
         )?;
         dict.set_item("deals_done", as_i64(state.deals_done).into_pyarray(py))?;
+        // Spec 010: each seat's radelci at the start of the current deal,
+        // shape (tables, 4).
+        dict.set_item(
+            "radelci",
+            state
+                .radelci
+                .into_iter()
+                .map(i64::from)
+                .collect::<Vec<i64>>()
+                .into_pyarray(py)
+                .reshape([tables, 4])?,
+        )?;
         dict.set_item(
             "n_actions",
             state
@@ -368,7 +387,10 @@ impl Tables {
     /// Puts every table where a state from `get_state` says. If the state
     /// does not fit, nothing changes and a `ValueError` is raised. The
     /// four counters have shape `(tables,)`, the actions
-    /// `(tables, MAX_ACTIONS)`.
+    /// `(tables, MAX_ACTIONS)`, the radelci `(tables, 4)` (spec 010; a
+    /// state saved before it has none, and they are zero).
+    #[pyo3(signature = (base_seed, run, deal_in_run, deals_done, n_actions, actions, radelci=None))]
+    #[allow(clippy::too_many_arguments)]
     fn set_state(
         &mut self,
         base_seed: u64,
@@ -377,6 +399,7 @@ impl Tables {
         deals_done: PyReadonlyArray1<'_, i64>,
         n_actions: PyReadonlyArray1<'_, i64>,
         actions: PyReadonlyArray2<'_, u8>,
+        radelci: Option<PyReadonlyArray2<'_, i64>>,
     ) -> PyResult<()> {
         let unsigned = |name: &str, values: &[i64]| -> PyResult<Vec<u64>> {
             values
@@ -406,6 +429,17 @@ impl Tables {
             deals_done: unsigned("deals_done", readable("deals_done", &deals_done, &[n])?)?,
             n_actions: narrow("n_actions", readable("n_actions", &n_actions, &[n])?)?,
             actions: readable("actions", &actions, &[n, MAX_ACTIONS])?.to_vec(),
+            radelci: match &radelci {
+                Some(counts) => readable("radelci", counts, &[n, 4])?
+                    .iter()
+                    .map(|&count| {
+                        u8::try_from(count).map_err(|_| {
+                            value_error("the state does not fit: radelci are out of range")
+                        })
+                    })
+                    .collect::<PyResult<Vec<u8>>>()?,
+                None => vec![0; 4 * n],
+            },
         };
         self.inner.set_state(&state).map_err(env_error)
     }
@@ -426,10 +460,21 @@ fn first_dealer(table: u64, run: u64) -> usize {
 /// One deal played in Rust alone: at decision `i` the legal actions are
 /// taken in slot order and number `choices[i] mod count` is played. Returns
 /// `(entries, decisions, slots)`. Used by the parity test.
+///
+/// `radelci` are the seats' radelci at the start (spec 010; zero if not
+/// given). With `training` the entries are the training entries: the
+/// paper entries plus the +70 of a cancelled radelc (D117 B).
 #[pyfunction]
-fn play_deal(seed: u64, dealer: u8, choices: Vec<u64>) -> PyResult<(Vec<i32>, usize, Vec<u16>)> {
+#[pyo3(signature = (seed, dealer, choices, radelci=None, training=false))]
+fn play_deal(
+    seed: u64,
+    dealer: u8,
+    choices: Vec<u64>,
+    radelci: Option<[u8; 4]>,
+    training: bool,
+) -> PyResult<(Vec<i32>, usize, Vec<u16>)> {
     let dealer = Seat::new(dealer).ok_or_else(|| value_error("the dealer is a seat, 0 to 3"))?;
-    let mut game = Game::from_seed(seed, dealer);
+    let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, radelci.unwrap_or([0; 4]));
     let mut slots = Vec::new();
     while game.phase() != Phase::Over {
         let legal = game.legal_actions();
@@ -448,7 +493,12 @@ fn play_deal(seed: u64, dealer: u8, choices: Vec<u64>) -> PyResult<(Vec<i32>, us
     let score = game
         .score()
         .ok_or_else(|| value_error("the deal has no score"))?;
-    Ok((score.entries().to_vec(), slots.len(), slots))
+    let entries = if training {
+        score.training_entries()
+    } else {
+        score.entries()
+    };
+    Ok((entries.to_vec(), slots.len(), slots))
 }
 
 /// The JSON record of a deal from its seed, its dealer and the slots of

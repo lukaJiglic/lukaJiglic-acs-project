@@ -258,6 +258,13 @@ class EngineEnv:
             return buffers["done"].copy(), buffers["reward"].copy(), buffers["parts"].copy()
 
     @property
+    def finished_contracts(self) -> np.ndarray:
+        """(N,) int64: the contract (ladder index, 0 klop to 11 valat) of each deal that ended with
+        the last step, -1 elsewhere (spec 010, criterion 39)."""
+        with self._lock:
+            return np.asarray(self._tables.finished_contracts(), dtype=np.int64)
+
+    @property
     def entries(self) -> np.ndarray:
         """(N, 4) int32: the paper entries of the deals that ended with the last step, zero elsewhere."""
         with self._lock:
@@ -303,8 +310,12 @@ class EngineEnv:
             )
         arrays = [np.ascontiguousarray(state[name], dtype=np.int64) for name in STATE_ARRAYS[:-1]]
         actions = np.ascontiguousarray(state["actions"], dtype=np.uint8)
+        # Spec 010: the radelci each seat carries into its deal. A state saved before has none.
+        radelci = state.get("radelci")
+        if radelci is not None:
+            radelci = np.ascontiguousarray(radelci, dtype=np.int64)
         with self._lock:
-            self._tables.set_state(int(state["base_seed"]), *arrays, actions)
+            self._tables.set_state(int(state["base_seed"]), *arrays, actions, radelci)
             self.illegal_actions = int(state["illegal_actions"])
             for name in RESULT_ARRAYS:
                 self._buffers[name][...] = 0

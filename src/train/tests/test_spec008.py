@@ -33,6 +33,22 @@ SMOKE = {"mlp": CONFIGS / "smoke-a-mlp.toml", "transformer": CONFIGS / "smoke-a-
 ACTING_PHASES = C.PHASES[:-1]  # every phase but "over"
 
 
+
+# Spec 010: the bid slots of klop (1), berač (8), solo brez (9) and valat (12). The tests of
+# flows A and B take them out of a legal set where another slot stays legal, so random play
+# keeps giving the normal contracts these tests are about (as `play_random` does in Rust).
+FLOW_C_BIDS = [1, 8, 9, 12]
+
+
+def flow_b_mask(mask: np.ndarray) -> np.ndarray:
+    """The legal mask without the flow C bids, at every table where something else is legal."""
+    out = mask.copy()
+    out[:, FLOW_C_BIDS] = False
+    keep = out.any(axis=1)
+    out[~keep] = mask[~keep]
+    return out
+
+
 def engine():
     """The module `tarok_train.env` (it needs the built `tarok_env`), or a skip."""
     if os.environ.get("TAROK_REQUIRE_ENV") != "1":
@@ -577,7 +593,9 @@ def test_c12_decisions_and_tokens_per_seat_deal_mean_and_largest(engine_run):
         # A seat decides more often since spec 009: the round of announcements has up to 29
         # things said and 91 turns. At most 4 calls in the auction, 6 decisions of the declarer
         # before the round, 29 + 23 in the round and 12 cards: 74. It was 30 in flow A.
-        assert 10 < stats["rollout/decisions_per_seat_deal_mean"] <= stats["rollout/decisions_per_seat_deal_max"] <= 74
+        # Since spec 010 an untrained network also plays klop and the high contracts; a valat
+        # often ends at trick 1, so the mean is lower than in flow B (it was above 10).
+        assert 2 < stats["rollout/decisions_per_seat_deal_mean"] <= stats["rollout/decisions_per_seat_deal_max"] <= 74
 
 
 def test_c13_the_names_of_the_bids_are_those_of_the_contract():
@@ -654,7 +672,12 @@ def test_c13_deal_monitors_of_a_hand_built_batch():
 def test_c13_the_monitors_of_d107_are_logged_on_real_deals(engine_run, tmp_path):
     _, history = engine_run
     for stats in history:
-        assert {"entropy/bidding", "entropy/play", "entropy/talon pick", "entropy/discard"} <= set(stats)
+        assert {"entropy/bidding", "entropy/play"} <= set(stats)
+        # Since spec 010 a short run can have no normal contract: then no talon pick and no
+        # discard. Where a normal contract was played, both are logged.
+        normal = sum(stats.get(f"deals/contract_{name.replace(' ', '_')}", 0.0) for name in C.NORMAL_CONTRACTS)
+        if normal > 0:
+            assert {"entropy/talon pick", "entropy/discard"} <= set(stats)
         shares = [value for name, value in stats.items() if name.startswith("deals/contract_")]
         assert sum(shares) == pytest.approx(1.0)
         assert 0 <= stats["deals/forehand_forced_tri"] <= stats["deals/forehand_forced"] <= 1
@@ -761,7 +784,11 @@ def test_c14_on_real_deals_the_true_place_is_always_among_the_possible_ones():
         fewer_partners += int((possible.sum(axis=1) < 3)[has].sum())
         # Random legal play bids itself up to a solo almost always. Passing most of the time
         # gives contracts with a called king, and so decisions with a partner.
-        action = engine_env._random_legal(obs["mask"], rng)
+        # Since spec 010: the even tables bid on the whole ladder (klop and the high contracts,
+        # where the talon stays hidden), the odd ones only the normal contracts, for the partners.
+        mask = obs["mask"].copy()
+        mask[1::2] = flow_b_mask(mask[1::2])
+        action = engine_env._random_legal(mask, rng)
         may_pass = obs["mask"][:, 0] & (rng.random(env.n) < 0.85)
         env.step(np.where(may_pass, 0, action))
     # The test saw enough cases, and the rules do narrow the places down.
@@ -1488,13 +1515,16 @@ def test_c13_entropy_over_the_decisions_with_a_choice_and_the_share_of_forced_de
     _, history = engine_run
     for stats in history:
         for name in ("bidding", "contract choice", "talon pick", "discard", "play"):
+            if f"forced_share/{name}" not in stats:
+                continue  # since spec 010 a short run may have no normal contract (no talon pick)
             forced = stats[f"forced_share/{name}"]
             assert 0 <= forced <= 1
             if forced < 1:
                 # A decision with one legal slot has entropy 0, so the two means differ by exactly that share.
                 assert stats[f"entropy/{name}"] == pytest.approx(stats[f"entropy_choice/{name}"] * (1 - forced), abs=1e-5)
-        assert stats["forced_share/talon pick"] == 0 and stats["forced_share/discard"] == 0
-        assert 0.1 < stats["forced_share/play"] < 0.6 and 0.5 < stats["forced_share/contract choice"] <= 1
+        assert stats.get("forced_share/talon pick", 0) == 0 and stats.get("forced_share/discard", 0) == 0
+        # 0.094 in the first runs on flow C (spec 010), where klop, berač and valat change the mix.
+        assert 0.05 < stats["forced_share/play"] < 0.6 and 0.5 < stats["forced_share/contract choice"] <= 1
         assert stats["entropy_choice/play"] > stats["entropy/play"]
 
 

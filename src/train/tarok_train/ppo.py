@@ -335,12 +335,20 @@ def possible_places(state):
     card is a suit card below the king: only those can be hidden discards (a discarded
     tarok is shown, kings are never discarded). The declarer has seen the talon and its
     own discards. Holds for the contracts with a talon exchange (deal flow A).
+
+    Klop and the contracts from berač up (spec 010): the talon is never shown as a whole,
+    so "out of play" is possible for every unseen card, the declarer's too. In klop the
+    talon cards given to tricks are seen and are not unseen.
     """
     n = state.shape[0]
     start, width = C.CANNOT_HOLD_BLOCK
     seats = state[:, start : start + width].reshape(n, 3, C.N_CARDS) < 0.5
     phase = phase_of(state)
     talon_hidden = phase < C.PHASES.index("talon pick")
+    contract_start, _ = C.CONTRACT_BLOCK
+    contract = state[:, contract_start : contract_start + len(C.BIDS)] > 0.5
+    no_exchange = contract[:, C.BIDS.index("klop")] | contract[:, C.BIDS.index("berac") :].any(dim=1)
+    talon_hidden = talon_hidden | no_exchange
     after_exchange = phase > C.PHASES.index("discard")
     declarer = state[:, C.ROLE_BLOCK[0] + C.ROLES.index("declarer")] > 0.5
     may_be_discarded = torch.ones(C.N_CARDS, dtype=torch.bool, device=state.device)
@@ -504,7 +512,10 @@ def deal_stats(deals: SeatDeals) -> dict:
     # The true parts: under the planted fault of a control run `deals.parts` belong to another seat.
     won = deals.true_parts[first][:, [C.SCORE_PARTS.index("game"), C.SCORE_PARTS.index("valat")]].sum(axis=1)
     opponent = entry(C.ROLE_BLOCK)[:, C.ROLES.index("opponent")] > 0.5
-    stats["deals/declarer_wins"] = float((np.where(opponent, -won, won) > 0).mean())
+    # Klop has no declarer (spec 010): its deals are left out of the share.
+    declared = contract != C.BIDS.index("klop")
+    wins = (np.where(opponent, -won, won) > 0)[declared]
+    stats["deals/declarer_wins"] = float(wins.mean()) if declared.any() else 0.0
     # Criterion 4: the largest sum of a deal's four rewards, over the deals stored for all four seats.
     _, inverse, counts = np.unique(_deal_keys(deals), return_inverse=True, return_counts=True)
     sums = np.zeros(len(counts))
