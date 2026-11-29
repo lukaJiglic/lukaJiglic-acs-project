@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::flow::{play_random, play_random_b, seeded_game, seeded_game_b};
+use common::flow::{play_random, play_random_b, play_random_c, seeded_game, seeded_game_b};
 use common::second_scorer::{assert_scores_agree, second_score};
 use common::{run_cases, seat};
 use proptest::prelude::*;
@@ -171,16 +171,9 @@ fn c49_same_seed_dealer_and_choices_give_the_same_result() {
 
 #[test]
 fn c50_every_legal_action_maps_to_a_slot_of_the_current_phase() {
-    let normal = [
-        Contract::Tri,
-        Contract::Dve,
-        Contract::Ena,
-        Contract::SoloTri,
-        Contract::SoloDve,
-        Contract::SoloEna,
-    ];
+    // Since spec 010 on the whole ladder: klop and the high contracts too.
     run_cases(CASES, case(), |(seed, dealer, choices)| {
-        play_random(seed, seat(dealer), &choices, |game| {
+        play_random_c(seed, seat(dealer), [0; 4], &choices, |game| {
             // The ranges are written out from `docs/encoding.md` section 5,
             // not taken from the engine's constants.
             let range = match game.phase() {
@@ -212,9 +205,9 @@ fn c50_every_legal_action_maps_to_a_slot_of_the_current_phase() {
                 // The slot names the action and nothing else.
                 assert_eq!(Action::from_slot(slot), Some(action));
                 assert!(legal.contains_slot(slot));
-                // Things not built yet are never legal.
+                // Odprti berač and barvni valat are pinned off (D44).
                 if let Action::Bid(contract) = action {
-                    assert!(normal.contains(&contract), "{contract:?} offered");
+                    assert!(contract.is_played(), "{contract:?} offered");
                 }
             }
             // As a mask of 160 bits: exactly the legal slots are set.

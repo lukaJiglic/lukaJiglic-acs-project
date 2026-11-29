@@ -1,9 +1,10 @@
 //! The contract ladder.
 //!
-//! All twelve contracts of the Default preset are listed, in bidding order,
-//! because the action slots of `docs/encoding.md` are fixed for all of
-//! them. This slice (spec 005) plays the six normal contracts: tri, dve,
-//! ena, solo tri, solo dve, solo ena. The others are never legal yet.
+//! All twelve contracts are listed, in bidding order, because the action
+//! slots of `docs/encoding.md` are fixed for all of them. The engine plays
+//! ten: klop, the six normal contracts (spec 005), berač, solo brez and
+//! valat (spec 010). Odprti berač and barvni valat are pinned off in the
+//! Default preset (D44) and are never legal.
 
 use std::fmt;
 
@@ -83,6 +84,55 @@ impl Contract {
             Contract::Tri | Contract::SoloTri => Some(3),
             Contract::Dve | Contract::SoloDve => Some(2),
             Contract::Ena | Contract::SoloEna => Some(1),
+            _ => None,
+        }
+    }
+
+    /// The ten contracts of the Default preset, low to high: every
+    /// contract but odprti berač and barvni valat (D44).
+    pub const PLAYED: [Contract; 10] = [
+        Contract::Klop,
+        Contract::Tri,
+        Contract::Dve,
+        Contract::Ena,
+        Contract::SoloTri,
+        Contract::SoloDve,
+        Contract::SoloEna,
+        Contract::Berac,
+        Contract::SoloBrez,
+        Contract::Valat,
+    ];
+
+    /// True for the ten contracts of [`Contract::PLAYED`].
+    pub const fn is_played(self) -> bool {
+        !matches!(self, Contract::OdprtiBerac | Contract::BarvniValat)
+    }
+
+    /// Klop, berač and odprti berač: a seat must beat the highest card in
+    /// the trick if it can, and the pagat is legal only as the last
+    /// resort (spec 010, criteria 7 and 8).
+    pub const fn is_negative(self) -> bool {
+        matches!(
+            self,
+            Contract::Klop | Contract::Berac | Contract::OdprtiBerac
+        )
+    }
+
+    /// Berač and higher: the declarer plays alone without the talon, at a
+    /// flat value, and leads the first trick.
+    pub const fn is_high(self) -> bool {
+        self.index() >= Contract::Berac.index()
+    }
+
+    /// The flat value of a high contract: berač 70, solo brez 80, odprti
+    /// berač 90, barvni valat 125, valat 500. `None` below berač.
+    pub const fn flat_value(self) -> Option<i32> {
+        match self {
+            Contract::Berac => Some(70),
+            Contract::SoloBrez => Some(80),
+            Contract::OdprtiBerac => Some(90),
+            Contract::BarvniValat => Some(125),
+            Contract::Valat => Some(500),
             _ => None,
         }
     }

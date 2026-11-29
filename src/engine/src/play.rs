@@ -1,8 +1,11 @@
-//! Card play of one deal: twelve tricks of a normal contract.
+//! Card play of one deal: twelve tricks.
 //!
 //! `PlayState` knows the four hands, who leads, the cards on the table and
-//! the pile each seat has won. It does not know contracts or teams; those
-//! come with later specs.
+//! the pile each seat has won. It does not know contracts or teams. Two
+//! rules of klop and berač are set when the play starts (spec 010): the
+//! duty to beat with the pagat rule ([`PlayState::negative`]), and the six
+//! talon cards given to the first six tricks in klop
+//! ([`PlayState::with_gifts`]).
 
 use std::fmt;
 
@@ -66,6 +69,12 @@ pub struct PlayState {
     /// Finished tricks. Only the first `tricks_done` entries count.
     history: [Trick; TRICKS],
     tricks_done: usize,
+    /// Klop and berač: the duty to beat and the pagat rule.
+    negative: bool,
+    /// Klop: the talon cards, one given to each of the first six tricks.
+    /// Only the first `n_gifts` entries count: 6 in klop, else 0.
+    gifts: [Card; 6],
+    n_gifts: usize,
 }
 
 /// Fills the unused entries of `table` and `history`. Always the same value,
@@ -96,7 +105,41 @@ impl PlayState {
             on_table: 0,
             history: [no_trick; TRICKS],
             tricks_done: 0,
+            negative: false,
+            gifts: [NO_CARD; 6],
+            n_gifts: 0,
         })
+    }
+
+    /// The same play under the duty to beat and the pagat rule of klop and
+    /// berač ([`trick::legal_cards_negative`]).
+    pub fn negative(mut self) -> PlayState {
+        self.negative = true;
+        self
+    }
+
+    /// The same play with the six talon cards of klop: the card `gifts[i]`
+    /// goes to the winner of trick `i + 1`, once the trick is complete
+    /// (D160). The cards must not be in a hand.
+    pub fn with_gifts(mut self, gifts: [Card; 6]) -> PlayState {
+        self.gifts = gifts;
+        self.n_gifts = gifts.len();
+        self
+    }
+
+    /// The talon card given to trick `trick` (1 to 12), once that trick is
+    /// complete. `None` outside klop, after trick 6 and before it is given.
+    pub fn gift(&self, trick: usize) -> Option<Card> {
+        (trick >= 1 && trick <= self.n_gifts && trick <= self.tricks_done)
+            .then(|| self.gifts[trick - 1])
+    }
+
+    /// The talon cards given so far.
+    pub fn gifts_given(&self) -> CardSet {
+        self.gifts[..self.n_gifts.min(self.tricks_done)]
+            .iter()
+            .copied()
+            .collect()
     }
 
     /// Starts the play with the hands of a deal. The talon stays out.
@@ -145,8 +188,15 @@ impl PlayState {
 
     /// The cards the player to move may play. Empty when the deal is over.
     pub fn legal_cards(&self) -> CardSet {
+        if self.is_over() {
+            return CardSet::EMPTY;
+        }
         let hand = self.hands[self.to_move().index()];
-        trick::legal_cards(hand, self.current_trick().first().copied())
+        if self.negative {
+            trick::legal_cards_negative(hand, self.current_trick())
+        } else {
+            trick::legal_cards(hand, self.current_trick().first().copied())
+        }
     }
 
     /// The player to move plays a card. On an error nothing changes.
@@ -184,6 +234,9 @@ impl PlayState {
         let winner = self.leader.plus(trick::winner(&cards));
         for card in cards {
             self.piles[winner.index()].insert(card);
+        }
+        if self.tricks_done < self.n_gifts {
+            self.piles[winner.index()].insert(self.gifts[self.tricks_done]);
         }
         self.history[self.tricks_done] = Trick {
             leader: self.leader,

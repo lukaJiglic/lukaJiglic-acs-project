@@ -398,7 +398,12 @@ fn longest_possible_sequence_of_this_slice() {
         assert!(depth <= MAX_ACTIONS);
         match game.phase() {
             Phase::Bidding | Phase::ContractChoice => {
+                // The normal contracts of this slice. Klop and the high
+                // contracts have their own test (spec 010, criterion 36).
                 for action in game.legal_actions().iter() {
+                    if matches!(action, Action::Bid(contract) if !contract.is_normal()) {
+                        continue;
+                    }
                     let mut next = game.clone();
                     next.apply(action).unwrap();
                     walk(&next, longest, depth + 1);

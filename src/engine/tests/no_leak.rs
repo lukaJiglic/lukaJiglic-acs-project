@@ -29,12 +29,17 @@
 //! the holder of the king: else the same actions are legal in the other
 //! world, the engine shows another partner there, and the two
 //! observations differ.
+//!
+//! Spec 010, criterion 37: the same on deals of flow C, on the whole
+//! ladder. In klop the talon cards not yet given to a trick are a hidden
+//! place; a given one is seen. In berač, solo brez and valat the whole
+//! talon stays hidden all deal.
 
 mod common;
 
 use std::cell::Cell;
 
-use common::flow::{play_random, play_random_b};
+use common::flow::{play_random, play_random_b, play_random_c};
 use common::{run_cases, seat};
 use proptest::prelude::*;
 use tarok_engine::encode::{Observation, observe};
@@ -82,6 +87,8 @@ fn truly_unseen(game: &Game, observer: Seat) -> CardSet {
     if let Some(talon) = public.talon() {
         seen = seen | talon.into_iter().collect();
     }
+    // Klop: a talon card given to a trick is turned up (spec 010).
+    seen = seen | public.klop_talon();
     seen.complement()
 }
 
@@ -98,6 +105,7 @@ fn same_for_the_observer(one: &Observation, two: &Observation) {
 /// picks the change. A deal of flow B is longer, so its moment goes
 /// further.
 fn case(flow_b: bool) -> impl Strategy<Value = (u64, u8, Vec<u8>, usize, u8, u64)> {
+    // Flow C uses the lengths of flow B: its deals are not longer.
     let (choices, moments): (usize, usize) = if flow_b { (191, 190) } else { (96, 80) };
     (
         any::<u64>(),
@@ -162,7 +170,19 @@ fn pick_from(cards: CardSet, pick: u64) -> Option<Card> {
 /// compared (a king must be called, unseen and still in a hand, and what
 /// was said must be legal with the king in the other hand).
 fn no_leak(flow_b: bool) -> Counts {
-    let cases = if flow_b { 120_000 } else { 30_000 };
+    no_leak_on(flow_b, false)
+}
+
+/// As [`no_leak`]; `flow_c` plays the whole ladder of spec 010 (with
+/// announcements and kontras as in flow B, without the fifth kind).
+fn no_leak_on(flow_b: bool, flow_c: bool) -> Counts {
+    let cases = if flow_c {
+        40_000
+    } else if flow_b {
+        120_000
+    } else {
+        30_000
+    };
     let two_hands = Cell::new(0u32);
     let after_something_said = Cell::new(0u32);
     let said_and_partner_hidden = Cell::new(0u32);
@@ -179,12 +199,14 @@ fn no_leak(flow_b: bool) -> Counts {
 
     run_cases(
         cases,
-        case(flow_b),
+        case(flow_b || flow_c),
         |(seed, dealer, choices, stop, observer, pick)| {
             let dealer = seat(dealer);
             let observer = seat(observer);
             // The moment: before action number `stop` (or the end of the deal).
-            let finished = if flow_b {
+            let finished = if flow_c {
+                play_random_c(seed, dealer, [0; 4], &choices, |_| {})
+            } else if flow_b {
                 play_random_b(seed, dealer, &choices, |_| {})
             } else {
                 play_random(seed, dealer, &choices, |_| {})
@@ -329,7 +351,9 @@ fn no_leak(flow_b: bool) -> Counts {
                 // A hand and the talon that is still face down.
                 2 if talon_hidden => {
                     let from = others[(pick / 3 % 3) as usize];
-                    let talon: CardSet = game.full().talon().into_iter().collect();
+                    // In klop the cards already given to a trick are seen.
+                    let talon: CardSet = game.full().talon().into_iter().collect::<CardSet>()
+                        - game.public().klop_talon();
                     let (Some(one), Some(two)) = (
                         pick_from(talon, pick / 9),
                         pick_from(game.full().hand(from), pick / 81),
@@ -516,4 +540,25 @@ fn c38_no_leak_with_announcements_and_kontra() {
     assert!(counts.king_changes_hands >= 1_200);
     assert!(counts.king_changes_hands_after_something_said >= 700);
     assert!(counts.another_partner >= 1_200);
+}
+
+/// Spec 010, criterion 37: hidden cards stay hidden in klop, berač, solo
+/// brez and valat. The cases of `c06` on deals of the whole ladder.
+#[test]
+fn spec010_c37_no_leak_in_klop_and_the_high_contracts() {
+    let counts = no_leak_on(false, true);
+    let compared = counts.compared();
+    println!(
+        "no-leak cases of flow C compared: {compared} (two hands {}, hand and hidden discards {}, hand and unshown talon {}, which card the declarer hid {}); {} changes were not a legal deal",
+        counts.two_hands,
+        counts.hand_and_discards,
+        counts.hand_and_talon,
+        counts.which_card_hidden,
+        counts.not_a_legal_deal
+    );
+    assert!(compared >= 10_000, "{compared} cases compared");
+    assert!(counts.two_hands >= 5_000);
+    // Klop and the high contracts keep the talon hidden: many more cases
+    // of a hand and the talon than in flows A and B.
+    assert!(counts.hand_and_talon >= 2_000, "{}", counts.hand_and_talon);
 }

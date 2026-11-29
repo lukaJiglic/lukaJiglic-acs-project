@@ -312,12 +312,15 @@ fn c17_every_decision_of_a_table_is_that_of_a_fresh_game_of_its_deal() {
     let mut shown_before = [false; TABLES];
     for _ in 0..12_000 {
         let before = env.observe().clone();
+        // The radelci each table carries into its deal (spec 010).
+        let radelci = env.state().radelci;
         let mut actions = random_actions(&before, &mut choices);
         for table in 0..TABLES {
             let (run, deal_in_run, _) = env.position(table).unwrap();
             let seed = deal_seed(BASE, table as u64, run, u64::from(deal_in_run));
             let dealer = first_dealer(table as u64, run).plus(deal_in_run as usize);
-            let mut fresh = Game::from_seed(seed, dealer);
+            let start: [u8; 4] = radelci[4 * table..4 * table + 4].try_into().unwrap();
+            let mut fresh = Game::with_radelci(&Deal::from_seed(seed), dealer, start);
             for &action in &played[table] {
                 fresh.apply(action).expect("legal in a fresh game");
             }
@@ -330,7 +333,11 @@ fn c17_every_decision_of_a_table_is_that_of_a_fresh_game_of_its_deal() {
             if matches!(fresh.phase(), Phase::Bidding | Phase::ContractChoice)
                 && !choices.next().is_multiple_of(4)
             {
-                let lowest = mask_of(&before, table).iter().position(|&bit| bit);
+                // Klop (slot 1) is left out of "the lowest", as in
+                // `play_random`: forehand names tri after three passes.
+                // Klop still comes up in the uniform draws (spec 010).
+                let mask = mask_of(&before, table);
+                let lowest = (0..mask.len()).find(|&slot| mask[slot] && slot != 1);
                 actions[table] = lowest.expect("a legal action") as i64;
             }
 
@@ -396,6 +403,7 @@ fn c18_rewards_and_parts_are_delivered_once_per_deal() {
         let positions: Vec<(u64, u32, u64)> = (0..TABLES)
             .map(|table| env.position(table).unwrap())
             .collect();
+        let radelci = env.state().radelci;
         let actions = random_actions(&observations, &mut choices);
         let result = env.step(&actions).unwrap().clone();
         for table in 0..TABLES {
@@ -416,7 +424,8 @@ fn c18_rewards_and_parts_are_delivered_once_per_deal() {
             let (run, deal_in_run, _) = positions[table];
             let seed = deal_seed(BASE, table as u64, run, u64::from(deal_in_run));
             let dealer = first_dealer(table as u64, run).plus(deal_in_run as usize);
-            let mut game = Game::from_seed(seed, dealer);
+            let start: [u8; 4] = radelci[4 * table..4 * table + 4].try_into().unwrap();
+            let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, start);
             for &slot in &taken[table] {
                 game.apply(Action::from_slot(slot as usize).unwrap())
                     .unwrap();
@@ -429,7 +438,12 @@ fn c18_rewards_and_parts_are_delivered_once_per_deal() {
             // thousands of points (a valat under kontra), so the room for
             // rounding grows with the size of the rewards: 1e-6 for
             // rewards up to 1, and in proportion above that.
-            let largest = reward.iter().fold(0f32, |most, r| most.max(r.abs()));
+            // Since spec 010 also the largest part: a radelc doubles parts
+            // that cancel (docs/encoding.md section 4).
+            let largest = reward
+                .iter()
+                .chain(parts.iter())
+                .fold(0f32, |most, r| most.max(r.abs()));
             let room = 1e-6 * largest.max(1.0);
             for seat in 0..4 {
                 let of_seat = &parts[seat * 10..(seat + 1) * 10];
@@ -441,8 +455,6 @@ fn c18_rewards_and_parts_are_delivered_once_per_deal() {
                     "{sum} against {}",
                     reward[seat]
                 );
-                // Klop and radelc: zero until flow C.
-                assert_eq!(of_seat[8..], [0.0, 0.0]);
             }
             let total: f32 = reward.iter().sum();
             assert!(total.abs() < room, "the rewards sum to {total}");
@@ -950,6 +962,7 @@ fn play_with_holds(steps: usize, holds: bool) -> Vec<Vec<PlayedDeal>> {
 
     for _ in 0..steps {
         let observations = env.observe().clone();
+        let radelci = env.state().radelci;
         let hold: Vec<bool> = (0..TABLES)
             .map(|_| holds && held.next().is_multiple_of(3))
             .collect();
@@ -990,7 +1003,8 @@ fn play_with_holds(steps: usize, holds: bool) -> Vec<Vec<PlayedDeal>> {
             let (run, deal_in_run) = (number / DEALS_PER_RUN as u64, number % DEALS_PER_RUN as u64);
             let seed = deal_seed(BASE, table as u64, run, deal_in_run);
             let dealer = first_dealer(table as u64, run).plus(deal_in_run as usize);
-            let mut game = Game::from_seed(seed, dealer);
+            let start: [u8; 4] = radelci[4 * table..4 * table + 4].try_into().unwrap();
+            let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, start);
             for &slot in &current[table] {
                 game.apply(Action::from_slot(slot as usize).unwrap())
                     .unwrap();

@@ -10,9 +10,10 @@
 //! {
 //!   "record_version": 1,
 //!   "encoding_version": 1,
-//!   "engine_version": "0.3.0",
+//!   "engine_version": "0.4.0",
 //!   "seed": "42",
 //!   "dealer": 3,
+//!   "radelci": [0, 0, 0, 0],
 //!   "preset": "default",
 //!   "toggles": {"S15": "a", "S22": "a"},
 //!   "decisions": [{"seat": 1, "legal": [0, 3, 4, 5, 6, 7], "chosen": 0}],
@@ -30,6 +31,11 @@
 //!
 //! The decisions of the round of announcements (spec 009) are in the list
 //! like every other decision: the slots 77 to 88.
+//!
+//! `radelci` holds each seat's radelci at the start of the deal, by seat
+//! index (spec 010, criterion 38). A record without it, written before
+//! 0.4.0, is read with four zeros. `entries` are the paper entries; the
+//! tenth part is the +70 of a cancelled radelc in training (D117 B).
 //!
 //! **Another engine version (D135).** `engine_version` names the engine
 //! that wrote the record. The rules can differ between versions, so a
@@ -81,6 +87,9 @@ pub struct Record {
     pub seed: String,
     /// The seat that dealt, 0 to 3.
     pub dealer: u8,
+    /// Each seat's radelci at the start of the deal, by seat index.
+    #[serde(default)]
+    pub radelci: [u8; 4],
     pub preset: String,
     /// The scoring toggles and their option letters.
     pub toggles: BTreeMap<String, String>,
@@ -190,7 +199,8 @@ impl Record {
             return Err(RecordError::NotFinished);
         }
         let dealer = game.public().dealer();
-        let mut replay = Game::from_seed(seed, dealer);
+        let radelci = game.public().radelci();
+        let mut replay = Game::with_radelci(&crate::Deal::from_seed(seed), dealer, radelci);
         let mut decisions = Vec::new();
         for (index, action) in game.full().actions().enumerate() {
             let Some(seat) = replay.to_act() else {
@@ -227,6 +237,7 @@ impl Record {
             engine_version: crate::VERSION.to_string(),
             seed: seed.to_string(),
             dealer: dealer.index() as u8,
+            radelci,
             preset: PRESET.to_string(),
             toggles: toggles(),
             decisions,
@@ -324,7 +335,7 @@ impl Record {
     /// The decisions played on the deal of `seed`, and the entries
     /// compared. `strict` also compares the legal slots of every decision.
     fn replay_decisions(&self, seed: u64, dealer: Seat, strict: bool) -> Result<Game, RecordError> {
-        let mut game = Game::from_seed(seed, dealer);
+        let mut game = Game::with_radelci(&crate::Deal::from_seed(seed), dealer, self.radelci);
         for (index, decision) in self.decisions.iter().enumerate() {
             let Some(seat) = game.to_act() else {
                 return Err(RecordError::Mismatch {
@@ -384,6 +395,7 @@ impl Record {
         text += &format!("  \"engine_version\": {},\n", compact(&self.engine_version));
         text += &format!("  \"seed\": {},\n", compact(&self.seed));
         text += &format!("  \"dealer\": {},\n", self.dealer);
+        text += &format!("  \"radelci\": {},\n", compact(&self.radelci));
         text += &format!("  \"preset\": {},\n", compact(&self.preset));
         text += &format!("  \"toggles\": {},\n", compact(&self.toggles));
         text += "  \"decisions\": [\n";

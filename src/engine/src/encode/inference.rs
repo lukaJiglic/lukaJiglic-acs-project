@@ -119,6 +119,9 @@ pub fn knowledge(game: &Game, observer: Seat) -> Knowledge {
     for &card in public.current_trick() {
         played.insert(card);
     }
+    // Klop: the talon cards given to tricks are seen, like played cards,
+    // and nobody holds them (spec 010).
+    played = played | public.klop_talon();
     let talon: CardSet = match public.talon() {
         Some(cards) => cards.into_iter().collect(),
         None => CardSet::EMPTY,

@@ -25,7 +25,8 @@ fn set_cards(out: &mut [f32], offset: usize, cards: CardSet) {
 ///
 /// - 162: the hands of the three other seats (next, across, previous),
 /// - 54: the talon cards that are not public yet (all six until the talon
-///   is turned up, none after),
+///   is turned up, none after; in klop the ones not given to a trick yet,
+///   and in berač, solo brez and valat all six, as they are never shown),
 /// - 54: the declarer's hidden discards,
 /// - 4: the seat of the declarer's true partner in the observer's
 ///   numbering (index 0 if the observer is the partner); zero if there is
@@ -48,7 +49,8 @@ pub fn write_critic_extra(game: &Game, observer: Seat, out: &mut [f32]) {
         );
     }
     if public.talon().is_none() {
-        set_cards(out, TALON_NOT_PUBLIC, full.talon().into_iter().collect());
+        let talon: CardSet = full.talon().into_iter().collect();
+        set_cards(out, TALON_NOT_PUBLIC, talon - public.klop_talon());
     }
     set_cards(
         out,

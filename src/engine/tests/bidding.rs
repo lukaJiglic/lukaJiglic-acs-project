@@ -1,4 +1,8 @@
 //! Spec 005, criteria 1-11: bidding and the choice of the contract.
+//! Since spec 010 (criteria 1 to 5) on the whole ladder: klop and tri for
+//! forehand after three passes; berač, solo brez and valat for every seat.
+//! The earlier tests keep their auctions; their legal sets gain the three
+//! high contracts (spec 010, criterion 44).
 //!
 //! Seats: A is forehand (seat 0), then B, C, D; D (seat 3) deals.
 
@@ -16,10 +20,22 @@ fn bid(contract: Contract) -> Action {
     Action::Bid(contract)
 }
 
-/// Pass, then the listed bids: the usual shape of a legal set in bidding.
+/// Berač, solo brez and valat: above solo ena, open to every seat (spec
+/// 010, criterion 2).
+const HIGH: [Contract; 3] = [Contract::Berac, Contract::SoloBrez, Contract::Valat];
+
+/// The contracts listed, then berač, solo brez and valat.
+fn and_high(contracts: &[Contract]) -> Vec<Contract> {
+    let mut all = contracts.to_vec();
+    all.extend(HIGH);
+    all
+}
+
+/// Pass, then the listed bids, then the three high contracts: the usual
+/// shape of a legal set in bidding.
 fn pass_and(contracts: &[Contract]) -> Vec<Action> {
     let mut actions = vec![Pass];
-    actions.extend(bids(contracts));
+    actions.extend(bids(&and_high(contracts)));
     actions
 }
 
@@ -117,13 +133,24 @@ fn c03_lower_priority_must_bid_higher_or_pass() {
     // D is below C.
     assert_eq!(legal(&game), pass_and(&[SoloDve, SoloEna]));
 
-    // Under solo ena a lower seat can only pass.
+    // Under solo ena a lower seat can only pass or go to the high
+    // contracts.
     auction(&mut game, &[(D, bid(SoloEna))]);
     auction(&mut game, &[(A, Pass), (B, Pass)]);
     // C is above D and may still hold solo ena.
     assert_eq!(legal(&game), pass_and(&[SoloEna]));
     auction(&mut game, &[(C, bid(SoloEna))]);
     assert_eq!(game.to_act(), Some(D));
+    assert_eq!(legal(&game), pass_and(&[]));
+    // Under valat a lower seat can only pass.
+    auction(&mut game, &[(D, bid(Contract::Valat))]);
+    assert_eq!(game.to_act(), Some(C));
+    assert_eq!(
+        legal(&game),
+        vec![Pass, bid(Contract::Valat)],
+        "C is above D and may hold valat"
+    );
+    auction(&mut game, &[(C, bid(Contract::Valat))]);
     assert_eq!(legal(&game), vec![Pass]);
 }
 
@@ -321,7 +348,7 @@ fn c08_forehand_may_equal_raise_or_pass_after_one_bid() {
         let mut game = new_game();
         auction(&mut game, &[(B, bid(b_bid)), (C, Pass), (D, Pass)]);
         assert_eq!(game.to_act(), Some(A));
-        // Pass, the same bid, and every higher normal contract.
+        // Pass, the same bid, and every higher contract.
         let from_bid: Vec<Contract> = NORMAL.into_iter().filter(|&c| c >= b_bid).collect();
         assert_eq!(legal(&game), pass_and(&from_bid));
 
@@ -369,20 +396,19 @@ fn c09_b_holds_c_bid_then_c_must_go_higher_or_pass() {
 }
 
 #[test]
-fn c10_three_passes_forehand_must_name_tri_or_higher() {
-    for named in NORMAL {
+fn c10_three_passes_forehand_must_name_klop_tri_or_higher() {
+    for named in and_high(&NORMAL) {
         let mut game = new_game();
         auction(&mut game, &[(B, Pass), (C, Pass), (D, Pass)]);
         // Three have passed, but A has not spoken: the auction is not over.
         assert_eq!(game.phase(), Phase::Bidding);
         assert_eq!(game.to_act(), Some(A));
-        assert_eq!(
-            legal(&game),
-            bids(&[Tri, Dve, Ena, SoloTri, SoloDve, SoloEna])
-        );
-        // Pass is not legal, klop is not legal (klop joins in flow C).
+        // Spec 010, criterion 3: klop, tri or any higher contract.
+        let mut named_ones = vec![Contract::Klop];
+        named_ones.extend(and_high(&NORMAL));
+        assert_eq!(legal(&game), bids(&named_ones));
+        // Pass is not legal.
         assert!(!game.legal_actions().contains(Pass));
-        assert!(!game.legal_actions().contains(bid(Contract::Klop)));
         let before = game.clone();
         assert_eq!(
             game.apply(Pass),
@@ -409,7 +435,10 @@ fn c11_declarer_names_the_winning_bid_or_a_higher_contract() {
         assert_eq!(game.phase(), Phase::ContractChoice);
         assert_eq!(game.to_act(), Some(B));
         assert_eq!(game.public().contract(), None);
-        let allowed: Vec<Contract> = NORMAL.into_iter().filter(|&c| c >= winning).collect();
+        let allowed: Vec<Contract> = and_high(&NORMAL)
+            .into_iter()
+            .filter(|&c| c >= winning)
+            .collect();
         assert_eq!(legal(&game), bids(&allowed));
 
         // A lower contract is refused and changes nothing.
@@ -432,10 +461,48 @@ fn c11_declarer_names_the_winning_bid_or_a_higher_contract() {
     }
 
     // Forehand after three passes: named tri, may still play anything from
-    // tri up.
+    // tri up, the high contracts included.
     let mut game = new_game();
     auction(&mut game, &[(B, Pass), (C, Pass), (D, Pass), (A, bid(Tri))]);
-    assert_eq!(legal(&game), bids(&NORMAL));
+    assert_eq!(legal(&game), bids(&and_high(&NORMAL)));
+}
+
+#[test]
+fn spec010_c03_a_named_klop_is_played_at_once() {
+    // Klop has no contract choice, no declarer and no talon pick: forehand
+    // leads the first trick (spec 010, criteria 4 and 6).
+    let mut game = new_game();
+    auction(
+        &mut game,
+        &[(B, Pass), (C, Pass), (D, Pass), (A, bid(Contract::Klop))],
+    );
+    assert_eq!(game.phase(), Phase::Play);
+    assert_eq!(game.public().contract(), Some(Contract::Klop));
+    assert_eq!(game.public().declarer(), None);
+    assert_eq!(game.to_act(), Some(A));
+    assert_eq!(game.public().talon(), None);
+}
+
+#[test]
+fn spec010_c01_c02_klop_and_tri_never_for_another_seat() {
+    // B, C and D may open with dve or anything higher; klop and tri never.
+    let mut game = new_game();
+    for seat in [B, C, D] {
+        assert_eq!(game.to_act(), Some(seat));
+        assert!(!game.legal_actions().contains(bid(Contract::Klop)));
+        assert!(!game.legal_actions().contains(bid(Tri)));
+        // Odprti berač and barvni valat are pinned off (D44).
+        assert!(!game.legal_actions().contains(bid(Contract::OdprtiBerac)));
+        assert!(!game.legal_actions().contains(bid(Contract::BarvniValat)));
+        auction(&mut game, &[(seat, Pass)]);
+    }
+    // After a bid of B, A may not name klop or tri.
+    let mut game = new_game();
+    auction(
+        &mut game,
+        &[(B, bid(Contract::Berac)), (C, Pass), (D, Pass)],
+    );
+    assert_eq!(legal(&game), pass_and(&[]));
 }
 
 // ---------------------------------------------------------------------
@@ -559,7 +626,27 @@ impl Model {
     }
 }
 
-/// The model for this slice: dve to solo ena for all, tri for forehand.
+/// The model of spec 010: the whole ladder of the Default preset. Dve,
+/// ena, the three solos, berač, solo brez and valat for all; klop and tri
+/// for forehand after three passes.
+fn full_model() -> Model {
+    Model {
+        open: vec![
+            Dve,
+            Ena,
+            SoloTri,
+            SoloDve,
+            SoloEna,
+            Contract::Berac,
+            Contract::SoloBrez,
+            Contract::Valat,
+        ],
+        forehand_only: vec![Contract::Klop, Tri],
+        calls: Vec::new(),
+    }
+}
+
+/// The model of spec 005: dve to solo ena for all, tri for forehand.
 fn slice_model() -> Model {
     Model {
         open: vec![Dve, Ena, SoloTri, SoloDve, SoloEna],
@@ -593,6 +680,13 @@ fn walk(game: &Game, model: &Model, forehand: Seat) -> (u64, usize) {
 
     if model.is_over() {
         let (winner, winning) = model.highest().unwrap();
+        if winning == Contract::Klop {
+            // Klop is played at once: no declarer, no choice (spec 010).
+            assert_eq!(game.phase(), Phase::Play, "after {:?}", model.calls);
+            assert_eq!(public.declarer(), None);
+            assert_eq!(public.contract(), Some(Contract::Klop));
+            return (1, model.calls.len());
+        }
         assert_eq!(
             game.phase(),
             Phase::ContractChoice,
@@ -626,16 +720,16 @@ fn walk(game: &Game, model: &Model, forehand: Seat) -> (u64, usize) {
     (count, longest)
 }
 
-/// Not one numbered criterion: criteria 1-11 on every auction there is,
-/// for each of the four dealers.
+/// Not one numbered criterion: criteria 1-11 of spec 005 and 1 to 5 of
+/// spec 010 on every auction there is, for each of the four dealers.
 #[test]
 fn every_auction_agrees_with_a_model_of_criteria_1_to_11() {
     for dealer in Seat::ALL {
         let game = Game::new(&Deal::from_seed(1), dealer);
-        let (count, longest) = walk(&game, &slice_model(), dealer.next());
-        // 1,297 auctions; the longest has 13 calls.
-        assert_eq!(count, 1_297, "dealer {}", dealer.index());
-        assert_eq!(longest, 13, "dealer {}", dealer.index());
+        let (count, longest) = walk(&game, &full_model(), dealer.next());
+        // Spec 010, criterion 5: 36,182 auctions; the longest has 19
+        // calls, well under the room of `bidding.rs` (51).
+        assert_eq!((count, longest), FULL_LADDER, "dealer {}", dealer.index());
     }
 }
 

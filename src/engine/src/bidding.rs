@@ -14,9 +14,10 @@
 //!   If the three others pass before forehand has spoken, forehand must
 //!   name a contract.
 //!
-//! This slice (spec 005) knows the six normal contracts only. Tri is open
-//! to forehand alone, and only after three passes. Klop, berač and the
-//! higher contracts are never legal; they come with flow C.
+//! The ladder is the ten contracts of [`Contract::PLAYED`] (spec 010,
+//! criteria 1 to 3). Klop and tri are open to forehand alone, and only
+//! after three passes. Any other seat may open with dve or any higher
+//! contract. Odprti berač and barvni valat are never legal (D44).
 
 use crate::contract::Contract;
 use crate::deal::Seat;
@@ -128,14 +129,17 @@ impl Bidding {
 
     /// May the seat to speak bid this contract?
     pub fn may_bid(&self, contract: Contract) -> bool {
-        if self.is_over() || !contract.is_normal() {
+        if self.is_over() || !contract.is_played() {
             return false;
         }
         match self.highest {
-            // Nobody has bid. Tri is for forehand after three passes.
-            None => contract != Contract::Tri || self.forehand_must_name(),
-            // Higher, or the same from a seat of higher priority. Tri is
-            // below every bid that can stand here.
+            // Nobody has bid. Klop and tri are for forehand after three
+            // passes.
+            None => {
+                !matches!(contract, Contract::Klop | Contract::Tri) || self.forehand_must_name()
+            }
+            // Higher, or the same from a seat of higher priority. Klop and
+            // tri are below every bid that can stand here.
             Some((holder, held)) => {
                 contract > held || (contract == held && self.rank(self.turn) < self.rank(holder))
             }
@@ -176,15 +180,15 @@ mod tests {
     #[test]
     fn longest_auction_fits() {
         // Bid whenever possible, the lowest legal contract; pass otherwise.
-        // This greedy auction stays under the longest one (13 calls).
+        // This greedy auction stays under the longest one (spec 010,
+        // criterion 5; `tests/bidding.rs` walks every auction).
         for forehand in Seat::ALL {
             let mut bidding = Bidding::new(forehand);
             while !bidding.is_over() {
-                let lowest = Contract::NORMAL.into_iter().find(|&c| bidding.may_bid(c));
+                let lowest = Contract::PLAYED.into_iter().find(|&c| bidding.may_bid(c));
                 assert!(lowest.is_some() || bidding.may_pass());
                 bidding.call(lowest);
             }
-            assert!(bidding.calls().len() <= 13, "{}", bidding.calls().len());
             assert!(bidding.calls().len() <= MAX_CALLS);
         }
     }

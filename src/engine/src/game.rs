@@ -15,9 +15,19 @@
 //!   discards. For tests, for the score and later for the critic. A player
 //!   or an actor network must not read it.
 //!
-//! The rules are those of spec 005 (flow A) and spec 009 (flow B: the
-//! round of announcements and kontra, see [`crate::announce`]). Klop, berač
-//! and the higher contracts come with spec 010.
+//! The rules are those of spec 005 (flow A), spec 009 (flow B: the round
+//! of announcements and kontra, see [`crate::announce`]) and spec 010
+//! (flow C: klop, berač, solo brez, valat as a contract, radelci).
+//!
+//! - Klop: no declarer. Forehand leads; the six talon cards go to the
+//!   winners of the first six tricks, each turned after the fourth card of
+//!   its trick (D160).
+//! - Berač, solo brez, valat: the declarer plays alone, takes nothing from
+//!   the talon, which is never shown, and leads. The round has kontra on
+//!   the game only (D162). Berač ends when the declarer takes a trick,
+//!   valat when the declarer loses one (D163).
+//! - Radelci: each seat's count at the start is given to
+//!   [`Game::with_radelci`]; the score gives the counts after the deal.
 
 use std::fmt;
 
@@ -109,6 +119,10 @@ pub enum EventKind {
     /// A seat raises the kontra level of the game or of a bonus by one.
     /// "Done" is no event (reading 1 of spec 009).
     Kontra(Target),
+    /// Klop: a talon card turned and given to the winner of a trick, after
+    /// its fourth card (spec 010, criterion 10; D160). Carries no seat and
+    /// the trick's number.
+    KlopTalon(Card),
     /// A card is played to a trick.
     Play(Card),
 }
@@ -201,6 +215,8 @@ pub struct Game {
     /// (D150, D151; see [`Game::shows`]). Read only while the partner is
     /// not public ([`PublicView::side_of`]).
     shown_opponents: [bool; 4],
+    /// The radelci of each seat at the start of the deal (spec 010).
+    radelci: [u8; 4],
     play: Option<PlayState>,
     /// The public events so far. Only the first `n_events` entries count.
     events: [Event; MAX_EVENTS],
@@ -223,6 +239,12 @@ impl Game {
     /// A new deal. `dealer` deals; the next seat is forehand. The hands go
     /// to the seats by seat index, whoever deals.
     pub fn new(deal: &Deal, dealer: Seat) -> Game {
+        Game::with_radelci(deal, dealer, [0; 4])
+    }
+
+    /// A new deal in which the seats hold radelci from earlier deals, by
+    /// seat index (spec 010, criteria 26 to 33).
+    pub fn with_radelci(deal: &Deal, dealer: Seat, radelci: [u8; 4]) -> Game {
         Game {
             dealer,
             phase: Phase::Bidding,
@@ -239,6 +261,7 @@ impl Game {
             round: Round::new(dealer),
             partner_shown: false,
             shown_opponents: [false; 4],
+            radelci,
             play: None,
             events: [START; MAX_EVENTS],
             n_events: 1,
@@ -277,16 +300,17 @@ impl Game {
                 if self.bidding.may_pass() {
                     legal.insert(Action::Pass);
                 }
-                for contract in Contract::NORMAL {
+                for contract in Contract::PLAYED {
                     if self.bidding.may_bid(contract) {
                         legal.insert(Action::Bid(contract));
                     }
                 }
             }
             Phase::ContractChoice => {
-                // The winning bid or any higher normal contract (S3 a).
+                // The winning bid or any higher contract (S3 a). A won klop
+                // has no choice: it is played at once.
                 if let Some((_, winning)) = self.bidding.winner() {
-                    for contract in Contract::NORMAL {
+                    for contract in Contract::PLAYED {
                         if contract >= winning {
                             legal.insert(Action::Bid(contract));
                         }
@@ -345,6 +369,18 @@ impl Game {
         let mut legal = ActionSet::EMPTY;
         // "Done" is always legal: alone it is a pass.
         legal.insert(Action::Done);
+        if self.contract.is_some_and(Contract::is_high) {
+            // Berač, solo brez, valat: kontra on the game only, no
+            // announcement (D162, S17 a). The declarer is alone and all
+            // know it: kontra and sub by the others, re and mort by the
+            // declarer.
+            let level = self.round.level(Target::Game);
+            let for_the_owner = announce::next_is_for_the_owner(level);
+            if level < announce::MORT && for_the_owner == (self.declarer == Some(seat)) {
+                legal.insert(Action::Kontra(Target::Game));
+            }
+            return legal;
+        }
         let hand = self.hand(seat);
 
         // Each bonus once in a deal, whoever said it (D141, B13-1 a).
@@ -503,12 +539,18 @@ impl Game {
                 self.contract = Some(contract);
                 self.log(EventKind::Contract(contract), seat);
                 // After the choice the talon is shown, unless a king is
-                // called first.
+                // called first. A high contract takes nothing from the
+                // talon and goes to the round at once.
                 self.phase = if contract.calls_king() {
                     Phase::KingCall
-                } else {
+                } else if contract.is_normal() {
                     self.log_talon();
                     Phase::TalonPick
+                } else {
+                    if let Some(declarer) = self.declarer {
+                        self.round = Round::new(declarer);
+                    }
+                    Phase::Announcements
                 };
             }
             (Phase::KingCall, Action::CallKing(suit)) => {
@@ -563,10 +605,18 @@ impl Game {
             }
             (Phase::Announcements, Action::Done) => {
                 if self.round.done() {
-                    // Forehand leads, whoever the declarer is and
-                    // whatever was announced.
-                    let play = PlayState::new(self.hands, self.dealer.next())
+                    // Forehand leads up to solo ena, whatever was
+                    // announced. From berač upward the declarer leads.
+                    let high = self.contract.is_some_and(Contract::is_high);
+                    let leader = match self.declarer {
+                        Some(declarer) if high => declarer,
+                        _ => self.dealer.next(),
+                    };
+                    let mut play = PlayState::new(self.hands, leader)
                         .expect("four separate hands of twelve after the exchange");
+                    if self.contract.is_some_and(Contract::is_negative) {
+                        play = play.negative();
+                    }
                     self.play = Some(play);
                     self.phase = Phase::Play;
                 }
@@ -580,11 +630,19 @@ impl Game {
                     let position = play.current_trick().len() + 1;
                     self.log_play(card, seat, trick, position);
                 }
+                let mut finished = None;
                 if let Some(play) = &mut self.play {
+                    let before = play.trick_history().len();
                     play.play(card).expect("a legal card is accepted");
+                    if play.trick_history().len() > before {
+                        finished = play.trick_history().last().copied();
+                    }
                     if play.is_over() {
                         self.phase = Phase::Over;
                     }
+                }
+                if let Some(trick) = finished {
+                    self.after_trick(&trick);
                 }
             }
             // A legal action always belongs to the phase, so nothing else
@@ -600,21 +658,42 @@ impl Game {
         if self.phase != Phase::Over {
             return None;
         }
+        let contract = self.contract?;
+        let play = self.play.as_ref()?;
+        if contract == Contract::Klop {
+            let piles = Seat::ALL.map(|seat| play.pile(seat));
+            let mut tricks_won = [0; 4];
+            for trick in play.trick_history() {
+                tricks_won[trick.winner.index()] += 1;
+            }
+            return Some(score::score_klop(piles, tricks_won, self.radelci));
+        }
         let full = self.full();
+        if contract.is_high() {
+            return Some(score::score_high(&score::HighOutcome {
+                contract,
+                declarer: self.declarer?,
+                tricks: play.trick_history(),
+                declarer_pile: full.declarer_pile(),
+                round: &self.round,
+                radelci: self.radelci,
+            }));
+        }
         let talon_with_opponents = if full.talon_rest_won() {
             CardSet::EMPTY
         } else {
             full.talon_rest()
         };
         Some(score::score(&Outcome {
-            contract: self.contract?,
+            contract,
             declarer: self.declarer?,
             partner: self.partner,
             called_king: self.called_king(),
-            tricks: self.play.as_ref()?.trick_history(),
+            tricks: play.trick_history(),
             declarer_pile: full.declarer_pile(),
             talon_with_opponents,
             round: &self.round,
+            radelci: self.radelci,
         }))
     }
 
@@ -695,9 +774,51 @@ impl Game {
 
     fn bid(&mut self, bid: Option<Contract>) {
         self.bidding.call(bid);
-        if let Some((declarer, _)) = self.bidding.winner() {
-            self.declarer = Some(declarer);
-            self.phase = Phase::ContractChoice;
+        match self.bidding.winner() {
+            Some((_, Contract::Klop)) => {
+                // Klop: no declarer, no choice, no talon pick, no round.
+                // The contract is public at once; forehand leads (spec 010,
+                // criterion 6).
+                self.contract = Some(Contract::Klop);
+                self.log(EventKind::Contract(Contract::Klop), None);
+                let play = PlayState::new(self.hands, self.dealer.next())
+                    .expect("four separate hands of twelve")
+                    .negative()
+                    .with_gifts(self.talon);
+                self.play = Some(play);
+                self.phase = Phase::Play;
+            }
+            Some((declarer, _)) => {
+                self.declarer = Some(declarer);
+                self.phase = Phase::ContractChoice;
+            }
+            None => {}
+        }
+    }
+
+    /// After a complete trick: the klop talon card (D160), and the early
+    /// end of berač and valat (D163).
+    fn after_trick(&mut self, trick: &Trick) {
+        let Some(play) = &self.play else {
+            return;
+        };
+        let number = play.trick_history().len();
+        if let Some(gift) = play.gift(number) {
+            self.push_event(Event {
+                kind: EventKind::KlopTalon(gift),
+                seat: None,
+                trick: number as u8,
+                position: 0,
+            });
+        }
+        let declarer_took_it = self.declarer == Some(trick.winner);
+        let ends = match self.contract {
+            Some(Contract::Berac | Contract::OdprtiBerac) => declarer_took_it,
+            Some(Contract::Valat | Contract::BarvniValat) => !declarer_took_it,
+            _ => false,
+        };
+        if ends {
+            self.phase = Phase::Over;
         }
     }
 
@@ -716,12 +837,20 @@ impl Game {
         self.called.map(|suit| Card::court(suit, Rank::Kralj))
     }
 
-    /// The talon is face up from the talon pick on.
+    /// The talon is face up from the talon pick on, in the six normal
+    /// contracts. In klop and the high contracts it is never shown as a
+    /// whole (in klop its cards are turned one by one, see
+    /// [`PublicView::klop_talon`]).
     fn talon_shown(&self) -> bool {
-        matches!(
-            self.phase,
-            Phase::TalonPick | Phase::Discard | Phase::Announcements | Phase::Play | Phase::Over
-        )
+        self.contract.is_some_and(Contract::is_normal)
+            && matches!(
+                self.phase,
+                Phase::TalonPick
+                    | Phase::Discard
+                    | Phase::Announcements
+                    | Phase::Play
+                    | Phase::Over
+            )
     }
 
     fn talon_set(&self) -> CardSet {
@@ -905,6 +1034,11 @@ impl<'a> PublicView<'a> {
         let Some(contract) = self.game.contract else {
             return PublicPartner::NotKnown;
         };
+        // Klop has no declarer and no teams: nobody is a partner, and nobody
+        // is known as an opponent (spec 010).
+        if contract == Contract::Klop {
+            return PublicPartner::NotKnown;
+        }
         if !contract.calls_king() || self.king_in_talon() {
             return PublicPartner::Alone;
         }
@@ -985,6 +1119,26 @@ impl<'a> PublicView<'a> {
             Some(play) => play.pile(seat),
             None => CardSet::EMPTY,
         }
+    }
+
+    /// Klop: the talon cards given to tricks so far, each turned after the
+    /// fourth card of its trick (D160). Empty in every other contract.
+    pub fn klop_talon(&self) -> CardSet {
+        match &self.game.play {
+            Some(play) => play.gifts_given(),
+            None => CardSet::EMPTY,
+        }
+    }
+
+    /// The klop talon card given to trick `trick` (1 to 12), once given.
+    pub fn klop_gift(&self, trick: usize) -> Option<Card> {
+        self.game.play.as_ref().and_then(|play| play.gift(trick))
+    }
+
+    /// Each seat's radelci at the start of the deal, by seat index. They
+    /// are public (spec 010, criterion 31).
+    pub fn radelci(&self) -> [u8; 4] {
+        self.game.radelci
     }
 
     /// How many cards a seat holds.
@@ -1119,6 +1273,12 @@ impl FullView<'_> {
         // gets the packet he did not pick so he did not lose the mond".
         // Only the declarer's own valat: when the opponents take all
         // twelve, the packets stay with them.
+        // Spec 010, criterion 20: in berač, solo brez and valat nobody takes
+        // from the talon, and it counts for the opponents, all twelve tricks
+        // or not.
+        if self.game.contract.is_some_and(Contract::is_high) {
+            return false;
+        }
         let tricks = self.game.tricks();
         if tricks.len() == TRICKS
             && tricks
@@ -1165,7 +1325,12 @@ impl FullView<'_> {
                 pile = pile | trick.cards.into_iter().collect();
             }
         }
-        if self.game.taken.is_some() && !self.talon_rest_won() {
+        // The talon goes to the opponents from the pick on, and in the high
+        // contracts, where nobody takes from it, from the start (spec 010,
+        // criterion 20). Klop has no opponents: the talon goes to the
+        // tricks there.
+        let high = self.game.contract.is_some_and(Contract::is_high);
+        if (self.game.taken.is_some() || high) && !self.talon_rest_won() {
             pile = pile | self.talon_rest();
         }
         pile

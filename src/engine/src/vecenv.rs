@@ -7,7 +7,8 @@
 //!
 //! **Runs.** A table plays runs of 24 deals (D117). Inside a run the dealer
 //! moves one seat per deal. The first dealer of run `r` at table `t` is
-//! seat `(t + r) mod 4`.
+//! seat `(t + r) mod 4`. Radelci carry over from deal to deal inside a run
+//! and are zero at the start of each run (D117 C, spec 010 criterion 32).
 //!
 //! **Seeds.** The cards of a deal depend on four numbers only: the base
 //! seed of the environment, the table, the run and the deal's number in
@@ -33,6 +34,7 @@ use std::fmt;
 use rayon::prelude::*;
 
 use crate::action::Action;
+use crate::contract::Contract;
 use crate::deal::Seat;
 use crate::encode::{
     self, CRITIC_FEATURES, MAX_TOKENS, N_ACTIONS, N_SCORE_PARTS, STATE_FEATURES, TOKEN_FIELDS,
@@ -183,6 +185,9 @@ pub struct EnvState {
     pub run: Vec<u64>,
     /// The number of the current deal in its run, 0 to 23.
     pub deal_in_run: Vec<u32>,
+    /// 4 per table, by seat number: the radelci at the start of the
+    /// current deal.
+    pub radelci: Vec<u8>,
     /// How many deals each table has finished.
     pub deals_done: Vec<u64>,
     /// How many actions the current deal of each table has had.
@@ -199,6 +204,11 @@ struct Table {
     run: u64,
     deal_in_run: u32,
     deals_done: u64,
+    /// The radelci of the seats at the start of the current deal.
+    radelci: [u8; 4],
+    /// The contract of the deal that ended with the last step, if one did
+    /// (spec 010, criterion 39).
+    finished: Option<Contract>,
     game: Game,
 }
 
@@ -209,16 +219,20 @@ impl Table {
 
     fn deal_out(&mut self, base_seed: u64) {
         let seed = deal_seed(base_seed, self.index, self.run, u64::from(self.deal_in_run));
-        self.game = Game::from_seed(seed, self.dealer());
+        self.game = Game::with_radelci(&crate::Deal::from_seed(seed), self.dealer(), self.radelci);
     }
 
     /// Moves on to the next deal, or to the first deal of the next run.
     fn next_deal(&mut self, base_seed: u64) {
+        if let Some(score) = self.game.score() {
+            self.radelci = score.radelci_after();
+        }
         self.deals_done += 1;
         self.deal_in_run += 1;
         if self.deal_in_run as usize == DEALS_PER_RUN {
             self.deal_in_run = 0;
             self.run += 1;
+            self.radelci = [0; 4];
         }
         self.deal_out(base_seed);
     }
@@ -374,6 +388,8 @@ impl Tables {
                 run: 0,
                 deal_in_run: 0,
                 deals_done: 0,
+                radelci: [0; 4],
+                finished: None,
                 game: Game::from_seed(deal_seed(base_seed, index, 0, 0), first_dealer(index, 0)),
             })
             .collect();
@@ -405,6 +421,20 @@ impl Tables {
     /// Where a table stands: its run, the number of its deal in the run and
     /// the number of deals it has finished. `None` for a table that does
     /// not exist.
+    /// The contract of each deal that ended with the last step, by table:
+    /// its ladder index (0 klop to 11 valat, `Contract::index`), or -1
+    /// where no deal ended (spec 010, criterion 39).
+    pub fn finished_contracts(&self) -> Vec<i64> {
+        self.tables
+            .iter()
+            .map(|table| {
+                table
+                    .finished
+                    .map_or(-1, |contract| contract.index() as i64)
+            })
+            .collect()
+    }
+
     pub fn position(&self, table: usize) -> Option<(u64, u32, u64)> {
         let table = self.tables.get(table)?;
         Some((table.run, table.deal_in_run, table.deals_done))
@@ -648,6 +678,7 @@ impl Tables {
                     ) = row;
                     // The action is a legal one: checked by `step_into`, or
                     // drawn from the legal set.
+                    table.finished = None;
                     if let Some(action) = choose(table) {
                         let applied = table.game.apply(action);
                         debug_assert!(applied.is_ok());
@@ -667,6 +698,7 @@ impl Tables {
                                 out.copy_from_slice(&row);
                             }
                         }
+                        table.finished = table.game.public().contract();
                         table.next_deal(base_seed);
                     }
                     encode_table(
@@ -694,6 +726,7 @@ impl Tables {
             base_seed: self.base_seed,
             run: Vec::with_capacity(n),
             deal_in_run: Vec::with_capacity(n),
+            radelci: Vec::with_capacity(4 * n),
             deals_done: Vec::with_capacity(n),
             n_actions: Vec::with_capacity(n),
             actions: vec![0; n * MAX_ACTIONS],
@@ -707,6 +740,7 @@ impl Tables {
             let slots = full.action_slots();
             state.run.push(table.run);
             state.deal_in_run.push(table.deal_in_run);
+            state.radelci.extend(table.radelci);
             state.deals_done.push(table.deals_done);
             state.n_actions.push(slots.len() as u32);
             row[..slots.len()].copy_from_slice(slots);
@@ -734,7 +768,10 @@ impl Tables {
             state.deals_done.len(),
             state.n_actions.len(),
         ];
-        if lengths != [n; 4] || state.actions.len() != n * MAX_ACTIONS {
+        if lengths != [n; 4]
+            || state.actions.len() != n * MAX_ACTIONS
+            || state.radelci.len() != 4 * n
+        {
             return bad(format!("it is not for {n} tables"));
         }
 
@@ -768,6 +805,8 @@ impl Tables {
                 run: state.run[index],
                 deal_in_run,
                 deals_done: state.deals_done[index],
+                radelci: [0, 1, 2, 3].map(|seat| state.radelci[4 * index + seat]),
+                finished: None,
                 game: Game::from_seed(0, Seat::ALL[0]),
             };
             table.deal_out(self.base_seed);
@@ -884,6 +923,11 @@ impl VecEnv {
     /// See [`Tables::game`].
     pub fn game(&self, table: usize) -> Option<&Game> {
         self.tables.game(table)
+    }
+
+    /// See [`Tables::finished_contracts`].
+    pub fn finished_contracts(&self) -> Vec<i64> {
+        self.tables.finished_contracts()
     }
 
     /// The arrays of the seat to act at every table. They stay as they are

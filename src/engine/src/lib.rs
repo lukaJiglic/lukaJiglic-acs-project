@@ -13,36 +13,36 @@
 //! - Spec 009 (flow B): the round of announcements and kontra between the
 //!   talon exchange and the first lead ([`announce`]).
 //!
-//! Klop, berač and the higher contracts come with spec 010.
+//! - Spec 010 (flow C): klop, berač, solo brez, valat as a contract, and
+//!   radelci ([`Game::with_radelci`]).
+//!
+//! Odprti berač and barvni valat are pinned off (D44).
 //!
 //! Card names are Slovenian without diacritics: `Kralj`, `Dama`, `Kaval`,
 //! `Fant`; `PAGAT` (tarok I), `MOND` (tarok XXI), `SKIS`; `Srce`, `Karo`,
 //! `Pik`, `Kriz`.
 //!
-//! A whole deal with the lowest legal action at every step. In the round
-//! of announcements every seat passes:
+//! A whole deal with the lowest legal action at every step. Every seat
+//! passes, so forehand names the lowest contract, klop:
 //!
 //! ```
-//! use tarok_engine::{Action, Game, Phase, Seat};
+//! use tarok_engine::{Contract, Game, Phase, Seat};
 //!
 //! // Seat 3 deals, so seat 0 is forehand.
 //! let mut game = Game::from_seed(7, Seat::ALL[3]);
 //! while game.phase() != Phase::Over {
 //!     let seat = game.to_act().unwrap();
-//!     let mut action = game.legal_actions().iter().next().unwrap();
-//!     if game.phase() == Phase::Announcements {
-//!         action = Action::Done;
-//!     }
+//!     let action = game.legal_actions().iter().next().unwrap();
 //!     // What the seat may look at: the public state and its own view.
 //!     assert!(game.private(seat).hand().len() <= 15);
 //!     game.apply(action).unwrap();
 //! }
+//! assert_eq!(game.public().contract(), Some(Contract::Klop));
+//! // Each seat writes its own klop entry: -70, +70, or minus its points
+//! // rounded to 5.
 //! let score = game.score().unwrap();
-//! assert_eq!(score.declarer_points() + score.opponents_points(), 70);
-//! // The entries: declarer and partner the same, opponents 0, and -20 for
-//! // a lost mond.
 //! let entries = score.entries();
-//! assert!(entries.iter().all(|entry| entry % 5 == 0));
+//! assert!(entries.iter().all(|entry| entry % 5 == 0 && *entry <= 70));
 //! ```
 //!
 //! The card play alone, without bidding and scoring:

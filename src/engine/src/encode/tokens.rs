@@ -25,6 +25,7 @@ const DISCARD_SHOWN: usize = 92;
 const ANNOUNCE: usize = 146;
 const KONTRA: usize = 151;
 const PLAY: usize = 159;
+const KLOP_TALON: usize = 213;
 
 /// The event id of a public event.
 ///
@@ -32,7 +33,8 @@ const PLAY: usize = 159;
 /// pass, then the twelve contracts in bidding order. The announcements are
 /// 146 to 150 and the kontra targets 151 to 156, in the order of their
 /// action slots. The ids 157 ("done") and 158 (barvni valat) are never
-/// written: "done" is no event (reading 1 of spec 009).
+/// written: "done" is no event (reading 1 of spec 009). A klop talon card
+/// is 213 plus the card's index (spec 010).
 pub const fn event_id(kind: EventKind) -> usize {
     match kind {
         EventKind::Start => BOS,
@@ -46,6 +48,7 @@ pub const fn event_id(kind: EventKind) -> usize {
         EventKind::Announce(bonus) => ANNOUNCE + bonus.index(),
         EventKind::Kontra(target) => KONTRA + target.index(),
         EventKind::Play(card) => PLAY + card.index() as usize,
+        EventKind::KlopTalon(card) => KLOP_TALON + card.index() as usize,
     }
 }
 

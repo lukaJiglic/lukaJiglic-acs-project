@@ -11,7 +11,9 @@ Built so far:
 
 - Spec 009 (flow B): the round of announcements and kontra between the talon exchange and the first lead, its scoring, its tokens and state features, and the replay of a record of another engine version. See "The round of announcements" below. The crate version went to 0.3.0 with it.
 
-Not yet: klop, berač, solo brez, valat as a bid, radelci (spec 010). Their features stay zero and their action slots masked.
+- Spec 010 (flow C): klop, berač, solo brez and valat as a contract, kontra on the game in the high contracts, and radelci. See "Deal flow C" below. The crate version went to 0.4.0 with it.
+
+Pinned off (D44): odprti berač and barvni valat. Their slots stay masked and their features zero.
 
 ## Layout
 
@@ -55,6 +57,17 @@ Four points are played and scored as the user ruled on 2026-11-12 (spec 013). Th
 The mond's player writes the -20 in a trula trick too, whoever wins it (S22 a).
 
 A game record names the engine version. A record written by 0.1.0 can replay to other entries under 0.2.0, or stop at a decision, when one of these points came up in its deal. A record of 0.2.0 has no round of announcements and stops at the first card under 0.3.0. In both cases the error names both versions.
+
+## Deal flow C (spec 010)
+
+The rules are pagat.com's with the answers of the user's table (D160 to D166).
+
+- **The ladder.** Klop and tri for forehand after three passes; dve to valat for every seat. The declarer may name the bid or any higher contract. A named klop is played at once: no declarer, no talon pick, forehand leads.
+- **Klop.** A seat must beat the highest card in the trick if it can, and may play the pagat only when it is the only legal card (`trick::legal_cards_negative`; the pagat rule comes first). Tricks 1 to 6 each get one talon card, turned after the fourth card (D160), for the trick's winner. 35 points or more writes −70, no trick +70; if any seat writes either, only those score. Otherwise each writes minus its points rounded to 5.
+- **Berač 70, solo brez 80, valat 500.** The declarer plays alone, takes nothing from the talon, which is never shown, and leads. Berač has the duty to beat and the pagat rule. A round with kontra on the game only (D162). Berač ends when the declarer takes a trick, valat when the declarer loses one (D163). Flat values, times the kontra. Mondfang only in solo brez, and not for a mond in the talon.
+- **Radelci.** `Game::with_radelci` takes each seat's count at the start; `Score::radelci_after` gives them after the deal. A declarer with a radelc doubles its entry and the partner's once, but not the mondfang. A win cancels one and adds +70 in score part 9, in training only (D117 B). A seat that wins a klop with a radelc writes +140 and cancels one (D161). After klop, a high contract or any valat every seat gets one (S32 a, D164). The environment carries the counts through a run of 24 deals and resets them with the run.
+
+A record of 0.3.0 has no `radelci` and is read with zeros. Its legal slots differ (the new contracts are legal), so it replays as a record of another version (D135).
 
 ## The round of announcements (spec 009)
 

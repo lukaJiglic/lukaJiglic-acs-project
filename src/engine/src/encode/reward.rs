@@ -7,8 +7,8 @@
 //! An entry is a sum of ten parts: game, difference, trula, kralji, kralj
 //! ultimo, pagat ultimo, valat, mondfang, klop, radelc. The same formula is
 //! applied to each part on its own, which gives 4 x 10 numbers; the ten of
-//! a seat add up to its reward. Klop and radelc are zero until those rules
-//! are built.
+//! a seat add up to its reward. The entries are the training entries:
+//! the paper entry plus the +70 of a cancelled radelc (D117 B, part 9).
 
 use crate::score::Score;
 
@@ -17,9 +17,13 @@ use super::{N_SCORE_PARTS, REWARD_SCALE};
 /// The entries of a deal and the rewards made from them, by seat index.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rewards {
-    /// The entry each seat writes.
+    /// The entry each seat writes on paper: the sum of its first nine
+    /// parts.
     pub entries: [i32; 4],
-    /// The ten parts of each entry; they add up to the entry.
+    /// The entry the reward is made from: the paper entry plus the +70 of
+    /// a cancelled radelc (D117 B). The sum of all ten parts.
+    pub training_entries: [i32; 4],
+    /// The ten parts of each entry; they add up to the training entry.
     pub entry_parts: [[i32; N_SCORE_PARTS]; 4],
     /// The reward of each seat: the sum of its ten reward parts.
     pub reward: [f32; 4],
@@ -32,7 +36,6 @@ pub fn rewards(score: &Score) -> Rewards {
     let mut entry_parts = [[0i32; N_SCORE_PARTS]; 4];
     for (seat, row) in crate::deal::Seat::ALL.into_iter().zip(&mut entry_parts) {
         let p = score.parts(seat);
-        // Klop (8) and radelc (9) stay zero.
         *row = [
             p.game,
             p.difference,
@@ -42,8 +45,8 @@ pub fn rewards(score: &Score) -> Rewards {
             p.pagat_ultimo,
             p.valat,
             p.mondfang,
-            0,
-            0,
+            p.klop,
+            p.radelc,
         ];
     }
 
@@ -53,8 +56,9 @@ pub fn rewards(score: &Score) -> Rewards {
     };
 
     let entries = score.entries();
-    let total_entry: i32 = entries.iter().sum();
-    let reward = entries.map(|entry| relative(entry, total_entry));
+    let training_entries = score.training_entries();
+    let total_entry: i32 = training_entries.iter().sum();
+    let reward = training_entries.map(|entry| relative(entry, total_entry));
 
     let mut parts = [[0f32; N_SCORE_PARTS]; 4];
     for part in 0..N_SCORE_PARTS {
@@ -71,6 +75,7 @@ pub fn rewards(score: &Score) -> Rewards {
     // allow 1e-6 times the largest reward of the deal.
     Rewards {
         entries,
+        training_entries,
         entry_parts,
         reward,
         parts,

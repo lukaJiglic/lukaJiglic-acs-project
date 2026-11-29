@@ -6,8 +6,9 @@
 //! seat" blocks have three: next, across, previous.
 //!
 //! The features read the public view and the observer's private view only.
-//! Blocks A8 (klop talon), D3 (barvni valat), G2 and G3 (reserved rule
-//! slots, radelci) belong to rules that are not built: they stay zero.
+//! Blocks D3 (barvni valat) and G2 (reserved rule slots) belong to rules
+//! that are pinned off: they stay zero. A8 (the klop talon) and G3
+//! (radelci) are filled since spec 010.
 
 use crate::action::Action;
 use crate::announce::{Bonus, Target};
@@ -30,6 +31,7 @@ const A4: usize = 432;
 const A5: usize = 486;
 const A6: usize = 540;
 const A7: usize = 594;
+const A8: usize = 648;
 const B1: usize = 702;
 const B2: usize = 710;
 const B3: usize = 723;
@@ -56,6 +58,7 @@ const F4: usize = 1222;
 const F5: usize = 1276;
 const F6: usize = 1330;
 const G1: usize = 1346;
+const G3: usize = 1378;
 
 /// Sets the bit of each card, from `offset`.
 fn set_cards(out: &mut [f32], offset: usize, cards: CardSet) {
@@ -124,6 +127,8 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     set_cards(out, A5, public.taken_cards());
     set_cards(out, A6, private.discards());
     set_cards(out, A7, public.shown_discards());
+    // A8: the klop talon cards given to tricks so far (spec 010).
+    set_cards(out, A8, public.klop_talon());
 
     // --- B: contract and roles ------------------------------------------
     out[B1 + phase_index(public.phase())] = 1.0;
@@ -140,6 +145,9 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     // fixed: with the contract in a solo, with the call otherwise.
     if declarer == Some(observer) {
         out[B4] = 1.0;
+    } else if contract == Some(Contract::Klop) {
+        // Klop: no teams (spec 010, criterion 34).
+        out[B4 + 3] = 1.0;
     } else if let Some(contract) = contract
         && (!contract.calls_king() || public.called_suit().is_some())
     {
@@ -167,7 +175,7 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     if public.called_king().is_some_and(|king| hand.contains(king)) {
         out[B7 + 2] = 1.0;
     }
-    if partner == PublicPartner::Alone {
+    if partner == PublicPartner::Alone && declarer.is_some() {
         out[B7 + 3] = 1.0;
     }
     out[B8 + rel(public.dealer())] = 1.0;
@@ -257,6 +265,12 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     for (_, chosen, options) in SCORING_TOGGLES {
         out[offset + chosen] = 1.0;
         offset += options;
+    }
+    // G3: each seat's radelci at the start of the deal / 3, capped at 1
+    // (spec 010, criterion 31). They are public.
+    for seat in Seat::ALL {
+        let count = public.radelci()[seat.index()].min(3);
+        out[G3 + rel(seat)] = f32::from(count) / 3.0;
     }
 }
 

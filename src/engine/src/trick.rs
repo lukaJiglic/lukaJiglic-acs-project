@@ -1,8 +1,9 @@
-//! Trick winner and legal cards for normal contracts.
+//! Trick winner and legal cards.
 //!
 //! Rules source: research/01 B3 "Play" and the baseline in rule-switches.md.
-//! Klop, berač and barvni valat have other rules (must overtake, pagat last,
-//! taroks do not beat the led suit). Those come with later specs.
+//! Klop and berač add the duty to beat and the pagat rule (spec 010,
+//! criteria 7 and 8): see [`legal_cards_negative`]. Barvni valat, where
+//! taroks do not beat the led suit, is pinned off (D44).
 
 use crate::card::Card;
 use crate::cardset::CardSet;
@@ -16,6 +17,13 @@ use crate::cardset::CardSet;
 /// - Otherwise the highest tarok wins. The škis is the highest tarok.
 /// - With no tarok, the highest card of the led suit wins.
 pub fn winner(cards: &[Card; 4]) -> usize {
+    winner_so_far(cards)
+}
+
+/// The position of the card that takes a trick that may not be complete
+/// yet: one to four cards in the order of play. The rules of [`winner`].
+/// Panics on an empty slice.
+pub fn winner_so_far(cards: &[Card]) -> usize {
     let position = |wanted: Card| cards.iter().position(|&c| c == wanted);
     if let (Some(skis), Some(mond), Some(pagat)) = (
         position(Card::SKIS),
@@ -83,4 +91,33 @@ pub fn legal_cards(hand: CardSet, led: Option<Card>) -> CardSet {
     }
     let taroks = hand & CardSet::TAROKS;
     if taroks.is_empty() { hand } else { taroks }
+}
+
+/// The cards of `hand` that may be played in klop and berač (spec 010,
+/// criteria 7 and 8). `table` is the cards of the trick so far, in the
+/// order of play.
+///
+/// - Start from the cards of [`legal_cards`].
+/// - The pagat rule first: the pagat is legal only when it is the only one
+///   of them (reading 1 of spec 010).
+/// - Then the duty to beat: if one of the rest would take the trick when
+///   played now, only those that would are legal.
+pub fn legal_cards_negative(hand: CardSet, table: &[Card]) -> CardSet {
+    let mut legal = legal_cards(hand, table.first().copied());
+    if legal.len() > 1 {
+        legal.remove(Card::PAGAT);
+    }
+    if table.is_empty() {
+        return legal;
+    }
+    let mut beating = CardSet::EMPTY;
+    let mut trick = [Card::PAGAT; 4];
+    trick[..table.len()].copy_from_slice(table);
+    for card in legal.iter() {
+        trick[table.len()] = card;
+        if winner_so_far(&trick[..=table.len()]) == table.len() {
+            beating.insert(card);
+        }
+    }
+    if beating.is_empty() { legal } else { beating }
 }

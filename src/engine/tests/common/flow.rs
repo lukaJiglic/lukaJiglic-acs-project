@@ -265,11 +265,17 @@ pub fn levels(game: &Game) -> [u8; 6] {
 /// What the helpers of flow A take when they "take the lowest legal
 /// action": the lowest slot, but in the round of announcements "done", so
 /// that every seat passes there (spec 009, criterion 5).
+///
+/// Klop is left out: forehand after three passes names tri, as before spec
+/// 010, so the deals of the earlier tests stay as they were.
 pub fn lowest_action(game: &Game) -> Action {
     if game.phase() == Phase::Announcements {
         return Action::Done;
     }
-    game.legal_actions().iter().next().expect("a legal action")
+    game.legal_actions()
+        .iter()
+        .find(|&action| action != Action::Bid(Contract::Klop))
+        .expect("a legal action")
 }
 
 /// Takes the lowest legal action (lowest slot; "done" in the round of
@@ -356,7 +362,32 @@ fn play_random_with(
     speak: bool,
     mut before: impl FnMut(&Game),
 ) -> Game {
-    let mut game = Game::from_seed(seed, dealer);
+    play_random_full(seed, dealer, [0; 4], choices, speak, false, &mut before)
+}
+
+/// As [`play_random_b`], on the whole ladder of spec 010: klop, berač,
+/// solo brez and valat come up too. `radelci` are the seats' radelci at
+/// the start.
+pub fn play_random_c(
+    seed: u64,
+    dealer: Seat,
+    radelci: [u8; 4],
+    choices: &[u8],
+    mut before: impl FnMut(&Game),
+) -> Game {
+    play_random_full(seed, dealer, radelci, choices, true, true, &mut before)
+}
+
+fn play_random_full(
+    seed: u64,
+    dealer: Seat,
+    radelci: [u8; 4],
+    choices: &[u8],
+    speak: bool,
+    flow_c: bool,
+    before: &mut dyn FnMut(&Game),
+) -> Game {
+    let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, radelci);
     let mut script = if speak {
         Vec::new()
     } else {
@@ -395,6 +426,20 @@ fn play_random_with(
         }
         let choice = u32::from(choices[step % choices.len()]);
         let naming = matches!(game.phase(), Phase::Bidding | Phase::ContractChoice);
+        // Flows A and B: the bids of the six normal contracts only, as
+        // before spec 010, so a seed gives the deal it gave then. The new
+        // contracts are played by `play_random_c`.
+        let legal = if naming && !flow_c {
+            legal
+                .iter()
+                .filter(|action| match action {
+                    Action::Bid(contract) => contract.is_normal(),
+                    _ => true,
+                })
+                .collect()
+        } else {
+            legal
+        };
         let index = match (naming, choice % 4) {
             (false, _) => choice % legal.len(),
             (true, 0) => (choice / 4) % legal.len(),
@@ -445,6 +490,28 @@ pub fn seeded_game_b_with(seed: u64, before: impl FnMut(&Game)) -> Game {
         .collect();
     let dealer = Seat::ALL[(seed % 4) as usize];
     play_random_b(seed, dealer, &choices, before)
+}
+
+/// As [`seeded_game_b`], on the whole ladder of spec 010, with each
+/// seat's radelci at the start: a random deal of flow C that depends on
+/// the seed and the radelci only.
+pub fn seeded_game_c(seed: u64, radelci: [u8; 4]) -> Game {
+    seeded_game_c_with(seed, radelci, |_| {})
+}
+
+/// As [`seeded_game_c`]; `before` sees the game before each action.
+pub fn seeded_game_c_with(seed: u64, radelci: [u8; 4], before: impl FnMut(&Game)) -> Game {
+    let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    let choices: Vec<u8> = (0..191)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 24) as u8
+        })
+        .collect();
+    let dealer = Seat::ALL[(seed % 4) as usize];
+    play_random_c(seed, dealer, radelci, &choices, before)
 }
 
 /// The deal of the tests of the round of announcements (spec 009).

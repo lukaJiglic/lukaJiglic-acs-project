@@ -1,0 +1,105 @@
+//! Spec 010, criterion 41: a second scorer, written from criteria 11 to 33
+//! and 25a, agrees with `Game::score` on every part of every seat and on
+//! the radelci after the deal, on 10,000 random deals of flow C.
+//! Criterion 40 in part: every contract of the ladder occurs.
+
+mod common;
+
+use common::flow::seeded_game_c;
+use common::second_scorer_c::{engine_parts_c, second_score_c};
+use tarok_engine::{Contract, Phase, Seat, Target};
+
+const DEALS: u64 = 10_000;
+
+/// Each seat's radelci at the start, 0 to 3, from the seed.
+fn start_radelci(seed: u64) -> [u8; 4] {
+    let mut state = seed.wrapping_mul(0xD1B5_4A32_D192_ED03) ^ 0x5DEE_CE66;
+    state ^= state >> 29;
+    [0, 1, 2, 3].map(|i| ((state >> (8 * i + 3)) % 4) as u8)
+}
+
+#[test]
+fn second_scorer_agrees_on_flow_c() {
+    let mut counts = [0usize; 12];
+    let mut with_radelc = 0usize;
+    // Cases the comparison must have met, so that it tests the rules of
+    // criteria 25a, 22, 26, 29 and 30 and not only the plain scores.
+    let mut klop_doubled = 0usize;
+    let mut high_under_kontra = 0usize;
+    let mut solo_brez_mondfang = 0usize;
+    let mut normal_valat = 0usize;
+    let mut normal_doubled = 0usize;
+    let mut radelc_cancelled = 0usize;
+    for seed in 0..DEALS {
+        let radelci = start_radelci(seed);
+        let game = seeded_game_c(seed, radelci);
+        assert_eq!(game.phase(), Phase::Over, "seed {seed}");
+        let contract = game.public().contract().expect("a contract");
+        counts[contract.index()] += 1;
+        if radelci.iter().any(|&r| r > 0) {
+            with_radelc += 1;
+        }
+
+        let second = second_score_c(&game);
+        let declarer = game.public().declarer();
+        let declarer_has = declarer.is_some_and(|d| radelci[d.index()] > 0);
+        if contract == Contract::Klop && second.parts.iter().any(|p| p[8] == 140) {
+            klop_doubled += 1;
+        }
+        if contract.is_high() && game.public().kontra_level(Target::Game) > 0 {
+            high_under_kontra += 1;
+        }
+        if contract == Contract::SoloBrez && second.parts.iter().any(|p| p[7] != 0) {
+            solo_brez_mondfang += 1;
+        }
+        if contract.is_normal() && second.parts.iter().any(|p| p[6] != 0) {
+            normal_valat += 1;
+        }
+        if contract.is_normal() && declarer_has {
+            normal_doubled += 1;
+        }
+        if contract != Contract::Klop && second.parts.iter().any(|p| p[9] != 0) {
+            radelc_cancelled += 1;
+        }
+        let score = game.score().expect("the deal is over");
+        for seat in Seat::ALL {
+            assert_eq!(
+                engine_parts_c(&game, seat),
+                second.parts[seat.index()],
+                "seed {seed}, {contract}, radelci {radelci:?}, seat {}: parts (game, \
+                 difference, trula, kralji, kralj ultimo, pagat ultimo, valat, mondfang, \
+                 klop, radelc), engine left, second scorer right",
+                seat.index()
+            );
+        }
+        assert_eq!(
+            score.radelci_after(),
+            second.radelci_after,
+            "seed {seed}, {contract}, radelci {radelci:?}: radelci after the deal"
+        );
+    }
+
+    eprintln!("deals per contract over {DEALS} deals:");
+    for contract in Contract::ALL {
+        eprintln!("  {contract}: {}", counts[contract.index()]);
+    }
+    eprintln!("deals with a radelc at the start: {with_radelc}");
+    let met = [
+        ("klop +70 doubled by a radelc", klop_doubled),
+        ("high contract under kontra", high_under_kontra),
+        ("solo brez with a mondfang", solo_brez_mondfang),
+        ("normal contract with a valat part", normal_valat),
+        ("normal contract, declarer with a radelc", normal_doubled),
+        ("declarer's radelc cancelled", radelc_cancelled),
+    ];
+    for (name, count) in met {
+        eprintln!("  {name}: {count}");
+        assert!(count > 0, "never met: {name}");
+    }
+    for contract in Contract::PLAYED {
+        assert!(
+            counts[contract.index()] > 0,
+            "{contract} never occurs in {DEALS} deals"
+        );
+    }
+}

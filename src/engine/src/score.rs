@@ -1,4 +1,4 @@
-//! Scoring of the six normal contracts.
+//! Scoring: the six normal contracts, klop, the high contracts, radelci.
 //!
 //! Rules source: spec 005 criteria 29-44 with the answers of D118, written
 //! from pagat.com's four-player rules, and research/01 B3. Two points are
@@ -19,9 +19,26 @@
 //!   difference together, or one announced bonus. Silent bonuses, the
 //!   silent valat and the mondfang are never multiplied (S21 a).
 //!
-//! The score of a deal is one entry per seat. An entry is the sum of eight
+//! Flow C (spec 010, with D160 to D166):
+//!
+//! - Klop ([`score_klop`]): a seat with 35 points or more writes -70
+//!   (S28 b), a seat that won no trick +70. If any seat writes either,
+//!   only those seats score. Otherwise each writes minus its points
+//!   rounded to the nearest 5 (S25 a).
+//! - Berač 70, solo brez 80, valat 500 ([`score_high`]): flat, for or
+//!   against the declarer, times the kontra on the game (D162). Mondfang
+//!   only in solo brez, and not for a mond in the talon.
+//! - Radelci ([`apply_radelci`]): a declarer with a radelc has the hand
+//!   doubled once, the partner's entry with it, but not the mondfang. A
+//!   win cancels one of the declarer's radelci. A seat that wins a klop
+//!   with a radelc writes +140 and cancels one (D161). After klop, a high
+//!   contract or any valat every seat gets one (S32 a, D164).
+//!
+//! The score of a deal is one entry per seat. An entry is the sum of nine
 //! parts, kept apart because the value head of the network predicts them
-//! separately (D15). A multiplied part holds the multiplied amount.
+//! separately (D15, D121). A multiplied part holds the multiplied amount.
+//! A tenth part, `radelc`, is not on paper: in training a cancelled radelc
+//! adds 70 (D117 B).
 
 use crate::announce::{self, Bonus, Round, Target};
 use crate::card::Card;
@@ -81,10 +98,16 @@ pub struct ScoreParts {
     /// taken is not lost when the declarer's side takes all twelve tricks
     /// (D133).
     pub mondfang: i32,
+    /// Klop: the seat's own entry (-70, +70, +140 with a radelc, or minus
+    /// its rounded points). Every other part is then 0.
+    pub klop: i32,
+    /// Training only: +70 when this deal cancels one of the seat's radelci
+    /// (D117 B). Not part of the paper entry.
+    pub radelc: i32,
 }
 
 impl ScoreParts {
-    /// The entry: the sum of the parts.
+    /// The entry written on paper: the sum of the parts but `radelc`.
     pub const fn entry(&self) -> i32 {
         self.game
             + self.difference
@@ -94,6 +117,27 @@ impl ScoreParts {
             + self.pagat_ultimo
             + self.valat
             + self.mondfang
+            + self.klop
+    }
+
+    /// The entry the reward is made from: the paper entry plus the +70 of
+    /// a cancelled radelc (D117 B).
+    pub const fn training_entry(&self) -> i32 {
+        self.entry() + self.radelc
+    }
+
+    /// The parts a radelc doubles: all but the mondfang, klop and radelc.
+    const fn doubled(self) -> ScoreParts {
+        ScoreParts {
+            game: 2 * self.game,
+            difference: 2 * self.difference,
+            trula: 2 * self.trula,
+            kralji: 2 * self.kralji,
+            kralj_ultimo: 2 * self.kralj_ultimo,
+            pagat_ultimo: 2 * self.pagat_ultimo,
+            valat: 2 * self.valat,
+            ..self
+        }
     }
 }
 
@@ -103,6 +147,10 @@ pub struct Score {
     parts: [ScoreParts; 4],
     declarer_points: u8,
     opponents_points: u8,
+    /// The declarer won the contract. False in klop.
+    won: bool,
+    /// Each seat's radelci after the deal.
+    radelci_after: [u8; 4],
 }
 
 impl Score {
@@ -121,6 +169,17 @@ impl Score {
         self.parts.map(|parts| parts.entry())
     }
 
+    /// The four training entries by seat index: the paper entries plus the
+    /// +70 of a cancelled radelc (D117 B).
+    pub fn training_entries(&self) -> [i32; 4] {
+        self.parts.map(|parts| parts.training_entry())
+    }
+
+    /// Each seat's radelci after the deal, by seat index.
+    pub fn radelci_after(&self) -> [u8; 4] {
+        self.radelci_after
+    }
+
     /// Card points of the declarer's side, counted as one pile.
     pub fn declarer_points(&self) -> u8 {
         self.declarer_points
@@ -131,9 +190,12 @@ impl Score {
         self.opponents_points
     }
 
-    /// True if the declarer's side has 36 points or more.
+    /// True if the declarer won the contract. A normal contract: 36
+    /// points or more, or, when a valat is scored, a valat for the
+    /// declarer's side (reading 9 of spec 010). A high contract: its aim.
+    /// Klop: false.
     pub fn declarer_won(&self) -> bool {
-        self.declarer_points >= POINTS_TO_WIN
+        self.won
     }
 }
 
@@ -183,6 +245,8 @@ pub(crate) struct Outcome<'a> {
     pub talon_with_opponents: CardSet,
     /// What was said in the round of announcements.
     pub round: &'a Round,
+    /// Each seat's radelci at the start of the deal.
+    pub radelci: [u8; 4],
 }
 
 /// The seat that played `card` in a trick it is in.
@@ -368,11 +432,186 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
             parts[seat.index()] = ScoreParts { mondfang, ..side };
         }
     }
-    Score {
-        parts,
-        declarer_points,
-        opponents_points,
+    let won = if side.valat != 0 {
+        side.valat > 0
+    } else {
+        declarer_points >= POINTS_TO_WIN
+    };
+    // Any valat, announced or silent, gives radelci (D164).
+    let gives = side.valat != 0;
+    apply_radelci(
+        Score {
+            parts,
+            declarer_points,
+            opponents_points,
+            won,
+            radelci_after: outcome.radelci,
+        },
+        Some(declarer),
+        outcome.partner,
+        gives,
+    )
+}
+
+/// The radelci of a deal (spec 010, criteria 26 to 30). `score` holds the
+/// entries before any doubling and the radelci at the start of the deal
+/// in `radelci_after`. `gives` is true when every seat gets a new radelc.
+///
+/// - A declarer with a radelc: its entry and the partner's are doubled
+///   once, but not the mondfang (criteria 27 and 28; reading 5).
+/// - A declarer who won cancels one radelc and gets +70 in `radelc`
+///   (criterion 29, D117 B).
+/// - Klop (no declarer): a seat that writes +70 with a radelc writes +140
+///   and cancels one (D161).
+/// - New radelci are added last, so this deal is not doubled by them.
+pub(crate) fn apply_radelci(
+    mut score: Score,
+    declarer: Option<Seat>,
+    partner: Option<Seat>,
+    gives: bool,
+) -> Score {
+    let mut radelci = score.radelci_after;
+    match declarer {
+        Some(declarer) if radelci[declarer.index()] > 0 => {
+            for seat in [Some(declarer), partner].into_iter().flatten() {
+                score.parts[seat.index()] = score.parts[seat.index()].doubled();
+            }
+            if score.won {
+                radelci[declarer.index()] -= 1;
+                score.parts[declarer.index()].radelc = RADELC_CANCELLED;
+            }
+        }
+        Some(_) => {}
+        None => {
+            for seat in Seat::ALL {
+                let parts = &mut score.parts[seat.index()];
+                if parts.klop == KLOP_EMPTY && radelci[seat.index()] > 0 {
+                    parts.klop = 2 * KLOP_EMPTY;
+                    parts.radelc = RADELC_CANCELLED;
+                    radelci[seat.index()] -= 1;
+                }
+            }
+        }
     }
+    if gives {
+        for count in &mut radelci {
+            *count = count.saturating_add(1);
+        }
+    }
+    score.radelci_after = radelci;
+    score
+}
+
+/// What a cancelled radelc adds in training (D117 B): the 70 a leftover
+/// radelc costs at the end of a session (D44, D88).
+pub const RADELC_CANCELLED: i32 = 70;
+/// Klop: a seat with 35 points or more (S28 b).
+pub const KLOP_FULL: i32 = -70;
+/// Klop: a seat that won no trick.
+pub const KLOP_EMPTY: i32 = 70;
+/// Klop: the points from which a seat is full (S28 b, 35 or more).
+pub const KLOP_FULL_POINTS: u8 = 35;
+
+/// Minus the points rounded to the nearest 5 (S25 a): 12 is -10, 13 is
+/// -15. A count is a whole number, so there are no ties.
+pub const fn klop_rounded(points: u8) -> i32 {
+    -((points as i32 + 2).div_euclid(5) * 5)
+}
+
+/// The score of a klop (spec 010, criteria 11 to 14). `piles` are each
+/// seat's cards at the end, talon cards included; `tricks_won` how many
+/// tricks each seat took. Radelci as in [`apply_radelci`].
+pub(crate) fn score_klop(piles: [CardSet; 4], tricks_won: [usize; 4], radelci: [u8; 4]) -> Score {
+    let mut parts = [ScoreParts::default(); 4];
+    let points = piles.map(points::count);
+    let full = points.map(|p| p >= KLOP_FULL_POINTS);
+    let empty = tricks_won.map(|t| t == 0);
+    let someone = full.iter().chain(empty.iter()).any(|&x| x);
+    for seat in 0..4 {
+        parts[seat].klop = if full[seat] {
+            KLOP_FULL
+        } else if empty[seat] {
+            KLOP_EMPTY
+        } else if someone {
+            0
+        } else {
+            klop_rounded(points[seat])
+        };
+    }
+    apply_radelci(
+        Score {
+            parts,
+            declarer_points: 0,
+            opponents_points: 0,
+            won: false,
+            radelci_after: radelci,
+        },
+        None,
+        None,
+        true,
+    )
+}
+
+/// What the scoring of a high contract needs to know.
+pub(crate) struct HighOutcome<'a> {
+    pub contract: Contract,
+    pub declarer: Seat,
+    /// The tricks played; fewer than twelve after an early end (D163).
+    pub tricks: &'a [Trick],
+    /// The declarer's tricks; in solo brez the talon is not in it.
+    pub declarer_pile: CardSet,
+    pub round: &'a Round,
+    pub radelci: [u8; 4],
+}
+
+/// The score of berač, solo brez, odprti berač, barvni valat or valat
+/// (spec 010, criteria 18, 21, 22 and 24). The declarer alone writes the
+/// flat value for a win, minus it for a loss, in the game part, times the
+/// kontra on the game (D162). No difference, no bonus. A mond lost to the
+/// škis in play costs 20 in solo brez only; a mond in the talon costs
+/// nothing.
+pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
+    let contract = outcome.contract;
+    let declarer = outcome.declarer;
+    let declarer_tricks = outcome
+        .tricks
+        .iter()
+        .filter(|trick| trick.winner == declarer)
+        .count();
+    let declarer_points = points::count(outcome.declarer_pile);
+    let opponents_points = points::count(outcome.declarer_pile.complement());
+    let won = match contract {
+        Contract::Berac | Contract::OdprtiBerac => {
+            declarer_tricks == 0 && outcome.tricks.len() == crate::play::TRICKS
+        }
+        Contract::SoloBrez => declarer_points >= POINTS_TO_WIN,
+        _ => declarer_tricks == crate::play::TRICKS,
+    };
+    let value = contract.flat_value().unwrap_or(0);
+    let times = announce::multiplier(outcome.round.level(Target::Game));
+    let mut parts = [ScoreParts::default(); 4];
+    parts[declarer.index()].game = if won { value } else { -value } * times;
+    if contract == Contract::SoloBrez {
+        for trick in outcome.tricks {
+            if trick.cards.contains(&Card::SKIS)
+                && let Some(player) = player_of(trick, Card::MOND)
+            {
+                parts[player.index()].mondfang = MONDFANG;
+            }
+        }
+    }
+    apply_radelci(
+        Score {
+            parts,
+            declarer_points,
+            opponents_points,
+            won,
+            radelci_after: outcome.radelci,
+        },
+        Some(declarer),
+        None,
+        true,
+    )
 }
 
 #[cfg(test)]
