@@ -43,9 +43,10 @@ Tool and model: ...
 | 007 | [Model and PPO learner](007-model-and-learner.md) | done 2026-11-11 |
 | 008 | [Pipeline smoke run](008-pipeline-smoke-run.md) | done 2026-11-23 |
 | 009 | [Deal flow B: announcements and kontra](009-deal-flow-b.md) | done 2026-11-25 (merge `8a65214`) |
+| 010 | [Deal flow C: klop, berač, solo brez, valat, radelci](010-deal-flow-c.md) | approved 2026-11-29 (D167); criteria 46–61 a draft |
 | 013 | [Three rulings of 12 November](013-rulings-of-12-nov.md) | done 2026-11-12 |
 | 014 | [Longer run on deal flow A](014-longer-run-flow-a.md) | done 2026-11-24 |
 | 015 | [Findings of the longer run](015-findings-of-the-longer-run.md) | done 2026-11-24 (`65cc565`) |
-| 016 | [Aligned updates: every played deal is trained on](016-aligned-updates.md) | approved 2026-11-24 (D146); waits for the merge of spec 009 |
+| 016 | [Aligned updates: every played deal is trained on](016-aligned-updates.md) | done 2026-11-29 (`6638de1`, `7984c47`, `7b02ae9`) |
 | 017 | [Trial: the entropy controller's lower limit at 0.001](017-entropy-floor-trial.md) | done 2026-11-25 (`931d7d4`); 0.01 stays (D153) |
-| 018 | [First runs on deal flow B](018-first-runs-on-flow-b.md) | approved 2026-11-24 (D149); waits for the merge of spec 009; runs before the measurement of spec 016 |
+| 018 | [First runs on deal flow B](018-first-runs-on-flow-b.md) | done 2026-11-27 (`41c6f29`, `453885c`) |

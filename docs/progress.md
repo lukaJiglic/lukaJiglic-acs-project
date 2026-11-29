@@ -12,6 +12,20 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-29 — spec 010, deal flow C: plan (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11)
+
+**Done:** Spec 010 drafted with 45 criteria and seven open points (Batch 23). The user answered and approved the criteria (D160–D167). Criteria 46 to 61 drafted: odprti berač and barvni valat, built now and pinned off (D165), and the training check (D166). An Opus review pass over the planning diff found 24 points; all are fixed or answered in the files.
+**Source check:** a web-fetch subagent read `https://www.pagat.com/tarot/sltarok.html` on 2026-11-29 (HTTP 200, the whole page). Quotes used in the spec, each from the page:
+- Klop: "If any player wins or loses, then only the the winners and losers score." The talon: "a card is turned up from the top of the talon and added to the trick as a "gift"".
+- Lead: "from beggar upwards, the declarer leads to the first trick."
+- Solo brez: "The talon (unrevealed) goes to the opposition." Mond: "In "solo without", the declarer does not suffer any penalty if the mond is in the talon."
+- Radelci: given when "a klop is played", "a contract of beggar or higher is played", "any kind of valat is won or lost". Doubling: "the declarer's score (and that of the declarer's partner if any) for the cuerrent hand are doubled". Klop: "Any player with an uncancelled radl who wins a klop scores double (140) and cancels a radl."
+- Odprti berač: "After the first trick is played, the declarer arranges all his cards face up on the table". Barvni valat: "the trumps do not win - the trick is won by the highest card of the suit led."
+- Not on the page: kontra in berač, solo brez and valat brez; whether berač or valat stop early; the partner's own radelc; how often two radelci double.
+**Measurements:** none.
+**Broken:** nothing.
+**Next:** build stages (a) to (d) of spec 010 on `main`; the user's approval of criteria 46 to 61.
+
 ## 2026-11-29 — spec 016, aligned updates (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 10c)
 
 **Done:** spec 016 in the `train-env` session; verified and committed by the main session (`6638de1` code, `7984c47` configs, `7b02ae9` CI fix). The key `[ppo] collection` takes `"rolling"` or `"aligned"`. Aligned plays one deal per table per round, holds finished tables and drops nothing at an update. A round that does not end in 512 steps stops the run. The user changed the comparison rule (D158) and chose aligned for later runs of both networks (D159).

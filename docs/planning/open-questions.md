@@ -53,7 +53,8 @@
 - 2026-11-25, evening: Batch 21 answered and B20-2 confirmed, a for every item (D153). Spec 009 is complete on the branch (pull request 1, not merged); a Fable review of its last parts is running.
 - 2026-11-25, 21:40: spec 009 merged and the shared `.venv` rebuilt; spec 018 started. The MLP run finished (the valat flood ends by update 8; criterion 19 holds). The transformer run stopped with an out-of-memory error at update 2 under the limit of 5,000 MiB (criterion 13: stop and report). Batch 22 below.
 - 2026-11-26 to 29: Batch 22 answered (D155); spec 018 done. Spec 016: two CUDA faults, answered as single questions (D156 rerun, D157 rerun without blocking). The MLP's criterion 19 and open point C answered "1 b, 2 a" (D158: the paired half difference decides comparisons, amends D153; D159: later runs use `aligned`). Spec 016 done. No batch open.
-- **Waiting on the user, to decide:** C13 (the new figure of G3; better after spec 015); C16 (which entropy mean the controller steers on); the open points A, B and D of spec 014; later C14.
+- 2026-11-29: spec 010 (deal flow C) drafted with 45 criteria. Batch 23 answered and the criteria approved (D160–D167). Odprti berač and barvni valat are built now, pinned off (D165). Their criteria and that of the training check (46 to 61) are a draft waiting for the user.
+- **Waiting on the user, to decide:** criteria 46 to 61 of spec 010 (odprti berač, barvni valat, the training check); C13 (the new figure of G3; better after spec 015); C16 (which entropy mean the controller steers on); the open points A, B and D of spec 014; later C14.
 - **Dates:** the repo must be public or shared with the instructor on Mon 23 Nov (R5); it is private on 2026-11-23. The proposal, wireframe and pitch slide were due Wed 18 Nov; the files hold no record that they were handed in.
 - **Waiting on the user:** corrections to the wireframe and `pitch.md`; the proposal format. Later: C13 (the new figure of G3, after the smoke run), C14 (tier of the trula toggle).
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
@@ -72,6 +73,12 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
+
+## Batch 23 — open points of spec 010 (asked and answered 2026-11-29: "a b, b doubling, c for any game, d a, e a, f b, g a"; see D160–D166)
+
+The seven points and their options are in `docs/specs/010-deal-flow-c.md`, section "Open points for the user (Batch 23)". Answers: klop talon card turned after the fourth card; a won klop is doubled by a radelc; kontra on the game in every contract with a declarer; early end of berač and valat; any valat gives radelci; odprti berač and barvni valat now, pinned off; a training check of 200 updates per network.
+
+Open after it: criteria 46 to 61 of spec 010 (odprti berač, barvni valat, the training check), a draft.
 
 ## Batch 22 — the transformer's memory on flow B (asked 2026-11-25, answered 2026-11-26: a, then b and c if needed; see D155)
 
