@@ -157,7 +157,17 @@ Deal flow B (announcements and kontra) fills slots, ids and features that were r
 - **The rule (D151).** The engine shows every fact about the sides that every seat can work out from what was said and from who may say what, and no other. An action shows that its seat holds the called king when a seat without it could not take the action; it shows an opponent when a holder could not. What only one seat can work out from its own cards is not used, neither in the legal mask nor in the state. Example: a declarer without the called king who sees two seats shown as opponents knows that the third is its partner; block D1 still shows that seat's announcements on both sides to the declarer. The legal mask would be the same with it: a bonus of a hidden partner stays at level 0 until the sides are public, since no opponent knows whose it is.
 - **Actions.** The declarer speaks first, then the seats in order of play. A turn is any number of announcements and kontras, one per action, then `ANNOUNCE_DONE` (slot 88), which is always legal in the round. The round ends when every seat has had a turn and the last three turns were "done" alone. Slot 89 stays never legal.
 - **Score parts.** An announced bonus is in the part of its kind, in place of the silent one. A kontra multiplies its own target: parts 0 and 1 together (game), or one of parts 2 to 6. A multiplied part holds the multiplied amount. Part 7 (mondfang) is never multiplied.
-- **Reward size.** The scale of 50 is unchanged. A deal's reward can be large: mort on a won solo ena with full difference is 16 x 95 = 1,520 points, a reward of about 30; mort on an announced valat is 8,000 points. Rewards are 32-bit numbers: the four rewards of a deal sum to zero, and the ten parts of a seat to its reward, within 1e-6 times the largest reward of the deal (1e-6 for rewards up to 1).
+- **Reward size.** The scale of 50 is unchanged. A deal's reward can be large: mort on a won solo ena with full difference is 16 x 95 = 1,520 points, a reward of about 30; mort on an announced valat is 8,000 points. Rewards are 32-bit numbers: the four rewards of a deal sum to zero, and the ten parts of a seat to its reward, within 1e-6 times the largest reward or reward part of the deal (1e-6 when all are up to 1). Since spec 010 the bound names the parts too: a radelc doubles parts that cancel, so a reward of 1.4 can be the sum of parts of 19.2 and −16.0, and a 32-bit sum then misses by a unit in the last place of 19.2.
+
+## 4c. Readings fixed on 2026-11-29 (spec 010, D160 to D167)
+
+Deal flow C fills A8, G3 and the klop talon tokens. No size and no id changes.
+
+- **Klop.** B2 holds klop from the moment forehand names it. B3 is zero: there is no declarer. B4 is "no teams" for every seat. B6 and B7 are zero; "declarer is publicly alone" is not set. The contract token carries no seat.
+- **The klop talon (D160).** A talon card is turned after the fourth card of its trick. It writes one token `KLOP_TALON_card` with no seat and the trick's number, and sets its bit in A8. A given card counts as seen: F4 is 0 for it and no seat can hold it (F2). It is in the pile of the trick's winner, so E3 counts it. The critic's "talon cards not yet public" holds the cards not given yet.
+- **The high contracts.** In berač, solo brez and valat the talon is never shown: A4 and A5 stay zero and the talon cards stay unseen (F4) to every seat. The critic sees all six. B4 is declarer or opponent; B6 is zero; the partner target is "none". The round of announcements has one target, the game (slot 82, D162); D1 stays zero.
+- **G3.** Each seat's radelci at the start of the deal, divided by 3 and capped at 1, in relative seat order. They are public.
+- **Reward (D117 B).** Part 9 holds the +70 of a cancelled radelc. The reward is made from the training entries: the paper entry plus part 9. The ten parts add up to the reward; the first nine add up to the paper entry.
 
 ## 5. Actions (160 slots)
 
@@ -223,8 +233,8 @@ Why not the raw paper score: opponents always write 0, so they would get no sign
 | 5 | pagat ultimo | silent or announced |
 | 6 | valat | ±250 silent, ±500 announced; when it applies, parts 0–5 are zero; the mondfang of part 7 is still written (D125) |
 | 7 | mondfang | the individual −20 |
-| 8 | klop | the entries of a klop deal (zero until flow C of the engine) |
-| 9 | radelc | the +70 of a cancelled radelc in training (zero until flow C) |
+| 8 | klop | the entries of a klop deal: −70, +70, +140 with a radelc (D161), or minus the rounded points |
+| 9 | radelc | the +70 of a cancelled radelc in training (D117 B); not on paper |
 
 Kontra and radelc doubling multiply the parts they apply to. The engine emits `reward_parts`: for each seat and part, ( own part − mean of the other three seats' part ) / 50. The ten numbers of a seat add up to its reward. The decomposed value head (D15) and the critic predict these ten numbers.
 
@@ -235,12 +245,13 @@ Kontra and radelc doubling multiply the parts they apply to. The engine emits `r
 - Amended on 2026-11-11, before any model was trained on it: ten score parts and the `reward_parts` array (D121). The version stays 1.
 - Amended on 2026-11-12, before any model was trained on it: the readings of section 4a (D130) and the valat row of section 8 (D125). The version stays 1.
 - Amended on 2026-11-24 with deal flow B (spec 009): the readings of section 4b. Tokens 146 to 156, slots 77 to 88, the phase entry 5 and block D1 and D2 are in use. The version stays 1.
+- Amended on 2026-11-29 with deal flow C (spec 010): the readings of section 4c, and the rounding bound of section 4 names the largest part too. Tokens 213 to 266, blocks A8 and G3, and score parts 8 and 9 are in use. The version stays 1.
 - The Rust engine exports the sizes (288, 1382, 160, 128, and 10 score parts) as constants; a test on each side checks them against this file.
 
 ## 10. Answers to the open points (D117)
 
 - A. Reward: the zero-sum relative score of section 8.
 - B. A win that cancels a radelc adds 70 to the declarer's entry in training.
-- C. Self-play tables play runs of 24 deals; radelci carry over within a run and reset with it. The radelci inputs (G3) and the doubling arrive with flow C of the engine; until then they are zero.
+- C. Self-play tables play runs of 24 deals; radelci carry over within a run and reset with it. Built with flow C (spec 010): G3 and the doubling are in use.
 - D. The state features are as listed in section 4.
 - E. Reward scale 50 and sequence limit 128.

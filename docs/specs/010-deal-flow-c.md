@@ -1,6 +1,6 @@
 # 010 — Deal flow C: klop, berač, solo brez, valat, radelci
 
-Status: **approved** (2026-11-29, D167): criteria 1 to 45 and 25a, with the answers D160 to D166. Criteria 46 to 61 are a **draft** waiting for the user's approval: odprti berač and barvni valat (D165), and the training check (D166).
+Status: **criteria 1 to 45 and 25a done** (2026-11-30); see Results. Approved 2026-11-29 (D167) with the answers D160 to D166. Criteria 46 to 61 are a **draft** waiting for the user's approval (Batch 24): odprti berač and barvni valat (D165), and the training check (D166).
 
 Build-plan row 010. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
@@ -137,6 +137,7 @@ The user approves these before tests are written (D73). Seats: A is forehand, th
 3. Solo brez has no silent valat (criterion 21). The page says "no bonuses".
 4. The 500 of a valat contract is in part 0, the game. Part 6 stays for the valat bonus of normal contracts.
 5. Two radelci double once, not four times (criterion 27). The page speaks of "a radelc"; no source doubles twice.
+9. Added during execution (2026-11-29), for the user to confirm (Batch 24): "the declarer won" in a normal contract means 36 points or more. When a valat is scored, the sign of the valat part decides instead. It decides whether a radelc is cancelled (criterion 29). Example: the declarer announces valat, misses it and takes 50 points: lost, the radelc stays.
 
 ## Checks
 
@@ -179,11 +180,13 @@ Not yet approved. Source: pagat.com, read on 2026-11-29. A switch in the engine'
 59. Radelci: every seat gets one (S32 a).
 60. Tests: a whole deal of each contract written out by hand; the planted-error test of criterion 43 gets one wrong rule per criterion 47 to 58.
 
-Readings for this draft:
-6. One switch for both contracts, not one each. Both are pinned off until T1 (D44) and are switched on together in the rule vector later.
 
 **The training check (D166)**
 61. After stage (d), 200 updates of each network on flow C, with `collection = "aligned"` (D159), one config each in `src/train/configs/` and a run log in `docs/progress.md` (D79). Reported: the share of each contract, the klop rate and the radelci per deal. It passes when both runs end without error and every contract of the ladder is played at least once. It is a check, not a measurement: no comparison with flow B.
+
+Readings for this draft:
+6. One switch for both contracts, not one each. Both are pinned off until T1 (D44) and are switched on together in the rule vector later.
+
 7. The shown hand gets the first reserved token id, 267 (`HAND_SHOWN`). The version stays 1 (section 9 of `docs/encoding.md`).
 8. The raise comes before the round, as the page orders it: talon exchange, then announcements.
 
@@ -196,3 +199,133 @@ Readings for this draft:
 - **E. A valat inside a normal contract gives radelci.** (a) Yes, when it is announced, won or lost, and when a silent valat is taken. (b) No, only the contracts of S32 a. Recommended: (a). The page says "any kind of valat is won or lost".
 - **F. Odprti berač and barvni valat.** (a) Later, with tier T1. (b) Now, in the engine, pinned off. Recommended: (a). Nothing trains on them, and D44's "the engine implements it" has no date.
 - **G. A training check on flow C.** (a) 200 updates per network on flow C, with the share of each contract, the klop rate and the radelci per deal. (b) None; spec 012 is the first run. Recommended: (a). It finds a problem with the new contracts before the long run, at about half an hour of GPU time.
+
+## Open points for the user (Batch 24, asked 2026-11-30)
+
+| # | Question | Options | Recommended, and why |
+|---|---|---|---|
+| A | Approve criteria 46 to 60 (odprti berač and barvni valat, pinned off, D165) and readings 6 to 8? | (a) approve; (b) correct them | (a). They follow the page and the existing reserved slots; nothing is trained on them. |
+| B | Approve criterion 61, the training check: 200 aligned updates per network on flow C? | (a) approve; (b) another length or no check | (a). About half an hour of GPU time; it shows whether the bidding learns its way out of klop and valat. |
+| C | Reading 9: "the declarer won" in a normal contract, for the radelc. | (a) 36 points or more; when a valat is scored, the sign of the valat part; (b) always 36 points or more | (a). A missed announced valat is a lost game (−500); keeping the radelc then matches "a loss cancels none". |
+| D | The rounding bound of `docs/encoding.md` section 4 (amends D147, 1 a). | (a) 1e-6 times the largest reward or reward part; (b) keep the old bound and give up the radelc doubling of cancelling parts | (a). A 32-bit sum of parts that cancel cannot meet the old bound; the numbers are as exact as before. |
+
+## Results
+
+Executed on 2026-11-29 and 30 in the main session, on `main` (Claude Code 2.1.306, `claude-opus-5-5`). Criteria 1 to 45 and 25a. Criteria 46 to 61 are not built: they wait for the user's approval.
+
+### What was built
+
+- **Engine (`tarok-engine` 0.4.0).** The whole ladder in the auction and the contract choice. Klop: played at once, no declarer, forehand leads, the six talon cards turned after the fourth card of tricks 1 to 6 (D160), the duty to beat and the pagat rule (`trick::legal_cards_negative`), the klop score. Berač, solo brez, valat: alone, no talon (never shown), the declarer leads, a round with kontra on the game only (D162), early end (D163), flat scores. Radelci: `Game::with_radelci`, `Score::radelci_after`, the doubling, the cancellation, +70 in part 9 (D117 B), klop +140 (D161), any valat (D164).
+- **Encoding.** A8, the klop talon tokens, B4 "no teams" in klop, G3, the critic's hidden talon, the inference bits for given talon cards. `docs/encoding.md` section 4c. No size or id changed; the version stays 1.
+- **Record.** `radelci` at the start of the deal; a record without it is read with zeros. The golden record is written again (`tests/golden/record_seed_42.json`): engine version, `radelci`, and the new legal slots of the auction.
+- **Environment.** Radelci carried through the 24 deals of a run and reset with it; in `EnvState` and in the binding's `get_state` and `set_state` (an old state without them is read with zeros). `finished_contracts()`: the contract of each deal that ended with the last step (criterion 39), in Rust, in the binding and in `env.py`. `play_deal` in the binding takes the radelci and can give the training entries.
+- **Trainer.** `ppo.possible_places` knows that the talon stays hidden in klop and the high contracts (review point 1). `deal_stats` leaves klop out of "declarer wins" (review point 2).
+
+### Criteria
+
+| # | Test | Result |
+|---|---|---|
+| 1–5 | `tests/bidding.rs`: the model of every auction on the whole ladder (36,182 auctions, longest 19 calls, under the room of 51), `spec010_c01_c02…`, `spec010_c03…`, `c10…klop_tri_or_higher` | pass |
+| 6, 10 | `flow_c.rs::c06_c10_klop_play_and_its_talon`, `c10_the_talon_card_does_not_count_for_the_trick` | pass |
+| 7, 8, 9 | `c07…`, `c08…` (the spec's test: škis and mond in the trick, pagat and VII in hand: only the VII), `c09…` | pass |
+| 7, 17, 20, 23 | `c07_c17_c20_c23_the_trick_rules_of_each_contract`: every legal set in klop and berač is that of the duty to beat; in solo brez and valat that of spec 002 | pass |
+| 11–15 | `c11_to_c15_four_whole_klop_deals` (seeds 1, 9, 11, 8: full; empty; full and empty; minus rounded points), `c11_thirty_five_points_is_full` | pass |
+| 16–19 | `c16_to_c19_berac` (seed 417 +70; seed 665 ends at trick 6, −70) | pass |
+| 20–22 | `c20_to_c22_solo_brez` (+80, −80, a mondfang next to mort −1,280, a mond in the talon costs nothing), `c20_the_solo_brez_talon_counts_for_the_opponents` | pass |
+| 23–25 | `c23_to_c25_valat_as_a_contract` (a built deal won +500; seed 43 lost at trick 1) | pass |
+| 25a | `c25a_kontra_on_the_game_only` (who may say what; won under re 2,000), `c25a_the_spec_examples_and_the_multipliers` (+140, −280, and the multiplier on 3,000 deals) | pass |
+| 26–30 | `c26…`, `c27_to_c29…` (1,500 deals with two radelci for the declarer and three for every other seat), `c30_klop_with_a_radelc` | pass |
+| 31 | `c31_radelci_are_public_in_g3` | pass |
+| 32, 39 | `c32_the_environment_carries_radelci_through_a_run` (12,000 steps at 8 tables, counts kept by hand, runs end and start at zero; the finished contract at every done) | pass |
+| 33 | `c33_the_radelc_examples` | pass |
+| 34, 35, 37 | `c34_klop_in_the_observation`, `c35_c37_high_contracts_in_the_observation`, and in `no_leak.rs` `spec010_c37_no_leak_in_klop_and_the_high_contracts` (14,716 swaps of hidden cards compared, 3,256 of them a hand and the hidden talon) | pass |
+| 36 | `c36_no_deal_has_more_than_128_tokens` (10,000 deals; a klop has 60 tokens) | pass |
+| 38 | `c38_a_record_holds_the_radelci_and_replays`, `record.rs::c26` (the golden file) | pass |
+| 40, 42 | `c40_c42_every_deal_ends_and_the_rewards_are_zero_sum` (10,000 deals; every contract of the ladder; none of odprti berač or barvni valat) | pass |
+| 41 | `flow_c_second_scorer.rs`: a second scorer written by a separate agent from criteria 11 to 33 and 25a without reading `score.rs`; it agrees with the engine on every part of every seat and on the radelci after the deal, on 10,000 deals with varied radelci | pass |
+| 43 | the wrong rules below | 39 wrong rules, 39 caught |
+| 44 | the earlier tests that changed, below | pass |
+| 45 | `cargo test` 270 tests, 255 without the `vecenv` feature; clippy and fmt clean on the engine and the binding; `pytest -m "not slow"` 386 tests | pass; CI after the push |
+
+Contracts in 10,000 random deals of the second scorer (random legal play on the whole ladder): klop 3,674, tri 124, dve 456, ena 427, solo tri 470, solo dve 543, solo ena 677, berač 782, solo brez 1,129, valat 1,718.
+
+### Wrong rules (criterion 43)
+
+**39 wrong rules, each put into the final code alone. 39 caught. None was missed.** How: a copy of `src/engine` outside the repo, with `docs/encoding.md` next to it and its own target folder; one rule at a time, as a text replacement; the whole `cargo test`; the file restored after. The clean copy passes every test before the first rule and after the last. No rule failed to compile. The run used the code after the review fixes. One rule was first written so that it changed nothing: `is_played` decides only `may_bid`, while the legal sets come from `Contract::PLAYED`; rule 3 puts odprti berač into that array instead.
+
+| # | Criterion | Wrong rule | Tests that failed |
+|---|---|---|---|
+| 1 | 2 | Klop is open to every seat that opens | `c02_first_speaker_may_pass_or_bid_dve_to_solo_ena`, `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_the_spec_examples_and_the_multipliers`, `c26_the_record_of_a_seeded_deal_equals_the_golden_file`, `every_auction_agrees_with_a_model_of_criteria_1_to_11`, `spec010_c01_c02_klop_and_tri_never_for_another_seat` |
+| 2 | 1 | Valat is not on the ladder | `c02_first_speaker_may_pass_or_bid_dve_to_solo_ena`, `c03_lower_priority_must_bid_higher_or_pass`, `c04_higher_priority_may_bid_the_same`, `c08_forehand_may_equal_raise_or_pass_after_one_bid`, `c09_b_holds_c_bid_then_c_must_go_higher_or_pass`, `c10_three_passes_forehand_must_name_klop_tri_or_higher`, `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_kontra_on_the_game_only`, `c25a_the_spec_examples_and_the_multipliers`, `c26_the_record_of_a_seeded_deal_equals_the_golden_file`, `c50_every_legal_action_maps_to_a_slot_of_the_current_phase`, `every_auction_agrees_with_a_model_of_criteria_1_to_11`, `spec010_c01_c02_klop_and_tri_never_for_another_seat` |
+| 3 | 1 | Odprti berač is on the ladder in the place of valat | `c02_first_speaker_may_pass_or_bid_dve_to_solo_ena`, `c03_lower_priority_must_bid_higher_or_pass`, `c04_higher_priority_may_bid_the_same`, `c07_c17_c20_c23_the_trick_rules_of_each_contract`, `c08_forehand_may_equal_raise_or_pass_after_one_bid`, `c09_b_holds_c_bid_then_c_must_go_higher_or_pass`, `c10_three_passes_forehand_must_name_klop_tri_or_higher`, `c11_declarer_names_the_winning_bid_or_a_higher_contract`, `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_kontra_on_the_game_only`, `c25a_the_spec_examples_and_the_multipliers`, `c26_the_record_of_a_seeded_deal_equals_the_golden_file`, `c40_c42_every_deal_ends_and_the_rewards_are_zero_sum`, `c50_every_legal_action_maps_to_a_slot_of_the_current_phase`, `every_auction_agrees_with_a_model_of_criteria_1_to_11`, `second_scorer_agrees_on_flow_c`, `spec010_c01_c02_klop_and_tri_never_for_another_seat` |
+| 4 | 8 | No pagat rule | `c08_the_pagat_only_as_the_last_legal_card`, `c11_to_c15_four_whole_klop_deals`, `c30_klop_with_a_radelc` |
+| 5 | 7 | No duty to beat | `c07_a_seat_must_beat_the_highest_card_if_it_can`, `c11_to_c15_four_whole_klop_deals`, `c16_to_c19_berac`, `c30_klop_with_a_radelc` |
+| 6 | 7 | The duty to beat in every contract from berač up, solo brez and valat too | `c07_c17_c20_c23_the_trick_rules_of_each_contract`, `c20_to_c22_solo_brez` |
+| 7 | 10 | The klop talon card is shown while its trick is played (not D160) | `c06_c10_klop_play_and_its_talon`, `c34_klop_in_the_observation` |
+| 8 | 10 | The klop talon card goes to the leader of the trick | `c06_c10_klop_play_and_its_talon`, `c11_to_c15_four_whole_klop_deals`, `c30_klop_with_a_radelc`, `second_scorer_agrees_on_flow_c` |
+| 9 | 10 | Klop has no talon cards for the tricks | `c06_c10_klop_play_and_its_talon`, `c11_to_c15_four_whole_klop_deals`, `c30_klop_with_a_radelc`, `c36_no_deal_has_more_than_128_tokens`, `second_scorer_agrees_on_flow_c` |
+| 10 | 11 | Klop full only above 35 (S28 a) | `c11_thirty_five_points_is_full`, `second_scorer_agrees_on_flow_c` |
+| 11 | 12 | Klop: the others score too when a seat is full or empty | `c11_to_c15_four_whole_klop_deals`, `c30_klop_with_a_radelc`, `second_scorer_agrees_on_flow_c` |
+| 12 | 13 | Klop points rounded up to 5 | `c11_to_c15_four_whole_klop_deals`, `c30_klop_with_a_radelc`, `second_scorer_agrees_on_flow_c` |
+| 13 | 19 | Berač does not end early | `c16_to_c19_berac` |
+| 14 | 25 | Valat does not end early | `c23_to_c25_valat_as_a_contract` |
+| 15 | 16 | Forehand leads in the high contracts | `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c25a_the_spec_examples_and_the_multipliers` |
+| 16 | 21 | Solo brez is won with 35 | `second_scorer_agrees_on_flow_c` |
+| 17 | 22 | No mondfang in solo brez | `c20_to_c22_solo_brez`, `second_scorer_agrees_on_flow_c` |
+| 18 | 18 | Mondfang in berač and valat too | `c16_to_c19_berac`, `second_scorer_agrees_on_flow_c` |
+| 19 | 20 | The solo brez talon is shown | `c20_to_c22_solo_brez`, `c35_c37_high_contracts_in_the_observation` |
+| 20 | 25 | Kontra does not multiply a high contract | `c20_to_c22_solo_brez`, `c25a_kontra_on_the_game_only`, `c25a_the_spec_examples_and_the_multipliers`, `second_scorer_agrees_on_flow_c` |
+| 21 | 25 | Kontra in the high contracts by any seat at any level | `c16_to_c19_berac`, `c17_every_decision_of_a_table_is_that_of_a_fresh_game_of_its_deal`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_kontra_on_the_game_only`, `c25a_the_spec_examples_and_the_multipliers` |
+| 22 | 16 | No round in the high contracts: straight to the play | `c07_c17_c20_c23_the_trick_rules_of_each_contract`, `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_kontra_on_the_game_only`, `c25a_the_spec_examples_and_the_multipliers`, `second_scorer_agrees_on_flow_c` |
+| 23 | 27 | The partner's entry is not doubled | `c27_to_c29_a_declarer_with_a_radelc_doubles_the_hand`, `second_scorer_agrees_on_flow_c` |
+| 24 | 28 | The radelc doubles the mondfang | `c27_to_c29_a_declarer_with_a_radelc_doubles_the_hand`, `c33_the_radelc_examples`, `second_scorer_agrees_on_flow_c` |
+| 25 | 29 | A loss cancels a radelc too | `c27_to_c29_a_declarer_with_a_radelc_doubles_the_hand`, `c32_the_environment_carries_radelci_through_a_run`, `c33_the_radelc_examples`, `second_scorer_agrees_on_flow_c` |
+| 26 | 29 | A cancelled radelc adds nothing in training | `c27_to_c29_a_declarer_with_a_radelc_doubles_the_hand`, `second_scorer_agrees_on_flow_c` |
+| 27 | 30 | A won klop is not doubled by a radelc (the old baseline) | `c30_klop_with_a_radelc`, `second_scorer_agrees_on_flow_c` |
+| 28 | 26 | A valat in a normal contract gives no radelci (not D164) | `c26_every_seat_gets_a_radelc_after_klop_high_contracts_and_any_valat`, `c32_the_environment_carries_radelci_through_a_run`, `second_scorer_agrees_on_flow_c` |
+| 29 | 26 | The high contracts give no radelci | `c26_every_seat_gets_a_radelc_after_klop_high_contracts_and_any_valat`, `c32_the_environment_carries_radelci_through_a_run`, `second_scorer_agrees_on_flow_c` |
+| 30 | 27 | Two radelci double twice | `c27_to_c29_a_declarer_with_a_radelc_doubles_the_hand`, `second_scorer_agrees_on_flow_c` |
+| 31 | 32 | The environment does not reset the radelci with a run | `c32_the_environment_carries_radelci_through_a_run` |
+| 32 | 32 | The environment does not carry the radelci | `c32_the_environment_carries_radelci_through_a_run` |
+| 33 | 31 | G3 stays zero | `c31_radelci_are_public_in_g3` |
+| 34 | 34 | A8 stays zero | `c34_klop_in_the_observation` |
+| 35 | 34 | Klop shows the role 'opponent' in B4 | `c34_klop_in_the_observation` |
+| 36 | 34 | A given klop talon card stays unseen in F | `c34_klop_in_the_observation` |
+| 37 | 38 | The replay of a record leaves out the radelci | `c38_a_record_holds_the_radelci_and_replays` |
+| 38 | 42 | The reward is made from the paper entries | `c18_rewards_and_parts_are_delivered_once_per_deal`, `c40_c42_every_deal_ends_and_the_rewards_are_zero_sum` |
+| 39 | 39 | The environment does not report the finished contract | `c32_the_environment_carries_radelci_through_a_run` |
+
+### Earlier tests that had to change (criterion 44)
+
+- `tests/common/flow.rs`: `play_random` and `play_random_b` (the random deals of flows A and B) take the normal bids only, so a seed gives the deal it gave before; `play_random_c` and `seeded_game_c` play the whole ladder. `lowest_action` leaves klop out: forehand after three passes names tri as before.
+- `tests/bidding.rs`: the legal sets of the auction gain berač, solo brez and valat, and klop for forehand after three passes; the model of every auction is the whole ladder (36,182 auctions, longest 19; it was 1,297 and 13).
+- `tests/tokens.rs`: the walk of the longest sequence of flow A follows the normal bids only.
+- `tests/whole_games.rs::c50`: on the whole ladder; odprti berač and barvni valat are never offered.
+- `tests/vecenv.rs` c17, c18, c51: the fresh game of a table is dealt with the radelci the environment carries; "the lowest" leaves klop out; klop and radelc parts are no longer zero; the rounding room names the largest part.
+- `tests/record.rs`: engine version 0.4.0. The golden record: see above.
+- `src/lib.rs` doc test: the lowest legal action at every step now plays a klop.
+- Python, `tests/test_spec006.py` c21, c22: `play_deal` with the radelci the table carries; the reward from the training entries; klop and radelc parts in use; the rounding room names the largest part.
+- Python, `tests/test_spec008.py` c10 to c14, `test_spec009.py` c45, `test_spec018.py` c01 and d155: random play keeps the normal bids where these tests are about flows A and B (`flow_b_mask`); c14 plays half its tables on the whole ladder, which found review point 1; short untrained runs may have no normal contract, so the talon pick and discard tags are asked for only when one was played; looser bounds for decisions per seat-deal (2, was 10 and 15), the forced share of play (0.05, was 0.1) and the growth of the acting cache (in some phase, not in every one).
+- Python, `tests/test_spec016.py` c02: `aux/card_guess` changes with the fix of `possible_places` (on the mock the contract block is noise); its six reference values were made again; every other value is as it was.
+
+### Readings and deviations
+
+- **The tests came after the code.** The rule code was written before the tests of this spec, against D73. To keep the check independent, the second scorer was written by a separate agent from the criteria only, without reading `score.rs`, and the wrong rules below were put in after.
+- **The rounding bound (D147, 1 a), amended in `docs/encoding.md` section 4.** A radelc doubles parts that cancel: on seed 5425 a reward of 1.4 is the sum of parts of 19.2, 3.2, −6.4, −16.0 and 1.4, and the 32-bit sum misses by 1.9e-6. No 32-bit sum can stay within 1e-6 of the reward there. The bound now names the largest reward or part. For the user to confirm (Batch 24).
+- **Reading 9, "the declarer won"** (added during execution): see the readings above. For the user to confirm (Batch 24).
+- **Criterion 39** is a method (`finished_contracts`) next to the step, not a new array of the step. The step's arrays and their order stay as they were.
+- **What untrained play does on flow C.** Random legal play bids klop and the high contracts in most deals (37% klop, 17% valat, 11% solo brez in the second scorer's sample), and a valat usually ends at trick 1. A fresh network plays shorter deals than on flow B. The training check of criterion 61 and spec 012 will show whether the bidding learns its way out, as the valat flood did in spec 018.
+- **The evaluation** (`evaluate.py`) plays the first deal of fresh tables, where every seat has 0 radelci. It never meets G3 or the doubling. Unchanged here.
+
+### The review pass
+
+An Opus review pass over the diff (before the commit). Fixed:
+
+1. `ppo.possible_places` was wrong in every flow C contract: the talon stays hidden there, so "out of play" is possible for every unseen card. The c14 test now plays half its tables on the whole ladder; it fails on the old code.
+2. `deal_stats` counted every klop as a loss of the declarer: klop is left out of the share.
+3. Criterion 37 was checked on fixed blocks only: `no_leak.rs` has a flow C case.
+4. Reading 9 had no number in the spec: added, and put to the user.
+5. `talon_rest_won` gave the talon to a declarer who takes all twelve tricks in solo brez or valat, against criterion 20: it is false in the high contracts.
+6. Smaller: `PublicView::partner` is `NotKnown` in klop; `c17` covers klop, solo brez and valat too; an unused helper is removed; a stale comment in `contract.py`.
+
+The review also ran its own swap test, about 970,000 swaps of hidden cards in klop, berač, solo brez and valat: no observation differed.

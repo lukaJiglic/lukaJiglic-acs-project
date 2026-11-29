@@ -12,6 +12,15 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — spec 010, deal flow C: criteria 1 to 45 built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11)
+
+**Done:** the engine plays every contract of the Default preset: klop, berač, solo brez and valat as a contract, kontra on the game in those, radelci (D160 to D166). `tarok-engine` 0.4.0. The binding and the trainer follow: radelci in the environment state, `finished_contracts`, `play_deal` with radelci, `possible_places` and `deal_stats` for flow C. Details and every criterion in the spec's Results.
+**Checks:** `cargo test` 270 tests (255 without `vecenv`), clippy and fmt clean on the engine and the binding; `pytest -m "not slow"` 386 tests. A second scorer written by a separate agent from the criteria agrees on 10,000 deals. 39 wrong rules, 39 caught. An Opus review pass: five findings and four small ones, all fixed.
+**Measurements:** none (no GPU run). Random legal play on the whole ladder: klop 37%, valat 17%, solo brez 11% of deals; a valat usually ends at trick 1.
+**Broken:** nothing. Deviations: the tests came after the code (against D73); the rounding bound of `docs/encoding.md` names the largest part too (amends D147, 1 a; Batch 24); reading 9 added (Batch 24).
+**Parallel:** four sessions drafted specs 011 (bots and arena), 019 (app shell and Play), 020 (forward pass and WASM) and 021 (report skeleton), at the user's word ("lets in parallel start on the rest of the project"). Drafts only, uncommitted, for the user's approval.
+**Next:** Batch 24; criteria 46 to 61 of spec 010 once approved; the four drafts.
+
 ## 2026-11-29 — spec 010, deal flow C: plan (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11)
 
 **Done:** Spec 010 drafted with 45 criteria and seven open points (Batch 23). The user answered and approved the criteria (D160–D167). Criteria 46 to 61 drafted: odprti berač and barvni valat, built now and pinned off (D165), and the training check (D166). An Opus review pass over the planning diff found 24 points; all are fixed or answered in the files.

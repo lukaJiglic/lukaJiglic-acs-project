@@ -43,7 +43,7 @@ Tool and model: ...
 | 007 | [Model and PPO learner](007-model-and-learner.md) | done 2026-11-11 |
 | 008 | [Pipeline smoke run](008-pipeline-smoke-run.md) | done 2026-11-23 |
 | 009 | [Deal flow B: announcements and kontra](009-deal-flow-b.md) | done 2026-11-25 (merge `8a65214`) |
-| 010 | [Deal flow C: klop, berač, solo brez, valat, radelci](010-deal-flow-c.md) | approved 2026-11-29 (D167); criteria 46–61 a draft |
+| 010 | [Deal flow C: klop, berač, solo brez, valat, radelci](010-deal-flow-c.md) | criteria 1–45 done 2026-11-30 (engine 0.4.0); criteria 46–61 a draft (Batch 24) |
 | 013 | [Three rulings of 12 November](013-rulings-of-12-nov.md) | done 2026-11-12 |
 | 014 | [Longer run on deal flow A](014-longer-run-flow-a.md) | done 2026-11-24 |
 | 015 | [Findings of the longer run](015-findings-of-the-longer-run.md) | done 2026-11-24 (`65cc565`) |
