@@ -57,6 +57,7 @@ value_loss = "huber"      # as mock.toml
 huber_delta = 1.0         # as mock.toml
 gradient_clip = 0.5       # as mock.toml; actor and critic are clipped apart
 normalise_advantage = true   # as mock.toml (spec 007)
+collection = "rolling"   # spec 016 (D146): the collection this run was made with, as in specs 007 and 008
 
 [opponents]
 past_share = 0.2          # as mock.toml (D14)

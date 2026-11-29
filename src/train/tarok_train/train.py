@@ -9,17 +9,24 @@ The [env] table of the config names the environment: kind "mock" (tarok_train/mo
 or kind "engine" (the Rust engine through tarok_train/env.py; the module tarok_env must be
 built).
 
-One update:
-1. Collect. The tables play until `seat_deals_per_update` seat-deals have
-   finished that were played from their first decision under the current
-   weights. A deal that was already running when the last update happened is
-   played to its end but not stored.
-2. Train. PPO on the finished seat-deals. Rows of deals still running are
-   dropped: after the update they would come from old weights.
+One update has two parts: collect, then train (PPO on the finished seat-deals).
+`[ppo] collection` says how the tables collect (spec 016):
 
-So every decision in an update was taken by the weights that the update starts
-from ("rollout/decision_age_max" is 0). The price is the decisions that are
-played but not trained on ("rollout/trained_share").
+- "rolling" (specs 007 and 008). Every table acts at every step. The collection
+  ends when `seat_deals_per_update` seat-deals have finished that were played from
+  their first decision under the current weights. Rows of deals still running are
+  then dropped: after the update they would come from old weights. A deal that was
+  running at the last update is played to its end but not stored.
+- "aligned". Every collection starts with every table at a deal's first decision.
+  It is one or more rounds. A round plays the lowest-numbered tables whose trained
+  seats reach what is still missing; each plays exactly one deal, and a table whose
+  deal has ended is held (the environment's hold flag) until the round ends. A held
+  table gets no row in the network's batch. Nothing is dropped at an update.
+
+In both, every decision in an update was taken by the weights that the update starts
+from ("rollout/decision_age_max" is 0). The price of "rolling" is the decisions that
+are played but not trained on ("rollout/trained_share"); "aligned" trains on every
+decision of a trained seat, and its price is the steps in which tables wait.
 
 Checkpoints hold the config, the encoding version, the step counts, the weights,
 the optimiser, the pool of past checkpoints, the random generators and the
@@ -107,6 +114,7 @@ SCHEMA = {
         "huber_delta": float,
         "gradient_clip": float,
         "normalise_advantage": bool,
+        "collection": str,
     },
     "opponents": {
         "past_share": float,
@@ -140,6 +148,19 @@ ENV_KEYS = {
     "engine": {"kind": str, "tables": int, "threads": int},
 }
 
+# [ppo] collection: how the tables collect the deals of an update (spec 016; see the top of this file).
+COLLECTIONS = ("rolling", "aligned")
+
+# The most steps a round of the aligned collection may take. A round takes one step per decision of
+# its longest deal. A mock deal has at most 4 × 15 = 60 decisions (15 rounds fill the token limit).
+# The longest engine deal in spec 009's count of 200,000 random deals had 123 decisions; 512 is
+# about 4× that. Counted by hand, not proven, an engine deal has under 250 decisions: 48 plays;
+# under 30 in the auction; at most 29 announcements and kontras in the round, each followed by at
+# most three passes, so under 150; a few for the king, the talon and the discards. 512 is about
+# twice that count. A round that does not end within this many steps stops the run. Added after
+# the runs of spec 016: an inverted hold flag made a round run forever.
+ROUND_STEP_LIMIT = 512
+
 # [run] fault: a planted wiring bug for the control run of spec 008 (criterion 8).
 # "rewards_to_next_seat": every seat's reward is handed to the next seat.
 FAULTS = ("none", "rewards_to_next_seat")
@@ -163,6 +184,7 @@ MEMORY_TAGS = (
 # This is not a default for config files: a file without the key is refused.
 LATER_KEYS = {
     ("run", "gpu_memory_limit_mib"): 0,  # spec 015: the runs before it had no limit on the allocator
+    ("ppo", "collection"): "rolling",  # spec 016: the runs before it collected that way
 }
 
 # The cards (by number) on which this process has set a limit on PyTorch's allocator. A limit
@@ -271,6 +293,8 @@ def validate_config(cfg: dict) -> None:
         raise ConfigError("max_frozen_seats in [opponents] must be 1 to 3: one seat of a deal is always trained")
     if cfg["ppo"]["value_loss"] not in ("huber", "mse"):
         raise ConfigError("value_loss in [ppo] must be 'huber' or 'mse'")
+    if cfg["ppo"]["collection"] not in COLLECTIONS:
+        raise ConfigError(f"collection in [ppo] must be one of {COLLECTIONS}, got {cfg['ppo']['collection']!r}")
     if cfg["ppo"]["seat_deals_per_update"] < 1:
         raise ConfigError("seat_deals_per_update in [ppo] must be at least 1")
     run = cfg["run"]
@@ -379,10 +403,16 @@ def gpu_memory_now(device) -> tuple | None:
     return torch.cuda.memory_reserved(device) / 2**20, torch.cuda.memory_allocated(device) / 2**20
 
 
-def make_env(cfg_env: dict, seed: int):
-    """The environment a config asks for. The engine's module is imported only when it is needed."""
+def make_env(cfg_env: dict, seed: int, table_streams: bool = False):
+    """The environment a config asks for. The engine's module is imported only when it is needed.
+
+    table_streams: a mock that can be held, one random stream per table (spec 016). The engine
+    has that by itself: the cards of a deal depend only on the seed, the table and the deal.
+    """
     if cfg_env["kind"] == "mock":
-        return mock_env.make(cfg_env, seed)
+        if table_streams:
+            return mock_env.make(cfg_env, seed, table_streams=True)
+        return mock_env.make(cfg_env, seed)  # as before spec 016 (tests put other factories in its place)
     from . import env as engine_env  # needs the built tarok_env module
 
     return engine_env.make(cfg_env, seed)
@@ -414,7 +444,9 @@ class Trainer:
             eps=cfg_ppo["adam_eps"],
         )
 
-        self.env = make_env(self.cfg["env"], seed)
+        # Spec 016: "aligned" holds tables, so the mock is built with a random stream per table.
+        self.aligned = cfg_ppo["collection"] == "aligned"
+        self.env = make_env(self.cfg["env"], seed, table_streams=self.aligned)
         self.fault = run["fault"]
         self.entropy = ppo.EntropyController(self.cfg["entropy_control"], cfg_ppo["entropy_weight"])
         self.n = self.cfg["env"]["tables"]
@@ -436,6 +468,8 @@ class Trainer:
         self.decisions = 0  # decisions of trained seats (stored or not)
         self.frozen_decisions = 0  # decisions of seats played by the past checkpoint
         self.collected = 0  # finished seat-deals stored since the last update
+        self.env_steps = 0  # environment steps since the last update
+        self.rounds = 0  # rounds of the aligned collection since the last update
         # The number of updates done when each table's current deal began. A stored decision carries
         # it as its version: a deal that began under older weights shows as an age above 0.
         self.deal_version = np.zeros(self.n, dtype=np.int64)
@@ -477,16 +511,26 @@ class Trainer:
         self.clock[name] += now - since
         return now
 
-    def step(self) -> None:
-        """One environment step: one decision per table."""
+    def step(self, active=None) -> np.ndarray:
+        """One environment step: one decision per table. Returns done (N,).
+
+        active: None, or one bool per table (the aligned collection). Only those tables
+        act; the others are held: no row in the network's batch, and the environment
+        does not move them.
+        """
         lap = time.perf_counter()
         obs = self.env.observe()
         lap = self._lap("environment", lap)
+        if active is None:
+            rows = np.arange(self.n)
+            obs_rows = obs  # every table acts: the arrays as they are
+        else:
+            rows = np.flatnonzero(active)
+            obs_rows = {name: value[rows] for name, value in obs.items()}  # copies of the acting tables' rows
         # Copies of what is needed after env.step: an environment may reuse its buffers.
-        seat = obs["seat"].copy()
-        deal = obs["deal"].copy()
-        n_tokens = obs["n_tokens"].copy()
-        rows = np.arange(self.n)
+        seat = obs_rows["seat"].copy()
+        deal = obs_rows["deal"].copy()
+        n_tokens = obs_rows["n_tokens"].copy()
         frozen_rows = self.frozen[rows, seat]
         device = self.device
         # The actor's inputs: tokens, state and mask. The stored rows hold the same arrays.
@@ -496,62 +540,112 @@ class Trainer:
             deal,
             n_tokens,
             frozen_rows,
-            torch.from_numpy(obs["tokens"]).to(device).long(),
-            torch.from_numpy(obs["state"]).to(device),
-            torch.from_numpy(obs["mask"]).to(device),
+            torch.from_numpy(obs_rows["tokens"]).to(device).long(),
+            torch.from_numpy(obs_rows["state"]).to(device),
+            torch.from_numpy(obs_rows["mask"]).to(device),
             self.generator,
         )
         action = action.cpu().numpy()
-        keep = ~frozen_rows & self.fresh
+        keep = ~frozen_rows & self.fresh[rows]
         if keep.any():
             with torch.inference_mode():
-                value = self.critic(torch.from_numpy(obs["critic"][keep]).to(device)).cpu().numpy()
+                value = self.critic(torch.from_numpy(obs_rows["critic"][keep]).to(device)).cpu().numpy()
             logp = logp.cpu().numpy()
             lap = self._lap("acting", lap)
             self.rollout.add(
-                tokens=obs["tokens"][keep],
+                tokens=obs_rows["tokens"][keep],
                 tables=rows[keep],
                 seat=seat[keep],
                 deal=deal[keep],
                 n_tokens=n_tokens[keep],
-                state=obs["state"][keep],
-                mask=obs["mask"][keep],
-                critic_extra=obs["critic"][keep, C.STATE_FEATURES :],
-                partner_target=obs["partner_target"][keep],
-                card_target=obs["card_target"][keep],
+                state=obs_rows["state"][keep],
+                mask=obs_rows["mask"][keep],
+                critic_extra=obs_rows["critic"][keep, C.STATE_FEATURES :],
+                partner_target=obs_rows["partner_target"][keep],
+                card_target=obs_rows["card_target"][keep],
                 action=action[keep],
                 logp=logp[keep],
                 value=value,
-                version=self.deal_version[keep],
+                version=self.deal_version[rows[keep]],
             )
         self.decisions += int((~frozen_rows).sum())
         self.frozen_decisions += int(frozen_rows.sum())
         # Without stored rows this lap is acting time; with them it is the storing.
         lap = self._lap("bookkeeping" if keep.any() else "acting", lap)
 
-        done, reward, parts = self.env.step(action)
+        if active is None:
+            done, reward, parts = self.env.step(action)
+            deal_of = deal  # by table: every table acted
+        else:
+            actions = np.zeros(self.n, dtype=np.int64)  # a held table's action is ignored
+            actions[rows] = action
+            done, reward, parts = self.env.step(actions, ~active)
+            if done[~active].any():  # a held table does not move, so its deal cannot end
+                raise RuntimeError(
+                    f"update {self.updates + 1}, round {self.rounds + 1}: the environment reported held "
+                    f"tables as done: {np.flatnonzero(done & ~active).tolist()}"
+                )
+            deal_of = np.zeros(self.n, dtype=np.int64)
+            deal_of[rows] = deal
+        self.env_steps += 1
         lap = self._lap("environment", lap)
         true_parts = parts  # what the environment paid: the monitors read these
         if self.fault == "rewards_to_next_seat":  # the control run: seat s gets what seat s - 1 earned
             reward, parts = np.roll(reward, 1, axis=1), np.roll(parts, 1, axis=1)
-        ended = np.flatnonzero(done)
+        ended = np.flatnonzero(done)  # a held table is never done
         if len(ended):
             stored = ended[self.fresh[ended]]
             if len(stored):
-                self.rollout.finish(stored, deal[stored], reward[stored], parts[stored], true_parts[stored])
+                self.rollout.finish(stored, deal_of[stored], reward[stored], parts[stored], true_parts[stored])
                 self.collected += int((~self.frozen[stored]).sum())
             self.frozen[ended] = False
             self.fresh[ended] = True  # the next deal of these tables begins under the current weights
             self.deal_version[ended] = self.updates
             self._assign_frozen(ended)
-        self.deal_started = done.copy()
+        if active is None:
+            self.deal_started = done.copy()
+        else:
+            self.deal_started[rows] = done[rows]  # a held table stays where it stands
         self._lap("bookkeeping", lap)
+        return done
 
     def collect(self) -> None:
         """Play until enough stored seat-deals have finished."""
         self.collected = 0
-        while self.collected < self.cfg["ppo"]["seat_deals_per_update"]:
-            self.step()
+        self.env_steps = 0
+        self.rounds = 0
+        target = self.cfg["ppo"]["seat_deals_per_update"]
+        if not self.aligned:
+            while self.collected < target:
+                self.step()
+            return
+        if not self.deal_started.all():
+            raise RuntimeError("the aligned collection must start with every table at a deal's first decision")
+        while self.collected < target:
+            # The lowest-numbered tables whose trained seats reach what is still missing.
+            trained = 4 - self.frozen.sum(axis=1)
+            reach = np.flatnonzero(np.cumsum(trained) >= target - self.collected)
+            playing = np.arange(self.n) < (int(reach[0]) + 1 if len(reach) else self.n)
+            self.play_round(playing)
+
+    def play_round(self, playing: np.ndarray) -> None:
+        """One round of the aligned collection: each table in `playing` plays one deal.
+
+        A table whose deal has ended is held until the round ends; the other tables are
+        held for the whole round. The round ends when the last of its deals ends.
+        """
+        active = np.array(playing, dtype=bool)
+        steps = 0
+        while active.any():
+            if steps == ROUND_STEP_LIMIT:
+                raise RuntimeError(
+                    f"round {self.rounds + 1} of update {self.updates + 1} did not end within "
+                    f"{ROUND_STEP_LIMIT} steps: {int(active.sum())} tables still in their deal"
+                )
+            done = self.step(active)
+            active &= ~done
+            steps += 1
+        self.rounds += 1
 
     # ---- learning ----
 
@@ -559,6 +653,7 @@ class Trainer:
         """PPO on the stored deals that finished. None if there is none."""
         lap = time.perf_counter()
         deals = self.rollout.take()
+        dropped = self.rollout.pending_rows  # rows of deals still running; none in the aligned collection
         self.rollout.discard()  # rows of deals still running would be stale after this update
         self.fresh = self.deal_started.copy()  # only tables that stand at a deal's first decision
         if deals is None:
@@ -567,6 +662,10 @@ class Trainer:
         cfg_ppo = self.cfg["ppo"]
         ppo.prepare(deals, cfg_ppo)
         stats = ppo.rollout_stats(deals, self.updates)
+        if self.aligned:  # spec 016; the rolling collection logs what it logged before
+            stats["rollout/env_steps"] = float(self.env_steps)
+            stats["rollout/rounds"] = float(self.rounds)
+            stats["rollout/dropped_rows"] = float(dropped)
         stats["env/illegal_actions"] = float(self.env.illegal_actions)
         if getattr(self.env, "reward_is_score", False):
             stats["task/score"] = float(deals.reward.mean())
@@ -901,7 +1000,10 @@ def main(argv=None) -> int:
 
     kind = cfg["env"]["kind"]
     what = f"mode {cfg['env']['mode']}" if kind == "mock" else f"{cfg['env']['threads']} threads"
-    print(f"run {name}: {total} updates on {device}, environment {kind}, {cfg['env']['tables']} tables, {what}")
+    print(
+        f"run {name}: {total} updates on {device}, environment {kind}, {cfg['env']['tables']} tables, {what}, "
+        f"collection {cfg['ppo']['collection']}"
+    )
     gpu_before = gpu_state("before") if device == "cuda" else None
     if device == "cuda":
         print(f"gpu: {torch.cuda.get_device_name(0)}; load before the run: {gpu_before}")
@@ -958,6 +1060,7 @@ def main(argv=None) -> int:
             "environment": kind,
             "engine_version": trainer.env.engine_version,
             "network": cfg["run"]["network"],
+            "collection": cfg["ppo"]["collection"],
             "device": device,
             # Updates done and logged. An update that failed its check of the logged numbers is not counted.
             "updates": updates_before + len(history),

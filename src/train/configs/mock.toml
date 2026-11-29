@@ -58,6 +58,7 @@ value_loss = "huber"      # review of spec 007: "huber" or "mse", for the critic
 huber_delta = 1.0         # Claude's proposal: errors above this count linearly (rewards are about -10 to +10)
 gradient_clip = 0.5       # spec 007 table (proposal); actor and critic are clipped apart
 normalise_advantage = true   # spec 007, In scope
+collection = "rolling"   # spec 016 (D146): "rolling" collects as specs 007 and 008 did; "aligned" plays one deal per table and trains on all of them
 
 [opponents]
 past_share = 0.2          # D14: share of deals with one or more seats played by a past checkpoint
