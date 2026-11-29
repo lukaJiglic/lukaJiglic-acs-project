@@ -30,6 +30,26 @@ One Rust crate. Rules of four-player Slovenian tarok on the Default preset, togg
 
 A Python package. The Rust engine steps many games at once through a PyO3 module; the network runs in PyTorch on the GPU in batches (D111). PPO with a full-information critic (D14). A transformer over play and bid tokens with a state token (D18, D30), and an MLP control. Native Windows, pinned CUDA wheel (D55).
 
+### The collection of an update — built (spec 016)
+
+`tarok_train/train.py`, class `Trainer`. One update collects seat-deals, then runs PPO on them. The config key `[ppo] collection` picks one of two ways to collect (D146):
+
+- `rolling`: every table acts at every step. The collection ends when `seat_deals_per_update` seat-deals have finished that began under the current weights. Rows of deals still running are dropped at the update.
+- `aligned`: every collection starts with every table at a deal's first decision. A round plays the lowest-numbered tables whose trained seats reach what is still missing (`Trainer.play_round`). Each plays one deal; a table whose deal has ended is held until the round ends. Nothing is dropped. A round that has not ended after `ROUND_STEP_LIMIT` steps stops the run. The limit is 512 steps. That is about 4× the longest deal measured (123 decisions, spec 009). It is about twice a hand count of the longest possible deal (under 250, not proven). A held table that the environment reports as done also stops the run.
+
+A held table goes through the environment's hold flag: `step(actions, hold)` of the engine (spec 009) and of the mock (`tarok_train/mock_env.py`). A held table does not move and gets no row in the actor's batch. The engine's deals depend only on the seed, the table and the deal, so holding never changes what a table plays. The mock gets the same property from one random stream per table (`table_streams=True`), which the trainer sets for `aligned`. `rolling` keeps the mock's single stream, so its numbers are those of the code before spec 016.
+
+```
+aligned collection, one update
+  every table at a first decision
+  round: tables 0..k-1 play one deal each      k: the fewest tables whose trained seats reach what is missing
+         step: the active tables act; the rest are held (no network row, no move)
+         a table whose deal ends is held to the round's end
+         a round longer than ROUND_STEP_LIMIT steps stops the run
+  another round while seat-deals are missing    only with seats of a past checkpoint
+  PPO on every stored seat-deal; nothing dropped
+```
+
 ## App (`src/app`) — planned
 
 Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58).

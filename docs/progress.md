@@ -12,6 +12,26 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-29 — spec 016, aligned updates (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 10c)
+
+**Done:** spec 016 in the `train-env` session; verified and committed by the main session (`6638de1` code, `7984c47` configs, `7b02ae9` CI fix). The key `[ppo] collection` takes `"rolling"` or `"aligned"`. Aligned plays one deal per table per round, holds finished tables and drops nothing at an update. A round that does not end in 512 steps stops the run. The user changed the comparison rule (D158) and chose aligned for later runs of both networks (D159).
+**Run log** (D79; seed 8, 200 updates, GPU; folders under `src/train/runs/s016/`):
+- 2026-11-28 03:21 to 03:28, `smoke-b-mlp.toml` (rolling): 380 s. Not disturbed. `rolling-mlp-1`.
+- 2026-11-28 03:33 to 03:39, `aligned-mlp.toml`: 354 s. Not disturbed. `aligned-mlp-1`.
+- 2026-11-28 03:44, `smoke-b-transformer.toml`: stopped at update 117, CUDA error "misaligned address" (D156). Attempt 2 stopped for a render.
+- 2026-11-28 12:29 to 13:02, `smoke-b-transformer.toml`, attempt 3: 2,006 s. Not disturbed. `rolling-transformer-3`.
+- 2026-11-28 14:42, `aligned-transformer.toml`: stopped in update 79, CUDA error "unspecified launch failure". Attempts 1 and 2 stopped for renders.
+- 2026-11-28 17:19 to 17:53, the same with `CUDA_LAUNCH_BLOCKING=1` (D156): 200 updates clean; speed not used.
+- 2026-11-29 05:51 to 06:17, `aligned-transformer.toml`, attempt 9 (D157; 4 to 8 stopped for renders): 1,510 s. Not disturbed. `aligned-transformer-9`.
+- 2026-11-29 06:27 to 06:44, the four evaluations, 2,000 deals, seed 5151.
+**Measurements:**
+- Median seconds per update, updates 101 to 200: transformer 9.78 rolling, 7.49 aligned (23.4% lower; gate 10%); MLP 1.87 and 1.74 (6.8% lower).
+- Decisions trained on: 48% of those played with rolling, 91% with aligned (100% of the current network's seats).
+- Update 200 against update 200, half the difference paired: transformer +0.151 (+0.121 to +0.181), aligned ahead; MLP −0.001 (−0.029 to +0.027), no gap. A lone seat among three of the other mode scores about 0.055 less in both networks (the half sum), so the MLP failed the old rule; D158 changed the rule.
+- Tests: `test_spec016` 58 passed; CPU suite 379 passed, 14 skipped (CUDA hidden); GPU suite 14 passed (before the CPU-side held-table check); 15 of 15 wrong changes caught.
+**Broken or open:** the GPU logs a "Misaligned Address" fault on one SM now and then (Windows event 13 of `nvlddmkm`; also twice on 2026-11-24 with no training). Each costs a rerun; a driver update or a card test is the user's call. CI does not run criterion 2's reference test: its numbers are bound to this PC's CPU (marker `machine`).
+**Next:** specs 010, 011, 012.
+
 ## 2026-11-27 — spec 018, the first runs on flow B (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 10, 10c)
 
 **Done:** spec 018 in the `train-env` session; verified and committed by the main session (`41c6f29` code, `453885c` configs). The transformer ran out of memory in update 3; the user chose to free the acting cache during the update step (Batch 22, D155). That alone was enough; `update_batch` and the limit were not changed.

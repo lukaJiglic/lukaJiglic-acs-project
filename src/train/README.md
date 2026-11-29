@@ -17,7 +17,7 @@ Built so far: the pinned environment, the GPU check, a PyO3 probe and a throughp
 | `tarok_train/ppo.py` | GAE, the clipped policy loss, the critic, Q and auxiliary losses, the update. |
 | `tarok_train/rollout.py` | Storage by table, seat and deal. One seat's deal is one sequence. |
 | `tarok_train/opponents.py` | Past checkpoints as opponents: which seats they play, the pool of snapshots. |
-| `tarok_train/mock_env.py` | Mock environment with the contract's arrays: a learnable task and a random one. |
+| `tarok_train/mock_env.py` | Mock environment with the contract's arrays: a learnable task and a random one. Built with `table_streams=True` it can hold tables (spec 016). |
 | `tarok_train/env.py` | The real environment: the Rust engine behind the mock's interface (`EngineEnv`, `make`), and the environment-only benchmark. |
 | `tarok_env/` | Rust crate with the PyO3 bindings of the engine (`src/engine`). Built with maturin into the venv as the module `tarok_env`. |
 | `tarok_train/train.py` | The loop on the mock or the engine, config check, checkpoints, TensorBoard logs, `run-info.json` and `summary.json` per run. |
@@ -25,8 +25,9 @@ Built so far: the pinned environment, the GPU check, a PyO3 probe and a throughp
 | `tarok_train/smoke_report.py` | Reads the files of a run folder and prints the numbers of spec 008 as Markdown. |
 | `tarok_train/trial_report.py` | Reads the files of a run folder and prints the numbers of spec 017 as Markdown: the entropy of the play and its weight over the run, every phase beside its target, the phases whose weight went under 0.01, means over the last 100 updates, the dips under the band. |
 | `tarok_train/trial_compare.py` | Reads the two evaluation files of a pair of checkpoints (one seat against three, both ways) and prints both, with half their sum and half their difference, paired over the deals (spec 017). |
+| `tarok_train/aligned_report.py` | Spec 016: reads the four run folders of the two collections and prints criteria 15 to 19 as Markdown: the loop checks, decisions played and trained, steps, lengths, contract shares of update 1, time shares, memory tags, the speed gate and the strength of the two checkpoints of update 200. |
 | `tarok_train/flowb_report.py` | Spec 018: measures the entropy of random legal play per phase on the engine (`--random-entropy`), and reads the run folders of the first runs on flow B: the round's monitors at eight updates, when the valat share stays under 50%, 20% and 5%, the reading of criterion 19, the evaluations. |
-| `configs/` | One TOML file per run (D79). Every hyperparameter is in the file; the code has no defaults. `mock.toml` (spec 007), `smoke-a-mlp.toml`, `smoke-a-transformer.toml` and the small `smoke-a-ci.toml` for the tests (spec 008). `long-a-mlp.toml` and `long-a-transformer.toml`: the same runs with 2,000 updates (spec 014). `trial-floor-*.toml`: the seven runs of the trial of the entropy controller's lower limit (spec 017). `smoke-b-mlp.toml`, `smoke-b-transformer.toml`: the first runs on deal flow B (spec 018). |
+| `configs/` | One TOML file per run (D79). Every hyperparameter is in the file; the code has no defaults. `mock.toml` (spec 007), `smoke-a-mlp.toml`, `smoke-a-transformer.toml` and the small `smoke-a-ci.toml` for the tests (spec 008). `long-a-mlp.toml` and `long-a-transformer.toml`: the same runs with 2,000 updates (spec 014). `trial-floor-*.toml`: the seven runs of the trial of the entropy controller's lower limit (spec 017). `smoke-b-mlp.toml`, `smoke-b-transformer.toml`: the first runs on deal flow B (spec 018). `aligned-mlp.toml`, `aligned-transformer.toml`: the same runs with the aligned collection (spec 016). |
 | `runs/` | Checkpoints and TensorBoard files of local runs. Not tracked by git. |
 | `pyo3_probe/` | Throwaway Rust crate: fills an array on 12 threads with the GIL released, returns NumPy arrays. |
 | `bench_results/` | Raw rows of each benchmark run, JSON. Numbers only: no process names, no paths. |
@@ -141,7 +142,14 @@ Training options (each overrides a value of the config file; the checkpoint reco
 | `--out-dir other\folder` | Another folder for checkpoints and logs. |
 | `--resume checkpoint.pt` | Go on from a checkpoint, with its config. On the CPU the result equals an unbroken run. |
 
-How an update collects its data: the tables play until enough seat-deals have finished that began under the current weights. Deals that straddle an update are played but not trained on. `rollout/decision_age_max` in the logs must be 0 and `ppo/behaviour_mismatch` about 1e-6; anything else is a bug in the pipeline.
+How an update collects its data. `[ppo] collection` in the config names one of two modes (spec 016). A config without the key is refused. A checkpoint made before the key existed is read as `"rolling"`.
+
+- `"rolling"` (specs 007 and 008; every config made before spec 016). Every table acts at every step. The collection ends when enough seat-deals have finished that began under the current weights. Deals that straddle an update are played but not trained on: their rows are dropped. On flow B about 48% of the played decisions are trained on (47.8% in the clean transformer run of spec 018).
+- `"aligned"`. Every collection starts with every table at a deal's first decision. It is one or more rounds. A round plays the lowest-numbered tables whose trained seats reach what is still missing of `seat_deals_per_update`. Each of them plays exactly one deal. A table whose deal has ended is held until the round ends. The environment's hold flag keeps it where it stands. It gets no row in the network's batch. Without seats of a past checkpoint the first round is all tables (512 tables, 2,048 seat-deals). With them a short second round fills the gap. An update has from `seat_deals_per_update` to three more trained seat-deals. Nothing is dropped: every decision of a trained seat is trained on. The price is the steps in which tables wait for the longest deal of the round. A round that has not ended after `ROUND_STEP_LIMIT` steps stops the run with an error that names the round and the update. The limit is 512 steps. That is about 4× the longest deal measured (123 decisions, spec 009). It is about twice a hand count of the longest possible deal (under 250, not proven). An environment that reports a held table as done also stops the run.
+
+On the mock the trainer builds the mock with one random stream per table for `"aligned"` (`table_streams=True`), so holding a table changes nothing another table is dealt. Its deals are not those of the same seed with `"rolling"`. The engine needs nothing of the kind: the cards of a deal depend only on the seed, the table and the deal.
+
+In both modes `rollout/decision_age_max` in the logs must be 0 and `ppo/behaviour_mismatch` about 1e-6; anything else is a bug in the pipeline.
 
 A checkpoint holds the config, the encoding version, the engine version, the step counts, the weights, the optimiser, the pool of past checkpoints, the random generators and the environment's state. Loading a checkpoint of another encoding version fails with a message.
 
@@ -222,7 +230,8 @@ Monitors on real deals (TensorBoard tags, one value per update):
 | `rollout/decisions_per_seat_deal_mean`, `_max`; `rollout/tokens_per_seat_deal_mean`, `_max` | Length of a seat's deal in decisions and in tokens. |
 | `rollout/played`, `rollout/played_own_seats`, `rollout/decisions` | Decisions of the update: played by all seats (also those of a past checkpoint), played by the seats of the current network, and trained on. |
 | `rollout/trained_share` | Trained / played: the share of played decisions that were trained on. Played counts every seat. This is the number of spec 008, criterion 9, and the `trained_share` of `summary.json`. |
-| `rollout/trained_share_own_seats` | Trained / the decisions of the current network's seats. Higher than the share above once a past checkpoint plays some seats. |
+| `rollout/trained_share_own_seats` | Trained / the decisions of the current network's seats. Higher than the share above once a past checkpoint plays some seats. 1.0 in every update of the aligned collection. |
+| `rollout/env_steps`, `rollout/rounds`, `rollout/dropped_rows` | Aligned collection only (spec 016): the environment steps of the update, its rounds, and the rows left in the storage at the update (must be 0). The rolling collection logs none of them, so its tags stay those of the runs before. Its steps are the decisions played divided by the tables. |
 | `speed/steps_per_second`, `speed/trained_per_second` | Decisions played (all seats) and trained per second. |
 | `rollout/decision_age_max` | Must be 0. A stored decision carries the number of updates done when its deal began; the age is the number of updates since. A deal that began under older weights would show as 1 or more. |
 | `time/environment_share`, `time/acting_share`, `time/bookkeeping_share`, `time/update_share` | Where the wall time of the update went. |
@@ -342,4 +351,38 @@ The numbers of the runs (criteria 12 and 14 to 19), with the evaluation files ne
 
 ```bat
 python -m tarok_train.flowb_report src\train\runs\<MLP run folder> src\train\runs\<transformer run folder>
+```
+
+## The two collections measured (spec 016; cmd, venv active, from the repo root)
+
+`aligned-mlp.toml` and `aligned-transformer.toml` are `smoke-b-mlp.toml` and `smoke-b-transformer.toml` key by key, but for the run's name and `[ppo] collection`. `tests\test_spec016.py` checks this. The rolling runs are the `smoke-b` files again.
+
+Measured on 200 updates, seed 8 (spec 016, Results):
+
+| | MLP rolling | MLP aligned | transformer rolling | transformer aligned |
+|---|---|---|---|---|
+| decisions played per update | 68,375 | 36,673 | 69,750 | 36,401 |
+| share trained on | 48.2% | 91.0% | 48.0% | 91.1% |
+| seconds per update, median of 101 to 200 | 1.87 | 1.74 | 9.78 | 7.49 |
+
+The strength of the two modes is in the spec's Results. Later runs of both networks use `collection = "aligned"` (D159); the configs of past runs stay `"rolling"`. Two networks are compared by half the difference of the two one-against-three directions, with its paired interval (D158).
+
+```bat
+python -m tarok_train.train --config src\train\configs\smoke-b-mlp.toml
+python -m tarok_train.train --config src\train\configs\aligned-mlp.toml
+python -m tarok_train.train --config src\train\configs\smoke-b-transformer.toml
+python -m tarok_train.train --config src\train\configs\aligned-transformer.toml
+```
+
+The strength of the two checkpoints of update 200, one seat against three, both ways (criterion 19):
+
+```bat
+python -m tarok_train.evaluate --checkpoint src\train\runs\<aligned run folder>\checkpoint-000200.pt --opponent src\train\runs\<rolling run folder>\checkpoint-000200.pt --deals 2000 --seed 5151
+python -m tarok_train.evaluate --checkpoint src\train\runs\<rolling run folder>\checkpoint-000200.pt --opponent src\train\runs\<aligned run folder>\checkpoint-000200.pt --deals 2000 --seed 5151
+```
+
+The numbers of criteria 15 to 19, from the run folders and the evaluation files:
+
+```bat
+python -m tarok_train.aligned_report src\train\runs\<rolling MLP> src\train\runs\<aligned MLP> src\train\runs\<rolling transformer> src\train\runs\<aligned transformer>
 ```
