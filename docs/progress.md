@@ -20,7 +20,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - `check-c-transformer.toml`: run `check-c-transformer-20261130-121509`, seed 8, commit `a3b3cb9`, 12:15 to 12:50, 2,103 s, ended normally. 6,896,225 decisions, 0 illegal actions. Peak reserved 4,488 MiB under the limit of 5,000.
 - A first start of both at about 12:06 stopped at the first deals on the old sum check; logs kept outside the repo.
 **Measurements:** see the spec's Results. Klop falls from 23% (MLP) and valat from 37% (transformer) to near zero within 100 updates; both networks end on dve (95% MLP, 86% transformer). Radelci given per deal fall from 3.7 to under 0.2.
-**Broken:** nothing in the runs. The sum check they ran under (`a3b3cb9`) was ten times looser than the encoding bound; `bc37ecf` fixed it after CI found it, and 40 MLP updates ran clean under the fix. Still open: the bounds of the slow test of spec 015 c15.
+**Broken:** nothing in the runs. The sum check they ran under (`a3b3cb9`) was ten times looser than the encoding bound; `bc37ecf` fixed it after CI found it, and 40 MLP updates ran clean under the fix. The bounds of the slow test of spec 015 c15 were set again from flow C afterwards (D172): sign 0.55, clipped 1.15.
 **Next:** the batches of the drafts 011, 019, 020, 021; spec 011, then 012.
 
 ## 2026-11-30 — spec 010: Batch 24 and criteria 46 to 60 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11b)
