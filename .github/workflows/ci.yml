@@ -16,3 +16,7 @@ jobs:
         run: python3 tools/check_trailers.py
       - name: Repository skeleton (spec 001)
         run: python3 tools/check_skeleton.py
+      - name: Report tools tests (spec 021)
+        run: python3 -m unittest discover -s tools/tests -v
+      - name: Report skeleton check (spec 021)
+        run: python3 tools/check_report.py --skeleton

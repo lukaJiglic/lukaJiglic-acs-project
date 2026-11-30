@@ -1,0 +1,50 @@
+name: report
+
+# Spec 021, criterion 19 (open point B): build the report PDF on every push
+# or pull request that changes report/ or the report tools, and keep the PDF
+# as a workflow artifact. The PDF is not committed (open point G).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "report/**"
+      - "tools/report_data.py"
+      - "tools/check_report.py"
+      - "tools/build_report.py"
+      - "tools/tests/test_build_report.py"
+      - ".github/workflows/report.yml"
+  pull_request:
+    paths:
+      - "report/**"
+      - "tools/report_data.py"
+      - "tools/check_report.py"
+      - "tools/build_report.py"
+      - "tools/tests/test_build_report.py"
+      - ".github/workflows/report.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pdflatex and the packages the ERK template loads: times (psnfss and
+      # the URW fonts), babel english, geometry, hyperref (latex-base),
+      # booktabs (latex-recommended).
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-fonts-recommended
+          pdflatex --version | head -n 1
+      - name: Build the PDF
+        run: python3 tools/build_report.py
+      - name: Build tests (criterion 18)
+        run: python3 -m unittest discover -s tools/tests -p "test_build_report.py" -v
+      - name: Keep the PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: project_report
+          path: report/project_report.pdf
+          if-no-files-found: error
