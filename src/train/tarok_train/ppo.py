@@ -336,7 +336,8 @@ def possible_places(state):
     tarok is shown, kings are never discarded). The declarer has seen the talon and its
     own discards. Holds for the contracts with a talon exchange (deal flow A).
 
-    Klop and the contracts from berač up (spec 010): the talon is never shown as a whole,
+    Barvni valat (spec 010, criterion 51) follows the exchange of the solo contract it was
+    raised from, as above. Klop and the other contracts from berač up (spec 010): the talon is never shown as a whole,
     so "out of play" is possible for every unseen card, the declarer's too. In klop the
     talon cards given to tricks are seen and are not unseen.
     """
@@ -347,7 +348,9 @@ def possible_places(state):
     talon_hidden = phase < C.PHASES.index("talon pick")
     contract_start, _ = C.CONTRACT_BLOCK
     contract = state[:, contract_start : contract_start + len(C.BIDS)] > 0.5
-    no_exchange = contract[:, C.BIDS.index("klop")] | contract[:, C.BIDS.index("berac") :].any(dim=1)
+    # Barvni valat is raised from solo tri, dve or ena after their exchange (spec 010, criterion 51).
+    high = contract[:, C.BIDS.index("berac") :].any(dim=1) & ~contract[:, C.BIDS.index("barvni valat")]
+    no_exchange = contract[:, C.BIDS.index("klop")] | high
     talon_hidden = talon_hidden | no_exchange
     after_exchange = phase > C.PHASES.index("discard")
     declarer = state[:, C.ROLE_BLOCK[0] + C.ROLES.index("declarer")] > 0.5
@@ -486,6 +489,10 @@ def deal_stats(deals: SeatDeals) -> dict:
     - "reward/deal_sum_abs_max": the largest sum of a deal's four rewards (criterion 4: zero).
     - "deals/declarer_wins": the declarer's side won the game: its game part is positive,
       or its valat part where a valat replaces the game.
+    - "deals/radelci_given": radelci given per deal: four after klop, a contract from berač
+      up or any valat (spec 010, criteria 26 and 61; D164), else none.
+    - "deals/radelci_held": the radelci the four seats hold at the start of the deal, from G3
+      (a count above 3 reads as 3).
     - the monitors of the round of announcements and the reward size (`round_stats`, spec 018).
 
     Not meaningful on the mock, whose state features are noise.
@@ -516,6 +523,11 @@ def deal_stats(deals: SeatDeals) -> dict:
     declared = contract != C.BIDS.index("klop")
     wins = (np.where(opponent, -won, won) > 0)[declared]
     stats["deals/declarer_wins"] = float(wins.mean()) if declared.any() else 0.0
+    # Spec 010, criterion 61: the radelci per deal.
+    valat_scored = deals.true_parts[first][:, C.SCORE_PARTS.index("valat")] != 0  # zero-sum: every seat has one
+    gives = (contract == C.BIDS.index("klop")) | (contract >= C.BIDS.index("berac")) | valat_scored
+    stats["deals/radelci_given"] = float(4 * gives.mean())
+    stats["deals/radelci_held"] = float(3 * entry(C.STATE_BLOCKS["G3"]).sum(axis=1).mean())
     # Criterion 4: the largest sum of a deal's four rewards, over the deals stored for all four seats.
     _, inverse, counts = np.unique(_deal_keys(deals), return_inverse=True, return_counts=True)
     sums = np.zeros(len(counts))

@@ -145,7 +145,8 @@ def test_c01_every_config_has_the_key_and_the_configs_that_existed_are_rolling()
     assert len(files) >= 17
     for path in files:
         cfg = train.load_config(path)  # validates: a file without the key is refused
-        wanted = "aligned" if path.name.startswith("aligned-") else "rolling"
+        # Later runs are aligned (D159): the training check of spec 010 (check-c-*) too.
+        wanted = "aligned" if path.name.startswith(("aligned-", "check-c-")) else "rolling"
         assert cfg["ppo"]["collection"] == wanted, path.name
 
 
@@ -776,7 +777,8 @@ def test_c17_the_report_takes_the_logged_steps_and_rounds_of_the_aligned_collect
 
 # Spec 010 changed one monitor here: `aux/card_guess` (the uniform guess of `possible_places`,
 # which now reads the contract block; on the mock that block is noise). Its six values were made
-# again on 2026-11-30 with the code of spec 010; every other value is as it was.
+# again on 2026-11-30 with the code of spec 010, and once more the same day when a raised barvni
+# valat (criterion 51) stopped counting as a contract without an exchange; every other value is as it was.
 # Criterion 2: the statistics of updates 1 to 3 made by the code before this spec (commit 321838a,
 # a clean tree), without the time tags. Config: test_spec007.small() with network <key>,
 # snapshot_every 1 and mode "tokens"; the CPU.
@@ -785,7 +787,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
           'actions/PLAY': 0.5121951219512195,
           'actions/TALON': 0.04878048780487805,
           'aux/card_accuracy': 0.26150474799123447,
-          'aux/card_guess': 0.2995191285695535,
+          'aux/card_guess': 0.3043888334465166,
           'aux/partner_accuracy': 0.15517241379310345,
           'aux/partner_accuracy_hidden': 0.12962962962962962,
           'aux/partner_guess': 0.4712643787778657,
@@ -852,7 +854,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
           'actions/PLAY': 0.5419847328244275,
           'actions/TALON': 0.06870229007633588,
           'aux/card_accuracy': 0.28770532603285215,
-          'aux/card_guess': 0.3087356893977103,
+          'aux/card_guess': 0.3140036704944935,
           'aux/partner_accuracy': 0.39603960396039606,
           'aux/partner_accuracy_hidden': 0.4098360655737705,
           'aux/partner_guess': 0.44554455445544555,
@@ -921,7 +923,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
           'actions/KING': 0.08571428571428572,
           'actions/PLAY': 0.5571428571428572,
           'aux/card_accuracy': 0.24164948453608248,
-          'aux/card_guess': 0.30034365939110824,
+          'aux/card_guess': 0.3028865979381443,
           'aux/partner_accuracy': 0.0,
           'aux/partner_accuracy_hidden': 0.0,
           'aux/partner_guess': 0.4618055423100789,
@@ -987,7 +989,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
                   'actions/PLAY': 0.5121951219512195,
                   'actions/TALON': 0.04878048780487805,
                   'aux/card_accuracy': 0.2691745799853908,
-                  'aux/card_guess': 0.2995191285695535,
+                  'aux/card_guess': 0.3043888334465166,
                   'aux/partner_accuracy': 0.5948275862068966,
                   'aux/partner_accuracy_hidden': 0.6111111111111112,
                   'aux/partner_guess': 0.4712643787778657,
@@ -1054,7 +1056,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
                   'actions/PLAY': 0.5419847328244275,
                   'actions/TALON': 0.06870229007633588,
                   'aux/card_accuracy': 0.22498755599800896,
-                  'aux/card_guess': 0.3087356893977103,
+                  'aux/card_guess': 0.3140036704944935,
                   'aux/partner_accuracy': 0.39603960396039606,
                   'aux/partner_accuracy_hidden': 0.4098360655737705,
                   'aux/partner_guess': 0.44554455445544555,
@@ -1123,7 +1125,7 @@ ROLLING_BEFORE = {'mlp': [{'actions/BID': 0.24390243902439024,
                   'actions/KING': 0.08571428571428572,
                   'actions/PLAY': 0.5571428571428572,
                   'aux/card_accuracy': 0.23711340206185566,
-                  'aux/card_guess': 0.30034365939110824,
+                  'aux/card_guess': 0.3028865979381443,
                   'aux/partner_accuracy': 0.0,
                   'aux/partner_accuracy_hidden': 0.0,
                   'aux/partner_guess': 0.4618055423100789,
