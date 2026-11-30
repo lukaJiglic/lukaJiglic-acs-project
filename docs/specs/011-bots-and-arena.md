@@ -1,6 +1,6 @@
 # 011 — Bots and arena: random bot, rule bot v0, duplicate tournaments
 
-Status: **done** (2026-11-30). Approved by D174 (criteria 1 to 30, the 34 heuristic lines, open points A to F); executed in the main session (D173). Readings 8 to 11 and the term "Unseen" wait for the user.
+Status: **done** (2026-11-30). Approved by D174 (criteria 1 to 30, the 34 heuristic lines, open points A to F); executed in the main session (D173). Readings 8 to 11 accepted and the term "Unseen" kept as written (D178).
 
 Build-plan row 011. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Drafted in a side session of the main session.
 
