@@ -54,7 +54,7 @@
 - 2026-11-25, 21:40: spec 009 merged and the shared `.venv` rebuilt; spec 018 started. The MLP run finished (the valat flood ends by update 8; criterion 19 holds). The transformer run stopped with an out-of-memory error at update 2 under the limit of 5,000 MiB (criterion 13: stop and report). Batch 22 below.
 - 2026-11-26 to 29: Batch 22 answered (D155); spec 018 done. Spec 016: two CUDA faults, answered as single questions (D156 rerun, D157 rerun without blocking). The MLP's criterion 19 and open point C answered "1 b, 2 a" (D158: the paired half difference decides comparisons, amends D153; D159: later runs use `aligned`). Spec 016 done. No batch open.
 - 2026-11-29: spec 010 (deal flow C) drafted with 45 criteria. Batch 23 answered and the criteria approved (D160–D167). Odprti berač and barvni valat are built now, pinned off (D165). Their criteria and that of the training check (46 to 61) are a draft waiting for the user.
-- **Waiting on the user, to decide:** Batch 24 of spec 010 (criteria 46 to 61, reading 9, the rounding bound); the open points of the drafts of specs 011, 019, 020 and 021; C13 (the new figure of G3; better after spec 015); C16 (which entropy mean the controller steers on); the open points A, B and D of spec 014; later C14.
+- **Waiting on the user, to decide:** the open points of the drafts of specs 011, 019, 020 and 021; C13 (the new figure of G3; better after spec 015); C16 (which entropy mean the controller steers on); the open points A, B and D of spec 014; later C14.
 - **Dates:** the repo must be public or shared with the instructor on Mon 23 Nov (R5); it is private on 2026-11-23. The proposal, wireframe and pitch slide were due Wed 18 Nov; the files hold no record that they were handed in.
 - **Waiting on the user:** corrections to the wireframe and `pitch.md`; the proposal format. Later: C13 (the new figure of G3, after the smoke run), C14 (tier of the trula toggle).
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
@@ -74,7 +74,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 24 — spec 010 after execution (asked 2026-11-30)
+## Batch 24 — spec 010 after execution (asked 2026-11-30; answered: D168 to D171, all as recommended)
 
 In `docs/specs/010-deal-flow-c.md`, section "Open points for the user (Batch 24)": A criteria 46 to 60, B criterion 61, C reading 9, D the rounding bound (amends D147, 1 a).
 
