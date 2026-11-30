@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — spec 021: report skeleton (side session `spec-021-report-skeleton`, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11d)
+
+**Done:** spec 021, built in a side session (D173, D109) and committed by the main session. `report/` holds the template with nine section files, each naming the course requirements it covers. `tools/report_data.py` writes the generated parts (models and dates from the AI log, counts from the decisions, specs and commits, the goals from the README). `tools/check_report.py` checks the coverage (`--skeleton` in CI, `--final` at the end). `tools/build_report.py` builds the PDF; the `report` workflow builds it in CI and keeps it as an artifact.
+**Measurements:** the PDF builds in 1.2 to 1.8 s on this PC (3 pages). 92 tests. 31 wrong changes in the tools and 12 in the report files, all caught.
+**Broken:** nothing known. Criterion 19 (the CI build) is checked by the first push. A reading on criterion 15: each generated file names the commit it counted up to, so the counts lag the history by the commits since the last run.
+**Next:** every session that edits the AI log, the decisions, a spec status line or the README goals must run `python toolseport_data.py` before its commit, or the check fails. Whether to add that step to the session routine (D78, `CLAUDE.md`) is the user's call.
+
 ## 2026-11-30 — spec 011: bots and arena (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11c)
 
 **Done:** spec 011. A new crate `tarok-bots` in `src/bots`: `random`, `silent-random`, the rule bot v0 (34 lines) and the duplicate arena in eight seatings, with a CLI and a CI workflow `bots.yml`. A bot sees only a `BotView`; a source scan and a swap test of hidden cards check it. No file under `src/engine` or `src/train` changed.

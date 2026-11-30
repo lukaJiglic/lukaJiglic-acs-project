@@ -1,0 +1,10 @@
+# Build files of python tools/build_report.py (spec 021, open point G).
+# The PDF is not committed: CI keeps it as an artifact.
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+/project_report.pdf

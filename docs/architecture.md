@@ -37,6 +37,10 @@ A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the e
 - **Feature `arena`.** On by default; it brings the thread pool and the engine's `vecenv`. Without it the bots build with no threads, for a later WASM build (D24: the app's levels).
 - Python has no access yet; spec 012 adds it (D174, open point B).
 
+## Report (`report/`, `tools/`) — built (spec 021)
+
+The LaTeX source of the course report, on the course's ERK template. Nine section files; each names the course requirements it covers in a `% covers:` line. `tools/report_data.py` writes `report/generated/` from the AI log, the decisions, the spec status lines, the commit trailers and the README goals. `tools/check_report.py` checks coverage, order, limits and that the generated files are current (`--skeleton` in CI; `--final` before the hand-in). `tools/build_report.py` runs `pdflatex` twice; the `report` workflow builds the PDF in CI and keeps it as an artifact. The PDF is not committed (D175).
+
 ## Training (`src/train`) — planned
 
 A Python package. The Rust engine steps many games at once through a PyO3 module; the network runs in PyTorch on the GPU in batches (D111). PPO with a full-information critic (D14). A transformer over play and bid tokens with a state token (D18, D30), and an MLP control. Native Windows, pinned CUDA wheel (D55).

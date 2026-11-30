@@ -1,6 +1,6 @@
 # 021 — Report skeleton: sections, sources, build and the AI-use declaration
 
-Status: **approved** (2026-11-30, D175): criteria 1 to 22 and open points A to H as recommended; F dropped (the main session fixed the README stack table); I settled by D173 (now, in a side session).
+Status: **done** (2026-11-30). Approved by D175 (criteria 1 to 22, open points A to H; F dropped; I settled by D173). Built in a side session; committed by the main session. Criterion 19 is checked by the first CI run of the `report` workflow.
 
 Tool and model: Claude Code. Drafted in a side session with claude-opus-5-5 (D152).
 
@@ -192,4 +192,120 @@ It runs `pdflatex -interaction=nonstopmode -halt-on-error` in `report/` twice (f
 
 ## Results
 
-Not executed.
+Executed on 2026-11-30 in the side session `report-spec` (D173), Claude Code with claude-opus-5-5. Nothing committed: the main session reviews, commits and pushes (D109).
+
+### What was built
+
+- `report/project_report.tex`: the template's preamble and title block, the title "Tarok trener", `\input{generated/counts}` in the preamble, then the nine section files in the template's order. Author and e-mail keep the template's placeholders for the user to type. A `TODO` comment asks for a subtitle.
+- `report/sections/*.tex`: nine files. Each starts with `% covers:`, `% holds:` and `% sources:`, then the template's heading and `TODO`. Two hold data, not prose: `stack.tex` holds the stack table (rows as in the README stack table) and inputs `generated/models.tex`; `references.tex` holds the repository entry. `goals.tex` inputs `generated/goals.tex`.
+- `report/generated/`: `models.tex`, `counts.tex`, `goals.tex`, written by `python tools\report_data.py`.
+- `report/README.md`, `report/.gitignore`.
+- `tools/report_data.py`, `tools/check_report.py`, `tools/build_report.py`. Standard library only.
+- `tools/tests/`: `test_report_data.py` (31 tests), `test_check_report.py` (56), `test_build_report.py` (5; the two builds skip without `pdflatex`). 92 in all, after the review fixes. Run with `python -m unittest discover -s tools/tests -v`. `unittest`, not `pytest`: the CI repo-checks job has no `pytest`.
+- `.github/workflows/ci.yml`: the repo-checks job runs the tests and `check_report.py --skeleton`. `.github/workflows/report.yml` (new): builds the PDF on pushes to `main` and pull requests that change `report/`, the three tools, the build test or the workflow; keeps the PDF as the artifact `project_report`.
+
+Tests first: the two test files were written from criteria 5 to 17 before the tools existed. The first run failed with `ModuleNotFoundError` for both modules.
+
+### One design reading (criterion 15)
+
+Commit counts change with every commit, including the commit that holds the generated files. A plain "run again and compare" would fail after every commit. So each generated file names the commit it counted up to (`% Commits counted up to and including <hash>`, HEAD when run). `check_report.py` runs the generator again on the current AI log, decisions, spec status lines and README, with commits counted up to that same hash, and compares byte for byte. It also requires the hash to be an ancestor of HEAD; after an amend or a rebase it fails with the hint to regenerate, not with a traceback. The counts in the report therefore lag the history by the commits made since the last run. Everything read from files is checked as current. In `--final` mode the lag is bounded: every commit after the recorded hash may change only `report/generated/`. The skeleton check prints the hash it compared against.
+
+### Criteria
+
+| # | Met | Evidence |
+|---|---|---|
+| 1 | yes | `check_report.py` check 1 passes; tests `test_c1_*` (section missing, out of order, preamble line dropped, title block dropped, `erk.sty` changed). `erk.sty` SHA-256 equals the copy of `f98fc0c`. |
+| 2 | yes | Check 2 passes; tests `test_c2_*`. Every section file holds `TODO`. No prose: checked by reading the nine files; the only content beyond comments, headings and `TODO` is the stack table, the `\input`s and the repository entry. |
+| 3 | yes | `grep` finds no tab in `report/`; check 3 passes; tests `test_c3_*`. The PDF prints "Tool", "Model (pinned tag)", "What it did" (page 3, read from the built PDF). |
+| 4 | yes | `report/README.md`: Build, Regenerate, Check, and a table of which file fills which section. |
+| 5 | yes | `test_c5_*`: all eight fixture rows (sub-rows, `2a` at the end), the date forms "2026-11-10 to 11", "2026-11-11 and 2026-11-12", "2026-11-26 to 29", "2026-11-29 to 30", a full date after "to", a month change. On the real log: 32 rows, 21 sub-rows. |
+| 6 | yes | `test_c6_*`. Real `models.tex`: three tags; `claude-fable-5-1` 2026-11-06 to 2026-11-10, rows 1, 1a*, 2, 2a*, 3, 4; `claude-fable-5-2` 2026-11-10 to 2026-11-25; `claude-opus-5-5` 2026-11-25 to 2026-11-30. Rows 1a and 2a flagged. Row 10b names Fable 5.2 without backticks; it counts for Opus only. |
+| 7 | yes | `test_c7_*`: the nine trailer forms of the history each give their tag; a commit without a trailer, `Produced-by: user` and an unknown form are counted apart. Real counts up to `8cd640c`: 10, 79 and 42 commits per tag; at `a92755f` they were 10, 79 and 39, which matched `git log` with `grep '^Produced-by'` by hand. |
+| 8 | yes | `test_c8_*`, one per count, on a fixture, and `test_c8_every_trailer_counted_once` (per-tag commits plus the other trailer kinds equal the trailer count). Real values up to `8cd640c`: 177 decisions, 16 against the recommendation, 20 specs (17 done, 1 approved, 2 draft, 0 other), 32 AI-log rows, 21 sub-rows, 16 review sub-rows, 132 commits, 131 with a trailer, 1 without (`5b6c1f1`), 0 by the user, 0 unrecognised, 0 naming a tag the log does not name. |
+| 9 | yes | `test_c9_same_bytes`, `test_c9_each_file_says_it_is_generated`. Files are written with LF. |
+| 10 | yes | Check 10 passes; tests `test_c10_*` (dropped, wrong section, R18 in the bibliography, R1 not read from R10). |
+| 11 | yes | Check 11 passes; tests `test_c11_*`. |
+| 12 | yes | Check 12 passes; tests `test_c12_*` (tag dropped from the table; a tag only in a comment; a tag found only inside a longer tag; tag dropped from `models.tex`). |
+| 13 | yes | Check 13 passes; tests `test_c13_*`. |
+| 14 | yes | Check 14 passes; tests `test_c14_*` (200 words pass, 201 fail, commands not counted, three paragraphs fail, two pass, a label and a figure are not paragraphs). |
+| 15 | yes, under the reading above | Check 15 passes; tests `test_c15_*` (AI-log change, decision added, hand edit, file missing, commit point not in history, commit point missing from git, git error, the `--final` bound). |
+| 16 | yes | Check 16 passes; tests `test_c16_*`, including an SSH remote. |
+| 17 | yes | `--final` on the skeleton fails with every `TODO`, the two placeholders of the title block and the missing demo tag; it reports 3 pages. Tests `test_c17_*` and `Baseline.test_final_mode_fails_on_todo_only`. |
+| 18 | yes | `python tools\build_report.py` exits 0 and writes the PDF. Tests `test_c18_*`: a planted `\nosuchcommand` gives a non-zero exit and prints "! Undefined control sequence." with its line. |
+| 19 | written, not run | `report.yml` as described. Not run: nothing is pushed. The TeX packages are named from what the template loads; that they suffice on `ubuntu-latest` is inferred, not checked. |
+| 20 | yes, CI not run | 92 tests pass locally. The `ci` workflow runs them with `check_report.py --skeleton`. |
+| 21 | yes | 31 wrong changes in the tools and 12 in the report files, each caught; list below. |
+| 22 | yes | `check_skeleton.py`: 10 of 10. `check_trailers.py`: 121 of 121. This work changes no file under `src/`. |
+
+### Build (criterion 18)
+
+On this PC (MiKTeX 25.12, pdfTeX 4.23): `python tools\build_report.py` took 1.2 s to 1.8 s for two `pdflatex` runs over six builds, 1.6 s to 2.0 s wall clock. Last output: "wrote ...\report\project_report.pdf (3 pages) in 1.8 s, 2 pdflatex runs". No overfull box and no undefined reference in the log. Page 1: title block, abstract, introduction, goals G1–G18. Page 2: G19 and the empty sections. Page 3: the stack table and the models table (both full width). The unit tests take about 6 s, the check 0.3 s.
+
+### Wrong changes (criterion 21)
+
+In a temp copy of `tools/` and `report/`, one change at a time, then the full test run. All 31 caught (M27–M31 cover the review fixes):
+
+| # | Wrong change | Caught by |
+|---|---|---|
+| M1 | a sub-row skipped by the parser | `test_c5_every_row_read`, `test_c5_sub_rows_and_out_of_order_row` and 9 more |
+| M2 | a date range read from the first date only | `test_c5_date_forms`, `test_c5_row_dates`, `test_c6_first_and_last_dates` |
+| M3 | a trailer form not recognised (only "Claude Code X.Y.Z, model ...") | `test_c7_every_form_gives_its_tag`, `test_c7_counts_per_tag` |
+| M4 | unconfirmed rows not flagged | `test_c6_unconfirmed_rows_flagged`, `test_c6_rendered_table` |
+| M5 | "Claude had recommended" matched case-sensitively | `test_c8_decisions_against_recommendation` |
+| M6 | spec status: approved before done | `test_c8_specs_by_status` |
+| M7 | a random number in the header | `test_c9_same_bytes` and 4 more |
+| M8 | a requirement dropped from `% covers:` not reported | `test_c10_requirement_dropped` |
+| M9 | R numbers read as prefixes (R1 from R10) | `test_c10_r_numbers_read_exactly` and 4 more |
+| M10 | the place of R10–R18 not checked | `test_c10_requirement_in_wrong_section`, `test_c10_r18_must_be_in_bibliography` |
+| M11 | a model tag dropped from the stack table not reported | `test_c12_tag_dropped_from_stack_table` |
+| M12 | the stack table read with its comments | `test_c12_tag_in_a_comment_does_not_count` |
+| M13 | goals compared as sets | `test_c13_goal_swapped` |
+| M14 | abstract limit 201 | `test_c14_abstract_201_words_fails` |
+| M15 | LaTeX commands counted as words | `test_c14_latex_commands_not_counted` and 2 more |
+| M16 | introduction limit 3 paragraphs | `test_c14_introduction_three_paragraphs` |
+| M17 | a stale generated file not reported | `test_c15_*` (3 tests) |
+| M18 | tab characters not seen | `test_c3_tab_in_a_report_file` |
+| M19 | a changed `erk.sty` not seen | `test_c1_erk_sty_changed` |
+| M20 | section order in the main file not checked | `test_c1_sections_out_of_order` |
+| M21 | the demo tag not looked up in git | `test_c17_demo_tag_missing_in_git` |
+| M22 | undefined references in the log not seen | `test_c17_undefined_reference_in_log`, `test_c17_undefined_citation_in_log` |
+| M23 | template placeholders not seen | `test_c17_template_placeholder_left`, `test_c17_template_name_placeholder_left` |
+| M24 | the remote URL keeps ".git" | `test_c16_ssh_remote_is_normalised` and 4 more |
+| M25 | a failed build exits 0 | `test_c18_broken_build_exits_nonzero_with_first_error` |
+| M26 | heading order not checked | `test_c11_heading_order` |
+| M27 | a git error in check 15 not caught | `test_c15_commits_unreadable` |
+| M28 | model tags matched as substrings | `test_c12_tag_matched_as_a_whole_word` |
+| M29 | trailer tags the log does not name not counted | `test_c8_commits`, `test_c8_every_trailer_counted_once` |
+| M30 | `--final` ignores commits after the recorded point | `test_c15_final_needs_counts_up_to_date` |
+| M31 | a `\label` counted as a paragraph | `test_c14_label_and_figure_are_not_paragraphs` |
+
+In the real `report/` files, one change at a time, restored after each, then `check_report.py`. All 12 fail the named criterion: R9 dropped from `% covers:` (10); `claude-opus-5-5` dropped from the stack table (12); a 201-word abstract (14); a count edited in `counts.tex` (15); G1 and G2 swapped (13 and 15); the tab back before `extbf{Tool}` (3); a heading renamed (11); the repository URL changed (16); two `\input`s swapped (1); `% covers:` not on the first line (2); a three-paragraph introduction (14); R17 removed from the AI-use section (10). After the restore the check passes 10 of 10.
+
+### Review fixes
+
+A separate review pass (D72 step 4) ran as an Opus 5.5 subagent, read-only, over the uncommitted diff. Its points and what was done:
+
+1. Check 15 crashed with a traceback when the recorded commit no longer exists (after an amend or a rebase; verified by the reviewer). Fixed: it returns a failure with the hint to regenerate; a git error is caught. Tests `test_c15_commit_point_missing_from_git`, `test_c15_commits_unreadable`.
+2. Any ancestor was accepted, so the counts could lag without bound. Fixed for `--final`: commits after the recorded point may change only `report/generated/`. Test `test_c15_final_needs_counts_up_to_date`. The skeleton check prints the point. The coupling with every session's AI-log edit stays; see "For the main session".
+3. A trailer naming a tag the AI log does not name was counted in no model row and nowhere else. Fixed: a new count `\countCommitsTagNotInLog`, and a test that all trailer kinds add up to the trailer count.
+4. The notes of `\countReviewSubRows` and `\countAiLogSubRows` overstated what they count. Fixed: the notes say "rows, not passes" and that some sub-rows are main-session rows. The rule is unchanged.
+5. The Results were still empty when the review ran. Written here.
+6. Check 12 matched tags as substrings. Fixed: whole tags only. Test `test_c12_tag_matched_as_a_whole_word`.
+7. Test gaps: the needle of `test_c13_goal_out_of_order` (now "G9"); no assertion for the "other" spec status and unrecognised trailers (added to the fixture and tested).
+8. A `\label` or a float set off by blank lines counted as a paragraph. Fixed; test `test_c14_label_and_figure_are_not_paragraphs`.
+9. Unmapped Unicode in a README goal would break the build. Not fixed: the goals are frozen (D69) and hold only "×", which is mapped. The build would show it.
+10. An unused name and an unused import removed. `build_report.py` replaces characters the console cannot print instead of crashing.
+
+### Checked and inferred
+
+- Checked: the counts and dates against the files and `git log` by hand; the PDF read page by page; the build on this PC; the tests and checks above.
+- Inferred, not checked: that `report.yml` installs enough of TeX Live on `ubuntu-latest`; that the repo-checks job passes on GitHub. Both wait for the first push.
+- The "review sub-rows" count uses a stated rule: a sub-row whose tool cell names a subagent and whose text names a review pass. It gives 16 on the real log. Row 11c (a subagent named "review" that read drafts) is not counted.
+
+### For the main session
+
+1. `report/generated/` was written from the working tree of 2026-11-30, with commits up to `8cd640c` (spec 011 committed). Any later edit to `ai-log.md`, `decisions.md`, a spec status line or the README goals makes check 15 fail. Run `python tools\report_data.py` just before the commit that holds this work, and commit the three generated files with it.
+2. The same holds for every later session. The session routine in `CLAUDE.md` (D78) could add one step: run `python tools\report_data.py` before the end commit. That is a change to `CLAUDE.md`; it is the user's call.
+3. `docs/architecture.md` should get a short note on the report tools ("Files expected to change"). Not touched here (D109).
+4. The three commits of "Commits" can be made from this work as listed. The first holds `tools/tests/`; the second the tools and `report/`; the third the two workflow files.
+5. After the push: check that the `report` workflow is green and that its artifact holds the PDF (criterion 19).

@@ -53,4 +53,4 @@ Tool and model: ...
 | 018 | [First runs on deal flow B](018-first-runs-on-flow-b.md) | done 2026-11-27 (`41c6f29`, `453885c`) |
 | 019 | [App shell and Play against the rule bot](019-app-shell-and-play.md) | draft; open points answered (D176); criteria after 011 |
 | 020 | [Rust forward pass, golden test and WASM build](020-forward-pass-and-wasm.md) | draft; open points answered (D177); criteria after 019 |
-| 021 | [Report skeleton](021-report-skeleton.md) | approved 2026-11-30 (D175); in a side session |
+| 021 | [Report skeleton](021-report-skeleton.md) | done 2026-11-30 (`report/`, `tools/report_data.py`, `check_report.py`, `build_report.py`) |

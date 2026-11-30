@@ -1,0 +1,33 @@
+% covers: R13, R7, R19
+% holds: the stack table: tool, pinned tag, what it did; dates of use per tag
+%   in Table~\ref{tab:models}. One row per tool and model. R7: points to the
+%   README stack table. R19: everything declared, local models too.
+% sources: docs/planning/ai-log.md (tool and model columns, notes); README.md
+%   stack table; generated/models.tex. The table rows below follow README.md.
+
+\section{Agentic stack used}
+TODO
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{ | p{4.0cm} | p{4.0cm} | p{7.0cm} | }
+\hline
+  \textbf{Tool} & \textbf{Model (pinned tag)} & \textbf{What it did}\\
+\hline
+  Claude Code 2.1.306 (Claude desktop app, Windows 11) & \texttt{claude-fable-5-1} & Planning: read the course material, ran research subagents, prepared decision batches, kept the planning files \\
+  Claude Code 2.1.306 & \texttt{claude-fable-5-2} & Screen spec, wireframe scripts, pitch draft, build plan, task specs, and all code from spec 001 to the switch of D152 \\
+  Claude Code 2.1.306 & \texttt{claude-opus-5-5} & The main session's work: specs, code, and starting the training runs \\
+  Claude Code subagents (general-purpose) & same as the parent session (\texttt{claude-fable-5-1}); not confirmed per subagent & Web research written to \texttt{docs/planning/research/} \\
+  Claude Code subagents (general-purpose) & \texttt{claude-fable-5-2} (inherited) & Review passes (D72 step 4); one web fetch \\
+  Claude Code subagents (review, web-fetch, second scorer) & \texttt{claude-opus-5-5} & Review passes, a second scorer, web reading \\
+  Claude Code parallel sessions & \texttt{claude-fable-5-2} & Execution of specs in the \texttt{engine-core} and \texttt{train-env} sessions (D109), from spec 002 on \\
+  Claude Code parallel sessions & \texttt{claude-opus-5-5} & Spec work in the \texttt{engine-core} and \texttt{train-env} sessions; the drafts of specs 011, 019, 020, 021 \\
+  Figma connector (Figma MCP server) & none; the agent wrote Plugin API scripts & Drew the wireframe frames \\
+  GitHub Actions & none & CI: repository checks, later tests and builds \\
+\hline
+\end{tabular}
+\caption{The stack as used, not as advertised.}
+\label{tab:stack}
+\end{table*}
+
+\input{generated/models}
