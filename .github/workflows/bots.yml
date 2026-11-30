@@ -1,0 +1,40 @@
+name: bots
+
+# Spec 011, criterion 3: fmt, clippy and tests for the crate in src/bots
+# (the random bots, the rule bot v0 and the duplicate arena), and the
+# build and tests without the arena (no threads), as a WASM build will
+# need.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/bots
+    steps:
+      - uses: actions/checkout@v4
+      # The same pinned compiler as the engine workflow.
+      - name: Install the pinned toolchain
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal --component rustfmt --component clippy
+          rustup default 1.94.1
+          cargo --version
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+      - name: Clippy without the arena
+        run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+      - name: Tests without the arena
+        run: cargo test --locked --no-default-features
+      - name: No thread pool without the arena
+        run: |
+          cargo tree --locked --no-default-features -e normal > "$RUNNER_TEMP/tree.txt"
+          test -s "$RUNNER_TEMP/tree.txt"
+          if grep -i rayon "$RUNNER_TEMP/tree.txt"; then echo "rayon without the arena"; exit 1; fi
