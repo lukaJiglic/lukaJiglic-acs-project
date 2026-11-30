@@ -28,6 +28,15 @@ One Rust crate. Rules of four-player Slovenian tarok on the Default preset, togg
 
 Built: every contract of the Default preset (klop, the six normal contracts, berač, solo brez, valat), the round of announcements and kontra, radelci, scoring, seeded deals, JSON game records with replay, the encoding of `docs/encoding.md` and the vectorised environment. The crate is at 0.4.0. Odprti berač and barvni valat are built behind one switch (`Rules::extra_contracts`), off in the Default preset and in training (spec 010, criteria 46 to 60; D165, D168). Not built yet: the toggles, the WASM build and the forward pass.
 
+## Bots and arena — built (spec 011)
+
+A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the engine by path and is not counted in the binding's source fingerprint, so a bot change never makes the installed `tarok_env` stale.
+
+- **Bots.** `random`, `silent-random` and the rule bot `rule-v0` (34 numbered lines, spec 011). A bot gets a `BotView`: the public view, its own seat's private view and the legal set. Only the arena holds the `Game`. A source scan and a swap test of hidden cards check that a bot reads nothing else.
+- **Arena.** Deal d with seed S is the first deal at table d of a `VecEnv` with base seed S, with zero radelci. Each deal is played in eight seatings (D25). The arena reports a, b, the half difference h that decides (D158) and the half sum s, with 95% intervals, and writes a summary file, a deals file and game records. The result does not depend on the number of threads.
+- **Feature `arena`.** On by default; it brings the thread pool and the engine's `vecenv`. Without it the bots build with no threads, for a later WASM build (D24: the app's levels).
+- Python has no access yet; spec 012 adds it (D174, open point B).
+
 ## Training (`src/train`) — planned
 
 A Python package. The Rust engine steps many games at once through a PyO3 module; the network runs in PyTorch on the GPU in batches (D111). PPO with a full-information critic (D14). A transformer over play and bid tokens with a state token (D18, D30), and an MLP control. Native Windows, pinned CUDA wheel (D55).

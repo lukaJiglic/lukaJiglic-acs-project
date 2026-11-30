@@ -1,6 +1,6 @@
 # 011 — Bots and arena: random bot, rule bot v0, duplicate tournaments
 
-Status: **approved** (2026-11-30, D174): criteria 1 to 30, the 34 heuristic lines and open points A to F as recommended. Order: next in the main session (D173).
+Status: **done** (2026-11-30). Approved by D174 (criteria 1 to 30, the 34 heuristic lines, open points A to F); executed in the main session (D173). Readings 8 to 11 and the term "Unseen" wait for the user.
 
 Build-plan row 011. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Drafted in a side session of the main session.
 
@@ -266,6 +266,13 @@ The user approves these before tests are written (D73). Seats in the examples: A
 6. The rule bot is deterministic. A deterministic bot in every seat plays each seating the same, so criterion 18 can check the arena exactly.
 7. The random bots' streams leave the seating out of the key. In the eight seatings the same random seat then draws the same numbers. Inferred, not measured: this lowers the spread of h.
 
+Added during execution (2026-11-30), for the user to confirm:
+
+8. Lines 3 and 4 decide passes. Line 3 decides a pass when the hand has no ceiling; line 4 when the lowest legal bid other than klop is valat; line 7 every other pass. Without this reading no position lets lines 3 and 4 decide, and criterion 11 asks for one.
+9. Line 33 has a gap: an opponent follows after the declarer has played, and the declarer does not win now. The bot then plays its strongest legal card. The declarer takes no card of this trick whatever the bot plays, so the high card goes and the low cards stay for later tricks.
+10. Criterion 8 counts the random bot's choices at the positions of rule-bot games: at each decision a random bot of that seat chooses too, and the game goes on with the rule bot's action. With random bots in all four seats a king call comes in 162 of 400,000 deals, so 20,000 king calls are out of reach.
+11. Line 22 with two longest suits: their cards are pooled, then the fewest points, then the weaker (see Results, "For the user").
+
 ## Checks
 
 - Criteria 1 to 21 and 29: `cargo test` in `src\bots`, tests written before the code.
@@ -302,3 +309,110 @@ The user approves these before tests are written (D73). Seats in the examples: A
 - **F. The deal counts of D25.** (a) Keep 2,000 and 10,000 until spec 012 measures the spread between two networks; this spec's numbers go into `docs/progress.md` as the first measurement. (b) Set new counts from this spec's spread. Recommended: (a). A deterministic rule bot against random play has another spread than two networks that sample. The counts of D25 are for comparing networks.
 
 Also for you to check: the 34 lines of the rule bot. Correct any line by its number.
+
+## Results
+
+Executed 2026-11-30 in the main session (D173), Claude Code 2.1.306, `claude-opus-5-5`. Rust only, CPU only.
+
+**Deviation from D73.** The tests of stage (a) and of the arena (stage (c)) were written before their code. The rule bot's code (stage (b)) was written before its line tests. The line tests were then written from the spec's text, with each position and its answer worked out by hand, not from the code. One test was wrong (h16: the speaker keeps the turn after an announcement) and was fixed. No line of the bot was changed to pass a test.
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | Met | `src/bots/Cargo.toml`: own `[workspace]`, edition 2024, `rust-version` 1.94, `tarok-engine` by path without default features; feature `arena` (default) brings `rayon` and the engine's `vecenv`. `cargo test --no-default-features` passes; `cargo tree --no-default-features -e normal` has no `rayon` |
+| 2 | Met | `git status` shows no change under `src/engine` or `src/train`. `c02_the_bindings_fingerprint_does_not_count_the_bots` |
+| 3 | Met locally; CI after the push | `cargo test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, also without default features. `.github/workflows/bots.yml` |
+| 4 | Met | `c04_no_bot_source_names_the_game_or_the_deal` (comments are not scanned; `Target::Game` is an action, not the game), `c04_the_scan_finds_the_forbidden_names` |
+| 5 | Met | `c05_the_rule_bots_choice_does_not_depend_on_cards_it_cannot_see`: 97,300 decisions compared (31,864 swaps not replayable, skipped). Per phase: bidding 10,653, contract choice 1,811, king call 1,731, talon pick 1,811, discard 2,835, announcements 11,658, play 59,959, klop play 6,684, berač play 158 |
+| 6 | Met | `c06_an_illegal_action_stops_the_arena_and_is_named` |
+| 7 | Met | `c07_c13_c14_ten_thousand_deals_of_each_table`: 10,000 deals each of rule x4, random x4, rule + 3 random. Zero sum within 1e-6 x the largest reward or part (D171) |
+| 8 | Met (reading 10) | `c08_random_chooses_every_legal_action_with_the_same_chance`: 22,805 deals; per phase 98,659 / 20,940 / 20,000 / 20,940 / 32,348 / 86,070 / 777,080 decisions with two or more legal actions; every position within four standard errors |
+| 9 | Met | `c09_a_random_choice_depends_only_on_the_key_and_the_decision_count`, `c09_a_random_seat_draws_the_same_numbers_in_every_seating` |
+| 10 | Met | `c10_silent_random_is_silent_in_the_round_and_random_elsewhere` |
+| 11 | Met (reading 8) | `h01` to `h33` in `tests/rule_bot.rs`, one built position or more per line |
+| 12 | Met | `c12_every_choice_names_its_line`, and in criterion 7 every rule-bot decision has a line |
+| 13 | Met | Line 34 decided none of 662,287 rule-bot decisions. Shares below |
+| 14 | Met | Each deal of criterion 7 played twice gives the same actions |
+| 15 | Met | `c15_the_deals_are_those_of_the_vecenv` (100 deals) |
+| 16 | Met | `c16_the_eight_seatings`, `c16_each_deal_in_eight_seatings_from_the_same_hands` |
+| 17 | Met | `c17_the_statistics_of_three_deals` |
+| 18 | Met | `c18_rule_bot_against_itself_gives_zero` (1,000 deals) |
+| 19 | Met | `c19_the_files_do_not_depend_on_the_threads` (1 and 6 threads; the threads, seconds and games per second left out of the comparison) |
+| 20 | Met | `c20_the_summary_and_the_deals_file` |
+| 21 | Met | `c21_the_records_replay`; 80 of 80 in each run below |
+| 22 | Met | h +26.91 (+25.84 to +27.97) |
+| 23 | Met | h +6.35 (+6.18 to +6.52) |
+| 24 | Did not apply | 22 and 23 passed |
+| 25 | Met | Spread below |
+| 26 | Met | Behaviour below |
+| 27 | Met | Speed below |
+| 28 | Met | `docs/progress.md`, entry of 2026-11-30 |
+| 29 | Met | 13 wrong changes, 13 caught; list below |
+| 30 | Met | `src/bots/README.md`; `docs/architecture.md`, section "Bots and arena — built (spec 011)" |
+
+**The measurements.** Release build, 6 threads, on the training PC with no GPU run. Files in `src/bots/results/`.
+
+| Run | Seed | Deals | a | b | h (decides) | s | corr(a, b) |
+|---|---|---|---|---|---|---|---|
+| rule-v0 vs random | 1101 | 1,000 | +20.65 (+19.79 to +21.51) | −33.17 (−34.80 to −31.54) | +26.91 (+25.84 to +27.97) | −6.26 (−7.01 to −5.51) | −0.40 |
+| rule-v0 vs silent-random | 1102 | 1,000 | +5.64 (+5.54 to +5.74) | −7.06 (−7.33 to −6.79) | +6.35 (+6.18 to +6.52) | −0.71 (−0.83 to −0.60) | −0.54 |
+| rule-v0 vs random | 1103 | 10,000 | +20.44 (+20.16 to +20.72) | −32.96 (−33.46 to −32.46) | +26.70 (+26.37 to +27.02) | −6.26 (−6.50 to −6.02) | −0.35 |
+| random vs random | 1103 | 10,000 | +0.24 (−0.22 to +0.70) | −0.01 (−0.47 to +0.45) | +0.12 (−0.29 to +0.54) | +0.12 (−0.09 to +0.32) | −0.60 |
+
+The unit is the reward: 1 is 50 points. Random play bids high and announces valat: valat as a contract is 59% of the games against the rule bot and 93% with random in all seats. So the numbers against random are large.
+
+**Spread (criterion 25), seed 1103, 10,000 deals.** Standard deviation of one seat's reward per game:
+
+| Table | Seat | sd (reward) | sd (points) |
+|---|---|---|---|
+| rule bot in all four seats | any | 0.656 | 32.8 |
+| random bot in all four seats | any | 44.3 to 44.9 | 2,216 to 2,245 |
+| rule-v0 vs random | rule bot alone / one of three | 19.9 / 21.5 | 994 / 1,077 |
+| rule-v0 vs random | random alone / one of three | 50.9 / 53.8 | 2,547 / 2,692 |
+
+Over the deals: rule-v0 vs random, sd of a 14.3, of b 25.3, of h 16.6, correlation of a and b −0.35. Random vs random: 23.4, 23.6, 21.0, −0.60. With the rule bot in all four seats all eight seatings are the same game, so a, b and h are 0.
+
+Per contract with the rule bot in all four seats (share of games; sd of the declarer's reward): klop 7.8%; tri 5.9%, 0.48; dve 31.5%, 0.56; ena 50.5%, 0.68; solo tri 3.4%, 1.01; solo dve 0.8%, 0.91; solo ena 0.15%, 1.24. No berač, solo brez or valat.
+
+Deals needed for a 95% half-width d, n = (1.96 σ / d)²:
+
+| σ from | d = 0.02 | d = 0.05 | d = 0.1 |
+|---|---|---|---|
+| one seat, rule bot in all four seats (σ 0.656) | 4,135 | 662 | 166 |
+| h, rule-v0 vs random (σ 16.6) | 2,631,291 | 421,007 | 105,252 |
+| h, random vs random (σ 21.0) | 4,254,356 | 680,697 | 170,175 |
+
+The rule bot's own spread fits research/05's assumption of about 50 points per seat and deal (measured 33). Against random play the spread is 30 to 70 times larger. The counts of D25 stay (D174, open point F).
+
+**Behaviour (criterion 26).** Rule bot in all four seats: the contract it plays as declarer, as a share of games, tri 5.9%, dve 31.5%, ena 50.5%, solo tri 3.4%, solo dve 0.75%, solo ena 0.15%; win rates 78%, 77%, 79%, 85%, 92%, 87%. Klop 7.8% of games. Announcements 0.076 per game over the four seats, kontras 0. Against random (seed 1103): the rule bot declares 5% of games and wins 74% to 97% of them; it says kontra 0.71 times per game, on random's valat contracts (line 18); random says 0.34 announcements and 1.02 kontras per game.
+
+**Decisions by line (criterion 13)**, 662,287 rule-bot decisions over the 30,000 deals of criterion 7: line 3 3.9%, 4 0.14%, 5 0.42%, 6 1.6%, 7 2.0%, 8 1.4%, 9 0.01%, 10 1.3%, 11 1.4%, 12 2.1%, 13 0.002%, 14 0.10%, 15 0.02%, 16 0.02%, 17 5.7%, 18 3.4%, 19 1.0%, 20 3.3%, 21 0.74%, 22 12.2%, 23 6.3%, 24 1.8%, 25 3.2%, 26 16.4%, 27 25.5%, 28 1.5%, 29 1.7%, 30 0.66%, 31 2.1%, 33 0.16%. Line 32 does not come up in these tables (the rule bot almost never holds a berač hand); `h32` tests it. Line 34: none.
+
+**Speed (criterion 27).** Games per second with 6 threads, 10,000 deals x 8 seatings: rule bot in all four seats 211,839; rule-v0 vs random 534,002; random in all four seats 1,252,227. The runs of 1,000 deals take under 0.02 s, too short to time.
+
+**Wrong changes (criterion 29).** Each put in alone; all tests run.
+
+| Wrong change | Failing tests |
+|---|---|
+| The rule bot bids one contract above its ceiling | `h07` |
+| Line 23 plays the card with the fewest points | `h23` |
+| Seatings 4 to 7 put A in the lone seat | `c06`, `c16_the_eight_seatings`, `c20` |
+| h is computed as (a + b) / 2 | `c17` |
+| The random stream is keyed by the seating | `c09_a_random_seat_draws_the_same_numbers_in_every_seating` |
+| The arena drops the last deal | `c18`, `c20` |
+| A bot's illegal action is replaced by a legal one | `c06` |
+| The records come from the wrong seating | `c21` |
+| silent-random is silent at every decision | `c10`, `c19` |
+| The random bot never draws the last legal action | `c08` |
+| Line 12 may discard from the called suit first | `h12` |
+| Line 29 unloads the fewest points | `h29` |
+| A bot source names the game | `c04_no_bot_source_names_the_game_or_the_deal` |
+
+A first version of the ninth change ("silent when 'done' is legal") changed nothing, because "done" is legal only in the round; it was replaced by the version above.
+
+**Review pass (D72 step 4).** A separate Opus agent checked each of the 34 lines against the code and found none that departs from its text. Fixed after it: the behaviour figures above gave one letter's half of the rate; two numbers were rounded wrong; the check of criterion 7 compared the arena's entries with themselves and now compares them with a game replayed apart from the arena; `--overwrite` now clears the old records folder. Two points of the heuristics go to the user (below). If bots act illegally in several deals at once, which error the arena reports may depend on the threads; that is noted in the code.
+
+**For the user.**
+- Readings 8 to 11 above. Reading 9 fills a gap in line 33; say if another card should go there.
+- Reading 11 (line 22): when two suits are equally long, the bot pools their cards and leads the one with the fewest points, then the weaker. Read the other way, it would pick the suit by the lowest slot first. Example: srce (kralj, dama, fant) and kriz (7, 8, 9): the bot leads kriz 7; the other reading leads srce fant.
+- The term "Unseen" leaves out the taroks the declarer puts down face up. They are public and in no hand. An opponent holding XIX after the declarer showed XX then counts XX as unseen, so XIX is no sure winner (lines 19, 24, 26). Rare: line 13 decided 0.002% of the decisions. Adding the shown discards to "seen" would change the approved term, so it waits for you.
+

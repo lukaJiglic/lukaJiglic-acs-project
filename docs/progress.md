@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — spec 011: bots and arena (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11c)
+
+**Done:** spec 011. A new crate `tarok-bots` in `src/bots`: `random`, `silent-random`, the rule bot v0 (34 lines) and the duplicate arena in eight seatings, with a CLI and a CI workflow `bots.yml`. A bot sees only a `BotView`; a source scan and a swap test of hidden cards check it. No file under `src/engine` or `src/train` changed.
+**Measurements (the build plan's done-when):** the rule bot beats random on 1,000 deals, seed 1101: h +26.91 (+25.84 to +27.97); and silent-random, seed 1102: h +6.35 (+6.18 to +6.52). Spread, seed 1103, 10,000 deals: one seat's reward per game has sd 0.656 (33 points) with the rule bot in all four seats and 44.4 (2,220 points) with random in all four seats; sd of h is 16.6 for rule-v0 vs random and 21.0 for random vs random. A 95% half-width of 0.05 reward needs 662 deals for one rule-bot seat, 421,007 for h against random. Details in the spec's Results.
+**Checks:** `cargo test` (all features and without the arena), fmt, clippy. 13 wrong changes, 13 caught.
+**Broken:** nothing. Deviation: the rule bot's code came before its line tests (D73); the tests were written from the spec text. Readings 8 to 11 and the term "Unseen" go to the user; reading 9 fills a gap in line 33. An Opus review pass found no line that departs from its text; its smaller points are fixed.
+**Next:** spec 012 (first full training run) needs a draft; its Python access to the bots is D174 B. Spec 021 waits for its side session; spec 019 after 011.
+
 ## 2026-11-30 — Batch 25: the four drafts (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11c)
 
 **Done:** the drafts of specs 011, 019, 020 and 021 read side by side and put to the user as Batch 25; answered "All recommended" (D173–D177). Spec 011 and spec 021 are approved. Specs 019 and 020 have their open points answered; their criteria are asked when each is next. Found: spec 019 assumed the bots inside the engine with the whole game, against spec 011's own crate and `BotView`; 019 lacked the user actions for the WASM tools (added); 020's forward pass changes the engine's sources, so it runs between GPU runs. The README stack table now lists Opus 5.5.

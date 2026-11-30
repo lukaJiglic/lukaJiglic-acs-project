@@ -1,0 +1,5 @@
+# Spec 011: the summary files of criteria 22, 23 and 25 and the deals
+# files of criteria 22 and 23 are tracked. The deals files of the 10,000
+# deal runs and the record folders stay local.
+*-records/
+spread-*-deals.json
