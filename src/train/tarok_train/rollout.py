@@ -181,17 +181,22 @@ class Rollout:
 
         The parts of a seat must add up to its reward: the advantages are computed
         from the parts, the logs from the reward. With `zero_sum` the four rewards of
-        a deal must add up to zero as well (spec 008, criterion 4).
+        a deal must add up to zero as well (spec 008, criterion 4). Both within 1e-5 times
+        the largest reward or part of the deal, at least 1 (D171).
         """
         reward = np.asarray(reward, dtype=np.float32)
         parts = np.asarray(parts, dtype=np.float32)
         if parts.shape[1:] != (4, C.N_SCORE_PARTS):
             raise ValueError(f"parts must have the shape (m, 4, {C.N_SCORE_PARTS}), got {parts.shape}")
-        gap = np.abs(parts.sum(axis=-1) - reward).max(initial=0.0)
+        # The bound of docs/encoding.md section 4 (D171): relative to the largest reward or part
+        # of the deal, at least 1. A radelc doubles parts that cancel; their 32-bit sum misses by
+        # a unit in the last place of the largest part.
+        scale = np.maximum(1.0, np.maximum(np.abs(reward).max(axis=1), np.abs(parts).max(axis=(1, 2))))
+        gap = (np.abs(parts.sum(axis=-1) - reward).max(axis=1) / scale).max(initial=0.0)
         if gap > 1e-5:
             raise ValueError(f"the score parts of a seat do not add up to its reward (largest gap {gap:.2e})")
         if self.zero_sum:
-            gap = np.abs(reward.sum(axis=1, dtype=np.float64)).max(initial=0.0)
+            gap = (np.abs(reward.sum(axis=1, dtype=np.float64)) / scale).max(initial=0.0)
             if gap > 1e-5:
                 raise ValueError(f"the four rewards of a deal do not add up to zero (largest sum {gap:.2e})")
         true_parts = parts if true_parts is None else np.asarray(true_parts, dtype=np.float32)
