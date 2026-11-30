@@ -2,8 +2,9 @@
 //!
 //! Rules source: research/01 B3 "Play" and the baseline in rule-switches.md.
 //! Klop and berač add the duty to beat and the pagat rule (spec 010,
-//! criteria 7 and 8): see [`legal_cards_negative`]. Barvni valat, where
-//! taroks do not beat the led suit, is pinned off (D44).
+//! criteria 7 and 8): see [`legal_cards_negative`]. Barvni valat has its
+//! own trick winner, [`winner_colour`]: taroks do not beat the led suit
+//! (spec 010, criteria 54 and 55; pinned off by default, D165).
 
 use crate::card::Card;
 use crate::cardset::CardSet;
@@ -51,6 +52,28 @@ pub fn winner_so_far(cards: &[Card]) -> usize {
 /// not chosen, "only as the fourth card of the trick", is `pagat == 3`.
 const fn pagat_falls_last(skis: usize, mond: usize, pagat: usize) -> bool {
     pagat > skis && pagat > mond
+}
+
+/// The position of the card that takes a trick of barvni valat (spec 010,
+/// criteria 54 and 55): one to four cards in the order of play. Panics on
+/// an empty slice.
+///
+/// - A suit is led: the highest card of that suit wins. A tarok played on
+///   it does not win, so škis, mond and pagat on a led suit leave it to the
+///   led card (criterion 55).
+/// - A tarok is led: as in normal play ([`winner_so_far`]), with S40 a.
+pub fn winner_colour(cards: &[Card]) -> usize {
+    let led = cards[0];
+    let Some(suit) = led.suit() else {
+        return winner_so_far(cards);
+    };
+    let mut best = 0;
+    for (position, &card) in cards.iter().enumerate().skip(1) {
+        if card.suit() == Some(suit) && card.index() > cards[best].index() {
+            best = position;
+        }
+    }
+    best
 }
 
 /// True if `card`, played later, takes the trick from `best`. `best` is the

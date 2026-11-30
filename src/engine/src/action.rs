@@ -13,7 +13,7 @@
 //! | 77-81 | `Announce(bonus)`: trula, kralji, kralj ultimo, pagat ultimo, valat |
 //! | 82-87 | `Kontra(target)`: game, trula, kralji, kralj ultimo, pagat ultimo, valat. One level up |
 //! | 88 | `Done`: the seat ends its turn in the round of announcements |
-//! | 89 | reserved (barvni valat): no action |
+//! | 89 | `BarvniValat`: the declarer of solo tri, dve or ena raises to barvni valat (switch on only) |
 //! | 90-143 | `Play(card)`: 90 + card index |
 //! | 144-159 | reserved |
 
@@ -42,6 +42,8 @@ pub mod slots {
     pub const KONTRAS: Range<usize> = 82..88;
     /// "Done": the end of a turn in the round of announcements.
     pub const DONE: usize = 88;
+    /// The raise to barvni valat (spec 010, criterion 51).
+    pub const BARVNI_VALAT: usize = 89;
     /// A play of each card.
     pub const PLAYS: Range<usize> = 90..144;
 }
@@ -92,6 +94,10 @@ pub enum Action {
     /// A seat ends its turn in the round of announcements. Alone, it is a
     /// pass.
     Done,
+    /// The declarer of solo tri, solo dve or solo ena raises the contract
+    /// to barvni valat, before anything else in the round (spec 010,
+    /// criterion 51; [`crate::Rules::extra_contracts`] only).
+    BarvniValat,
     /// A card played to a trick.
     Play(Card),
 }
@@ -111,12 +117,13 @@ impl Action {
             Action::Announce(bonus) => slots::ANNOUNCEMENTS.start + bonus.index(),
             Action::Kontra(target) => slots::KONTRAS.start + target.index(),
             Action::Done => slots::DONE,
+            Action::BarvniValat => slots::BARVNI_VALAT,
             Action::Play(card) => slots::PLAYS.start + card.index() as usize,
         }
     }
 
-    /// The action of a slot. `None` for the slots that have no action (89
-    /// and 144-159) and for numbers above 159.
+    /// The action of a slot. `None` for the slots that have no action
+    /// (144-159) and for numbers above 159.
     pub fn from_slot(slot: usize) -> Option<Action> {
         // The ranges are checked first, so the narrowing casts cannot lose
         // anything.
@@ -138,6 +145,8 @@ impl Action {
             Some(Action::Kontra(Target::ALL[slot - slots::KONTRAS.start]))
         } else if slot == slots::DONE {
             Some(Action::Done)
+        } else if slot == slots::BARVNI_VALAT {
+            Some(Action::BarvniValat)
         } else if slots::PLAYS.contains(&slot) {
             Card::from_index((slot - slots::PLAYS.start) as u8).map(Action::Play)
         } else {

@@ -21,6 +21,8 @@
 //! - certainly held by someone else (below).
 //!
 //! **Certainly holds.**
+//! - Odprti berač: the declarer holds exactly its shown hand (spec 010,
+//!   criterion 49); it cannot hold any other card.
 //! - The declarer holds a king or a trula card of the packet it took until
 //!   it is played: those cards may not be put down. Once the discards are
 //!   made it also holds a taken tarok that was not shown as a discard, and
@@ -182,6 +184,13 @@ pub fn knowledge(game: &Game, observer: Seat) -> Knowledge {
                 certainly_holds[declarer.index()].insert(card);
             }
         }
+    }
+    // Odprti berač: the declarer's open hand.
+    if let (Some(declarer), Some(shown)) = (declarer, public.shown_hand())
+        && !i_am_declarer
+    {
+        certainly_holds[declarer.index()] = shown;
+        cannot_hold[declarer.index()] = shown.complement();
     }
     // Elimination. Before the talon is turned up an unseen card may lie in
     // it, so nothing follows.

@@ -198,6 +198,16 @@ impl Record {
         if game.phase() != Phase::Over {
             return Err(RecordError::NotFinished);
         }
+        // A record has no field for the rule switches (reading 10 of spec
+        // 010): a deal played with odprti berač and barvni valat switched
+        // on is refused, not recorded as a Default deal.
+        if game.public().rules() != crate::Rules::DEFAULT {
+            return Err(RecordError::Header(
+                "the deal was played with the switch for odprti berac and barvni valat on; \
+                 records hold Default deals only"
+                    .to_string(),
+            ));
+        }
         let dealer = game.public().dealer();
         let radelci = game.public().radelci();
         let mut replay = Game::with_radelci(&crate::Deal::from_seed(seed), dealer, radelci);

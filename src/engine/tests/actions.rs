@@ -69,12 +69,14 @@ fn every_slot_is_one_action_or_reserved() {
                 assert_eq!(action.slot(), slot);
                 actions += 1;
             }
-            // 89 (barvni valat) and 144-159 are reserved.
-            None => assert!(slot == 89 || (144..160).contains(&slot)),
+            // 144-159 are reserved. 89 is the raise to barvni valat since
+            // spec 010 (criterion 51).
+            None => assert!((144..160).contains(&slot)),
         }
     }
     // With spec 009: five announcements, six kontra targets and "done".
-    assert_eq!(actions, 13 + 4 + 6 + 54 + 5 + 6 + 1 + 54);
+    // With spec 010: the raise to barvni valat.
+    assert_eq!(actions, 13 + 4 + 6 + 54 + 5 + 6 + 1 + 1 + 54);
     assert_eq!(Action::from_slot(160), None);
     assert_eq!(Action::from_slot(usize::MAX), None);
 }

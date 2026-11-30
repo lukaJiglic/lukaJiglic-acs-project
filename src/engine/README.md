@@ -13,7 +13,7 @@ Built so far:
 
 - Spec 010 (flow C): klop, berač, solo brez and valat as a contract, kontra on the game in the high contracts, and radelci. See "Deal flow C" below. The crate version went to 0.4.0 with it.
 
-Pinned off (D44): odprti berač and barvni valat. Their slots stay masked and their features zero.
+Pinned off (D44): odprti berač and barvni valat. They are built behind one switch, `Rules::extra_contracts`, off by default (spec 010, criteria 46 to 60; D165, D168). With it off their slots stay masked and their features zero.
 
 ## Layout
 
@@ -66,6 +66,8 @@ The rules are pagat.com's with the answers of the user's table (D160 to D166).
 - **Klop.** A seat must beat the highest card in the trick if it can, and may play the pagat only when it is the only legal card (`trick::legal_cards_negative`; the pagat rule comes first). Tricks 1 to 6 each get one talon card, turned after the fourth card (D160), for the trick's winner. 35 points or more writes −70, no trick +70; if any seat writes either, only those score. Otherwise each writes minus its points rounded to 5.
 - **Berač 70, solo brez 80, valat 500.** The declarer plays alone, takes nothing from the talon, which is never shown, and leads. Berač has the duty to beat and the pagat rule. A round with kontra on the game only (D162). Berač ends when the declarer takes a trick, valat when the declarer loses one (D163). Flat values, times the kontra. Mondfang only in solo brez, and not for a mond in the talon.
 - **Radelci.** `Game::with_radelci` takes each seat's count at the start; `Score::radelci_after` gives them after the deal. A declarer with a radelc doubles its entry and the partner's once, but not the mondfang. A win cancels one and adds +70 in score part 9, in training only (D117 B). A seat that wins a klop with a radelc writes +140 and cancels one (D161). After klop, a high contract or any valat every seat gets one (S32 a, D164). The environment carries the counts through a run of 24 deals and resets them with the run.
+
+- **Odprti berač 90 and barvni valat 125, switch on only.** `Game::with_rules(deal, dealer, radelci, rules)`. Odprti berač is bid and chosen like berač (slot 10) and played like it; after the first trick the declarer's hand is shown to all (`PublicView::shown_hand`, token 267). Barvni valat is never bid (slot 11 stays masked). The declarer of solo tri, dve or ena may raise to it with slot 89 as the first action of the round, after the talon exchange. In barvni valat taroks do not beat a led suit (`trick::winner_colour`); the legal cards are those of normal play. The declarer leads; kontra on the game only; the deal ends with the first lost trick; ±125 times the kontra, no other part. A record refuses a deal played with the switch on.
 
 A record of 0.3.0 has no `radelci` and is read with zeros. Its legal slots differ (the new contracts are legal), so it replays as a record of another version (D135).
 

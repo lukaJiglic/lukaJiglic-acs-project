@@ -17,10 +17,12 @@
 //! The ladder is the ten contracts of [`Contract::PLAYED`] (spec 010,
 //! criteria 1 to 3). Klop and tri are open to forehand alone, and only
 //! after three passes. Any other seat may open with dve or any higher
-//! contract. Odprti berač and barvni valat are never legal (D44).
+//! contract. Odprti berač is on the ladder only with the switch of
+//! [`Rules`] on (D165); barvni valat is never bid.
 
 use crate::contract::Contract;
 use crate::deal::Seat;
+use crate::rules::Rules;
 
 /// One call in the auction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -50,11 +52,19 @@ pub struct Bidding {
     highest: Option<(Seat, Contract)>,
     /// The seat to speak. Not meaningful once the auction is over.
     turn: Seat,
+    /// Which contracts may be bid.
+    rules: Rules,
 }
 
 impl Bidding {
-    /// A new auction. The seat after forehand speaks first.
+    /// A new auction under the Default rules. The seat after forehand
+    /// speaks first.
     pub fn new(forehand: Seat) -> Bidding {
+        Bidding::with_rules(forehand, Rules::DEFAULT)
+    }
+
+    /// A new auction under `rules`.
+    pub fn with_rules(forehand: Seat, rules: Rules) -> Bidding {
         let unused = BidEvent {
             seat: forehand,
             bid: None,
@@ -66,6 +76,7 @@ impl Bidding {
             passed: [false; 4],
             highest: None,
             turn: forehand.next(),
+            rules,
         }
     }
 
@@ -129,7 +140,7 @@ impl Bidding {
 
     /// May the seat to speak bid this contract?
     pub fn may_bid(&self, contract: Contract) -> bool {
-        if self.is_over() || !contract.is_played() {
+        if self.is_over() || !self.rules.may_bid(contract) {
             return false;
         }
         match self.highest {

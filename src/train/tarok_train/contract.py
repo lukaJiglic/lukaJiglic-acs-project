@@ -33,7 +33,8 @@ EVENT_GROUPS = {
     "ANNOUNCE_BARVNI_VALAT": (158, 1),
     "PLAY": (159, 54),
     "KLOP_TALON": (213, 54),
-    "RESERVED": (267, 21),
+    "HAND_SHOWN": (267, 1),  # odprti berač, switch on only (spec 010, criterion 49)
+    "RESERVED": (268, 20),
 }
 
 # --- Section 4: state token --------------------------------------------------

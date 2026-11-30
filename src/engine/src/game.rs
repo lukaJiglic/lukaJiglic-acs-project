@@ -28,6 +28,12 @@
 //!   valat when the declarer loses one (D163).
 //! - Radelci: each seat's count at the start is given to
 //!   [`Game::with_radelci`]; the score gives the counts after the deal.
+//! - Odprti berač and barvni valat, with the switch of [`Rules`] on
+//!   ([`Game::with_rules`]; spec 010, criteria 46 to 60): odprti berač is
+//!   played like berač, and the declarer's hand is shown to all after the
+//!   first trick. Barvni valat is reached by a raise from solo tri, dve or
+//!   ena at the declarer's first turn of the round; taroks do not beat the
+//!   led suit.
 
 use std::fmt;
 
@@ -39,6 +45,7 @@ use crate::cardset::CardSet;
 use crate::contract::Contract;
 use crate::deal::{Deal, Seat};
 use crate::play::{PlayState, TRICKS, Trick};
+use crate::rules::Rules;
 use crate::score::{self, Outcome, Score};
 use crate::talon;
 
@@ -123,6 +130,14 @@ pub enum EventKind {
     /// its fourth card (spec 010, criterion 10; D160). Carries no seat and
     /// the trick's number.
     KlopTalon(Card),
+    /// The declarer raises solo tri, dve or ena to barvni valat (spec 010,
+    /// criterion 52; token 158).
+    BarvniValat,
+    /// Odprti berač: the declarer's hand is laid open for the rest of the
+    /// deal, after the first trick (criterion 49; token 267). Carries the
+    /// declarer's seat and trick 1. The cards are in
+    /// [`PublicView::shown_hand`].
+    HandShown,
     /// A card is played to a trick.
     Play(Card),
 }
@@ -217,6 +232,14 @@ pub struct Game {
     shown_opponents: [bool; 4],
     /// The radelci of each seat at the start of the deal (spec 010).
     radelci: [u8; 4],
+    /// The rule switches of this game.
+    rules: Rules,
+    /// The contract named in the contract choice. It stays when solo tri,
+    /// dve or ena is raised to barvni valat: the talon packets are those
+    /// of the named contract.
+    chosen: Option<Contract>,
+    /// Odprti berač: the declarer's hand is open (after trick 1).
+    hand_shown: bool,
     play: Option<PlayState>,
     /// The public events so far. Only the first `n_events` entries count.
     events: [Event; MAX_EVENTS],
@@ -245,12 +268,18 @@ impl Game {
     /// A new deal in which the seats hold radelci from earlier deals, by
     /// seat index (spec 010, criteria 26 to 33).
     pub fn with_radelci(deal: &Deal, dealer: Seat, radelci: [u8; 4]) -> Game {
+        Game::with_rules(deal, dealer, radelci, Rules::DEFAULT)
+    }
+
+    /// A new deal under `rules` (spec 010, criterion 46). With
+    /// [`Rules::DEFAULT`] this is [`Game::with_radelci`].
+    pub fn with_rules(deal: &Deal, dealer: Seat, radelci: [u8; 4], rules: Rules) -> Game {
         Game {
             dealer,
             phase: Phase::Bidding,
             hands: deal.hands(),
             talon: deal.talon(),
-            bidding: Bidding::new(dealer.next()),
+            bidding: Bidding::with_rules(dealer.next(), rules),
             declarer: None,
             contract: None,
             called: None,
@@ -262,6 +291,9 @@ impl Game {
             partner_shown: false,
             shown_opponents: [false; 4],
             radelci,
+            rules,
+            chosen: None,
+            hand_shown: false,
             play: None,
             events: [START; MAX_EVENTS],
             n_events: 1,
@@ -300,7 +332,7 @@ impl Game {
                 if self.bidding.may_pass() {
                     legal.insert(Action::Pass);
                 }
-                for contract in Contract::PLAYED {
+                for contract in Contract::ALL {
                     if self.bidding.may_bid(contract) {
                         legal.insert(Action::Bid(contract));
                     }
@@ -310,8 +342,8 @@ impl Game {
                 // The winning bid or any higher contract (S3 a). A won klop
                 // has no choice: it is played at once.
                 if let Some((_, winning)) = self.bidding.winner() {
-                    for contract in Contract::PLAYED {
-                        if contract >= winning {
+                    for contract in Contract::ALL {
+                        if contract >= winning && self.rules.may_bid(contract) {
                             legal.insert(Action::Bid(contract));
                         }
                     }
@@ -350,7 +382,28 @@ impl Game {
     /// criteria 2 and 6 to 16).
     fn round_actions(&self) -> ActionSet {
         let seat = self.round.speaker();
-        self.round_actions_of(seat, self.holds_the_called_king(seat))
+        let mut legal = self.round_actions_of(seat, self.holds_the_called_king(seat));
+        if self.may_raise() {
+            legal.insert(Action::BarvniValat);
+        }
+        legal
+    }
+
+    /// May the declarer raise to barvni valat now (spec 010, criterion
+    /// 51; reading 8)? With the switch on, in solo tri, dve or ena, as the
+    /// first action of the round: the last action was the last discard.
+    fn may_raise(&self) -> bool {
+        self.rules.extra_contracts
+            && matches!(
+                self.contract,
+                Some(Contract::SoloTri | Contract::SoloDve | Contract::SoloEna)
+            )
+            && self.declarer == Some(self.round.speaker())
+            && self.n_actions > 0
+            && matches!(
+                Action::from_slot(usize::from(self.actions[self.n_actions - 1])),
+                Some(Action::Discard(_))
+            )
     }
 
     /// True if a king was called and `seat` has it in its hand.
@@ -537,6 +590,7 @@ impl Game {
             }
             (Phase::ContractChoice, Action::Bid(contract)) => {
                 self.contract = Some(contract);
+                self.chosen = Some(contract);
                 self.log(EventKind::Contract(contract), seat);
                 // After the choice the talon is shown, unless a king is
                 // called first. A high contract takes nothing from the
@@ -603,6 +657,12 @@ impl Game {
                 self.note_what_is_shown(action);
                 self.round.raise(target);
             }
+            (Phase::Announcements, Action::BarvniValat) => {
+                // The raise (criteria 51 and 52). The round goes on under
+                // the rules of the high contracts: kontra on the game only.
+                self.contract = Some(Contract::BarvniValat);
+                self.log(EventKind::BarvniValat, seat);
+            }
             (Phase::Announcements, Action::Done) => {
                 if self.round.done() {
                     // Forehand leads up to solo ena, whatever was
@@ -616,6 +676,9 @@ impl Game {
                         .expect("four separate hands of twelve after the exchange");
                     if self.contract.is_some_and(Contract::is_negative) {
                         play = play.negative();
+                    }
+                    if self.contract == Some(Contract::BarvniValat) {
+                        play = play.colour();
                     }
                     self.play = Some(play);
                     self.phase = Phase::Play;
@@ -819,6 +882,15 @@ impl Game {
         };
         if ends {
             self.phase = Phase::Over;
+        } else if number == 1 && self.contract == Some(Contract::OdprtiBerac) {
+            // Odprti berač: the declarer lays its hand open (criterion 49).
+            self.hand_shown = true;
+            self.push_event(Event {
+                kind: EventKind::HandShown,
+                seat: self.declarer,
+                trick: 1,
+                position: 0,
+            });
         }
     }
 
@@ -829,8 +901,10 @@ impl Game {
         }
     }
 
+    /// The packet size of the named contract; it stays after a raise to
+    /// barvni valat.
     fn packet_size(&self) -> Option<usize> {
-        self.contract?.packet_size()
+        self.chosen?.packet_size()
     }
 
     fn called_king(&self) -> Option<Card> {
@@ -838,11 +912,11 @@ impl Game {
     }
 
     /// The talon is face up from the talon pick on, in the six normal
-    /// contracts. In klop and the high contracts it is never shown as a
-    /// whole (in klop its cards are turned one by one, see
-    /// [`PublicView::klop_talon`]).
+    /// contracts, and stays so after a raise to barvni valat. In klop and
+    /// the other high contracts it is never shown as a whole (in klop its
+    /// cards are turned one by one, see [`PublicView::klop_talon`]).
     fn talon_shown(&self) -> bool {
-        self.contract.is_some_and(Contract::is_normal)
+        self.chosen.is_some_and(Contract::is_normal)
             && matches!(
                 self.phase,
                 Phase::TalonPick
@@ -1139,6 +1213,19 @@ impl<'a> PublicView<'a> {
     /// are public (spec 010, criterion 31).
     pub fn radelci(&self) -> [u8; 4] {
         self.game.radelci
+    }
+
+    /// The rule switches of the game. Public: every seat knows the rules.
+    pub fn rules(&self) -> Rules {
+        self.game.rules
+    }
+
+    /// Odprti berač: the declarer's cards, open to all from the end of the
+    /// first trick to the end of the deal (spec 010, criterion 49). `None`
+    /// before that and in every other contract.
+    pub fn shown_hand(&self) -> Option<CardSet> {
+        let declarer = self.game.declarer?;
+        self.game.hand_shown.then(|| self.game.hand(declarer))
     }
 
     /// How many cards a seat holds.

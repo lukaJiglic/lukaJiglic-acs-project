@@ -6,8 +6,9 @@
 //! seat" blocks have three: next, across, previous.
 //!
 //! The features read the public view and the observer's private view only.
-//! Blocks D3 (barvni valat) and G2 (reserved rule slots) belong to rules
-//! that are pinned off: they stay zero. A8 (the klop talon) and G3
+//! Block G2 (reserved rule slots) stays zero (reading 6 of spec 010). D3
+//! (barvni valat) is set only when the switch of [`crate::Rules`] is on
+//! and the declarer raised. A8 (the klop talon) and G3
 //! (radelci) are filled since spec 010.
 
 use crate::action::Action;
@@ -47,6 +48,7 @@ const C3: usize = 772;
 const C4: usize = 776;
 const D1: usize = 828;
 const D2: usize = 838;
+const D3: usize = 868;
 const E1: usize = 869;
 const E2: usize = 873;
 const E3: usize = 877;
@@ -233,6 +235,10 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     // the round that is "none".
     for target in Target::ALL {
         out[D2 + 5 * target.index() + usize::from(public.kontra_level(target))] = 1.0;
+    }
+    // D3: barvni valat, raised (spec 010, criterion 52).
+    if public.contract() == Some(Contract::BarvniValat) {
+        out[D3] = 1.0;
     }
 
     // --- E: counts --------------------------------------------------------

@@ -5,7 +5,8 @@
 //! rules of klop and berač are set when the play starts (spec 010): the
 //! duty to beat with the pagat rule ([`PlayState::negative`]), and the six
 //! talon cards given to the first six tricks in klop
-//! ([`PlayState::with_gifts`]).
+//! ([`PlayState::with_gifts`]). Barvni valat has its own trick winner
+//! ([`PlayState::colour`]).
 
 use std::fmt;
 
@@ -71,6 +72,8 @@ pub struct PlayState {
     tricks_done: usize,
     /// Klop and berač: the duty to beat and the pagat rule.
     negative: bool,
+    /// Barvni valat: taroks do not beat the led suit.
+    colour: bool,
     /// Klop: the talon cards, one given to each of the first six tricks.
     /// Only the first `n_gifts` entries count: 6 in klop, else 0.
     gifts: [Card; 6],
@@ -106,6 +109,7 @@ impl PlayState {
             history: [no_trick; TRICKS],
             tricks_done: 0,
             negative: false,
+            colour: false,
             gifts: [NO_CARD; 6],
             n_gifts: 0,
         })
@@ -115,6 +119,14 @@ impl PlayState {
     /// berač ([`trick::legal_cards_negative`]).
     pub fn negative(mut self) -> PlayState {
         self.negative = true;
+        self
+    }
+
+    /// The same play under the trick rule of barvni valat
+    /// ([`trick::winner_colour`]). The legal cards stay those of normal
+    /// play.
+    pub fn colour(mut self) -> PlayState {
+        self.colour = true;
         self
     }
 
@@ -231,7 +243,12 @@ impl PlayState {
     /// Gives the four cards on the table to the winner, who leads next.
     fn finish_trick(&mut self) {
         let cards = self.table;
-        let winner = self.leader.plus(trick::winner(&cards));
+        let position = if self.colour {
+            trick::winner_colour(&cards)
+        } else {
+            trick::winner(&cards)
+        };
+        let winner = self.leader.plus(position);
         for card in cards {
             self.piles[winner.index()].insert(card);
         }

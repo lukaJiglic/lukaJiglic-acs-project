@@ -63,7 +63,7 @@ pub const N_SCORE_PARTS: usize = 10;
 pub const REWARD_SCALE: f32 = 50.0;
 
 /// The event vocabulary: name, first id, count.
-pub const EVENT_GROUPS: [(&str, usize, usize); 15] = [
+pub const EVENT_GROUPS: [(&str, usize, usize); 16] = [
     ("PAD", 0, 1),
     ("BOS", 1, 1),
     ("BID", 2, 13),
@@ -78,7 +78,8 @@ pub const EVENT_GROUPS: [(&str, usize, usize); 15] = [
     ("ANNOUNCE_BARVNI_VALAT", 158, 1),
     ("PLAY", 159, 54),
     ("KLOP_TALON", 213, 54),
-    ("RESERVED", 267, 21),
+    ("HAND_SHOWN", 267, 1),
+    ("RESERVED", 268, 20),
 ];
 
 /// The blocks of the state token: name, offset, width.

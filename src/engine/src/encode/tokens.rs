@@ -26,15 +26,19 @@ const ANNOUNCE: usize = 146;
 const KONTRA: usize = 151;
 const PLAY: usize = 159;
 const KLOP_TALON: usize = 213;
+const BARVNI_VALAT: usize = 158;
+const HAND_SHOWN: usize = 267;
 
 /// The event id of a public event.
 ///
 /// A bid and a contract use the thirteen values of the bid slots: 0 is the
 /// pass, then the twelve contracts in bidding order. The announcements are
 /// 146 to 150 and the kontra targets 151 to 156, in the order of their
-/// action slots. The ids 157 ("done") and 158 (barvni valat) are never
-/// written: "done" is no event (reading 1 of spec 009). A klop talon card
-/// is 213 plus the card's index (spec 010).
+/// action slots. The id 157 ("done") is never written: "done" is no event
+/// (reading 1 of spec 009). A klop talon card is 213 plus the card's index
+/// (spec 010). The raise to barvni valat is 158 and the shown hand of
+/// odprti berač 267 (spec 010, criteria 49 and 52; reading 7); both come
+/// up only with the switch of [`crate::Rules`] on.
 pub const fn event_id(kind: EventKind) -> usize {
     match kind {
         EventKind::Start => BOS,
@@ -49,6 +53,8 @@ pub const fn event_id(kind: EventKind) -> usize {
         EventKind::Kontra(target) => KONTRA + target.index(),
         EventKind::Play(card) => PLAY + card.index() as usize,
         EventKind::KlopTalon(card) => KLOP_TALON + card.index() as usize,
+        EventKind::BarvniValat => BARVNI_VALAT,
+        EventKind::HandShown => HAND_SHOWN,
     }
 }
 
@@ -151,6 +157,11 @@ mod tests {
             );
         }
         assert_eq!(group("KONTRA").1, Target::ALL.len());
+        assert_eq!(
+            event_id(EventKind::BarvniValat),
+            group("ANNOUNCE_BARVNI_VALAT").0
+        );
+        assert_eq!(event_id(EventKind::HandShown), group("HAND_SHOWN").0);
         // The last id of each group used is inside the group.
         assert_eq!(group("BID").1, 13);
         assert_eq!(group("CONTRACT").1, 13);

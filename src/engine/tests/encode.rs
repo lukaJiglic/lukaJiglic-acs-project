@@ -68,8 +68,9 @@ fn c34_the_round_uses_the_slots_77_to_88() {
     }
     assert_eq!(Action::Done.slot(), 88);
     assert_eq!(Action::from_slot(88), Some(Action::Done));
-    // Slot 89 (barvni valat) has no action.
-    assert_eq!(Action::from_slot(89), None);
+    // Slot 89 is the raise to barvni valat since spec 010 (criterion 51).
+    // It is never legal with the switch off: see below.
+    assert_eq!(Action::from_slot(89), Some(Action::BarvniValat));
 
     // Random deals of flow B. In the round every legal action lies in the
     // slots 77 to 88 and the mask shows exactly the legal set. Outside the

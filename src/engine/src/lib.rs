@@ -75,6 +75,7 @@ pub mod game;
 pub mod play;
 pub mod points;
 pub mod record;
+pub mod rules;
 pub mod score;
 pub mod talon;
 pub mod trick;
@@ -95,4 +96,5 @@ pub use game::{
     Event, EventKind, FullView, Game, GameError, Phase, PrivateView, PublicPartner, PublicView,
 };
 pub use play::{PlayError, PlayState, Trick};
+pub use rules::Rules;
 pub use score::{Score, ScoreParts};

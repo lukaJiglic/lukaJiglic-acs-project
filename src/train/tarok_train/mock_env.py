@@ -92,7 +92,8 @@ def _action_events() -> np.ndarray:
         "ANNOUNCE_DONE": "ANNOUNCE_DONE",
         "ANNOUNCE_BARVNI_VALAT": "ANNOUNCE_BARVNI_VALAT",
         "PLAY": "PLAY",
-        "RESERVED": "RESERVED",
+        # From 267, as before spec 010 split off HAND_SHOWN, so the mock deals stay the same.
+        "RESERVED": "HAND_SHOWN",
     }
     events = np.zeros(C.N_ACTIONS, dtype=np.int16)
     for action_group, event_group in pairs.items():
