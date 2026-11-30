@@ -181,24 +181,25 @@ class Rollout:
 
         The parts of a seat must add up to its reward: the advantages are computed
         from the parts, the logs from the reward. With `zero_sum` the four rewards of
-        a deal must add up to zero as well (spec 008, criterion 4). Both within 1e-5 times
-        the largest reward or part of the deal, at least 1 (D171).
+        a deal must add up to zero as well (spec 008, criterion 4). Both within 1e-6 times
+        the largest reward or part of the deal (D171), and never under 1e-5.
         """
         reward = np.asarray(reward, dtype=np.float32)
         parts = np.asarray(parts, dtype=np.float32)
         if parts.shape[1:] != (4, C.N_SCORE_PARTS):
             raise ValueError(f"parts must have the shape (m, 4, {C.N_SCORE_PARTS}), got {parts.shape}")
-        # The bound of docs/encoding.md section 4 (D171): relative to the largest reward or part
-        # of the deal, at least 1. A radelc doubles parts that cancel; their 32-bit sum misses by
-        # a unit in the last place of the largest part.
-        scale = np.maximum(1.0, np.maximum(np.abs(reward).max(axis=1), np.abs(parts).max(axis=(1, 2))))
-        gap = (np.abs(parts.sum(axis=-1) - reward).max(axis=1) / scale).max(initial=0.0)
-        if gap > 1e-5:
-            raise ValueError(f"the score parts of a seat do not add up to its reward (largest gap {gap:.2e})")
+        # Per deal: 1e-6 times the largest reward or part, the bound of docs/encoding.md
+        # section 4 (D171), but never under the 1e-5 this check had before. A radelc doubles
+        # parts that cancel; their 32-bit sum misses by a unit in the last place of the largest.
+        largest = np.maximum(np.abs(reward).max(axis=1), np.abs(parts).max(axis=(1, 2)))
+        room = np.maximum(1e-5, 1e-6 * largest)
+        gap = (np.abs(parts.sum(axis=-1) - reward).max(axis=1) / room).max(initial=0.0)
+        if gap > 1.0:
+            raise ValueError(f"the score parts of a seat do not add up to its reward (largest gap {gap:.2e} of the room)")
         if self.zero_sum:
-            gap = (np.abs(reward.sum(axis=1, dtype=np.float64)) / scale).max(initial=0.0)
-            if gap > 1e-5:
-                raise ValueError(f"the four rewards of a deal do not add up to zero (largest sum {gap:.2e})")
+            gap = (np.abs(reward.sum(axis=1, dtype=np.float64)) / room).max(initial=0.0)
+            if gap > 1.0:
+                raise ValueError(f"the four rewards of a deal do not add up to zero (largest sum {gap:.2e} of the room)")
         true_parts = parts if true_parts is None else np.asarray(true_parts, dtype=np.float32)
         for i, (table, deal) in enumerate(zip(tables, deals)):
             table = int(table)

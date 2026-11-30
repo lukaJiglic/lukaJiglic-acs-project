@@ -96,24 +96,29 @@ def test_c52_barvni_valat_keeps_the_talon_of_its_exchange_in_possible_places():
 
 
 def test_d171_the_rollout_checks_the_sums_relative_to_the_largest_reward_or_part():
-    """The rollout's own check of the sums follows the bound of docs/encoding.md section 4 (D171):
-    relative to the largest reward or part of the deal, at least 1 (the 1e-5 of the rollout).
-    A radelc-doubled mort valat has parts of hundreds; a 32-bit sum then misses by more than 1e-5."""
+    """The rollout's check of the sums follows the bound of docs/encoding.md section 4 (D171):
+    per deal, 1e-6 times the largest reward or part, and never under the old 1e-5. A
+    radelc-doubled deal has parts of hundreds; a 32-bit sum then misses by more than 1e-5."""
 
-    def finish(reward, parts):
+    def finish(rewards, parts):
         store = rollout.Rollout(zero_sum=True)
-        store.finish([0], [0], np.asarray([reward], dtype=np.float32), np.asarray([parts], dtype=np.float32))
+        m = len(rewards)
+        store.finish(list(range(m)), [0] * m, np.asarray(rewards, dtype=np.float32), np.asarray(parts, dtype=np.float32))
 
-    parts = np.zeros((4, C.N_SCORE_PARTS), dtype=np.float32)
-    parts[:, 0] = [480.0, -160.0, -160.0, -160.0]
-    reward = parts.sum(axis=1)
-    # Off by 2e-5 per seat on parts of 480: inside 1e-5 x 480.
-    finish(reward + np.float32(2e-5), parts)
-    # Off by 1e-2: outside.
+    def deal(values):
+        parts = np.zeros((4, C.N_SCORE_PARTS), dtype=np.float32)
+        parts[:, 0] = values
+        return parts.sum(axis=1), parts
+
+    big_reward, big = deal([480.0, -160.0, -160.0, -160.0])
+    small_reward, small = deal([0.03, -0.01, -0.01, -0.01])
+    # 1.5e-4 off on parts of 480: inside 1e-6 x 480 = 4.8e-4. The old fixed 1e-5 refused it.
+    finish([big_reward + np.float32([1.5e-4, 0, 0, 0])], [big + np.pad([[1.5e-4]], ((0, 3), (0, C.N_SCORE_PARTS - 1)))])
+    # 1e-3 off: outside.
     with pytest.raises(ValueError, match="do not add up to its reward"):
-        finish(reward + np.float32(1e-2), parts)
-    # Small deals keep the old absolute bound of 1e-5.
-    small = np.zeros((4, C.N_SCORE_PARTS), dtype=np.float32)
-    small[:, 0] = [0.3, -0.1, -0.1, -0.1]
-    with pytest.raises(ValueError, match="do not add up to zero"):
-        finish(small.sum(axis=1) + np.float32([5e-5, 0, 0, 0]), small + np.pad([[5e-5]], ((0, 3), (0, C.N_SCORE_PARTS - 1))))
+        finish([big_reward + np.float32([1e-3, 0, 0, 0])], [big])
+    # A small deal keeps the floor of 1e-5: 5e-6 off passes (1e-6 x 0.03 alone would refuse it).
+    finish([small_reward + np.float32([5e-6, 0, 0, 0])], [small + np.pad([[5e-6]], ((0, 3), (0, C.N_SCORE_PARTS - 1)))])
+    # The room is per deal: a large deal in the same call does not widen it for a small one.
+    with pytest.raises(ValueError, match="do not add up to its reward"):
+        finish([big_reward, small_reward + np.float32([1e-4, 0, 0, 0])], [big, small])
