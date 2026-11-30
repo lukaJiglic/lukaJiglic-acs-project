@@ -1,6 +1,6 @@
 # 019 — App shell and Play against the rule bot
 
-Status: **draft** (2026-11-30). The criteria wait for the user's approval (D70, D73). The open points at the end are a batch for the user; the main session gives it its number.
+Status: **draft** (2026-11-30). Open points A to I answered as recommended (D176). The criteria are asked when the spec is next (after spec 011), once the section "Assumption: the bots of spec 011" is aligned with the built spec 011 (D173).
 
 Build-plan section 8: "app shell with Play against the rule bot". Order-of-work step 3 of D82. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
@@ -31,6 +31,10 @@ Inferred, not checked: the engine builds for `wasm32-unknown-unknown` with `vece
 
 - **Spec 010** (deal flow C) committed: the whole Default preset in the engine, at 0.4.0 or later.
 - **Spec 011** (bots and arena), drafted in parallel by another session: the random bot and the rule bot. The interface this spec assumes is listed under "Assumption: the bots of spec 011". The main session reconciles the two drafts.
+
+## User actions (not done by the agent)
+
+This spec builds the WASM crate first (D176), so it needs the WASM tools before spec 020 does. The agent installs no toolchain and never runs `rustup`. Before stage 1 the user runs steps 1 and 2 of the section "User actions" of spec 020 in cmd: the target `wasm32-unknown-unknown` for the GNU toolchain, and `wasm-bindgen-cli` at the version this spec pins (D177 C). Node 24 is already installed.
 
 ## The engine in the browser (open point A)
 

@@ -58,10 +58,13 @@ As used, not as advertised. One row per tool and model. The full log is [docs/pl
 | Tool | Model (pinned tag) | Dates | What it did |
 |------|--------------------|-------|-------------|
 | Claude Code 2.1.306 (Claude desktop app, Windows 11) | `claude-fable-5-1` | 2026-11-06 to 2026-11-10 | Planning: read the course material, ran research subagents, prepared decision batches, kept the planning files |
-| Claude Code 2.1.306 | `claude-fable-5-2` | from 2026-11-10 | Screen spec, wireframe scripts, pitch draft, build plan, task specs, and all code from spec 001 on |
+| Claude Code 2.1.306 | `claude-fable-5-2` | 2026-11-10 to 2026-11-25 | Screen spec, wireframe scripts, pitch draft, build plan, task specs, and all code from spec 001 to the switch of D152 |
+| Claude Code 2.1.306 | `claude-opus-5-5` | from 2026-11-25 (D152) | The main session's work: specs, code, and starting the training runs |
 | Claude Code subagents (general-purpose) | same as the parent session (`claude-fable-5-1`); not confirmed per subagent | 2026-11-06, 2026-11-09 | Web research written to `docs/planning/research/` |
-| Claude Code subagent (general-purpose) | `claude-fable-5-2`, as the subagent reported | 2026-11-10 | Review pass over the output of spec 001 |
-| Claude Code parallel sessions | `claude-fable-5-2` | from 2026-11-10 | Execution of specs 002 and 003 |
+| Claude Code subagents (general-purpose) | `claude-fable-5-2` (inherited) | 2026-11-10 to 2026-11-25 | Review passes (D72 step 4); one web fetch (ai-log row 8) |
+| Claude Code subagents (review, web-fetch, second scorer) | `claude-opus-5-5` | from 2026-11-26 (D154) | Review passes, a second scorer, web reading |
+| Claude Code parallel sessions | `claude-fable-5-2` | 2026-11-10 to 2026-11-25 | Execution of specs in the `engine-core` and `train-env` sessions (D109), from spec 002 on |
+| Claude Code parallel sessions | `claude-opus-5-5` | from 2026-11-25 (D152) | Spec work in the `engine-core` and `train-env` sessions; the drafts of specs 011, 019, 020, 021 |
 | Figma connector (Figma MCP server) | none; the agent wrote Plugin API scripts | 2026-11-10 | Drew the wireframe frames |
 | GitHub Actions | none | from 2026-11-10 | CI: repository checks, later tests and builds |
 

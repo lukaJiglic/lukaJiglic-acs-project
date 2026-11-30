@@ -1,6 +1,6 @@
 # 021 — Report skeleton: sections, sources, build and the AI-use declaration
 
-Status: **draft** (2026-11-30). Waits for the user's approval of the criteria and the open points (D70, D73).
+Status: **approved** (2026-11-30, D175): criteria 1 to 22 and open points A to H as recommended; F dropped (the main session fixed the README stack table); I settled by D173 (now, in a side session).
 
 Tool and model: Claude Code. Drafted in a side session with claude-opus-5-5 (D152).
 

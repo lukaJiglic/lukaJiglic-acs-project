@@ -74,6 +74,30 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 25 — the four drafts: specs 011, 019, 020, 021 (asked and answered 2026-11-30: "All recommended"; see D173–D177)
+
+The options, the recommendation and the reason for each point are in each spec's section "Open points for the user". Here: the order, the criteria, and what the main session found when it read the four drafts side by side.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| S | Order of work | (a) 011 next in the main session; 021 now in a side session (touches only `report/` and `tools/`); 019 after 011, while spec 012 trains; 020 after 019's crate, between GPU runs; (b) 011, 019, 020 in a row, 021 later; (c) all four now in parallel | a |
+| C1 | Criteria of spec 011 (1–30) and the 34 heuristic lines | (a) approve; (b) correct by number | a |
+| C2 | Criteria of spec 021 (1–22) | (a) approve; (b) correct by number | a |
+| C3 | Criteria of specs 019 (1–66) and 020 (1–43) | (a) approve when each is next, after the main session aligns them with the built spec 011; (b) approve now | a |
+| 011 A–F | Bots crate; Python access; radelci in the arena; which random bot to beat; tuning; deal counts | as in spec 011 | a for all |
+| 019 A–I | Engine in the browser; binding crate; Home; session; suit colours; index marks; language; undo; Pages switch | as in spec 019 | a for all |
+| 020 A–F | Weight format; speed gates; build tool; native vs WASM; first release; who builds the crate | as in spec 020 | a for all |
+| 021 A–H | PDF build; CI build; template tab defect; goals; R17 reading; (F dropped); PDF in git; page limit | as in spec 021 | a for all, F dropped |
+
+Found when the drafts were read together:
+
+1. Spec 019 assumes the bots live in `tarok-engine` with `act(&Game, Seat)`. Spec 011 puts them in a crate `tarok-bots` behind `Bot::act(&BotView)`, and a bot never gets the `Game`. Under 011 A (a), the assumption section of 019 is rewritten to 011's interface before 019's criteria are asked (C3).
+2. Spec 019 lists no user actions for the WASM target and `wasm-bindgen-cli`; spec 020 does. They move to 019, which needs them first. The agent never runs `rustup`.
+3. 019 reading 1 and 020 C are the same choice (`wasm-bindgen-cli`, pinned); one answer covers both. 019 B (a) and 020 F (a) agree: one crate `src/app/engine-wasm`.
+4. Spec 020 puts the forward pass in the engine crate (D54). That moves the engine's source fingerprint, so `tarok_env` must be rebuilt, and it must not run while a GPU run of spec 012 reads the module.
+5. 021 F (README stack table lacks the Opus 5.5 rows): fixed by the main session on 2026-11-30; dropped from the batch. 021 I (when it runs) is folded into S.
+6. The four drafts were committed with `ac0d5a0` as drafts; their status lines say "draft".
+
 ## Batch 24 — spec 010 after execution (asked 2026-11-30; answered: D168 to D171, all as recommended)
 
 In `docs/specs/010-deal-flow-c.md`, section "Open points for the user (Batch 24)": A criteria 46 to 60, B criterion 61, C reading 9, D the rounding bound (amends D147, 1 a).

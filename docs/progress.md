@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — Batch 25: the four drafts (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11c)
+
+**Done:** the drafts of specs 011, 019, 020 and 021 read side by side and put to the user as Batch 25; answered "All recommended" (D173–D177). Spec 011 and spec 021 are approved. Specs 019 and 020 have their open points answered; their criteria are asked when each is next. Found: spec 019 assumed the bots inside the engine with the whole game, against spec 011's own crate and `BotView`; 019 lacked the user actions for the WASM tools (added); 020's forward pass changes the engine's sources, so it runs between GPU runs. The README stack table now lists Opus 5.5.
+**Measurements:** none.
+**Broken:** nothing.
+**Next:** spec 011 in the main session; spec 021 in a side session.
+
 ## 2026-11-30 — spec 010 criterion 61: the training check on flow C (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11b)
 
 **Done:** spec 010 is done. Two runs of 200 aligned updates on flow C (D166, D169). A fix first: the rollout's sum check follows D171 (`a3b3cb9`).

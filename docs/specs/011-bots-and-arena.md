@@ -1,6 +1,6 @@
 # 011 — Bots and arena: random bot, rule bot v0, duplicate tournaments
 
-Status: **draft** (2026-11-30). Not approved. The criteria wait for the user (D70, D73).
+Status: **approved** (2026-11-30, D174): criteria 1 to 30, the 34 heuristic lines and open points A to F as recommended. Order: next in the main session (D173).
 
 Build-plan row 011. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Drafted in a side session of the main session.
 

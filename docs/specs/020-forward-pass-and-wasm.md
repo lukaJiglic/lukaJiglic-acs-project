@@ -1,6 +1,6 @@
 # 020 — Rust forward pass, golden test and WASM build
 
-Status: **draft** (2026-11-30). Waits for the user's approval of the criteria and the answers to the open points.
+Status: **draft** (2026-11-30). Open points A to F answered as recommended (D177). The criteria are asked when the spec is next, after spec 019 has built the binding crate (D173).
 
 Tool and model: Claude Code. Drafted in a side session with claude-opus-5-5 (D152).
 
