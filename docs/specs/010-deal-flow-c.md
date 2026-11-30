@@ -398,7 +398,7 @@ Built after the user's approval (D168), with the tests written first from the cr
 
 Two runs of 200 aligned updates on flow C, engine 0.4.0, seed 8, commit `a3b3cb9` (the untracked spec drafts made the tree "uncommitted"). Configs `check-c-mlp.toml` and `check-c-transformer.toml`. The GPU read free three times before the start. The run log is in `docs/progress.md`.
 
-The first start of both runs stopped at the first deals. The rollout checked the sums of the rewards against a fixed 1e-5, and a radelc-doubled deal missed by 1.53e-5. The check now follows the bound of D171 (commit `a3b3cb9`, a test in `test_spec010.py`). The two stopped folders were deleted; their logs were kept outside the repo.
+The first start of both runs stopped at the first deals. The rollout checked the sums of the rewards against a fixed 1e-5, and a radelc-doubled deal missed by 1.53e-5. The check was widened in `a3b3cb9`, with a test in `test_spec010.py`, and the two runs below ran under it. That widening was ten times looser than `docs/encoding.md` section 4. CI found this, and `bc37ecf` set the room to the larger of 1e-5 and 1e-6 times the largest reward or part. Forty updates of the MLP config ran clean under the new room. The 200-update runs were not repeated. The two stopped folders were deleted; their logs were kept outside the repo.
 
 | | MLP | Transformer |
 |---|---|---|
