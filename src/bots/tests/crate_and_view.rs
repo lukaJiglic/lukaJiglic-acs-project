@@ -1,0 +1,282 @@
+//! Spec 011, criteria 2, 4 and 5: the crate stays apart from the engine's
+//! fingerprint, and a bot reads only what its seat may know.
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use common::{play, view_of};
+use tarok_bots::{Bot, Key, Letter, RandomBot, RuleBot};
+use tarok_engine::{Card, CardSet, Contract, Deal, Game, Phase, Seat};
+
+fn crate_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// Criterion 2: the binding's fingerprint counts the engine and the
+/// binding only, so no file of this crate can make the module stale.
+#[test]
+fn c02_the_bindings_fingerprint_does_not_count_the_bots() {
+    let build = fs::read_to_string(crate_dir().join("../train/tarok_env/build.rs")).unwrap();
+    let start = build.find("const CRATES").expect("the crate list");
+    let list = &build[start..start + build[start..].find("];").unwrap()];
+    assert!(list.contains("(\"engine\""), "{list}");
+    assert!(list.contains("(\"train/tarok_env\""), "{list}");
+    assert!(!list.contains("bots"), "{list}");
+    assert_eq!(list.matches("(\"").count(), 2, "{list}");
+}
+
+/// Every `.rs` file under `folder`.
+fn rust_files(folder: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// The names criterion 4 forbids in one line of code (comments removed).
+/// `Game` as a word, but not the enum variant `Target::Game` (kontra on the
+/// game is a public action, line 18).
+fn forbidden(line: &str) -> Vec<&'static str> {
+    let code = match line.find("//") {
+        Some(at) => &line[..at],
+        None => line,
+    };
+    let mut found = Vec::new();
+    for needle in [".full(", ".private("] {
+        if code.contains(needle) {
+            found.push(needle);
+        }
+    }
+    let mut words = Vec::new();
+    let mut start = None;
+    for (at, c) in code.char_indices().chain([(code.len(), ' ')]) {
+        if c.is_alphanumeric() || c == '_' {
+            start.get_or_insert(at);
+        } else if let Some(s) = start.take() {
+            words.push((s, &code[s..at]));
+        }
+    }
+    for (start, word) in words {
+        match word {
+            "Game" if !code[..start].ends_with("Target::") => found.push("Game"),
+            "FullView" => found.push("FullView"),
+            "Deal" => found.push("Deal"),
+            _ => {}
+        }
+    }
+    found
+}
+
+#[test]
+fn c04_the_scan_finds_the_forbidden_names() {
+    assert_eq!(forbidden("use tarok_engine::Game;"), ["Game"]);
+    assert_eq!(forbidden("fn f(d: &Deal) {}"), ["Deal"]);
+    assert_eq!(forbidden("let h = game.full().hands();"), [".full("]);
+    assert_eq!(forbidden("let p = g.private(seat);"), [".private("]);
+    assert_eq!(forbidden("x: FullView<'_>,"), ["FullView"]);
+    assert!(forbidden("Action::Kontra(Target::Game)").is_empty());
+    assert!(forbidden("// the Game and the Deal").is_empty());
+    assert!(forbidden("let dealer = public.dealer();").is_empty());
+    assert!(forbidden("PrivateView<'a>").is_empty());
+}
+
+/// Criterion 4: no file under `src` outside the arena names the game,
+/// the full view, the deal or another seat's private view.
+#[test]
+fn c04_no_bot_source_names_the_game_or_the_deal() {
+    let src = crate_dir().join("src");
+    let mut files = Vec::new();
+    rust_files(&src, &mut files);
+    let arena = [src.join("arena.rs"), src.join("bin").join("arena.rs")];
+    let mut scanned = 0;
+    let mut hits = Vec::new();
+    for file in &files {
+        if arena.contains(file) {
+            continue;
+        }
+        scanned += 1;
+        for (number, line) in fs::read_to_string(file).unwrap().lines().enumerate() {
+            for name in forbidden(line) {
+                hits.push(format!("{}:{}: {name}", file.display(), number + 1));
+            }
+        }
+    }
+    assert!(scanned >= 4, "scanned {scanned} files");
+    assert!(hits.is_empty(), "{hits:#?}");
+}
+
+/// The cards no seat has seen in public up to now and `seat` has not seen
+/// at all.
+fn hidden_from(game: &Game, deal: &Deal, seat: Seat) -> CardSet {
+    let public = game.public();
+    let own = game.private(seat);
+    let mut seen = deal.hand(seat) | own.hand() | own.discards();
+    for trick in public.tricks() {
+        for card in trick.cards {
+            seen.insert(card);
+        }
+    }
+    for &card in public.current_trick() {
+        seen.insert(card);
+    }
+    if let Some(talon) = public.talon() {
+        for card in talon {
+            seen.insert(card);
+        }
+    }
+    seen = seen | public.shown_discards() | public.klop_talon();
+    if let Some(shown) = public.shown_hand() {
+        seen = seen | shown;
+    }
+    CardSet::FULL - seen
+}
+
+/// Where a card lies in the deal: a seat index, or 4 for the talon.
+fn place(deal: &Deal, card: Card) -> usize {
+    Seat::ALL
+        .iter()
+        .position(|&s| deal.hand(s).contains(card))
+        .unwrap_or(4)
+}
+
+fn swapped(deal: &Deal, x: Card, y: Card) -> Deal {
+    let swap = |c: Card| {
+        if c == x {
+            y
+        } else if c == y {
+            x
+        } else {
+            c
+        }
+    };
+    let hands = deal.hands().map(|hand| {
+        let mut out = CardSet::EMPTY;
+        for c in hand.iter() {
+            out.insert(swap(c));
+        }
+        out
+    });
+    Deal::new(hands, deal.talon().map(swap)).unwrap()
+}
+
+fn splitmix(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+fn bucket(game: &Game, phase: Phase) -> &'static str {
+    match phase {
+        Phase::Bidding => "bidding",
+        Phase::ContractChoice => "contract choice",
+        Phase::KingCall => "king call",
+        Phase::TalonPick => "talon pick",
+        Phase::Discard => "discard",
+        Phase::Announcements => "announcements",
+        Phase::Play => match game.public().contract() {
+            Some(Contract::Klop) => "klop play",
+            Some(Contract::Berac) => "berac play",
+            _ => "play",
+        },
+        Phase::Over => unreachable!(),
+    }
+}
+
+/// Criterion 5: swapping two cards the rule bot's seat cannot know does
+/// not change its choice.
+#[test]
+fn c05_the_rule_bots_choice_does_not_depend_on_cards_it_cannot_see() {
+    let mut compared: BTreeMap<&str, u32> = BTreeMap::new();
+    let mut skipped = 0u32;
+    for table in 0..2 {
+        for d in 0..2000u64 {
+            let seed = splitmix(5_011_000 + d + 10_000 * table);
+            let deal = Deal::from_seed(seed);
+            let dealer = Seat::ALL[(d % 4) as usize];
+            let rule_seat = (d % 4) as usize;
+            let mut bots: Vec<Box<dyn Bot>> = (0..4)
+                .map(|s| -> Box<dyn Bot> {
+                    if table == 0 || s == rule_seat {
+                        Box::new(RuleBot::new())
+                    } else {
+                        Box::new(RandomBot::new(Key {
+                            seed,
+                            deal: d,
+                            seat: s as u8,
+                            letter: Letter::B,
+                        }))
+                    }
+                })
+                .collect();
+            let (_, steps) = play(&deal, dealer, &mut bots);
+            let actions: Vec<_> = steps.iter().map(|s| s.action).collect();
+            let mut game = Game::new(&deal, dealer);
+            for (t, step) in steps.iter().enumerate() {
+                let is_rule = table == 0 || step.seat.index() == rule_seat;
+                if is_rule {
+                    let hidden: Vec<Card> = hidden_from(&game, &deal, step.seat).iter().collect();
+                    let r = splitmix(seed ^ t as u64);
+                    let x = hidden
+                        .get((r % hidden.len().max(1) as u64) as usize)
+                        .copied();
+                    let others: Vec<Card> = match x {
+                        Some(x) => hidden
+                            .iter()
+                            .copied()
+                            .filter(|&c| place(&deal, c) != place(&deal, x))
+                            .collect(),
+                        None => Vec::new(),
+                    };
+                    if let (Some(x), false) = (x, others.is_empty()) {
+                        let y = others[(splitmix(r) % others.len() as u64) as usize];
+                        let other_deal = swapped(&deal, x, y);
+                        let mut other = Game::new(&other_deal, dealer);
+                        let replayed = actions[..t].iter().all(|&a| other.apply(a).is_ok());
+                        if replayed
+                            && other.to_act() == Some(step.seat)
+                            && other.legal_actions() == game.legal_actions()
+                        {
+                            let choice = RuleBot::new().act(&view_of(&other));
+                            assert_eq!(
+                                (choice.action, choice.line),
+                                (step.action, step.line),
+                                "deal {d} table {table} step {t}: swapping {x} and {y} changed the choice"
+                            );
+                            *compared.entry(bucket(&game, step.phase)).or_default() += 1;
+                        } else {
+                            skipped += 1;
+                        }
+                    }
+                }
+                game.apply(step.action).unwrap();
+            }
+        }
+    }
+    let total: u32 = compared.values().sum();
+    println!("compared {total} decisions, {skipped} swaps not replayable: {compared:?}");
+    assert!(total >= 10_000, "{total}");
+    for phase in [
+        "bidding",
+        "contract choice",
+        "king call",
+        "talon pick",
+        "discard",
+        "announcements",
+        "play",
+        "klop play",
+        "berac play",
+    ] {
+        assert!(
+            compared.get(phase).copied().unwrap_or(0) >= 100,
+            "{phase}: {compared:?}"
+        );
+    }
+}

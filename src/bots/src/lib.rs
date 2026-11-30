@@ -1,0 +1,57 @@
+//! `tarok-bots`: fixed opponents and a fair way to measure against them
+//! (spec 011).
+//!
+//! - [`RandomBot`]: `random` and `silent-random`.
+//! - [`RuleBot`]: the rule bot v0, the numbered heuristics of spec 011.
+//! - [`arena`] (feature `arena`): seeded deals in the eight seatings of
+//!   D25, compared by half the paired difference (D158).
+//!
+//! A bot sees a [`BotView`] only: the public view, its own seat's private
+//! view and the legal set.
+
+pub mod random;
+pub mod rule_v0;
+pub mod view;
+
+#[cfg(feature = "arena")]
+pub mod arena;
+
+pub use random::{Key, Letter, RandomBot};
+pub use rule_v0::RuleBot;
+pub use view::{Bot, BotView, Choice};
+
+/// The version of this crate, written into the arena's summary files.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The bots by name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BotKind {
+    Random,
+    SilentRandom,
+    RuleV0,
+}
+
+impl BotKind {
+    pub const ALL: [BotKind; 3] = [BotKind::Random, BotKind::SilentRandom, BotKind::RuleV0];
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            BotKind::Random => "random",
+            BotKind::SilentRandom => "silent-random",
+            BotKind::RuleV0 => "rule-v0",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<BotKind> {
+        BotKind::ALL.into_iter().find(|kind| kind.name() == name)
+    }
+
+    /// A fresh bot for one seat of one game.
+    pub fn make(self, key: Key) -> Box<dyn Bot> {
+        match self {
+            BotKind::Random => Box::new(RandomBot::new(key)),
+            BotKind::SilentRandom => Box::new(RandomBot::silent(key)),
+            BotKind::RuleV0 => Box::new(RuleBot::new()),
+        }
+    }
+}

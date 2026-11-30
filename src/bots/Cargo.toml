@@ -1,0 +1,45 @@
+[package]
+name = "tarok-bots"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Fixed opponents for Tarok trener: a random bot, a silent random bot, the rule bot v0, and the duplicate arena (spec 011)."
+license = "MIT"
+publish = false
+
+# Its own workspace: the crate is built apart from the engine and the
+# binding, so the binding's source fingerprint never sees it (spec 011,
+# criterion 2).
+[workspace]
+
+[dependencies]
+# The engine by path, without its default features. The arena turns the
+# engine's thread pool and deal seeds on (feature "arena").
+tarok-engine = { path = "../engine", default-features = false }
+# The summary and deals files of the arena. Same pins as the engine.
+serde = { version = "=1.0.229", features = ["derive"], optional = true }
+serde_json = { version = "=1.0.154", optional = true }
+rayon = { version = "=1.12.0", optional = true }
+
+[features]
+default = ["arena"]
+# The arena: the referee, the tournament in eight seatings, its files and
+# the thread pool. Without it the bots build with no threads (WASM later).
+arena = ["dep:rayon", "dep:serde", "dep:serde_json", "tarok-engine/vecenv"]
+
+[[bin]]
+name = "arena"
+required-features = ["arena"]
+
+[[test]]
+name = "arena"
+required-features = ["arena"]
+
+[[test]]
+name = "whole_deals"
+required-features = ["arena"]
+
+# The tests play tens of thousands of deals. Unoptimised that takes
+# minutes. Overflow checks and debug assertions stay on.
+[profile.dev]
+opt-level = 2

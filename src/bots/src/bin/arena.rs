@@ -1,0 +1,118 @@
+//! The arena from the command line (spec 011). From `src\bots`:
+//!
+//! ```text
+//! cargo run --release --bin arena -- --a rule-v0 --b random --deals 1000 --seed 1101 --out results\rule-v0-vs-random-1101
+//! ```
+//!
+//! Bots: `random`, `silent-random`, `rule-v0`. Options: `--threads N`
+//! (default: all cores), `--overwrite`.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use tarok_bots::arena::{self, maker};
+
+const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--threads N] [--overwrite]\n\
+bots: random, silent-random, rule-v0";
+
+struct Args {
+    a: String,
+    b: String,
+    deals: u64,
+    seed: u64,
+    out: PathBuf,
+    threads: usize,
+    overwrite: bool,
+}
+
+fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
+    let mut a = None;
+    let mut b = None;
+    let mut deals = None;
+    let mut seed = None;
+    let mut out = None;
+    let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut overwrite = false;
+    while let Some(flag) = args.next() {
+        let mut value = || args.next().ok_or(format!("{flag} needs a value"));
+        match flag.as_str() {
+            "--a" => a = Some(value()?),
+            "--b" => b = Some(value()?),
+            "--deals" => deals = Some(value()?.parse().map_err(|e| format!("--deals: {e}"))?),
+            "--seed" => seed = Some(value()?.parse().map_err(|e| format!("--seed: {e}"))?),
+            "--out" => out = Some(PathBuf::from(value()?)),
+            "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
+            "--overwrite" => overwrite = true,
+            other => return Err(format!("unknown option {other}")),
+        }
+    }
+    Ok(Args {
+        a: a.ok_or("--a is missing")?,
+        b: b.ok_or("--b is missing")?,
+        deals: deals.ok_or("--deals is missing")?,
+        seed: seed.ok_or("--seed is missing")?,
+        out: out.ok_or("--out is missing")?,
+        threads,
+        overwrite,
+    })
+}
+
+fn main() -> ExitCode {
+    let args = match parse(std::env::args().skip(1)) {
+        Ok(args) => args,
+        Err(e) => {
+            eprintln!("{e}\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let (Some(a), Some(b)) = (maker(&args.a), maker(&args.b)) else {
+        eprintln!("unknown bot\n{USAGE}");
+        return ExitCode::from(2);
+    };
+    let summary = PathBuf::from(format!("{}.json", args.out.display()));
+    if summary.exists() && !args.overwrite {
+        eprintln!("{} exists; pass --overwrite", summary.display());
+        return ExitCode::from(1);
+    }
+    let t = match arena::run(&a, &b, args.seed, args.deals, args.threads) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(1);
+        }
+    };
+    let written = match t.write(&args.out, args.overwrite) {
+        Ok(w) => w,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(1);
+        }
+    };
+    let st = t.statistics();
+    println!(
+        "{} (A) against {} (B), {} deals x 8 seatings, seed {}, {} threads, {:.3} s",
+        t.a,
+        t.b,
+        t.deals.len(),
+        t.seed,
+        t.threads,
+        t.seconds
+    );
+    for (name, i) in [("a", st.a), ("b", st.b), ("h", st.h), ("s", st.s)] {
+        println!("  {name}: {:+.4} ({:+.4} to {:+.4})", i.mean, i.low, i.high);
+    }
+    println!(
+        "  correlation of a and b {:+.3}; t {:+.2}; {}",
+        st.correlation, st.t, st.words
+    );
+    println!(
+        "  records: {} exported, {} replay to the same entries",
+        written.records_exported, written.records_replayed_equal
+    );
+    println!(
+        "  files: {}.json, {}-deals.json",
+        args.out.display(),
+        args.out.display()
+    );
+    ExitCode::SUCCESS
+}
