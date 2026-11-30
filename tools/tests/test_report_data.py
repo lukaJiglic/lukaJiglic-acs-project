@@ -1,0 +1,353 @@
+"""Tests for tools/report_data.py, written from criteria 5 to 9 of
+docs/specs/021-report-skeleton.md before the code.
+
+Run from the repository root:  python -m unittest discover -s tools/tests -v
+Standard library only.
+"""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import report_data as rd  # noqa: E402
+
+# A small AI log in the form of docs/planning/ai-log.md: sub-rows, a row out
+# of order (2a at the end), the real date forms, an unconfirmed sub-row, a row
+# that names a second model without backticks.
+AI_LOG = """# AI-use log
+
+Intro text.
+
+| # | Date | Tool (version) | Model (exact tag) | What the AI did | What the user did | Outputs |
+|---|------|----------------|-------------------|-----------------|-------------------|---------|
+| 1 | 2026-11-06 | Claude Code 2.1.306, desktop app | Claude Fable 5.1 (`claude-fable-5-1`) | Planning. | Brief. | files |
+| 1a | 2026-11-06 | Claude Code subagents (general-purpose) | Same model as the parent session by default (`claude-fable-5-1`). Not independently confirmed per subagent. | Web research. | — | research |
+| 2 | 2026-11-10 to 11 | Claude Code 2.1.306 | Claude Fable 5.2 (`claude-fable-5-2`) | Review pass over spec 001. | Answered. | specs |
+| 2b | 2026-11-11 and 2026-11-12 | Claude Code 2.1.306, subagent (general-purpose) | `claude-fable-5-2` (inherited) | Review pass over the code of spec 002. | — | findings |
+| 3 | 2026-11-25 | Claude Code 2.1.306, parallel sessions | Claude Opus 5.5 (`claude-opus-5-5`), from the evening; Fable 5.2 before | Spec work. | Decided. | spec 017 |
+| 3a | 2026-11-26 to 29 | Claude Code 2.1.306, main session, review subagents | Claude Opus 5.5 (`claude-opus-5-5`) | Main: two separate review passes. | Ran. | commits |
+| 3b | 2026-11-29 | Claude Code 2.1.306, parallel session | `claude-opus-5-5` | Drafted a spec. Not a review. | — | spec |
+| 2a | 2026-11-09 | Claude Code subagents (general-purpose), started by session 2 | Same model as the parent by default (`claude-fable-5-1`). Not independently confirmed per subagent. | Research. | — | research |
+
+## Notes
+
+- Not a row.
+"""
+
+DECISIONS = """# Decision log
+
+| ID | Statement | By | Status |
+|----|-----------|----|--------|
+| G1 | A given. | User | given |
+
+| # | Date | Decision | Options | Who | Notes |
+|---|------|----------|---------|-----|-------|
+| D1 | 2026-11-09 | One. | a, b | User (b); Claude had recommended (a) | |
+| D2 | 2026-11-09 | Two. | a, b | User (rec) | |
+| D3 | 2026-11-10 | Three. | a, b | User (a). Claude had recommended (b). | |
+| D10 | 2026-11-10 | Ten. | a, b | User (a) | |
+
+| ID | Statement | By | Status |
+|----|-----------|----|--------|
+| P1 | Provisional. | — | superseded |
+"""
+
+README = """# Tarok trener
+
+## Goals
+
+Intro.
+
+**Rules and engine**
+
+- G1. Rule suite of at least 150 tests. `cargo test` in CI.
+- G2. Native and WASM agree; within 1e-4 fp32 and 95% CI.
+
+**Agent strength** (seeded deals)
+
+- G3. Beats the rule bot with DevTools CPU throttling ×4.
+- G4 (T1). At least 30 deals by 2 people & feedback.
+
+## Agentic stack
+
+- G9. Not a goal: outside the Goals section.
+"""
+
+SPECS = {
+    "001-a.md": "# 001\n\nStatus: **done** 2026-11-10. Approved.\n",
+    "003-b.md": "# 003\n\nStatus: **approved** 2026-11-10 (D112); executed. **GPU-free run done. Done 2026-11-11.**\n",
+    "011-c.md": "# 011\n\nStatus: **approved** (2026-11-30, D174).\n",
+    "019-d.md": "# 019\n\nStatus: **draft** (2026-11-30).\n",
+    "020-e.md": "# 020\n\nStatus: **draft** (2026-11-30).\n",
+    "022-f.md": "# 022\n\nStatus: **in execution** (2026-11-30).\n",
+    "README.md": "# Spec template\n\nStatus: **draft** (YYYY-MM-DD).\n",
+}
+
+# Trailer forms found in the history on 2026-11-30, and the tag each gives.
+TRAILER_FORMS = [
+    ("Produced-by: Claude Code 2.1.306, model claude-fable-5-2", "claude-fable-5-2"),
+    ("Produced-by: Claude Code 2.1.306, model claude-opus-5-5", "claude-opus-5-5"),
+    ("Produced-by: Claude Code 2.1.306, model claude-fable-5-1, planning session 2 (2026-11-09)", "claude-fable-5-1"),
+    ("Produced-by: Claude Code 2.1.306, model claude-fable-5-1", "claude-fable-5-1"),
+    ("Produced-by: Claude Code, model claude-opus-5-5", "claude-opus-5-5"),
+    ("Produced-by: Claude Code 2.1.306, model claude-opus-5-5 (merge); the branch's commits name their own models", "claude-opus-5-5"),
+    ("Produced-by: Claude Code 2.1.306, model claude-fable-5-2 (parallel session train-env)", "claude-fable-5-2"),
+    ("Produced-by: Claude Code 2.1.306, model claude-fable-5-1, planning sessions 1-2 (2026-11-06, 2026-11-09)", "claude-fable-5-1"),
+    ("Produced-by: model claude-fable-5-2", "claude-fable-5-2"),
+]
+
+COMMITS = [
+    "feat(x): one\n\nBody.\n\nProduced-by: Claude Code 2.1.306, model claude-fable-5-2\nSession: ai-log row 2\n",
+    "feat(x): two\n\nProduced-by: Claude Code, model claude-opus-5-5\n",
+    "fix(x): three\n\nProduced-by: Claude Code 2.1.306, model claude-opus-5-5 (merge); the branch's commits name their own models\n",
+    "plan: four, before the convention\n\nNo trailer here.\n",
+    "docs: five\n\nProduced-by: user\n",
+    "chore: six\n\nProduced-by: Claude Code 2.1.306, model claude-fable-5-1, planning session 2 (2026-11-09)\n",
+    "chore: seven\n\nProduced-by: someone else\n",
+    "feat: eight, a tag the AI log does not name\n\nProduced-by: Claude Code, model claude-opus-5\n",
+]
+
+UNTIL = "0123456789abcdef0123456789abcdef01234567"
+
+
+def make_repo(tmp: Path, ai_log: str = AI_LOG) -> Path:
+    (tmp / "docs" / "planning").mkdir(parents=True)
+    (tmp / "docs" / "specs").mkdir(parents=True)
+    (tmp / "docs" / "planning" / "ai-log.md").write_text(ai_log, encoding="utf-8")
+    (tmp / "docs" / "planning" / "decisions.md").write_text(DECISIONS, encoding="utf-8")
+    (tmp / "README.md").write_text(README, encoding="utf-8")
+    for name, text in SPECS.items():
+        (tmp / "docs" / "specs" / name).write_text(text, encoding="utf-8")
+    return tmp
+
+
+class AiLogParsing(unittest.TestCase):
+    """Criterion 5: every row is read, sub-rows and out-of-order rows too."""
+
+    def setUp(self):
+        self.rows = rd.parse_ai_log(AI_LOG)
+        self.by_id = {r.id: r for r in self.rows}
+
+    def test_c5_every_row_read(self):
+        self.assertEqual(sorted(self.by_id), sorted(["1", "1a", "2", "2b", "3", "3a", "3b", "2a"]))
+
+    def test_c5_sub_rows_and_out_of_order_row(self):
+        self.assertIn("1a", self.by_id)
+        self.assertIn("2a", self.by_id)  # last in the file
+        self.assertTrue(self.by_id["2a"].is_sub_row)
+        self.assertFalse(self.by_id["2"].is_sub_row)
+
+    def test_c5_notes_and_header_not_rows(self):
+        self.assertEqual(len(self.rows), 8)
+
+    def test_c5_date_forms(self):
+        cases = {
+            "2026-11-06": ("2026-11-06", "2026-11-06"),
+            "2026-11-10 to 11": ("2026-11-10", "2026-11-11"),
+            "2026-11-11 and 2026-11-12": ("2026-11-11", "2026-11-12"),
+            "2026-11-26 to 29": ("2026-11-26", "2026-11-29"),
+            "2026-11-29 to 30": ("2026-11-29", "2026-11-30"),
+            "2026-11-27 to 2026-11-29": ("2026-11-27", "2026-11-29"),
+            "2026-11-30 to 02": ("2026-11-30", "2026-12-02"),
+        }
+        for cell, want in cases.items():
+            with self.subTest(cell=cell):
+                self.assertEqual(rd.parse_dates(cell), want)
+
+    def test_c5_row_dates(self):
+        self.assertEqual((self.by_id["2"].first, self.by_id["2"].last), ("2026-11-10", "2026-11-11"))
+        self.assertEqual((self.by_id["3a"].first, self.by_id["3a"].last), ("2026-11-26", "2026-11-29"))
+
+    def test_c5_bad_date_cell_raises(self):
+        with self.assertRaises(ValueError):
+            rd.parse_dates("sometime in November")
+
+
+class ModelsTable(unittest.TestCase):
+    """Criterion 6: one row per backticked model tag in the model column."""
+
+    def setUp(self):
+        self.rows = rd.parse_ai_log(AI_LOG)
+        self.models = rd.model_summary(self.rows, rd.classify_commits(COMMITS))
+        self.by_tag = {m.tag: m for m in self.models}
+
+    def test_c6_one_row_per_tag(self):
+        self.assertEqual([m.tag for m in self.models],
+                         ["claude-fable-5-1", "claude-fable-5-2", "claude-opus-5-5"])
+
+    def test_c6_tag_only_from_backticks(self):
+        # Row 3 names "Fable 5.2" without backticks: it is not a use of that tag.
+        self.assertNotIn("3", self.by_tag["claude-fable-5-2"].rows)
+        self.assertEqual(self.by_id_tags("3"), ["claude-opus-5-5"])
+
+    def by_id_tags(self, rid):
+        return {r.id: r for r in self.rows}[rid].tags
+
+    def test_c6_first_and_last_dates(self):
+        self.assertEqual((self.by_tag["claude-fable-5-1"].first, self.by_tag["claude-fable-5-1"].last),
+                         ("2026-11-06", "2026-11-09"))
+        self.assertEqual((self.by_tag["claude-fable-5-2"].first, self.by_tag["claude-fable-5-2"].last),
+                         ("2026-11-10", "2026-11-12"))
+        self.assertEqual((self.by_tag["claude-opus-5-5"].first, self.by_tag["claude-opus-5-5"].last),
+                         ("2026-11-25", "2026-11-29"))
+
+    def test_c6_rows_in_natural_order(self):
+        self.assertEqual(self.by_tag["claude-fable-5-1"].rows, ["1", "1a", "2a"])
+        self.assertEqual(self.by_tag["claude-opus-5-5"].rows, ["3", "3a", "3b"])
+
+    def test_c6_unconfirmed_rows_flagged(self):
+        self.assertEqual(self.by_tag["claude-fable-5-1"].unconfirmed, ["1a", "2a"])
+        self.assertEqual(self.by_tag["claude-fable-5-2"].unconfirmed, [])
+
+    def test_c6_tool_versions(self):
+        self.assertEqual(self.by_tag["claude-fable-5-1"].tools, ["Claude Code 2.1.306"])
+
+    def test_c6_rendered_table(self):
+        tex = rd.render_models(self.models, UNTIL)
+        for tag in ("claude-fable-5-1", "claude-fable-5-2", "claude-opus-5-5"):
+            self.assertEqual(tex.count(tag), 1, tag)
+        self.assertIn("2026-11-25", tex)
+        self.assertIn("2026-11-29", tex)
+        self.assertIn("1a$^{*}$", tex)
+        self.assertIn("2a$^{*}$", tex)
+        self.assertIn("not independently confirmed", tex)
+        self.assertTrue(tex.startswith("% Generated by python tools/report_data.py"))
+
+
+class Trailers(unittest.TestCase):
+    """Criterion 7: commit counts per tag from every trailer form."""
+
+    def test_c7_every_form_gives_its_tag(self):
+        for line, tag in TRAILER_FORMS:
+            with self.subTest(line=line):
+                self.assertEqual(rd.classify_commit(f"subject\n\nbody\n\n{line}\n"), ("tag", tag))
+
+    def test_c7_no_trailer_counted_apart(self):
+        self.assertEqual(rd.classify_commit("plan: x\n\nNo trailer.\n"), ("none", None))
+
+    def test_c7_user_trailer(self):
+        self.assertEqual(rd.classify_commit("docs: x\n\nProduced-by: user\n"), ("user", None))
+
+    def test_c7_unknown_form_is_unrecognised_not_dropped(self):
+        self.assertEqual(rd.classify_commit("x\n\nProduced-by: someone else\n"), ("unrecognised", None))
+
+    def test_c7_trailer_only_at_line_start(self):
+        self.assertEqual(rd.classify_commit("x\n\nSee the Produced-by: Claude Code, model claude-opus-5-5 line.\n"),
+                         ("none", None))
+
+    def test_c7_counts_per_tag(self):
+        rows = rd.parse_ai_log(AI_LOG)
+        by_tag = {m.tag: m for m in rd.model_summary(rows, rd.classify_commits(COMMITS))}
+        self.assertEqual(by_tag["claude-fable-5-1"].commits, 1)
+        self.assertEqual(by_tag["claude-fable-5-2"].commits, 1)
+        self.assertEqual(by_tag["claude-opus-5-5"].commits, 2)
+
+
+class Counts(unittest.TestCase):
+    """Criterion 8: each count of counts.tex on a small fixture."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = make_repo(Path(cls.tmp.name))
+        cls.counts = rd.compute_counts(root, rd.classify_commits(COMMITS))
+        cls.tex = rd.render_counts(cls.counts, UNTIL)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_c8_decisions(self):
+        self.assertEqual(self.counts["Decisions"], 4)
+
+    def test_c8_decisions_against_recommendation(self):
+        self.assertEqual(self.counts["DecisionsAgainstRec"], 2)
+
+    def test_c8_specs_by_status(self):
+        self.assertEqual(self.counts["SpecsDone"], 2)
+        self.assertEqual(self.counts["SpecsApproved"], 1)
+        self.assertEqual(self.counts["SpecsDraft"], 2)
+        self.assertEqual(self.counts["SpecsOther"], 1)
+        self.assertEqual(self.counts["Specs"], 6)  # the template README is not a spec
+
+    def test_c8_ai_log_rows(self):
+        self.assertEqual(self.counts["AiLogRows"], 8)
+        self.assertEqual(self.counts["AiLogSubRows"], 5)
+
+    def test_c8_review_sub_rows(self):
+        # Sub-rows run by a subagent that did a review pass: 2b and 3a.
+        self.assertEqual(self.counts["ReviewSubRows"], 2)
+
+    def test_c8_commits(self):
+        self.assertEqual(self.counts["Commits"], 8)
+        self.assertEqual(self.counts["CommitsWithTrailer"], 7)
+        self.assertEqual(self.counts["CommitsWithoutTrailer"], 1)
+        self.assertEqual(self.counts["CommitsByUser"], 1)
+        self.assertEqual(self.counts["CommitsUnrecognised"], 1)
+        self.assertEqual(self.counts["CommitsTagNotInLog"], 1)
+
+    def test_c8_every_trailer_counted_once(self):
+        rows = rd.parse_ai_log(AI_LOG)
+        per_tag = sum(m.commits for m in rd.model_summary(rows, rd.classify_commits(COMMITS)))
+        c = self.counts
+        self.assertEqual(per_tag + c["CommitsTagNotInLog"] + c["CommitsByUser"] + c["CommitsUnrecognised"],
+                         c["CommitsWithTrailer"])
+
+    def test_c8_macros_rendered(self):
+        self.assertIn(r"\newcommand{\countDecisions}{4}", self.tex)
+        self.assertIn(r"\newcommand{\countDecisionsAgainstRec}{2}", self.tex)
+        self.assertIn(r"\newcommand{\countCommits}{8}", self.tex)
+        self.assertIn(UNTIL, self.tex)
+
+
+class Goals(unittest.TestCase):
+    """Open point D: the goals are generated from README.md."""
+
+    def test_goals_parsed_in_order_from_the_goals_section_only(self):
+        goals = rd.parse_readme_goals(README)
+        self.assertEqual([g.id for g in goals], ["G1", "G2", "G3", "G4"])
+        self.assertEqual(goals[3].tier, "T1")
+        self.assertEqual(goals[0].group, "Rules and engine")
+
+    def test_goals_rendered_as_latex(self):
+        tex = rd.render_goals(rd.parse_readme_goals(README))
+        self.assertIn(r"\item[G1.]", tex)
+        self.assertIn(r"\texttt{cargo test}", tex)
+        self.assertIn(r"95\%", tex)
+        self.assertIn(r"2 people \& feedback", tex)
+        self.assertIn(r"$\times$4", tex)
+        self.assertIn("(T1)", tex)
+
+
+class Determinism(unittest.TestCase):
+    """Criterion 9: two runs on the same sources give the same bytes."""
+
+    def test_c9_same_bytes(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = make_repo(Path(t))
+            a = rd.render_all(root, COMMITS, UNTIL)
+            b = rd.render_all(root, list(COMMITS), UNTIL)
+            self.assertEqual(sorted(a), ["counts.tex", "goals.tex", "models.tex"])
+            self.assertEqual(a, b)
+            out1, out2 = Path(t) / "o1", Path(t) / "o2"
+            rd.write_all(a, out1)
+            rd.write_all(b, out2)
+            for name in a:
+                self.assertEqual((out1 / name).read_bytes(), (out2 / name).read_bytes())
+                self.assertNotIn(b"\r\n", (out1 / name).read_bytes())
+
+    def test_c9_each_file_says_it_is_generated(self):
+        with tempfile.TemporaryDirectory() as t:
+            files = rd.render_all(make_repo(Path(t)), COMMITS, UNTIL)
+            for name, text in files.items():
+                first = text.splitlines()[0]
+                self.assertIn("Generated by python tools/report_data.py", first, name)
+                self.assertEqual(rd.read_until(text), UNTIL, name)
+
+
+if __name__ == "__main__":
+    unittest.main()
