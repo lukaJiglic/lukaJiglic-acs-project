@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — spec 010: Batch 24 and criteria 46 to 60 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11b)
+
+**Done:** Batch 24 answered (D168–D171, all as recommended). Odprti berač and barvni valat built behind one switch, `Rules::extra_contracts`, off by default: tests first from the criteria, then the code. The Default game is unchanged (golden record equal, engine stays 0.4.0). The trainer logs the radelci per deal (`deals/radelci_given`, `deals/radelci_held`). The configs of the training check: `check-c-mlp.toml`, `check-c-transformer.toml`. Details in the spec's Results.
+**Measurements:** `cargo test` 287 tests pass. Wrong rules for criteria 47 to 58: 25 of 27 caught in the first run; two tests added; then 27 of 27. The slow GPU test of spec 015 c15 fails since engine 0.4.0: offsets on flow C are sign +0.14 to +0.22, clipped +0.32 to +0.45 (20 seeds), above its flow B bounds 0.12 and 0.25.
+**Broken:** that slow test (not in CI); its bounds go to the user.
+**Next:** criterion 61, the training check (200 aligned updates per network on flow C), when the GPU is free; then the batches of the drafts 011, 019, 020, 021.
+
 ## 2026-11-30 — spec 010, deal flow C: criteria 1 to 45 built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11)
 
 **Done:** the engine plays every contract of the Default preset: klop, berač, solo brez and valat as a contract, kontra on the game in those, radelci (D160 to D166). `tarok-engine` 0.4.0. The binding and the trainer follow: radelci in the environment state, `finished_contracts`, `play_deal` with radelci, `possible_places` and `deal_stats` for flow C. Details and every criterion in the spec's Results.

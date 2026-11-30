@@ -26,7 +26,7 @@ Status: **planned, not built** (2026-11-10). This file follows the code: each sp
 
 One Rust crate. Rules of four-player Slovenian tarok on the Default preset, toggles, scoring, seeded deals, JSON game records, the observation and action encoding. Built natively for training and tests, and as WASM for the browser. The hand-written transformer forward pass (D54) is added after training has started (D111).
 
-Built: every contract of the Default preset (klop, the six normal contracts, berač, solo brez, valat), the round of announcements and kontra, radelci, scoring, seeded deals, JSON game records with replay, the encoding of `docs/encoding.md` and the vectorised environment. The crate is at 0.4.0. Not built yet: the toggles, odprti berač and barvni valat (pinned off, D44; built pinned off once spec 010 criteria 46 to 60 are approved, D165), the WASM build and the forward pass.
+Built: every contract of the Default preset (klop, the six normal contracts, berač, solo brez, valat), the round of announcements and kontra, radelci, scoring, seeded deals, JSON game records with replay, the encoding of `docs/encoding.md` and the vectorised environment. The crate is at 0.4.0. Odprti berač and barvni valat are built behind one switch (`Rules::extra_contracts`), off in the Default preset and in training (spec 010, criteria 46 to 60; D165, D168). Not built yet: the toggles, the WASM build and the forward pass.
 
 ## Training (`src/train`) — planned
 

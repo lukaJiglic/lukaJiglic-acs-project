@@ -1,6 +1,6 @@
 # 010 — Deal flow C: klop, berač, solo brez, valat, radelci
 
-Status: **criteria 1 to 45 and 25a done** (2026-11-30); see Results. Approved 2026-11-29 (D167) with the answers D160 to D166. Criteria 46 to 61 are a **draft** waiting for the user's approval (Batch 24): odprti berač and barvni valat (D165), and the training check (D166).
+Status: **criteria 1 to 60 and 25a done** (2026-11-30); criterion 61 (the training check) waits for a free GPU. See Results. Approved 2026-11-29 (D167) with the answers D160 to D166; criteria 46 to 61 approved 2026-11-30 (D168, D169) with the answers of Batch 24 (D170, D171).
 
 Build-plan row 010. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
@@ -155,9 +155,9 @@ One per stage, type `feat(engine)` for (a) to (c), `feat(env)` for (d), `train` 
 
 A b: the klop talon card is turned after the fourth card (D160). B b: a won klop is doubled by a radelc and cancels it (D161). C: kontra on the game in every contract with a declarer (D162). D a: early end (D163). E a: any valat gives radelci (D164). F b: odprti berač and barvni valat now, pinned off (D165). G a: the training check (D166). Criteria 1 to 45 approved (D167).
 
-## Draft: odprti berač, barvni valat (D165) and the training check (D166), criteria 46 to 61
+## Odprti berač, barvni valat (D165) and the training check (D166), criteria 46 to 61
 
-Not yet approved. Source: pagat.com, read on 2026-11-29. A switch in the engine's rules turns both on. It is off in the Default preset, in the environment and in every test that does not name it.
+Approved 2026-11-30 (D168, D169). Source: pagat.com, read on 2026-11-29. A switch in the engine's rules turns both on. It is off in the Default preset, in the environment and in every test that does not name it.
 
 **The switch**
 46. One switch for both, off by default. With it off, every criterion of 1 to 45 holds and slots 10, 11 and 89 are never legal. The G2 rule slots stay zero (reading 6).
@@ -190,6 +190,11 @@ Readings for this draft:
 7. The shown hand gets the first reserved token id, 267 (`HAND_SHOWN`). The version stays 1 (section 9 of `docs/encoding.md`).
 8. The raise comes before the round, as the page orders it: talon exchange, then announcements.
 
+Readings added during execution (2026-11-30), for the user to confirm:
+10. A game record has no field for the switch, so `Record::of_game` refuses a deal played with it on. A record of such a deal would replay under the Default rules and come out different.
+11. Reading 8 as built: slot 89 is legal only as the declarer's first action of the round, right after the last discard. Passing on the raise is any other action. After the raise the declarer's turn goes on under the rules of the high contracts, so "done" is its only legal action.
+12. The shown hand also fills F2: from the end of trick 1 the declarer cannot hold any card outside its shown hand. `docs/encoding.md` section 4c says the inference bits hold every certain fact, and this is one.
+
 ## Open points for the user (Batch 23, answered: D160 to D166)
 
 - **A. When the klop talon card is turned.** (a) Before the first card of its trick: all seats see the gift while they play. (b) After the fourth card. Recommended: (a). It gives the seats something to play for; ask whether your table does it.
@@ -200,7 +205,7 @@ Readings for this draft:
 - **F. Odprti berač and barvni valat.** (a) Later, with tier T1. (b) Now, in the engine, pinned off. Recommended: (a). Nothing trains on them, and D44's "the engine implements it" has no date.
 - **G. A training check on flow C.** (a) 200 updates per network on flow C, with the share of each contract, the klop rate and the radelci per deal. (b) None; spec 012 is the first run. Recommended: (a). It finds a problem with the new contracts before the long run, at about half an hour of GPU time.
 
-## Open points for the user (Batch 24, asked 2026-11-30)
+## Open points for the user (Batch 24, asked 2026-11-30; answered: D168 to D171, all as recommended)
 
 | # | Question | Options | Recommended, and why |
 |---|---|---|---|
@@ -211,7 +216,7 @@ Readings for this draft:
 
 ## Results
 
-Executed on 2026-11-29 and 30 in the main session, on `main` (Claude Code 2.1.306, `claude-opus-5-5`). Criteria 1 to 45 and 25a. Criteria 46 to 61 are not built: they wait for the user's approval.
+Executed on 2026-11-29 and 30 in the main session, on `main` (Claude Code 2.1.306, `claude-opus-5-5`). Criteria 1 to 45 and 25a. Criteria 46 to 60 on 2026-11-30, after the approval (D168): see "Criteria 46 to 60" at the end.
 
 ### What was built
 
@@ -311,8 +316,8 @@ Contracts in 10,000 random deals of the second scorer (random legal play on the 
 ### Readings and deviations
 
 - **The tests came after the code.** The rule code was written before the tests of this spec, against D73. To keep the check independent, the second scorer was written by a separate agent from the criteria only, without reading `score.rs`, and the wrong rules below were put in after.
-- **The rounding bound (D147, 1 a), amended in `docs/encoding.md` section 4.** A radelc doubles parts that cancel: on seed 5425 a reward of 1.4 is the sum of parts of 19.2, 3.2, −6.4, −16.0 and 1.4, and the 32-bit sum misses by 1.9e-6. No 32-bit sum can stay within 1e-6 of the reward there. The bound now names the largest reward or part. For the user to confirm (Batch 24).
-- **Reading 9, "the declarer won"** (added during execution): see the readings above. For the user to confirm (Batch 24).
+- **The rounding bound (D147, 1 a), amended in `docs/encoding.md` section 4.** A radelc doubles parts that cancel: on seed 5425 a reward of 1.4 is the sum of parts of 19.2, 3.2, −6.4, −16.0 and 1.4, and the 32-bit sum misses by 1.9e-6. No 32-bit sum can stay within 1e-6 of the reward there. The bound now names the largest reward or part. Confirmed by the user (D171).
+- **Reading 9, "the declarer won"** (added during execution): see the readings above. Confirmed by the user (D170).
 - **Criterion 39** is a method (`finished_contracts`) next to the step, not a new array of the step. The step's arrays and their order stay as they were.
 - **What untrained play does on flow C.** Random legal play bids klop and the high contracts in most deals (37% klop, 17% valat, 11% solo brez in the second scorer's sample), and a valat usually ends at trick 1. A fresh network plays shorter deals than on flow B. The training check of criterion 61 and spec 012 will show whether the bidding learns its way out, as the valat flood did in spec 018.
 - **The evaluation** (`evaluate.py`) plays the first deal of fresh tables, where every seat has 0 radelci. It never meets G3 or the doubling. Unchanged here.
@@ -329,3 +334,62 @@ An Opus review pass over the diff (before the commit). Fixed:
 6. Smaller: `PublicView::partner` is `NotKnown` in klop; `c17` covers klop, solo brez and valat too; an unused helper is removed; a stale comment in `contract.py`.
 
 The review also ran its own swap test, about 970,000 swaps of hidden cards in klop, berač, solo brez and valat: no observation differed.
+
+### Criteria 46 to 60 (2026-11-30)
+
+Built after the user's approval (D168), with the tests written first from the criteria (D73): `tests/flow_c_extra.rs` was written before any engine code changed. Two tests were added later, after the wrong-rule run (below).
+
+**What was built.** `Rules` with one switch, `extra_contracts`, off by default (`src/rules.rs`); `Game::with_rules`. The bid ladder and the contract choice take odprti berač with the switch on. `Action::BarvniValat` is slot 89; `Game::may_raise` decides when it is legal. The game keeps the named contract (`chosen`) for the talon packets after a raise. `EventKind::HandShown` (token 267) and `EventKind::BarvniValat` (token 158); `PublicView::shown_hand` and `PublicView::rules`. `trick::winner_colour` and `PlayState::colour`. D3, and the shown hand in F2 and F3. A record refuses a deal played with the switch on. Engine version unchanged (0.4.0): with the switch off, play is the same and the golden record is unchanged. The Python mirror: `HAND_SHOWN` in `contract.py`; `mock_env.py` keeps its old ids, so the mock deals stay the same; `possible_places` treats a raised barvni valat as the solo contract it came from.
+
+| # | Test (`tests/flow_c_extra.rs`) | Result |
+|---|---|---|
+| 46 | `c46_the_switch_is_off_by_default`, `c46_slots_10_11_and_89_never_legal_with_the_switch_off` (2,000 random deals; G2 zero), `c46_c47_c51_with_the_switch_on` (4,000 random deals: slots 10 and 89 come up, 11 never, G2 zero, at most 128 tokens), and every earlier test unchanged | pass |
+| 47 | `c47_odprti_berac_is_bid_and_chosen_like_berac` | pass |
+| 48–50 | `c48_to_c50_odprti_berac_won` (+90, the declarer leads, duty to beat), `c48_to_c50_odprti_berac_lost_with_kontra` (ends at trick 2, −180), `c48_c54_the_legal_cards_of_each_new_contract` (6,000 random deals) | pass |
+| 49 | `c49_the_declarers_hand_is_shown_after_the_first_trick` (token 267, F3 and F2 for every other seat at every step), `c49_a_deal_that_ends_at_trick_1_shows_nothing` | pass |
+| 51 | `c51_the_raise_only_from_solo_tri_dve_ena_and_only_with_the_switch` | pass |
+| 52, 53, 56, 58, 59 | `c52_to_c59_barvni_valat_won` (token 158, D3, the talon stays shown, kontra only, the declarer leads, +125, the untaken packets with the opponents, four radelci) | pass |
+| 54, 55, 57 | `c54_c55_the_trick_rule`, `c54_a_void_seat_must_play_a_tarok_as_in_normal_play`, `c54_c55_c57_barvni_valat_lost_with_kontra` (ends at trick 2, −250) | pass |
+| 58 | `c58_barvni_valat_has_no_silent_valat_bonus_or_difference` (6,000 random deals of both contracts: ±value × kontra in part 0 only, won exactly as the rule says), `c58_no_mondfang_in_barvni_valat` | pass |
+| 60 | the whole deals above, written card by card; the wrong rules below | 27 of 27 caught |
+| records | `a_record_holds_default_rules_only` (reading 10) | pass |
+
+`cargo test` 287 tests; clippy and fmt clean on the engine and the binding.
+
+**Wrong rules (criterion 60).** 27 wrong rules, one per criterion 47 to 58 or more, put into the code one at a time, as for criterion 43. The clean copy passes before and after. The first run missed two: no duty to beat in odprti berač (the hand-built deals never reach a trick where the duty changes the legal set), and a mondfang in barvni valat (no test had the škis take the mond there). Two tests were added, `c48_c54_the_legal_cards_of_each_new_contract` and `c58_no_mondfang_in_barvni_valat`. A second run of those two rules caught both.
+
+| # | Criterion | Wrong rule | Tests that failed |
+|---|---|---|---|
+| 1 | 47 | The switch does not add odprti berač to the ladder | `c46_c47_c51_with_the_switch_on`, `c47_odprti_berac_is_bid_and_chosen_like_berac`, `c48_to_c50_odprti_berac_lost_with_kontra`, `c48_to_c50_odprti_berac_won`, `c49_a_deal_that_ends_at_trick_1_shows_nothing`, `c49_the_declarers_hand_is_shown_after_the_first_trick`, `c58_barvni_valat_has_no_silent_valat_bonus_or_difference` |
+| 2 | 47 | Barvni valat may be bid (slot 11) | `c46_c47_c51_with_the_switch_on`, `c47_odprti_berac_is_bid_and_chosen_like_berac` |
+| 3 | 46 | Odprti berač on the ladder with the switch off | `c02_first_speaker_may_pass_or_bid_dve_to_solo_ena`, `c03_lower_priority_must_bid_higher_or_pass`, `c04_higher_priority_may_bid_the_same`, `c08_forehand_may_equal_raise_or_pass_after_one_bid`, `c09_b_holds_c_bid_then_c_must_go_higher_or_pass`, `c10_three_passes_forehand_must_name_klop_tri_or_higher`, `c11_declarer_names_the_winning_bid_or_a_higher_contract`, `c16_to_c19_berac`, `c20_to_c22_solo_brez`, `c23_to_c25_valat_as_a_contract`, `c25a_the_spec_examples_and_the_multipliers`, `c26_the_record_of_a_seeded_deal_equals_the_golden_file`, `c40_c42_every_deal_ends_and_the_rewards_are_zero_sum`, `c46_slots_10_11_and_89_never_legal_with_the_switch_off`, `c47_odprti_berac_is_bid_and_chosen_like_berac`, `c50_every_legal_action_maps_to_a_slot_of_the_current_phase`, `every_auction_agrees_with_a_model_of_criteria_1_to_11`, `second_scorer_agrees_on_flow_c`, `spec010_c01_c02_klop_and_tri_never_for_another_seat`, `spec010_c37_no_leak_in_klop_and_the_high_contracts` |
+| 4 | 48 | No duty to beat in odprti berač | none in the first run; after the new test: `c48_c54_the_legal_cards_of_each_new_contract` |
+| 5 | 48 | Odprti berač does not end early | `c48_to_c50_odprti_berac_lost_with_kontra`, `c49_a_deal_that_ends_at_trick_1_shows_nothing` |
+| 6 | 49 | The hand is not shown | `c49_the_declarers_hand_is_shown_after_the_first_trick` |
+| 7 | 49 | The hand is shown after trick 2 | `c48_to_c50_odprti_berac_won`, `c49_the_declarers_hand_is_shown_after_the_first_trick` |
+| 8 | 49 | F3 does not get the shown hand | `c49_the_declarers_hand_is_shown_after_the_first_trick` |
+| 9 | 49 | The shown hand writes token 268 | `c49_the_declarers_hand_is_shown_after_the_first_trick`, `encode::tokens::tests::event_ids_lie_in_their_groups` |
+| 10 | 50 | Odprti berač is worth 80 | `c48_to_c50_odprti_berac_lost_with_kontra`, `c48_to_c50_odprti_berac_won`, `c49_a_deal_that_ends_at_trick_1_shows_nothing` |
+| 11 | 51 | The raise from tri, dve and ena too | `c51_the_raise_only_from_solo_tri_dve_ena_and_only_with_the_switch` |
+| 12 | 51 | The raise at any turn of the declarer | `c51_the_raise_only_from_solo_tri_dve_ena_and_only_with_the_switch` |
+| 13 | 51 | The raise with the switch off | `c16_legal_actions_depend_only_on_what_the_seat_knows`, `c34_the_round_uses_the_slots_77_to_88`, `c39_a_record_with_announcements_and_kontras_replays_to_the_same_entries`, `c46_slots_10_11_and_89_never_legal_with_the_switch_off`, `c50_every_legal_action_maps_to_a_slot_of_the_current_phase`, `c51_the_raise_only_from_solo_tri_dve_ena_and_only_with_the_switch` |
+| 14 | 52 | D3 stays zero | `c52_to_c59_barvni_valat_won` |
+| 15 | 52 | The raise writes no event | `c52_to_c59_barvni_valat_won` |
+| 16 | 52 | The talon is hidden after the raise | `c52_to_c59_barvni_valat_won` |
+| 17 | 53 | Barvni valat is not a high contract: forehand leads, the round is normal | `c52_to_c59_barvni_valat_won`, `c54_a_void_seat_must_play_a_tarok_as_in_normal_play`, `c54_c55_c57_barvni_valat_lost_with_kontra`, `c58_barvni_valat_has_no_silent_valat_bonus_or_difference` |
+| 18 | 54 | Barvni valat with the normal trick winner | `c52_to_c59_barvni_valat_won`, `c54_c55_c57_barvni_valat_lost_with_kontra` |
+| 19 | 54 | The game does not set the barvni valat trick rule | `c52_to_c59_barvni_valat_won`, `c54_c55_c57_barvni_valat_lost_with_kontra` |
+| 20 | 54 | A led tarok: the led card wins | `c54_c55_the_trick_rule` |
+| 21 | 55 | Trula on a led suit: the pagat wins | `c54_c55_the_trick_rule` |
+| 22 | 56 | Announcements in barvni valat | `c52_to_c59_barvni_valat_won` |
+| 23 | 57 | Barvni valat does not end early | `c54_c55_c57_barvni_valat_lost_with_kontra` |
+| 24 | 58 | Barvni valat is worth 120 | `c52_to_c59_barvni_valat_won`, `c54_c55_c57_barvni_valat_lost_with_kontra` |
+| 25 | 58 | Mondfang in barvni valat | none in the first run; after the new test: `c58_no_mondfang_in_barvni_valat` |
+| 26 | 58 | The rest of the talon goes to the declarer in barvni valat | `c52_to_c59_barvni_valat_won` |
+| 27 | record | A record of a deal with the switch on is not refused | `a_record_holds_default_rules_only` |
+
+**Earlier tests that had to change.** `tests/actions.rs::every_slot_is_one_action_or_reserved` and `tests/encode.rs::c34`: slot 89 is an action now. `src/train/tests/test_spec016.py::c01`: the configs of the training check are aligned too (D159). `test_spec016.py::c02`: `aux/card_guess` moves again with the `possible_places` fix (the mock's contract block is noise); its six reference values were made again, and every other value is equal. `pytest -m "not slow"`: 388 tests pass.
+
+**The review pass.** An Opus review over the diff found no serious defect. Fixed: `possible_places` marked every unseen card as possibly out of play in a raised barvni valat (now as in the solo contract; a test in `test_spec010.py`); the record's error text had a run of spaces; the c49 test did not check F2; the c46 comparison was always true; the refusal of records had no reading (now reading 10).
+
+**Found on the way, not caused by this change.** The slow GPU test `test_spec015.py::test_c15_a_checkpoint_against_itself…` fails since engine 0.4.0 (criteria 1 to 45). Its bounds on the "sign" and "clipped" offsets were measured on flow B (at most 0.048 and 0.095; bounds 0.12 and 0.25). On flow C the offsets are larger: sign +0.14 to +0.22, clipped +0.32 to +0.45 over 20 seeds, while zero stays inside the plain interval in 20 of 20. The deals are more skewed: untrained play loses most high contracts, so one seat writes a large minus and three seats a small plus. The slow tests are not part of the runs before a commit, so this was missed on 2026-11-30. New bounds go to the user.
