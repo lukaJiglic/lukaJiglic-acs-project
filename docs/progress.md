@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-11-30 — spec 010 criterion 61: the training check on flow C (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11b)
+
+**Done:** spec 010 is done. Two runs of 200 aligned updates on flow C (D166, D169). A fix first: the rollout's sum check follows D171 (`a3b3cb9`).
+**Run log (D79):**
+- `check-c-mlp.toml`: run `check-c-mlp-20261130-120907`, seed 8, commit `a3b3cb9`, 12:09 to 12:15, 358 s, ended normally. 6,825,595 decisions, 0 illegal actions.
+- `check-c-transformer.toml`: run `check-c-transformer-20261130-121509`, seed 8, commit `a3b3cb9`, 12:15 to 12:50, 2,103 s, ended normally. 6,896,225 decisions, 0 illegal actions. Peak reserved 4,488 MiB under the limit of 5,000.
+- A first start of both at about 12:06 stopped at the first deals on the old sum check; logs kept outside the repo.
+**Measurements:** see the spec's Results. Klop falls from 23% (MLP) and valat from 37% (transformer) to near zero within 100 updates; both networks end on dve (95% MLP, 86% transformer). Radelci given per deal fall from 3.7 to under 0.2.
+**Broken:** nothing in the runs. Still open: the bounds of the slow test of spec 015 c15.
+**Next:** the batches of the drafts 011, 019, 020, 021; spec 011, then 012.
+
 ## 2026-11-30 — spec 010: Batch 24 and criteria 46 to 60 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11b)
 
 **Done:** Batch 24 answered (D168–D171, all as recommended). Odprti berač and barvni valat built behind one switch, `Rules::extra_contracts`, off by default: tests first from the criteria, then the code. The Default game is unchanged (golden record equal, engine stays 0.4.0). The trainer logs the radelci per deal (`deals/radelci_given`, `deals/radelci_held`). The configs of the training check: `check-c-mlp.toml`, `check-c-transformer.toml`. Details in the spec's Results.

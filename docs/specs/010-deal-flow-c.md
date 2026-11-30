@@ -1,6 +1,6 @@
 # 010 — Deal flow C: klop, berač, solo brez, valat, radelci
 
-Status: **criteria 1 to 60 and 25a done** (2026-11-30); criterion 61 (the training check) waits for a free GPU. See Results. Approved 2026-11-29 (D167) with the answers D160 to D166; criteria 46 to 61 approved 2026-11-30 (D168, D169) with the answers of Batch 24 (D170, D171).
+Status: **done** (2026-11-30): criteria 1 to 61 and 25a. See Results. Approved 2026-11-29 (D167) with the answers D160 to D166; criteria 46 to 61 approved 2026-11-30 (D168, D169) with the answers of Batch 24 (D170, D171).
 
 Build-plan row 010. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
@@ -393,3 +393,28 @@ Built after the user's approval (D168), with the tests written first from the cr
 **The review pass.** An Opus review over the diff found no serious defect. Fixed: `possible_places` marked every unseen card as possibly out of play in a raised barvni valat (now as in the solo contract; a test in `test_spec010.py`); the record's error text had a run of spaces; the c49 test did not check F2; the c46 comparison was always true; the refusal of records had no reading (now reading 10).
 
 **Found on the way, not caused by this change.** The slow GPU test `test_spec015.py::test_c15_a_checkpoint_against_itself…` fails since engine 0.4.0 (criteria 1 to 45). Its bounds on the "sign" and "clipped" offsets were measured on flow B (at most 0.048 and 0.095; bounds 0.12 and 0.25). On flow C the offsets are larger: sign +0.14 to +0.22, clipped +0.32 to +0.45 over 20 seeds, while zero stays inside the plain interval in 20 of 20. The deals are more skewed: untrained play loses most high contracts, so one seat writes a large minus and three seats a small plus. The slow tests are not part of the runs before a commit, so this was missed on 2026-11-30. New bounds go to the user.
+
+### Criterion 61: the training check (2026-11-30)
+
+Two runs of 200 aligned updates on flow C, engine 0.4.0, seed 8, commit `a3b3cb9` (the untracked spec drafts made the tree "uncommitted"). Configs `check-c-mlp.toml` and `check-c-transformer.toml`. The GPU read free three times before the start. The run log is in `docs/progress.md`.
+
+The first start of both runs stopped at the first deals. The rollout checked the sums of the rewards against a fixed 1e-5, and a radelc-doubled deal missed by 1.53e-5. The check now follows the bound of D171 (commit `a3b3cb9`, a test in `test_spec010.py`). The two stopped folders were deleted; their logs were kept outside the repo.
+
+| | MLP | Transformer |
+|---|---|---|
+| Wall time, 200 updates | 358 s | 2,103 s |
+| Illegal actions refused | 0 | 0 |
+| Peak memory (tensors / reserved) | 363 / 760 MiB | 2,745 / 4,488 MiB |
+| Klop share, updates 1–10 / 91–100 / 191–200 | 0.230 / 0.026 / 0.035 | 0.011 / 0.008 / 0.019 |
+| Valat share, same | 0.203 / 0.000 / 0.000 | 0.370 / 0.003 / 0.000 |
+| Solo brez share, same | 0.379 / 0.003 / 0.002 | 0.312 / 0.004 / 0.002 |
+| Berač share, same | 0.077 / 0.002 / 0.002 | 0.087 / 0.002 / 0.000 |
+| Dve share, same | 0.010 / 0.932 / 0.945 | 0.008 / 0.983 / 0.860 |
+| Radelci given per deal, same | 3.67 / 0.15 / 0.17 | 3.66 / 0.06 / 0.04 |
+| Radelci held by the four seats at a deal, same | 9.6 / 0.96 / 0.56 | 9.6 / 0.53 / 0.17 |
+| Declarer wins, same | 0.07 / 0.60 / 0.72 | 0.12 / 0.59 / 0.63 |
+| Updates in which each contract was played (of 200): klop, tri, dve, ena, solo tri, solo dve, solo ena, berač, solo brez, valat | 185, 81, 183, 173, 93, 86, 63, 75, 106, 30 | 173, 14, 177, 175, 72, 79, 84, 69, 104, 45 |
+
+**Passes.** Both runs end without error, and every contract of the ladder is played at least once. Odprti berač and barvni valat are off and never come up.
+
+**What it shows (a check, not a measurement).** Untrained play bids the high contracts and loses them; within about 100 updates both networks leave klop, valat, solo brez and berač and settle on dve. Dve is 86% to 95% of the deals at the end. On flow B (spec 018) the networks also played mostly low contracts after 200 updates. Whether the bidding opens up again with longer training is for spec 012 to show.

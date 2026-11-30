@@ -1,0 +1,287 @@
+# 019 — App shell and Play against the rule bot
+
+Status: **draft** (2026-11-30). The criteria wait for the user's approval (D70, D73). The open points at the end are a batch for the user; the main session gives it its number.
+
+Build-plan section 8: "app shell with Play against the rule bot". Order-of-work step 3 of D82. Tool and model: Claude Code, `claude-opus-5-5` (D152).
+
+## Goal
+
+The first slice of the app (D52, D80). A phone-first PWA on GitHub Pages where the user plays whole deals of the Default preset against three bots, random or rule bot, with a running session and radelci. The engine runs in the browser. The slice brings the parts every later screen needs: the shell, the craft look, the cards, i18n, storage, the service worker, the Pages deploy.
+
+No model runs in this slice. The agent's features (hint, coach, explanations, Learn, Adviser) come in later specs.
+
+## Sources
+
+Read for this draft on 2026-11-30:
+
+- `docs/build-plan.md` sections 4 and 8; `docs/planning/plan.md` sections 1, 2, 4, 7, 8.
+- `docs/planning/screen-spec.md` draft 2: SC-01, SC-03 (Play mode, T-1 to T-8, klop and berač variants), SC-05, SC-08, SC-09, flows F1 and F7.
+- The wireframe overview `docs/wireframe/wireframe-overview.png`: frames SC-01, T-2 to T-6, SC-05, the end-session dialog, the styled sample of T-6.
+- `docs/planning/decisions.md`: D11, D16, D24, D32, D33, D40, D44, D51–D64, D66, D80–D101, D104, D105, D145, D160–D165.
+- `docs/planning/research/04` sections (e) to (h); `research/06` section (d) and "Deployment to the browser".
+- `docs/architecture.md` (App section), `src/app/README.md`, `src/assets/cards/README.md`, `docs/encoding.md` sections 4c and 5.
+- `src/engine/Cargo.toml` and the public API in `src/engine/src/lib.rs`, `game.rs`, `score.rs`, `record.rs` (read only).
+- The house style of `docs/specs/009-deal-flow-b.md`.
+
+Checked on this PC today (read only): Node 24.14.0 and npm 11.9.0 are installed. The `wasm32-unknown-unknown` target, `wasm-bindgen-cli` and `wasm-pack` are not. The engine has a `vecenv` feature that pulls in rayon; with it off the crate needs only `rand_chacha` (no OS randomness), `serde` and `serde_json` (from `Cargo.toml`). The repo is `lukaJiglic/lukaJiglic-acs-project`, so the Pages address is `https://lukajiglic.github.io/lukaJiglic-acs-project/`.
+
+Inferred, not checked: the engine builds for `wasm32-unknown-unknown` with `vecenv` off; nobody has tried it. GitHub Pages cannot set the COOP and COEP headers that WASM threads need (from memory), so the browser build is single-threaded. research/06 says threads are not needed for this size of work.
+
+## Depends on
+
+- **Spec 010** (deal flow C) committed: the whole Default preset in the engine, at 0.4.0 or later.
+- **Spec 011** (bots and arena), drafted in parallel by another session: the random bot and the rule bot. The interface this spec assumes is listed under "Assumption: the bots of spec 011". The main session reconciles the two drafts.
+
+## The engine in the browser (open point A)
+
+D51 and D53 put the engine and later the model in one WASM module; no server. D54 and D111 put the hand-written forward pass after training has started. The forward pass is not needed here: the rule bot is plain Rust.
+
+Three ways to run the engine for this slice:
+
+- **(a) WASM build of `tarok-engine` in this spec.** A thin binding crate with wasm-bindgen wraps the engine and the bots of spec 011. It is the first stage of this spec. The forward pass and its parity test stay in their own later spec (D54). **Recommended.**
+- **(b) WASM build in its own spec first.** The same binding, specified and approved apart; this spec waits for it, or starts with the cards and the shell.
+- **(c) A stand-in.** A TypeScript interface with a fake behind it, until the WASM spec is done. The fake can only replay game records made by the native engine. It cannot let the user choose freely unless it re-implements the rules in TypeScript, which D51 rules out (one rules implementation, B5-1). So under (c) this slice has no real play against the rule bot.
+
+The criteria below are written for (a). Under (b), criteria 1 to 11 move to the WASM spec. Under (c), they are replaced by the fake, and criteria 33 to 45 hold only on replayed deals.
+
+## In scope
+
+- A wasm-bindgen binding crate around `tarok-engine` and the bots of spec 011 (open points A, B). Parity tests against the native engine for legal sets, scores and bot actions.
+- The 54 index-only SVG cards from one script and one template (D11, D60, D61).
+- The app scaffold: Vue 3, Pinia, Vite, TypeScript, VueUse, vite-plugin-pwa (D52); custom CSS variables in the craft palette (D60); i18n keys from the first screen (D40).
+- SC-01 Home, as far as this slice reaches (open point C).
+- SC-03 Table in Play mode: the setup sheet, states T-1 to T-8, the klop and berač variants, the high contracts.
+- SC-05 Deal result and session sheet, with "Končaj sejo" and the −70 settlement (D44, D88; open point D).
+- SC-09 Settings: speed, confirm before playing, language (open point G), About.
+- Storage: settings in localStorage, sessions in IndexedDB (D58); "Nadaljuj" after a reload (open point D).
+- PWA: manifest, icons, service worker, offline start (D32, D64).
+- GitHub Pages deploy by Actions on push to `main` (D57), in a new workflow `app.yml`.
+- A manual test script for this slice and one run on the reference phone (D66, G15).
+
+## Out of scope
+
+- The model in any form: the forward pass (D54), weights, the "nalaganje modela" line beyond a static "brez modela", "Namig", the coach, SC-04 explanations.
+- SC-02 Learn hub, lessons, rule cards and their popover (D100, D101).
+- SC-03 in Lesson and Adviser modes. SC-06 review; "Pregled igre" is not shown.
+- SC-07 Rules and presets. The engine has no toggles yet; the slice plays the Default preset only and says so.
+- SC-08 Levels as a screen. The setup sheet picks the level (Naključni or Pravila, D24). Measured strengths wait for spec 011's numbers and a later spec.
+- Data export and import (D58), the session list, the English text (open point G).
+- Any change under `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`. If the binding needs an engine change, the session stops and reports.
+
+## Order of work
+
+Stages (b) and (c) need neither spec 010 nor 011 and can start at once. Each stage ends with its tests green.
+
+- **(a) Binding.** After spec 010 is committed. The crate, its native tests, the WASM build, the parity test with seeded random choices. Criteria 1 to 11 except the bot parts.
+- **(b) Cards.** The generator and the 54 files. Criteria 12 to 17.
+- **(c) Shell.** Scaffold, tokens, fonts, i18n, router, Home, Settings, PWA, `app.yml` with the Pages deploy. Criteria 18 to 32 and 55 to 60.
+- **(d) Bots.** After spec 011's bots are on `main`: wire them into the binding; bot parity. Criterion 6 and the bot parts of criteria 7, 8 and 11.
+- **(e) Play.** The table, the result, the session, storage and resume. Criteria 33 to 54.
+- **(f) Checks.** The phone run, measurements, end-to-end tests, the check of the tests. Criteria 61 to 66.
+
+## Assumption: the bots of spec 011
+
+Spec 011 is drafted in parallel. This spec assumes the following and nothing more. The main session checks it against the approved spec 011 and corrects the names here.
+
+1. The random bot and the rule bot live in `tarok-engine` (a module such as `bot`) behind one interface, for example `fn act(&mut self, game: &Game, seat: Seat) -> Action`.
+2. Each bot takes every decision of every phase: bids, king call, talon packet, discards, announcements and kontra, cards. Also in klop and the high contracts.
+3. A bot reads only what its seat may know: its hand and the public history (the information rule, D94). If spec 011's rule bot reads the whole game, it would see the user's cards. That goes to the user before stage (d).
+4. A bot is deterministic for a given seed. It needs no OS randomness, so it builds for `wasm32-unknown-unknown`.
+5. The bots build with the `vecenv` feature off.
+
+## Acceptance criteria
+
+The user approves these before tests are written (D73). "The user" is the person at the bottom seat. "View" is what the binding gives to JavaScript during a deal. Each numbered item is one named test or one recorded check.
+
+**The engine in the browser (open points A and B)**
+
+1. A crate `tarok-wasm` in `src/app/engine-wasm` depends on `tarok-engine` by path with default features off. It builds for `wasm32-unknown-unknown` on Rust 1.94.1 with wasm-bindgen. No file under `src/engine` changes.
+2. The binding exports a table: create it from a seed, a dealer, the radelci and the level of each bot seat; read the user's view; read the legal actions; apply the user's action; let the next bot act; read the result after the deal; take and restore a snapshot. Its exact names are in the Results.
+3. Actions cross the boundary as the slots of `docs/encoding.md` section 5 (160 slots). An illegal slot is refused with an error and changes nothing.
+4. The app takes every legal set from the binding. Test: on 300 positions from seeded deals, in every phase, the enabled controls on the table are exactly the legal slots of the user's seat.
+5. Information rule (D94). Before the deal is over, no view holds a card the user's seat cannot see: another seat's hand, another declarer's hidden discards, the talon in berač, solo brez and valat (`docs/encoding.md` 4c), a bot's private state. Test, natively on 1,000 seeded deals: at every decision the view is the same when the other three hands are swapped among themselves and everything the user saw stays the same.
+6. The three bot seats are played by the bot of their level inside the module (assumption 1).
+7. The same seed, dealer, levels and user actions give the same deal, the same bot actions and the same entries, natively and in the WASM build.
+8. Parity of the rules (part of G2). 1,000 seeded deals with seeded random legal choices at all four seats run natively and in the WASM build under Node. The legal slot sets agree at every decision. The entries and the ten score parts of every seat agree. The same for 200 deals with the rule bot at three seats: the bot actions agree.
+9. After the deal the binding gives the JSON game record of D59 (spec 006). It replays natively to the same entries. `engine_version` is the engine's.
+10. The session lives in the binding, not in TypeScript. Running totals per seat. Radelci per seat after each deal from the engine (`radelci_after`). The dealer moves one seat in order of play per deal. Ending the session settles each leftover radelc at −70 (D88). Test: a hand-written session of three deals that ends with radelci left.
+11. Reported, no threshold: the `.wasm` size raw and gzipped; a rule-bot decision in Node on this PC, median and largest over 1,000 deals; a whole deal with three rule bots.
+
+**Cards (D11, D60, D61; open points E and F)**
+
+12. `src/assets/cards/generate.py`, standard library only, writes 54 SVG files from one template and one data table. File names follow the card index of `docs/encoding.md` section 1.
+13. Running the script twice gives identical bytes. A check fails when a committed card differs from the script's output.
+14. Taroks show their Roman numeral I to XXI; the škis and the suit cards follow open point F. Suit cards show the suit symbol: srce ♥, karo ♦, pik ♠, križ ♣.
+15. Each card's index lies in the card's left 35% and top 35%. A card covered by its right neighbour (D92, slight overlap) still shows it.
+16. Each index has a contrast of at least 4.5:1 against the card face. The four suits differ by shape. Test: in a greyscale render the four suit marks are told apart by shape alone.
+17. The cards are CC BY 4.0 (`LICENSE-assets`). `src/assets/cards/README.md` says so and names the script. No third-party art.
+
+**Shell and look (D52, D60, the user's global notes)**
+
+18. Vue 3, Pinia, Vite, TypeScript, VueUse and vite-plugin-pwa, with versions pinned exactly and a committed `package-lock.json`. The Node version is pinned.
+19. Colours are CSS variables on `:root`, named by material: cream, parchment, chalk, carbon, ink, stone, clay `#c4532a`, sage `#7a8f6e`, and ink tints `--ink-05`, `--ink-10`, `--ink-20`. Greys lean warm. Check: no colour literal in any `.vue` or `.css` file outside the token file.
+20. Fonts: Playfair Display for headings, Lora for body text, Space Mono for numbers, scores and labels. Self-hosted, with their OFL licence. Check: no sans-serif family in any stylesheet.
+21. A noise overlay on the page: SVG `feTurbulence` at 3% opacity, fixed, `pointer-events: none`.
+22. Home has a carbon header band over a cream body with a clip-path diagonal between them. The table's status bar is carbon. The Home tiles enter staggered, 40 to 70 ms per tile. Shadows are clay-tinted.
+23. GSAP moves the cards (hand to trick, trick to winner) and the Home entrance. Hover and press are CSS. No GSAP transform is applied to an element that holds an absolutely positioned child with a z-index. With `prefers-reduced-motion: reduce` the moves become instant.
+24. Every visible string comes from an i18n key (D40). The Slovenian file has every key. Tarok terms stay Slovenian. Check: no text literal in a template outside the i18n calls.
+25. At 360 × 800, 412 × 915 and 1280 × 800 no page scrolls sideways. Above 900 px the table is centred (screen-spec section 1).
+26. The binding runs in a Web Worker. The Pinia stores talk to it by messages; the page thread never calls the WASM module.
+27. Two Pinia stores: one for the game and session data, one for the table's UI state.
+
+**Home, SC-01 (open point C)**
+
+28. Header "Tarok trener" and a small offline or online mark. Tiles and links as answered in open point C. The Igra tile opens the setup sheet.
+29. The "Nadaljuj" card shows when a session is unfinished: mode, deal number, the user's score. A tap resumes it (criterion 49).
+30. Footer: app version, engine version, "brez modela".
+31. First run: no "Nadaljuj" card, one intro sentence, and a dismissible install hint when the browser offers install.
+32. The routes reload correctly at the Pages address, also offline.
+
+**Play: setup and table, SC-03**
+
+33. Setup sheet: one level for the three bot seats, Naključni or Pravila, with Pravila preselected (D24). The rules line says "Default" and cannot be changed in this slice. "Začni" starts a session with a fresh seed from `crypto.getRandomValues`.
+34. The user sits at the bottom; left, top and right follow. On screen play runs clockwise: user, left, top, right (D91). Test: on 100 seeded deals every bot action appears at the seat the engine names.
+35. Status bar: back; the contract chip with the called king when there is one; the mode badge "Igra"; the score button, which opens the session sheet; the menu with the rules in force, Settings and "Zapusti". Leaving keeps the session for "Nadaljuj".
+36. Each bot seat shows its level, cards left, tricks taken and its last bid or announcement as a bubble. The declarer mark shows once there is a declarer. The partner mark shows only when the engine makes the partner public.
+37. The hand is two rows, taroks above and suits below, sorted (D92). Legal cards are at full strength, the others dimmed. A tap lifts a card; a second tap or "Igraj" plays it. With "Potrdi pred igranjem" off, one tap plays.
+38. At 360 × 800 a hand of 12 cards fits with no scroll, also when all 12 are in one row. Each card keeps a tap strip of at least 26 px wide and shows its index.
+39. T-1: the dealer and forehand are marked.
+40. T-2 bidding: the ladder as buttons, only legal bids enabled, "Naprej" to pass, bids of the other seats as bubbles. When all pass, a klop notice.
+41. T-3 king call: four buttons, the user's own kings marked. Skipped where the engine skips it.
+42. T-4 talon: where the engine shows the talon, six cards in packets of the contract size. As declarer the user taps a packet, then taps cards into the discard tray until the count is right; a card the engine forbids cannot be chosen; "Potrdi". Discarded taroks are shown to all (S14 a). In berač, solo brez and valat the talon is not shown.
+43. T-5 announcements and kontra: a checklist of the legal announcements and the legal kontra levels per target; "Brez napovedi" is slot 88. Other seats' actions show as bubbles. In the high contracts only kontra on the game is offered (D162).
+44. T-6 and T-7: each card of the trick lies toward its seat, the lead is marked. At the end of a trick the winning card is marked and the trick moves to the winner. The pause follows the speed setting; at "počasi" a tap continues. "Zadnji štih" shows the last trick.
+45. Klop: the talon card of each of the first six tricks appears beside the trick after its fourth card (D160). Berač: no partner mark. Berač and valat that end early (D163) end on the table where the engine ends them, with one line that says why.
+46. The explanation strip shows the trick number and whose turn it is. No "Namig".
+47. Bots act one at a time with the delay of the speed setting. The user cannot act out of turn.
+
+**Result and session, SC-05 (open point D)**
+
+48. The deal result shows contract, declarer, partner, card points per side, the rounded difference, silent and announced bonuses, kontra multipliers, radelc doubling, mondfang lines and the entry of each seat. Every number comes from the engine's score parts. The lines of a seat add up to its entry. Test: 500 seeded deals in Node against the native score.
+49. A reload in any table state, then "Nadaljuj", gives back the same view, the same legal set and the same totals. Test: reloads at 20 points spread over the phases, in the browser.
+50. The session sheet has one row per deal, four columns, running totals and radelci as dots under each name. "Naslednja igra" deals the next deal. "Končaj sejo" asks for confirmation, settles leftover radelci at −70 each (D88), shows the final table and stores the session as finished.
+51. A klop result shows each seat's klop entry. A valat result says that nothing else is scored, except a lost mond (D125).
+
+**Storage (D58)**
+
+52. Settings are in localStorage through VueUse. The unfinished session is written to IndexedDB after every action. Finished sessions are kept.
+53. A stored session of another engine version resumes when its record still replays (D135). Otherwise it is closed with a one-line notice and kept. The app does not fail on it. Test with a record of a made-up version.
+54. When storage is not available (private window, quota), the app plays without saving and shows one line that says so.
+
+**Settings, SC-09 (open point G)**
+
+55. Speed: hitro, normalno, počasi. "Potrdi pred igranjem": on or off. Language as answered in open point G.
+56. About: app version, engine version, "brez modela", the licences (MIT for code, CC BY 4.0 for cards and texts, OFL for fonts), the repository link, the offline status.
+
+**PWA and Pages (D57, D64)**
+
+57. The manifest: name "Tarok trener", start URL and scope at the Pages base path, display standalone, portrait, colours from the tokens, icons at 192 and 512 px and a maskable icon, drawn for this app.
+58. The service worker precaches the shell, the `.wasm`, the fonts and the cards. After one online load the app starts offline and plays a whole deal offline. The UI never waits for the cache (D64).
+59. A new deploy never reloads the page during a deal. The new version takes over at the next start of the app.
+60. `.github/workflows/app.yml` runs on pushes and pull requests that touch `src/app`, `src/engine`, `src/assets/cards` or the workflow itself. It runs lint, the type check, the unit and component tests, the card check (criterion 13), the WASM build, the parity tests and the browser tests, then builds the app. On a push to `main` with all of these green it deploys to GitHub Pages.
+61. The Pages address serves the app. Checked by hand once on the Honor 200 (D66): open, install, start offline, play one deal. The Results say what was seen.
+62. Reported, no threshold: the bytes of the first load (shell, `.wasm`, fonts, cards); Lighthouse on the Pages build with ×4 CPU throttling (D66); the first load on simulated 4G. G14 (15 MB, 5 s) counts the shell with the weights and is measured when the weights exist.
+
+**Whole deals and quality gates**
+
+63. Browser test at 360 × 800, in Chromium and WebKit: 20 seeded sessions of 5 deals, the user's choices made by a seeded picker among the enabled controls, each reach SC-05 at every deal with the engine's entries. The seeds are chosen natively so that the set holds at least a normal contract with a called king, a klop, and the user as declarer with a talon.
+64. Each table state T-1 to T-8 and the klop, berač and valat variants has a component test on a position restored from a record. Positions the bots rarely reach are built from hand-written records.
+65. `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test` pass for the binding crate. No `unsafe`. ESLint and `vue-tsc` report nothing. The `ci`, `engine`, `train` and `app` workflows are green. `python tools/check_skeleton.py` passes.
+66. Check of the tests: at least 15 wrong behaviours, put into the code one at a time, each make a numbered test fail. Examples: a hidden card in the view, an illegal control enabled, seats drawn counterclockwise, a radelc not settled at the end, a session not restored, a talon shown in berač. The list is in the Results.
+
+## Readings chosen by Claude
+
+These are machine-side choices, not product or rule decisions. Say so if one should be different.
+
+1. **wasm-bindgen without wasm-pack.** The crate and `wasm-bindgen-cli` are pinned to the same exact version. One tool fewer. The install commands go into the root README in cmd syntax.
+2. **A Web Worker from the start** (criterion 26). The rule bot is fast, but the transformer later may take up to 500 ms per decision (G14). A worker now avoids reworking the stores then.
+3. **Actions as encoding slots** (criterion 3). Button labels come from i18n keys per slot. The app holds no rule.
+4. **The snapshot holds the seed.** A user who reads the browser's storage can rebuild the deal. That is accepted for play against bots. The view objects still hold no hidden card (criterion 5).
+5. **Hash routes.** GitHub Pages has no fallback for deep links. Hash routes reload offline without a 404 trick.
+6. **Cards inline.** The SVG files are the licensed asset. The app inlines them, so their text uses the app's fonts; an SVG loaded as an image cannot use page fonts. Opened alone, a file falls back to a serif font.
+7. **Tests.** Vitest for unit and component tests. Playwright for the browser tests, in Chromium and WebKit; WebKit stands in for iPhone Safari. Playwright downloads its browsers locally and in CI.
+8. **Storage.** `idb-keyval` for IndexedDB, VueUse `useStorage` for localStorage. Both are general libraries (D27).
+9. **Fonts self-hosted** as woff2 files from the fonts' OFL releases, with `OFL.txt`. No request to Google at run time; offline works.
+10. **Speed values.** Bot delay hitro 250 ms, normalno 600 ms, počasi 1,000 ms. Pause at trick end 400 ms, 900 ms, and a tap at počasi. Set in one file.
+11. **Dealer.** The first dealer of a session comes from its seed. Then the dealer moves one seat in order of play per deal, as in the engine's runs (`vecenv`).
+12. **Node 24**, the current LTS line, pinned in `package.json` (`engines`) and `.nvmrc`. npm with `package-lock.json`.
+13. **The service worker updates quietly** (criterion 59): a new version waits for the next start. No prompt.
+14. **Things not built are not shown** on the table and in the result ("Namig", "Pregled igre", the coach). The Home tiles follow open point C.
+
+## Checks
+
+- Criteria 1 to 11: `cargo test` in `src/app/engine-wasm` (native); a Vitest file that loads the built `.wasm` in Node for 7, 8 and 11; a golden file of the native results, written by a native test and read by the Node test, for 8.
+- 12 to 17: `python src\assets\cards\generate.py --check` and a test file in `src/assets/cards/`.
+- 18 to 32: Vitest component tests; a small script for 19, 20 and 24; Playwright for 25, 31 and 32.
+- 33 to 51: Vitest component tests on restored positions; Playwright for 34, 38, 47 and 49; the Node test for 48.
+- 52 to 59: Vitest with a fake IndexedDB; Playwright with the network switched off for 58 and with a second build for 59.
+- 60 to 62: the workflow run on GitHub; the phone run and the measurements in the Results.
+- 63 to 66: Playwright, Vitest, command output, and the table of wrong behaviours in the Results.
+- A manual test script, `docs/manual-tests/019-play.md`, for G15: one session of three deals on a phone, step by step.
+
+## Files expected to change
+
+New: `src/app/` (the Vue app, `package.json`, `package-lock.json`, `vite.config.ts`, tests), `src/app/engine-wasm/` (the binding crate, its `Cargo.lock` and tests), `src/assets/cards/generate.py`, the 54 SVG files and their test, `.github/workflows/app.yml`, `docs/manual-tests/019-play.md`.
+Changed: `src/app/README.md`, `src/assets/cards/README.md`, `.gitignore` (the WASM build output, Playwright reports), this spec (Results).
+By the main session: the root `README.md` (Install, Run, Demo), `docs/architecture.md` (App section; `tools/check_skeleton.py` looks for the phrase "planned, not built" in that file), `docs/progress.md`, `docs/planning/ai-log.md`.
+Not touched: `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`.
+
+## Commits
+
+(a) the binding crate and its tests; (b) the cards; (c) the shell, the PWA and `app.yml`; (d) the bots in the binding; (e) the table, the result and the session; (f) the browser tests, the manual test script and the Results. Each with `Spec: docs/specs/019-app-shell-and-play.md`. Commits after the tests and a separate review pass (D144). The first Pages deploy follows the commit of stage (c) and open point I.
+
+## Open points for the user
+
+**A. How the browser runs the engine.**
+- (a) The WASM build of `tarok-engine` in this spec, as its first stage. The forward pass stays in its own spec (D54, D111). **Recommended.** The rule bot is Rust (spec 011) and reaches the browser only through WASM. The engine already builds without threads. A stand-in cannot play a real deal.
+- (b) The WASM build in its own spec first; this spec waits for it or starts with the cards and the shell.
+- (c) A stand-in that replays records of the native engine until the WASM spec is done. No free play against the rule bot in this slice; real play would need the rules in TypeScript, which D51 rules out.
+
+**B. Where the binding crate lives.**
+- (a) Its own crate `src/app/engine-wasm`, which depends on the engine. **Recommended.** The engine's sources stay untouched, so the Rust track and this spec never edit the same files. It is the same split as the PyO3 binding in `src/train/tarok_env` (D120 B).
+- (b) A `wasm` feature inside `src/engine`.
+
+**C. Home in this slice.**
+- (a) All three tiles and the three links, laid out as in SC-01. What is not built yet is dimmed with "kmalu" and does nothing. **Recommended.** The Home layout is final from the start and the sprint-1 talk shows what is coming.
+- (b) Only the Igra tile and the Nastavitve link.
+- (c) All tiles live, leading to placeholder pages.
+
+**D. Session and resume in this slice.**
+- (a) The full session of SC-05: running totals, radelci, "Končaj sejo" with the −70 settlement (D88), saved in IndexedDB, "Nadaljuj" after a reload. **Recommended.** Radelci are part of the Default preset's scoring (D44) and the engine already counts them; the game record makes resume cheap.
+- (b) Single deals only; the session comes in a later spec.
+
+**E. Suit colours on the cards.**
+- (a) Two colour families: srce and karo in clay, pik and križ in carbon. Shape tells the suit apart. **Recommended.** It is what players know, it holds for colour-blind users because colour is not the only cue, and it stays inside the craft palette.
+- (b) Four colours, for example clay, ochre, sage and carbon. Quicker to read in a fanned hand, but clay and sage are hard to tell apart for red-green colour blindness.
+
+**F. Index marks on the cards.**
+- (a) Slovenian letters K, D, C, F (kralj, dama, kaval, fant), the škis as "Š", taroks I to XXI. **Recommended.** Slovenian first (D40) and "fant" in code and app (D129).
+- (b) International letters K, Q, C, J and the škis as "XXII".
+
+**G. Language in this slice.**
+- (a) Slovenian only, with keys from the first screen; the English pass later (D40). The language row in Settings is left out until then. **Recommended.** D40 plans English as a pass; the labels are still drafts you correct.
+- (b) Slovenian and English now.
+
+**H. "Razveljavi" in Play mode.**
+- (a) None in Play mode. **Recommended.** Against bots a take-back changes what the bots saw. Undo is part of the Adviser (D96) and the coach's "Vzemi nazaj" (D93).
+- (b) Undo of the user's last card while the trick is still open.
+
+**I. Switching on GitHub Pages.** The repo setting "Pages source: GitHub Actions" must be on before the first deploy.
+- (a) Claude switches it on with the GitHub CLI after your yes. **Recommended.** It is one call, as with making the repo public (D145).
+- (b) You switch it on in the repository settings.
+
+| # | Point | Options | Rec. | Reason |
+|---|---|---|---|---|
+| A | How the browser runs the engine | a) WASM build in this spec; b) WASM spec first; c) stand-in | a | The rule bot is Rust and reaches the browser only through WASM; a stand-in cannot play a real deal (D51). |
+| B | Where the binding crate lives | a) `src/app/engine-wasm`; b) a feature in `src/engine` | a | Engine sources stay untouched; same split as the PyO3 binding (D120 B). |
+| C | Home in this slice | a) all tiles, unbuilt dimmed "kmalu"; b) Igra and Nastavitve only; c) all live with placeholders | a | Final layout from the start; shows what is coming. |
+| D | Session and resume | a) full session, radelci, −70, IndexedDB, "Nadaljuj"; b) single deals | a | Radelci are Default scoring and already in the engine; records make resume cheap. |
+| E | Suit colours | a) clay for srce, karo; carbon for pik, križ; b) four colours | a | Familiar, colour-blind safe by shape, inside the palette. |
+| F | Index marks | a) K D C F, škis "Š"; b) K Q C J, škis "XXII" | a | Slovenian first (D40); "fant" (D129). |
+| G | Language | a) Slovenian only, keys ready; b) Slovenian and English | a | English is a later pass (D40); labels are still drafts. |
+| H | "Razveljavi" in Play | a) none; b) undo the last card in an open trick | a | A take-back changes what the bots saw; undo belongs to Adviser and coach. |
+| I | Switching on Pages | a) Claude with the GitHub CLI after your yes; b) you in the settings | a | One call, as for D145. |
+
+## Results
+
+Empty until the spec is executed.
