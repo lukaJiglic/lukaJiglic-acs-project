@@ -17,7 +17,8 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Done:** Batch 27 answered (D180); spec 019 approved; `wasm-bindgen` 0.2.130 pinned. The side session built stage (b), the 54 cards from one script, and stage (c), the app shell: tokens, fonts, i18n, Home, Settings, the PWA and the workflow `app.yml`. Four answers of the user during the build are D181. The main session ran the tests again and committed the two stages.
 **Measurements:** cards: `generate.py --check` OK, 25 tests. App: lint, type check and style check clean; 61 unit tests; 18 browser runs (Chromium and WebKit) pass on this PC.
 **Broken:** `app.yml` has not run on GitHub yet; its deploy job needs GitHub Pages switched on (open point I, the user's yes). `npm audit` lists 7 moderate advisories in build tools; their fix would downgrade vite-plugin-pwa, so they stay.
-**Next:** the Pages switch, then the push; stages (a) and (d), the WASM binding with the bots, in the side session.
+Later the same evening: stages (a) and (d), the crate `tarok-wasm` in `src/app/engine-wasm` with the engine and the bots. The main session ran its checks again: 26 native tests and 2 golden tests, clippy clean natively and for wasm32, the module built (300,906 bytes, 110,319 gzipped), 71 unit tests (9 load the module in Node), 18 browser runs. Parity of native and WASM on 1,000 random deals and 200 deals with each bot; the information rule held on 13,674 swapped views. No file under `src/engine`, `src/bots` or `src/train` changed. The root README has the install commands now.
+**Next:** the Pages switch, then the push; stage (e), the table, in the side session.
 
 ## 2026-12-01 — spec 012 runs started; spec 019 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
 

@@ -1,19 +1,23 @@
 name: app
 
 # Spec 019, criterion 60: the web app. Lint, type check, unit and component
-# tests, the card check, the browser tests, then the build. On a push to
-# main with all of these green, the build goes to GitHub Pages (D57).
+# tests, the card check, the WASM build and the parity tests, the browser
+# tests, then the build. On a push to main with all of these green, the
+# build goes to GitHub Pages (D57). src/bots is watched too: the binding
+# compiles the bots in (stage d).
 on:
   push:
     paths:
       - 'src/app/**'
       - 'src/engine/**'
+      - 'src/bots/**'
       - 'src/assets/cards/**'
       - '.github/workflows/app.yml'
   pull_request:
     paths:
       - 'src/app/**'
       - 'src/engine/**'
+      - 'src/bots/**'
       - 'src/assets/cards/**'
       - '.github/workflows/app.yml'
 
@@ -44,6 +48,31 @@ jobs:
           python-version: '3.12'
       - name: Install
         run: npm ci
+      # The binding crate (criteria 1 to 11): the pinned compiler with the
+      # WASM target, and wasm-bindgen-cli at the crate's version.
+      - name: Install the pinned toolchain
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          rustup default 1.94.1
+          cargo --version
+      - name: Cache wasm-bindgen-cli
+        id: bindgen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-0.2.130-${{ runner.os }}
+      - name: Install wasm-bindgen-cli 0.2.130
+        if: steps.bindgen.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Binding crate (fmt, clippy, native tests)
+        working-directory: src/app/engine-wasm
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
+          cargo test --locked
+      - name: WASM build
+        run: node scripts/build-wasm.mjs
       - name: Lint
         run: npx eslint . --max-warnings 0
       - name: Type check
@@ -51,7 +80,9 @@ jobs:
       # Criteria 19, 20 and 24.
       - name: Style check
         run: node scripts/check-style.mjs
-      - name: Unit and component tests
+      # The parity tests (criteria 7 and 8) run the WASM build under Node
+      # against the golden file of the native test; they are part of Vitest.
+      - name: Unit, component and parity tests
         run: npx vitest run
       # Criteria 12 to 17: the cards match their script, and their tests pass.
       - name: Cards

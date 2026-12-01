@@ -1,0 +1,383 @@
+//! One deal at the table (spec 019, criteria 2, 3, 6, 9): the user at
+//! engine seat 0, the bots of their level at the other three.
+
+use std::fmt;
+
+use serde::Serialize;
+use tarok_bots::{Bot, BotKind, BotView, Key, Letter};
+use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, record::Record};
+
+use crate::seeds::deal_seed;
+use crate::view::UserView;
+
+/// The user's seat. On screen: the user at the bottom, then seat 1 left,
+/// seat 2 top, seat 3 right: clockwise in order of play (D91).
+pub const USER: Seat = Seat::ALL[0];
+
+/// The level of a bot seat (D24; open point J).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Level {
+    /// "Naključni": `silent-random` (D180, J a).
+    Random,
+    /// "Pravila": the rule bot v0.
+    Rules,
+}
+
+impl Level {
+    pub fn from_name(name: &str) -> Option<Level> {
+        match name {
+            "random" => Some(Level::Random),
+            "rules" => Some(Level::Rules),
+            _ => None,
+        }
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Level::Random => "random",
+            Level::Rules => "rules",
+        }
+    }
+
+    pub const fn bot_kind(self) -> BotKind {
+        match self {
+            Level::Random => BotKind::SilentRandom,
+            Level::Rules => BotKind::RuleV0,
+        }
+    }
+}
+
+/// Why the table refused something. Nothing changes when it does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TableError {
+    /// The deal is over.
+    Over,
+    /// A bot is to act, not the user.
+    NotYourTurn,
+    /// The user is to act, not a bot.
+    NotBotsTurn,
+    /// The slot is not a legal action now.
+    Illegal { slot: u16 },
+    /// A bot chose an action the engine refuses (as in the arena, spec 011
+    /// criterion 6).
+    BotIllegal { seat: u8, slot: u16 },
+    /// A replay: the bot of a seat did not take the recorded action.
+    NotTheBotsAction {
+        index: usize,
+        recorded: u16,
+        bot: u16,
+    },
+    /// A replay: a recorded action is not legal.
+    ReplayIllegal { index: usize, slot: u16 },
+    /// The user's seat must have no level, the others one each.
+    Levels,
+}
+
+impl fmt::Display for TableError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TableError::Over => write!(f, "the deal is over"),
+            TableError::NotYourTurn => write!(f, "a bot is to act, not the user"),
+            TableError::NotBotsTurn => write!(f, "the user is to act, not a bot"),
+            TableError::Illegal { slot } => write!(f, "illegal slot {slot}"),
+            TableError::BotIllegal { seat, slot } => {
+                write!(f, "the bot of seat {seat} chose illegal slot {slot}")
+            }
+            TableError::NotTheBotsAction {
+                index,
+                recorded,
+                bot,
+            } => {
+                write!(
+                    f,
+                    "action {index}: recorded slot {recorded}, the bot takes {bot}"
+                )
+            }
+            TableError::ReplayIllegal { index, slot } => {
+                write!(f, "action {index}: slot {slot} is not legal")
+            }
+            TableError::Levels => write!(f, "the user's seat has no level; each bot seat has one"),
+        }
+    }
+}
+
+impl std::error::Error for TableError {}
+
+/// A bot's action, for the page to show at its seat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct BotMove {
+    pub seat: u8,
+    pub slot: u16,
+}
+
+/// The result of a finished deal. Every number is the engine's.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DealResult {
+    /// The entry each seat writes.
+    pub entries: [i32; 4],
+    /// The ten score parts of each seat: game, difference, trula, kralji,
+    /// kralj ultimo, pagat ultimo, valat, mondfang, klop, radelc.
+    pub parts: [[i32; 10]; 4],
+    pub radelci_before: [u8; 4],
+    pub radelci_after: [u8; 4],
+    pub declarer_points: u8,
+    pub opponents_points: u8,
+    pub declarer_won: bool,
+    pub contract: Option<u8>,
+    pub declarer: Option<u8>,
+    /// The partner, from the whole deal: shown after the deal only.
+    pub partner: Option<u8>,
+    pub announced: [Option<u8>; 5],
+    pub kontra: [u8; 6],
+    /// The JSON game record of D59 (spec 006).
+    pub record: String,
+}
+
+/// One deal.
+pub struct Table {
+    session_seed: u64,
+    deal: u64,
+    dealer: Seat,
+    radelci: [u8; 4],
+    levels: [Option<Level>; 4],
+    game: Game,
+    bots: [Option<Box<dyn Bot>>; 4],
+    actions: Vec<u16>,
+}
+
+impl Table {
+    /// Deal `deal` (1, 2, …) of the session with seed `session_seed`.
+    /// `levels[0]` is `None` (the user); the others name the bot of each
+    /// seat. A random bot's key is (session seed, deal, seat, letter A).
+    pub fn new(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+    ) -> Table {
+        Table::try_new(session_seed, deal, dealer, radelci, levels)
+            .expect("levels: none for the user, one per bot")
+    }
+
+    pub fn try_new(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+    ) -> Result<Table, TableError> {
+        if levels[USER.index()].is_some()
+            || Seat::ALL
+                .iter()
+                .any(|s| *s != USER && levels[s.index()].is_none())
+        {
+            return Err(TableError::Levels);
+        }
+        let game = Game::with_radelci(
+            &Deal::from_seed(deal_seed(session_seed, deal)),
+            dealer,
+            radelci,
+        );
+        let bots = Seat::ALL.map(|s| {
+            levels[s.index()].map(|level| {
+                level.bot_kind().make(Key {
+                    seed: session_seed,
+                    deal,
+                    seat: s.index() as u8,
+                    letter: Letter::A,
+                })
+            })
+        });
+        Ok(Table {
+            session_seed,
+            deal,
+            dealer,
+            radelci,
+            levels,
+            game,
+            bots,
+            actions: Vec::new(),
+        })
+    }
+
+    /// Builds the table again from its seed and plays `actions`: the user's
+    /// as recorded, the bots' by asking the bots, which must take the
+    /// recorded action. So the bots' own state is rebuilt too.
+    pub fn replay(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        actions: &[u16],
+    ) -> Result<Table, TableError> {
+        let mut table = Table::try_new(session_seed, deal, dealer, radelci, levels)?;
+        for (index, &slot) in actions.iter().enumerate() {
+            match table.to_act() {
+                None => return Err(TableError::ReplayIllegal { index, slot }),
+                Some(USER) => table
+                    .apply_user(slot)
+                    .map_err(|_| TableError::ReplayIllegal { index, slot })?,
+                Some(_) => {
+                    let mv = table.bot_step()?;
+                    if mv.slot != slot {
+                        return Err(TableError::NotTheBotsAction {
+                            index,
+                            recorded: slot,
+                            bot: mv.slot,
+                        });
+                    }
+                }
+            }
+        }
+        Ok(table)
+    }
+
+    pub fn session_seed(&self) -> u64 {
+        self.session_seed
+    }
+
+    pub fn deal(&self) -> u64 {
+        self.deal
+    }
+
+    pub fn dealer(&self) -> Seat {
+        self.dealer
+    }
+
+    /// The radelci at the start of this deal.
+    pub fn radelci(&self) -> [u8; 4] {
+        self.radelci
+    }
+
+    pub fn levels(&self) -> [Option<Level>; 4] {
+        self.levels
+    }
+
+    /// The engine's game. For the native tests; the page never gets it.
+    pub fn game(&self) -> &Game {
+        &self.game
+    }
+
+    pub fn to_act(&self) -> Option<Seat> {
+        self.game.to_act()
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.game.phase() == Phase::Over
+    }
+
+    /// The user's legal slots, rising. Empty when the user is not to act.
+    pub fn legal(&self) -> Vec<u16> {
+        if self.to_act() != Some(USER) {
+            return Vec::new();
+        }
+        self.game
+            .legal_actions()
+            .iter()
+            .map(|a| a.slot() as u16)
+            .collect()
+    }
+
+    pub fn view(&self) -> UserView {
+        UserView::of(&self.game, USER)
+    }
+
+    /// Every action of the deal so far, as slots.
+    pub fn actions(&self) -> Vec<u16> {
+        self.actions.clone()
+    }
+
+    /// The user's action. An illegal slot is refused and changes nothing.
+    pub fn apply_user(&mut self, slot: u16) -> Result<(), TableError> {
+        match self.to_act() {
+            None => return Err(TableError::Over),
+            Some(USER) => {}
+            Some(_) => return Err(TableError::NotYourTurn),
+        }
+        let action = Action::from_slot(slot as usize).ok_or(TableError::Illegal { slot })?;
+        if !self.game.legal_actions().contains(action) {
+            return Err(TableError::Illegal { slot });
+        }
+        self.game
+            .apply(action)
+            .map_err(|_| TableError::Illegal { slot })?;
+        self.actions.push(slot);
+        Ok(())
+    }
+
+    /// The next bot acts. Its view is built as the arena builds it.
+    pub fn bot_step(&mut self) -> Result<BotMove, TableError> {
+        let seat = match self.to_act() {
+            None => return Err(TableError::Over),
+            Some(USER) => return Err(TableError::NotBotsTurn),
+            Some(s) => s,
+        };
+        let legal = self.game.legal_actions();
+        let view = BotView::new(self.game.public(), self.game.private(seat), legal);
+        let bot = self.bots[seat.index()].as_mut().ok_or(TableError::Levels)?;
+        let choice = bot.act(&view);
+        let slot = choice.action.slot() as u16;
+        if !legal.contains(choice.action) || self.game.apply(choice.action).is_err() {
+            return Err(TableError::BotIllegal {
+                seat: seat.index() as u8,
+                slot,
+            });
+        }
+        self.actions.push(slot);
+        Ok(BotMove {
+            seat: seat.index() as u8,
+            slot,
+        })
+    }
+
+    /// Puts another bot at a seat. For the tests of the bots' refusals
+    /// (criterion 6); the app never calls it.
+    #[doc(hidden)]
+    pub fn replace_bot(&mut self, seat: Seat, bot: Box<dyn Bot>) {
+        if seat != USER {
+            self.bots[seat.index()] = Some(bot);
+        }
+    }
+
+    /// The result, once the deal is over.
+    pub fn result(&self) -> Option<DealResult> {
+        let score = self.game.score()?;
+        let public = self.game.public();
+        let parts = Seat::ALL.map(|s| {
+            let p = score.parts(s);
+            [
+                p.game,
+                p.difference,
+                p.trula,
+                p.kralji,
+                p.kralj_ultimo,
+                p.pagat_ultimo,
+                p.valat,
+                p.mondfang,
+                p.klop,
+                p.radelc,
+            ]
+        });
+        let record = Record::of_game(deal_seed(self.session_seed, self.deal), &self.game)
+            .expect("a finished Default deal has a record")
+            .to_json();
+        Some(DealResult {
+            entries: score.entries(),
+            parts,
+            radelci_before: self.radelci,
+            radelci_after: score.radelci_after(),
+            declarer_points: score.declarer_points(),
+            opponents_points: score.opponents_points(),
+            declarer_won: score.declarer_won(),
+            contract: public.contract().map(|c| c.index() as u8),
+            declarer: public.declarer().map(|s| s.index() as u8),
+            partner: self.game.full().partner().map(|s| s.index() as u8),
+            announced: Bonus::ALL.map(|b| public.announced(b).map(|s| s.index() as u8)),
+            kontra: Target::ALL.map(|t| public.kontra_level(t)),
+            record,
+        })
+    }
+}

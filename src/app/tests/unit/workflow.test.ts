@@ -18,14 +18,19 @@ describe('criterion 60: the app workflow', () => {
   it('runs on pushes and pull requests that touch the app, the engine, the cards or itself', () => {
     for (const trigger of ['push', 'pull_request']) {
       const b = block(trigger)
-      for (const path of ['src/app/**', 'src/engine/**', 'src/assets/cards/**', '.github/workflows/app.yml']) {
+      for (const path of ['src/app/**', 'src/engine/**', 'src/bots/**', 'src/assets/cards/**', '.github/workflows/app.yml']) {
         expect(b, `${trigger} ${path}`).toContain(`'${path}'`)
       }
     }
   })
 
-  it('runs lint, type check, unit tests, the card check, browser tests, then the build', () => {
+  it('runs the binding checks and the WASM build, lint, type check, unit and parity tests, the card check, browser tests, then the build', () => {
     const steps = [
+      'cargo install wasm-bindgen-cli --version 0.2.130 --locked',
+      'cargo fmt --check',
+      'cargo clippy --locked --all-targets -- -D warnings',
+      'cargo test --locked',
+      'node scripts/build-wasm.mjs',
       'eslint . --max-warnings 0',
       'vue-tsc --noEmit',
       'vitest run',

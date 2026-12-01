@@ -1,0 +1,29 @@
+//! `tarok-wasm`: the engine and the bots of Tarok trener for the browser
+//! (spec 019, stages a and d).
+//!
+//! The core is plain Rust and is tested natively:
+//!
+//! - [`Table`]: one deal. The user sits at engine seat 0 ([`USER`]); the
+//!   three other seats are played by the bots of `tarok-bots`, each through
+//!   a `BotView` built as the arena builds it (spec 011).
+//! - [`Session`]: a run of deals with running totals, radelci and the
+//!   settlement of leftover radelci at −70 each (D44, D88), and its
+//!   [`Snapshot`], which a restore replays from the seeds.
+//! - [`UserView`]: what the user's seat may see during a deal (D94).
+//!
+//! [`wasm`] holds the thin wasm-bindgen layer that the app's worker calls.
+//! Actions cross the boundary as the slots of `docs/encoding.md` section 5.
+
+#![forbid(unsafe_code)]
+
+pub mod parity;
+pub mod seeds;
+pub mod session;
+pub mod table;
+pub mod view;
+pub mod wasm;
+
+pub use seeds::{deal_seed, first_dealer};
+pub use session::{DealRow, Session, SessionError, Settlement, Snapshot};
+pub use table::{BotMove, DealResult, Level, Table, TableError, USER};
+pub use view::UserView;

@@ -10,16 +10,12 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // APP_BUILD_TAG marks a second build for the update test (criterion 59).
 const tag = process.env.APP_BUILD_TAG
 const appVersion = tag ? `${pkg.version}+${tag}` : pkg.version
-// Until the WASM module reports its own (stage a), the engine version is read here.
-const cargo = readFileSync(new URL('../engine/Cargo.toml', import.meta.url), 'utf8')
-const engineVersion = cargo.match(/^version\s*=\s*"([^"]+)"/m)![1]
 
 export default defineConfig({
   base: BASE,
   plugins: [vue(), VitePWA(pwaOptions)],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
-    __ENGINE_VERSION__: JSON.stringify(engineVersion),
   },
   build: {
     outDir: process.env.APP_OUT_DIR ?? 'dist',

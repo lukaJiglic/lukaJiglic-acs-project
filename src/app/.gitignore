@@ -5,3 +5,5 @@ dist-next/
 dev-dist/
 test-results/
 playwright-report/
+src/engine/pkg/
+engine-wasm/target/

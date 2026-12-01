@@ -19,7 +19,8 @@
     "e2e": "playwright test",
     "e2e:build": "node scripts/e2e-build.mjs",
     "icons": "python scripts/make-icons.py",
-    "fonts": "node scripts/copy-fonts.mjs"
+    "fonts": "node scripts/copy-fonts.mjs",
+    "wasm": "node scripts/build-wasm.mjs"
   },
   "dependencies": {
     "@vueuse/core": "15.1.0",

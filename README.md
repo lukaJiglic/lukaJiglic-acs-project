@@ -72,12 +72,28 @@ Every commit since `0d5045d` (2026-11-10) names the tool and model that produced
 
 ## Install
 
-Not yet available. Planned: a Rust toolchain for the engine, Python 3.12 with a pinned PyTorch CUDA build for training, Node for the app. Planned commands (Windows cmd), valid once specs 002 and 003 are committed:
+Windows, cmd, from the repo root. A Rust toolchain (1.94.1, `x86_64-pc-windows-gnu`) for the engine, the bots and the bindings; Python 3.12 with a pinned PyTorch CUDA build for training; Node 24 for the app.
+
+Training:
 
 ```bat
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install -r src\train\requirements.txt
+```
+
+The app's engine runs in the browser as WASM (spec 019). Its two tools, once per PC:
+
+```bat
+rustup target add wasm32-unknown-unknown --toolchain stable-x86_64-pc-windows-gnu
+cargo +stable-x86_64-pc-windows-gnu install wasm-bindgen-cli --version 0.2.130 --locked
+```
+
+The app's packages and the WASM module, from `src\app`:
+
+```bat
+npm ci
+npm run wasm
 ```
 
 ## Run

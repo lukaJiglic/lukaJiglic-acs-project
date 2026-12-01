@@ -34,9 +34,17 @@ describe('criterion 26: the binding runs in a Web Worker', () => {
     const offenders = walk(SRC)
       .filter((f) => /\.(ts|vue)$/.test(f))
       .filter((f) => !f.endsWith(join('engine', 'worker.ts')))
+      // The module itself (built by scripts/build-wasm.mjs).
+      .filter((f) => !f.includes(join('engine', 'pkg')))
       .filter((f) => /engine-wasm|\.wasm['"]|tarok_wasm/.test(readFileSync(f, 'utf8')))
       .map((f) => relative(SRC, f))
     expect(offenders).toEqual([])
+  })
+
+  it('the worker loads the WASM module and asks it for the engine version', () => {
+    const src = readFileSync(join(SRC, 'engine', 'worker.ts'), 'utf8')
+    expect(src).toContain("from './pkg/tarok_wasm.js'")
+    expect(src).toContain('engineVersion()')
   })
 
   it('the page thread starts the worker as a module worker', () => {
