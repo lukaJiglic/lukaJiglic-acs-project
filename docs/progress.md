@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-01 — spec 012 approved; stages (a) to (c) built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11f)
+
+**Done:** Batch 26 answered "All recommended" (D179); spec 012 approved. Stages (a) to (c) and the configs of stage (e) built, tests first. The binding compiles the bots in (`tarok_env.Bots`, `deal_facts`) and its fingerprint counts `src/bots`. `evaluate.py --seatings 8` plays the eight seatings of D25 and decides by h (D158). Two monitors (`deals/declarer_wins_<contract>`, `bids/pass_share`), the run log script `full_report.py`, the four `full-c-*` configs. Details in the spec's Results.
+**Measurements:** with `rule-v0` against `random` (seed 1101) and against `silent-random` (seed 1102), the Python match gives the arena's entries, rewards, contracts and declarers of all 16,000 games of each to the digit, and its statistics within 1e-12. 424 tests pass (`pytest -m "not slow"`), the bots crate's and the binding's tests too.
+**Broken:** nothing known. The module was rebuilt (`SOURCE_HASH` `0b92f566a760ceef`); checkpoints made before keep their old fingerprint, so an evaluation of them warns.
+**Next:** stage (d), the short check on the GPU, then the runs of the first pair: the MLP first, then the transformer. Spec 019's criteria are asked while the runs train (D173).
+
 ## 2026-12-01 — spec 012 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11e)
 
 **Done:** spec 012, the first full training run, drafted with 30 criteria in seven stages: the bots in the binding, eight seatings in `evaluate.py`, a monitor and a report, a short check, the runs, the evaluations, the release. Six open points and the criteria are Batch 26. An Opus review pass over the draft found 16 points, all taken in. The main ones: the arena's rewards are the engine's 32-bit ones; two evaluation files would have had one name; open point E now follows spec 020's weight format (D177); spec 020 waits until this spec's evaluations are done (reading 5). The progress entry of spec 021 had lost a backslash in `tools

@@ -161,4 +161,26 @@ Readings in the criteria, accepted with them:
 
 ## Results
 
-Not executed.
+### Stages (a) to (c) and the configs (2026-12-01)
+
+Built in the main session with Claude Code, model claude-opus-5-5. Tests were written first from the criteria (`src/train/tests/test_spec012.py`, D73); 27 of the first 28 failed before the code, and the 28th was the stored reference of criterion 14, made with the code before the change.
+
+| # | Met | How |
+|---|---|---|
+| 1 | yes | `tarok-bots` by path with `default-features = false`; `cargo tree -e features` shows no feature `arena` or `default` of it. |
+| 2 | yes | `build.rs` and `env.py` `SOURCE_CRATES` count `bots` (`Cargo.toml` and `src`). A changed file under `src/bots/src` changes the hash (a copy of the tree in a temp folder). Spec 011's c02 now expects three crates. The module's `SOURCE_HASH` is `0b92f566a760ceef`. |
+| 3, 4 | yes | `tarok_env.Bots(kind, tables, seed, letter)` and `act(env, tables)`. An enum per seat, not a boxed trait object. Unknown kind or letter, a table out of range, a table listed twice and a `Bots` of another size raise `ValueError`. Read through `EngineEnv.bot_actions`, under the environment's lock. |
+| 5 | yes | 2,000 deals per kind in all four seats: all end, 0 illegal actions. |
+| 6, 8 | yes | `evaluate.match` with `rule-v0` against `random` (seed 1101) and against `silent-random` (seed 1102), 1,000 deals in one chunk: every seating's entries, rewards, contract and declarer equal the arena's deals files exactly; a, b, h and s within 1e-12; the behaviour too. Sums run in order, as Rust's. A second test checks that two chunks give what two one-chunk matches with seeds S and S + 1 give (the keys after chunk 0). |
+| 7, 12 | yes | `letters(seating)` as the arena. a_d and b_d from the lone seats. `rule-v0` against itself gives h_d = 0 in every deal. A spy checks that an agent is asked only for open tables and its letter's seats. A small transformer plays the eight seatings under the hold flag. |
+| 9 | yes | `match-NNNNNN-vs-<opponent>-s<seed>-d<deals>.json`: a, b, h, s with intervals; the old rule's two intervals; h's sd; the deals for a half-width of 0.05 and 0.1; a_d and b_d; seed, deals; engine version; `SOURCE_HASH` of the module and of each checkpoint (criterion 26); A's and B's names. Strict JSON: no NaN. Not replaced without `--overwrite`. |
+| 10, 11 | yes | B is a bot or a checkpoint. A's generator is seeded with `--seed`, B's with `--seed` + 1 (a test records the seeds). The same command gives the same file. |
+| 13 | yes | A's and B's training seeds are refused; `--records` replays to the same entries. |
+| 14 | yes | `--seatings 4` gives the stored file of the code before, but for `engine_sources`. Marked "machine". The 4-seating path changed only by a refusal of `rule-v0` and a help text. |
+| 15 | yes | Contracts as declarer with games, share and win rate; announcements and kontras per game; the klop rate. Equal to the arena's summaries. The arena's `decisions_by_line` is not there: `Bots.act` returns the slot only. |
+| 16 | yes | `deals/declarer_wins_<contract>` (not klop) and `bids/pass_share`, both in `deal_stats`, so the mock's tags stay as they were (spec 016's machine test c02 compares them). The test reads deals whose first stored seat is an opponent, so the side's sign is checked. |
+| 17 | yes | `python -m tarok_train.full_report <run folder>`. The log parts are read one by one; a later part replaces the values from its first update on, for every tag. Tests: a mock run resumed once, and two hand-written log parts that overlap. |
+| 19 | yes | `full-c-mlp.toml`, `full-c-transformer.toml`, `full-c-mlp-s2.toml`, `full-c-transformer-s2.toml`: the check configs but for five keys of `[run]`. Spec 016's config test now counts `full-c-*` as aligned (D159). |
+
+**The review pass** (a separate Opus agent over the diff) found no mismatch with the arena. Of its 15 items, 12 are fixed: a lost backslash in `src/bots/README.md`; three stale or wrong sentences in the READMEs and `docs/architecture.md` (the statistics agreed only within 1e-14, so sums now run in order; the command line always takes a checkpoint as A); the missing "machine" mark on c14; the checkpoints' fingerprints missing from the file; a declarer test that could not see a wrong sign; no test of the keys after chunk 0, of the agents' rows, of a transformer under hold, of B's seed or of B's training seed; NaN in the JSON; the report's join of overlapping log parts. Two are noted, not changed: c12 cannot see a letters bug (c07 does), and the file has no decisions by line. The last item confirmed the fields of criterion 9.
+
