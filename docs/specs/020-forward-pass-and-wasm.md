@@ -36,7 +36,7 @@ The trained network runs in Rust, natively and in the browser. Three parts:
 - A checkpoint (`train.py`) is a `torch.save` dictionary. The actor's weights are under `"model"`, beside the critic, the optimiser, the frozen network and the pool.
 - The engine builds without its thread pool (`--no-default-features`, spec 006 criterion 28). The `engine` workflow checks that `pyo3` is not in its tree.
 - `models/` holds only a README. Nothing is released yet.
-- Spec 019 (app shell, draft of 2026-11-30, not approved) proposes a binding crate `tarok-wasm` in `src/app/engine-wasm`, built with `wasm-bindgen-cli` and no `wasm-pack`, with the rules parity of native and WASM (its criteria 1 and 8). It changes no file under `src/engine` and leaves the forward pass to this spec.
+- Spec 019 (app shell, draft of 2026-11-30, not approved) proposes a binding crate `tarok-wasm` in `src/app/engine-wasm`, built with `wasm-bindgen-cli` and no `wasm-pack`, with the rules parity of native and WASM (its criteria 1 and 8). It changes no file under `src/engine` or `src/bots` and leaves the forward pass to this spec. Aligned with spec 011 on 2026-12-01: the crate also depends on `tarok-bots` without its default feature.
 - On the training PC: Node.js v24.14.0 is installed. The `wasm32-unknown-unknown` target, `wasm-bindgen`, `wasm-pack` and `wasm-opt` are not.
 
 ## Sizes and cost (inferred by arithmetic, not measured)
@@ -112,7 +112,7 @@ G14 allows 15 MB for the app shell and the weights together. The f16 transformer
 
 **The WASM build**
 
-26. The binding crate `tarok-wasm` in `src/app/engine-wasm`, with `wasm-bindgen`, as spec 019 criterion 1 has it. If spec 019 has built it, this spec adds the forward pass to it; if not, this spec builds it (open point F). It depends on `tarok-engine` without default features. The engine's own dependency tree has no `wasm-bindgen`; a CI step checks it, like the `pyo3` check.
+26. The binding crate `tarok-wasm` in `src/app/engine-wasm`, with `wasm-bindgen`, as spec 019 criterion 1 has it. If spec 019 has built it, this spec adds the forward pass to it; if not, this spec builds it (open point F). It depends on `tarok-engine` and, as spec 019 has it, `tarok-bots`, both without default features. The size gate of D177 B covers the bots too. The engine's own dependency tree has no `wasm-bindgen`; a CI step checks it, like the `pyo3` check.
 27. The build: `cargo build --release --target wasm32-unknown-unknown` with `+simd128` (D51), then the pinned `wasm-bindgen` (tool: open point C) with `--target web`. The tests load this output in Node through its synchronous init. So the `.wasm` that the tests run is the one the app will load.
 28. Beside the table of spec 019 criterion 2, the binding offers: a seat's observation (tokens, token count, state, mask) as typed arrays; weights loaded from bytes; one agent per seat with its cache, which returns the five outputs; the prefix path from arrays. If this spec builds the crate, it also offers what criterion 30 needs: a new game from a seed on the Default preset, a step, the scores and score parts, the game record as JSON. How the app uses the agent belongs to the app's specs.
 29. The module runs without threads and without `SharedArrayBuffer`. It fetches nothing; bytes are handed to it.

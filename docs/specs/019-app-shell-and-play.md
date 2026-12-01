@@ -1,6 +1,6 @@
 # 019 — App shell and Play against the rule bot
 
-Status: **draft** (2026-11-30). Open points A to I answered as recommended (D176). The criteria are asked when the spec is next (after spec 011), once the section "Assumption: the bots of spec 011" is aligned with the built spec 011 (D173).
+Status: **draft** (2026-12-01). Open points A to I answered as recommended (D176). Aligned with the built spec 011 on 2026-12-01: the section "The bots of spec 011, as built" replaces the assumption of the first draft. Criteria 1 to 66 and the new open point J wait for the user (D173).
 
 Build-plan section 8: "app shell with Play against the rule bot". Order-of-work step 3 of D82. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
@@ -22,6 +22,7 @@ Read for this draft on 2026-11-30:
 - `docs/architecture.md` (App section), `src/app/README.md`, `src/assets/cards/README.md`, `docs/encoding.md` sections 4c and 5.
 - `src/engine/Cargo.toml` and the public API in `src/engine/src/lib.rs`, `game.rs`, `score.rs`, `record.rs` (read only).
 - The house style of `docs/specs/009-deal-flow-b.md`.
+- Read again for the alignment on 2026-12-01: `docs/specs/011-bots-and-arena.md` and the built crate `src/bots` (`src/lib.rs`, `src/view.rs`, `src/random.rs`, `Cargo.toml`); `docs/specs/012-first-full-training-run.md` (its rule on the shared folders and reading 5); `src/train/tarok_env/src/lib.rs`, the PyO3 binding of the bots, as a pattern.
 
 Checked on this PC today (read only): Node 24.14.0 and npm 11.9.0 are installed. The `wasm32-unknown-unknown` target, `wasm-bindgen-cli` and `wasm-pack` are not. The engine has a `vecenv` feature that pulls in rayon; with it off the crate needs only `rand_chacha` (no OS randomness), `serde` and `serde_json` (from `Cargo.toml`). The repo is `lukaJiglic/lukaJiglic-acs-project`, so the Pages address is `https://lukajiglic.github.io/lukaJiglic-acs-project/`.
 
@@ -30,7 +31,8 @@ Inferred, not checked: the engine builds for `wasm32-unknown-unknown` with `vece
 ## Depends on
 
 - **Spec 010** (deal flow C) committed: the whole Default preset in the engine, at 0.4.0 or later.
-- **Spec 011** (bots and arena), drafted in parallel by another session: the random bot and the rule bot. The interface this spec assumes is listed under "Assumption: the bots of spec 011". The main session reconciles the two drafts.
+- **Spec 011** (bots and arena), done 2026-11-30: the crate `tarok-bots` in `src/bots`. Its interface is listed under "The bots of spec 011, as built".
+- **Spec 012** (the first full training run), in execution since 2026-12-01. Until its last evaluation, no file under `src/engine`, `src/bots` or `src/train/tarok_env` changes (spec 012, "Needs" and reading 5). This spec only reads those folders. If the WASM build needs a change in one of them, the session stops and reports, and the change waits for spec 012.
 
 ## User actions (not done by the agent)
 
@@ -42,7 +44,7 @@ D51 and D53 put the engine and later the model in one WASM module; no server. D5
 
 Three ways to run the engine for this slice:
 
-- **(a) WASM build of `tarok-engine` in this spec.** A thin binding crate with wasm-bindgen wraps the engine and the bots of spec 011. It is the first stage of this spec. The forward pass and its parity test stay in their own later spec (D54). **Recommended.**
+- **(a) WASM build of `tarok-engine` in this spec.** A thin binding crate with wasm-bindgen wraps the engine and the bots of spec 011 (the crate `tarok-bots`). It is the first stage of this spec. The forward pass and its parity test stay in their own later spec (D54). **Recommended.**
 - **(b) WASM build in its own spec first.** The same binding, specified and approved apart; this spec waits for it, or starts with the cards and the shell.
 - **(c) A stand-in.** A TypeScript interface with a fake behind it, until the WASM spec is done. The fake can only replay game records made by the native engine. It cannot let the user choose freely unless it re-implements the rules in TypeScript, which D51 rules out (one rules implementation, B5-1). So under (c) this slice has no real play against the rule bot.
 
@@ -68,30 +70,31 @@ The criteria below are written for (a). Under (b), criteria 1 to 11 move to the 
 - SC-02 Learn hub, lessons, rule cards and their popover (D100, D101).
 - SC-03 in Lesson and Adviser modes. SC-06 review; "Pregled igre" is not shown.
 - SC-07 Rules and presets. The engine has no toggles yet; the slice plays the Default preset only and says so.
-- SC-08 Levels as a screen. The setup sheet picks the level (Naključni or Pravila, D24). Measured strengths wait for spec 011's numbers and a later spec.
+- SC-08 Levels as a screen. The setup sheet picks the level (Naključni or Pravila, D24; open point J). Spec 011 measured the rule bot against both random bots; the levels screen with measured strengths is a later spec.
 - Data export and import (D58), the session list, the English text (open point G).
-- Any change under `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`. If the binding needs an engine change, the session stops and reports.
+- Any change under `src/engine`, `src/bots`, `src/train`, `docs/encoding.md`, `docs/planning/`. If the binding needs a change in the engine or the bots, the session stops and reports.
 
 ## Order of work
 
-Stages (b) and (c) need neither spec 010 nor 011 and can start at once. Each stage ends with its tests green.
+Specs 010 and 011 are done. Stages (b) and (c) need neither the WASM tools nor the bots. Each stage ends with its tests green.
 
-- **(a) Binding.** After spec 010 is committed. The crate, its native tests, the WASM build, the parity test with seeded random choices. Criteria 1 to 11 except the bot parts.
+- **(a) Binding.** The crate, its native tests, the WASM build, the parity test with seeded random choices. Criteria 1 to 11 except the bot parts. Needs the user actions above.
 - **(b) Cards.** The generator and the 54 files. Criteria 12 to 17.
 - **(c) Shell.** Scaffold, tokens, fonts, i18n, router, Home, Settings, PWA, `app.yml` with the Pages deploy. Criteria 18 to 32 and 55 to 60.
-- **(d) Bots.** After spec 011's bots are on `main`: wire them into the binding; bot parity. Criterion 6 and the bot parts of criteria 7, 8 and 11.
+- **(d) Bots.** Wire `tarok-bots` into the binding; bot parity. Criterion 6 and the bot parts of criteria 7, 8 and 11. Spec 011 is on `main`; the WASM build of `tarok-bots` without its feature `arena` is the first build of that crate for `wasm32` (inferred to work: without `arena` it depends on the engine alone).
 - **(e) Play.** The table, the result, the session, storage and resume. Criteria 33 to 54.
 - **(f) Checks.** The phone run, measurements, end-to-end tests, the check of the tests. Criteria 61 to 66.
 
-## Assumption: the bots of spec 011
+## The bots of spec 011, as built
 
-Spec 011 is drafted in parallel. This spec assumes the following and nothing more. The main session checks it against the approved spec 011 and corrects the names here.
+Checked in `src/bots` on 2026-12-01. The first draft assumed bots inside `tarok-engine` with `act(&Game, Seat)`; the built crate is different, and this section replaces that assumption.
 
-1. The random bot and the rule bot live in `tarok-engine` (a module such as `bot`) behind one interface, for example `fn act(&mut self, game: &Game, seat: Seat) -> Action`.
-2. Each bot takes every decision of every phase: bids, king call, talon packet, discards, announcements and kontra, cards. Also in klop and the high contracts.
-3. A bot reads only what its seat may know: its hand and the public history (the information rule, D94). If spec 011's rule bot reads the whole game, it would see the user's cards. That goes to the user before stage (d).
-4. A bot is deterministic for a given seed. It needs no OS randomness, so it builds for `wasm32-unknown-unknown`.
-5. The bots build with the `vecenv` feature off.
+1. **A crate of its own.** `tarok-bots` in `src/bots` (spec 011, open point A), with its own workspace. It reads the engine by path. The binding of this spec depends on it by path with `default-features = false`, as the PyO3 binding does since spec 012. Without the feature `arena` it has no thread pool, no `serde` of its own and no `vecenv`: only the engine without its default features (which itself needs `rand_chacha`, `serde` and `serde_json`).
+2. **The interface.** `trait Bot { fn act(&mut self, view: &BotView<'_>) -> Choice; }`. `BotView::new(public, own, legal)` takes the public view, the acting seat's private view and the legal set. `Choice` holds the action and, for the rule bot, the number of the line that decided it. A bot never gets the `Game`.
+3. **The bots.** `BotKind` names three: `random`, `silent-random` (as `random`, but "done" at every turn of the round of announcements) and `rule-v0` (the 34 numbered lines of spec 011). `BotKind::make(key)` gives a fresh bot for one seat of one game. Each takes every decision of every phase, also in klop and the high contracts.
+4. **The information rule (D94).** A bot reads only its `BotView`. Spec 011 checks this with a scan of the sources and a swap test of hidden cards (its criteria 4 and 5). The binding builds the view the same way as the arena: `game.public()`, `game.private(seat)`, `game.legal_actions()`.
+5. **Determinism.** The rule bot draws no random numbers. A random bot draws from a key (seed, deal, seat, letter) and counts its own decisions: the same key and the same decisions before give the same choice. In the app: the session's seed, the deal's number in the session, the seat, letter A. No OS randomness. The counter is private, so a restored snapshot rebuilds the bots by replaying the deal's actions from its seed (criteria 2 and 49).
+6. **Not in this slice.** The rule bot's line numbers are not shown; explanations come later and are templates (D16).
 
 ## Acceptance criteria
 
@@ -99,14 +102,14 @@ The user approves these before tests are written (D73). "The user" is the person
 
 **The engine in the browser (open points A and B)**
 
-1. A crate `tarok-wasm` in `src/app/engine-wasm` depends on `tarok-engine` by path with default features off. It builds for `wasm32-unknown-unknown` on Rust 1.94.1 with wasm-bindgen. No file under `src/engine` changes.
-2. The binding exports a table: create it from a seed, a dealer, the radelci and the level of each bot seat; read the user's view; read the legal actions; apply the user's action; let the next bot act; read the result after the deal; take and restore a snapshot. Its exact names are in the Results.
+1. A crate `tarok-wasm` in `src/app/engine-wasm` depends on `tarok-engine` and `tarok-bots` by path, both with default features off. It builds for `wasm32-unknown-unknown` on Rust 1.94.1 with wasm-bindgen. No file under `src/engine` or `src/bots` changes.
+2. The binding exports a table: create it from a seed, a dealer, the radelci and the level of each bot seat; read the user's view; read the legal actions; apply the user's action; let the next bot act; read the result after the deal; take and restore a snapshot. A restored snapshot replays the deal's actions from its seed, so the bots' state is rebuilt too. Its exact names are in the Results.
 3. Actions cross the boundary as the slots of `docs/encoding.md` section 5 (160 slots). An illegal slot is refused with an error and changes nothing.
 4. The app takes every legal set from the binding. Test: on 300 positions from seeded deals, in every phase, the enabled controls on the table are exactly the legal slots of the user's seat.
 5. Information rule (D94). Before the deal is over, no view holds a card the user's seat cannot see: another seat's hand, another declarer's hidden discards, the talon in berač, solo brez and valat (`docs/encoding.md` 4c), a bot's private state. Test, natively on 1,000 seeded deals: at every decision the view is the same when the other three hands are swapped among themselves and everything the user saw stays the same.
-6. The three bot seats are played by the bot of their level inside the module (assumption 1).
+6. The three bot seats are played inside the module by the `tarok-bots` bot of their level (open point J), through a `BotView` built as the arena builds it. A random bot's key is (session seed, deal number in the session, seat, letter A). An illegal bot action is refused with an error, as in the arena (spec 011, criterion 6).
 7. The same seed, dealer, levels and user actions give the same deal, the same bot actions and the same entries, natively and in the WASM build.
-8. Parity of the rules (part of G2). 1,000 seeded deals with seeded random legal choices at all four seats run natively and in the WASM build under Node. The legal slot sets agree at every decision. The entries and the ten score parts of every seat agree. The same for 200 deals with the rule bot at three seats: the bot actions agree.
+8. Parity of the rules (part of G2). 1,000 seeded deals with seeded random legal choices at all four seats run natively and in the WASM build under Node. The legal slot sets agree at every decision. The entries and the ten score parts of every seat agree. The same for 200 deals with the rule bot at three seats, and 200 with the random bot of open point J: the bot actions agree.
 9. After the deal the binding gives the JSON game record of D59 (spec 006). It replays natively to the same entries. `engine_version` is the engine's.
 10. The session lives in the binding, not in TypeScript. Running totals per seat. Radelci per seat after each deal from the engine (`radelci_after`). The dealer moves one seat in order of play per deal. Ending the session settles each leftover radelc at −70 (D88). Test: a hand-written session of three deals that ends with radelci left.
 11. Reported, no threshold: the `.wasm` size raw and gzipped; a rule-bot decision in Node on this PC, median and largest over 1,000 deals; a whole deal with three rule bots.
@@ -143,7 +146,7 @@ The user approves these before tests are written (D73). "The user" is the person
 
 **Play: setup and table, SC-03**
 
-33. Setup sheet: one level for the three bot seats, Naključni or Pravila, with Pravila preselected (D24). The rules line says "Default" and cannot be changed in this slice. "Začni" starts a session with a fresh seed from `crypto.getRandomValues`.
+33. Setup sheet: one level for the three bot seats, Naključni or Pravila (open point J), with Pravila preselected (D24). The rules line says "Default" and cannot be changed in this slice. "Začni" starts a session with a fresh seed from `crypto.getRandomValues`.
 34. The user sits at the bottom; left, top and right follow. On screen play runs clockwise: user, left, top, right (D91). Test: on 100 seeded deals every bot action appears at the seat the engine names.
 35. Status bar: back; the contract chip with the called king when there is one; the mode badge "Igra"; the score button, which opens the session sheet; the menu with the rules in force, Settings and "Zapusti". Leaving keeps the session for "Nadaljuj".
 36. Each bot seat shows its level, cards left, tricks taken and its last bid or announcement as a bubble. The declarer mark shows once there is a declarer. The partner mark shows only when the engine makes the partner public.
@@ -162,7 +165,7 @@ The user approves these before tests are written (D73). "The user" is the person
 **Result and session, SC-05 (open point D)**
 
 48. The deal result shows contract, declarer, partner, card points per side, the rounded difference, silent and announced bonuses, kontra multipliers, radelc doubling, mondfang lines and the entry of each seat. Every number comes from the engine's score parts. The lines of a seat add up to its entry. Test: 500 seeded deals in Node against the native score.
-49. A reload in any table state, then "Nadaljuj", gives back the same view, the same legal set and the same totals. Test: reloads at 20 points spread over the phases, in the browser.
+49. A reload in any table state, then "Nadaljuj", gives back the same view, the same legal set and the same totals, and the bots then take the same actions as without the reload. Test: reloads at 20 points spread over the phases, in the browser, at both levels.
 50. The session sheet has one row per deal, four columns, running totals and radelci as dots under each name. "Naslednja igra" deals the next deal. "Končaj sejo" asks for confirmation, settles leftover radelci at −70 each (D88), shows the final table and stores the session as finished.
 51. A klop result shows each seat's klop entry. A valat result says that nothing else is scored, except a lost mond (D125).
 
@@ -228,7 +231,7 @@ These are machine-side choices, not product or rule decisions. Say so if one sho
 New: `src/app/` (the Vue app, `package.json`, `package-lock.json`, `vite.config.ts`, tests), `src/app/engine-wasm/` (the binding crate, its `Cargo.lock` and tests), `src/assets/cards/generate.py`, the 54 SVG files and their test, `.github/workflows/app.yml`, `docs/manual-tests/019-play.md`.
 Changed: `src/app/README.md`, `src/assets/cards/README.md`, `.gitignore` (the WASM build output, Playwright reports), this spec (Results).
 By the main session: the root `README.md` (Install, Run, Demo), `docs/architecture.md` (App section; `tools/check_skeleton.py` looks for the phrase "planned, not built" in that file), `docs/progress.md`, `docs/planning/ai-log.md`.
-Not touched: `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`.
+Not touched: `src/engine`, `src/bots`, `src/train`, `docs/encoding.md`, `docs/planning/`.
 
 ## Commits
 
@@ -274,6 +277,12 @@ Not touched: `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`.
 - (a) Claude switches it on with the GitHub CLI after your yes. **Recommended.** It is one call, as with making the repo public (D145).
 - (b) You switch it on in the repository settings.
 
+**J. Which random bot plays the level "Naključni"** (added at the alignment with spec 011, 2026-12-01). Spec 011 built two random bots. Both bid the same way; `silent-random` differs only in the round of announcements, where it says "done" every time. On flow C random play bids high: valat as a contract is 59% of the games of random against the rule bot and 93% with random in all four seats (spec 011, Results). Against the rule bot, random says 0.34 announcements per game. So neither bot gives a person a sensible table: most deals are a random seat's lost valat. A random bot that keeps to low bids would need a change in `src/bots`, which waits until spec 012's last evaluation; it would be its own small spec.
+- (a) `silent-random`. **Recommended.** It is a level of D24 and the less noisy one: no announcement bubbles and no kontra. The lost valats stay.
+- (b) `random`: every legal action with the same chance, announcements and kontra included.
+- (c) Both, as two levels on the setup sheet ("Naključni" and "Naključni, tih").
+- (d) No random level in this slice: Pravila only, "Naključni" dimmed with "kmalu" until a low-bidding random bot exists.
+
 | # | Point | Options | Rec. | Reason |
 |---|---|---|---|---|
 | A | How the browser runs the engine | a) WASM build in this spec; b) WASM spec first; c) stand-in | a | The rule bot is Rust and reaches the browser only through WASM; a stand-in cannot play a real deal (D51). |
@@ -285,6 +294,7 @@ Not touched: `src/engine`, `src/train`, `docs/encoding.md`, `docs/planning/`.
 | G | Language | a) Slovenian only, keys ready; b) Slovenian and English | a | English is a later pass (D40); labels are still drafts. |
 | H | "Razveljavi" in Play | a) none; b) undo the last card in an open trick | a | A take-back changes what the bots saw; undo belongs to Adviser and coach. |
 | I | Switching on Pages | a) Claude with the GitHub CLI after your yes; b) you in the settings | a | One call, as for D145. |
+| J | Which random bot plays "Naključni" | a) `silent-random`; b) `random`; c) both; d) none yet, Pravila only | a | Both bid valat in most deals on flow C; the silent one at least adds no announcements or kontra. |
 
 ## Results
 

@@ -59,7 +59,7 @@
 - **Waiting on the user:** corrections to the wireframe and `pitch.md`; the proposal format. Later: C13 (the new figure of G3, after the smoke run), C14 (tier of the trula toggle).
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
 - The proposal, Figma wireframe and pitch slide are due Wed 18 Nov. The product batch must follow soon after the bots batch.
-- 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved.
+- 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved. Later the same day: spec 019 aligned with the built spec 011; its criteria and open point J are Batch 27.
 
 ## Clarifications
 
@@ -74,6 +74,15 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
+
+## Batch 27 — spec 019, aligned with the built spec 011 (asked 2026-12-01)
+
+The open points A to I are answered (D176). The alignment rewrote the bot section and criteria 1, 2, 6, 8, 33 and 49; open point J is new. Options and reasons are in the spec.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| K | Criteria 1 to 66 of spec 019 and its 14 readings | (a) approve; (b) correct by number | a |
+| J | Which random bot plays "Naključni" | (a) `silent-random`; (b) `random`; (c) both; (d) none yet, Pravila only | a |
 
 ## Batch 26 — spec 012, the first full training run (asked and answered 2026-12-01: "All recommended"; see D179)
 

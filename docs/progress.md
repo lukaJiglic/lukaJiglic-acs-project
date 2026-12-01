@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-01 — spec 012 runs started; spec 019 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
+
+**Done:** stage (d) of spec 012 passed (`6748bb8`). The run chain started at 14:43 as a detached script (`src/train/runs/s012/chain.sh`, untracked): the MLP, the transformer, their evaluations, the pair, then the second seeds. Spec 019 aligned with the built crate `tarok-bots`: the bot section rewritten, criteria 1, 2, 6, 8, 33 and 49 changed, open point J added (Batch 27). Spec 020's text names the bots crate too.
+**Measurements:** the MLP run ended at 16:02: 3,000 updates, 107.5 million decisions in 1.33 hours (22,530 per second), 0 illegal actions. At update 3,000 dve 52%, solo tri 25%, ena 22%; the declarer wins 68%. The transformer started at 16:05 at about 12 s per update.
+**Broken:** the first launch of the chain had no Unix tools on its PATH; its wait loop spun for seconds and was stopped before any GPU work. The review of the 019 alignment found that open point J's first reason used flow B numbers; rewritten with spec 011's flow C numbers.
+**Next:** Batch 27. The transformer run ends about 02:30; then the evaluations and the second seeds.
+
 ## 2026-12-01 — spec 012 approved; stages (a) to (c) built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11f)
 
 **Done:** Batch 26 answered "All recommended" (D179); spec 012 approved. Stages (a) to (c) and the configs of stage (e) built, tests first. The binding compiles the bots in (`tarok_env.Bots`, `deal_facts`) and its fingerprint counts `src/bots`. `evaluate.py --seatings 8` plays the eight seatings of D25 and decides by h (D158). Two monitors (`deals/declarer_wins_<contract>`, `bids/pass_share`), the run log script `full_report.py`, the four `full-c-*` configs. Details in the spec's Results.
