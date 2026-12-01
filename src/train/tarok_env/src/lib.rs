@@ -29,10 +29,11 @@ use numpy::{
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
+use tarok_bots::{Bot, BotKind, BotView, Choice, Key, Letter, RandomBot, RuleBot};
 use tarok_engine::game::MAX_ACTIONS;
 use tarok_engine::record::Record;
 use tarok_engine::vecenv::{self, EnvState, ObservationBuffers, ResultBuffers, VecEnvError};
-use tarok_engine::{Action, Deal, Game, Phase, Seat, encode};
+use tarok_engine::{Action, Deal, EventKind, Game, Phase, Seat, encode};
 
 /// An engine error as a Python `ValueError`.
 fn value_error(error: impl std::fmt::Display) -> PyErr {
@@ -445,6 +446,191 @@ impl Tables {
     }
 }
 
+/// The bot of one seat of one table. An enum, not a boxed trait object, so
+/// the Python class stays `Send`.
+enum SeatBot {
+    Random(RandomBot),
+    Rule(RuleBot),
+}
+
+impl SeatBot {
+    fn act(&mut self, view: &BotView<'_>) -> Choice {
+        match self {
+            SeatBot::Random(bot) => bot.act(view),
+            SeatBot::Rule(bot) => bot.act(view),
+        }
+    }
+}
+
+/// The bots of spec 011 for the evaluation (spec 012, criteria 3 and 4).
+///
+/// `Bots(kind, tables, seed, letter)`: one bot of `kind` (`random`,
+/// `silent-random` or `rule-v0`) for every seat of every table. The random
+/// bots of table t and seat s draw from the key (seed, t, s, letter) of spec
+/// 011. In an environment with the arena's seed, table t plays the arena's
+/// deal t, so these bots draw what the arena's bots draw. Make new `Bots`
+/// for every environment: a random bot counts its decisions.
+#[pyclass(module = "tarok_env")]
+struct Bots {
+    kind: BotKind,
+    letter: Letter,
+    tables: usize,
+    bots: Vec<SeatBot>,
+}
+
+#[pymethods]
+impl Bots {
+    #[new]
+    fn new(kind: &str, tables: usize, seed: u64, letter: &str) -> PyResult<Self> {
+        let kind = BotKind::from_name(kind).ok_or_else(|| {
+            let names: Vec<&str> = BotKind::ALL.iter().map(|k| k.name()).collect();
+            value_error(format!(
+                "no bot {kind:?}: the bots are {}",
+                names.join(", ")
+            ))
+        })?;
+        let letter = match letter {
+            "A" => Letter::A,
+            "B" => Letter::B,
+            other => {
+                return Err(value_error(format!(
+                    "no letter {other:?}: the letters are A and B"
+                )));
+            }
+        };
+        let mut bots = Vec::with_capacity(tables * 4);
+        for table in 0..tables as u64 {
+            for seat in 0..4u8 {
+                let key = Key {
+                    seed,
+                    deal: table,
+                    seat,
+                    letter,
+                };
+                bots.push(match kind {
+                    BotKind::Random => SeatBot::Random(RandomBot::new(key)),
+                    BotKind::SilentRandom => SeatBot::Random(RandomBot::silent(key)),
+                    BotKind::RuleV0 => SeatBot::Rule(RuleBot::new()),
+                });
+            }
+        }
+        Ok(Bots {
+            kind,
+            letter,
+            tables,
+            bots,
+        })
+    }
+
+    #[getter]
+    fn kind(&self) -> &'static str {
+        self.kind.name()
+    }
+
+    #[getter]
+    fn letter(&self) -> &'static str {
+        self.letter.name()
+    }
+
+    /// The action slot each listed table's bot chooses for the seat to act
+    /// there. The bot sees what the arena shows it: the public view, the
+    /// acting seat's private view and the legal set.
+    fn act<'py>(
+        &mut self,
+        py: Python<'py>,
+        env: PyRef<'_, Tables>,
+        tables: PyReadonlyArray1<'_, i64>,
+    ) -> PyResult<Bound<'py, PyArray1<i64>>> {
+        if env.inner.len() != self.tables {
+            return Err(value_error(format!(
+                "these bots are for {} tables; the environment has {}",
+                self.tables,
+                env.inner.len()
+            )));
+        }
+        let tables = tables.as_slice()?;
+        let mut seen = vec![false; self.tables];
+        let mut slots = Vec::with_capacity(tables.len());
+        for &table in tables {
+            let index = usize::try_from(table)
+                .ok()
+                .filter(|&t| t < self.tables)
+                .ok_or_else(|| value_error(format!("there is no table {table}")))?;
+            if std::mem::replace(&mut seen[index], true) {
+                return Err(value_error(format!("table {table} is listed twice")));
+            }
+            let game = env.inner.game(index).expect("a table in range");
+            let seat = game
+                .to_act()
+                .ok_or_else(|| value_error(format!("table {table} has no seat to act")))?;
+            let legal = game.legal_actions();
+            let view = BotView::new(game.public(), game.private(seat), legal);
+            let choice = self.bots[index * 4 + seat.index()].act(&view);
+            if !legal.contains(choice.action) {
+                return Err(value_error(format!(
+                    "the bot {} chose slot {} at table {table}, which is not legal",
+                    self.kind.name(),
+                    choice.action.slot()
+                )));
+            }
+            slots.push(choice.action.slot() as i64);
+        }
+        Ok(slots.into_pyarray(py))
+    }
+}
+
+/// What the arena of spec 011 counts of one game, from its seed, its dealer
+/// and the slots of its actions: `(contract, declarer, declarer_won,
+/// announcements, kontras)`. The contract by name; the declarer's seat or
+/// -1 (klop); whether the declarer's side won, or None; announcements and
+/// kontras said by each seat (spec 012, criterion 15).
+#[pyfunction]
+#[allow(clippy::type_complexity)]
+fn deal_facts(
+    seed: u64,
+    dealer: u8,
+    slots: Vec<u16>,
+) -> PyResult<(String, i64, Option<bool>, [u32; 4], [u32; 4])> {
+    let dealer = Seat::new(dealer).ok_or_else(|| value_error("the dealer is a seat, 0 to 3"))?;
+    let mut game = Game::from_seed(seed, dealer);
+    for (decision, &slot) in slots.iter().enumerate() {
+        let applied = Action::from_slot(usize::from(slot))
+            .ok_or(())
+            .and_then(|action| game.apply(action).map_err(|_| ()));
+        if applied.is_err() {
+            return Err(value_error(format!(
+                "decision {decision}: slot {slot} is not a legal action there"
+            )));
+        }
+    }
+    let score = game
+        .score()
+        .ok_or_else(|| value_error("the deal has not ended"))?;
+    let public = game.public();
+    let contract = public
+        .contract()
+        .ok_or_else(|| value_error("the deal has no contract"))?;
+    let declarer = public.declarer();
+    let mut announcements = [0u32; 4];
+    let mut kontras = [0u32; 4];
+    for event in public.events() {
+        if let Some(seat) = event.seat {
+            match event.kind {
+                EventKind::Announce(_) => announcements[seat.index()] += 1,
+                EventKind::Kontra(_) => kontras[seat.index()] += 1,
+                _ => {}
+            }
+        }
+    }
+    Ok((
+        contract.to_string(),
+        declarer.map_or(-1, |seat| seat.index() as i64),
+        declarer.map(|_| score.declarer_won()),
+        announcements,
+        kontras,
+    ))
+}
+
 /// The seed of the cards of deal `deal` of run `run` at table `table`.
 #[pyfunction]
 fn deal_seed(base_seed: u64, table: u64, run: u64, deal: u64) -> u64 {
@@ -538,6 +724,8 @@ fn replay_record(text: &str) -> PyResult<Vec<i32>> {
 #[pymodule]
 fn tarok_env(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Tables>()?;
+    m.add_class::<Bots>()?;
+    m.add_function(wrap_pyfunction!(deal_facts, m)?)?;
     m.add_function(wrap_pyfunction!(deal_seed, m)?)?;
     m.add_function(wrap_pyfunction!(first_dealer, m)?)?;
     m.add_function(wrap_pyfunction!(play_deal, m)?)?;

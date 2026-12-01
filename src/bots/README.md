@@ -9,7 +9,7 @@ The Rust crate `tarok-bots` (spec 011): fixed opponents and a fair way to measur
 
 A bot sees a `BotView` only: the public view, its own seat's private view and the legal set. It never gets the game, the deal or another seat's cards. A test scans the sources for this (criterion 4), and a swap test checks it in play (criterion 5).
 
-The crate has its own workspace. It reads the engine by path, so the binding's source fingerprint never counts it.
+The crate has its own workspace and reads the engine by path. Since spec 012 the Python binding `tarok_env` compiles the bots in (without the feature `arena`) as `tarok_env.Bots`, and its source fingerprint counts this crate's `Cargo.toml` and `src`. A change here makes the installed module stale: rebuild it with `maturin develop --release` in `src\train\tarok_env`, and never while a GPU run reads it.
 
 ## Layout
 

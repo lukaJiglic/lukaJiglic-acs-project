@@ -8,16 +8,18 @@
 //! on disk and refuses to start the environment when it differs.
 //!
 //! Counted: `Cargo.toml` and every `.rs` file under `src` of the engine
-//! crate; `Cargo.toml`, `Cargo.lock`, `build.rs` and every `.rs` file under
-//! `src` of this crate. The same list is in `tarok_train/env.py`.
+//! crate and of the bots crate (spec 012: the module compiles the bots in);
+//! `Cargo.toml`, `Cargo.lock`, `build.rs` and every `.rs` file under `src`
+//! of this crate. The same list is in `tarok_train/env.py`.
 
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Crate folder under the repo's `src`, and its counted files outside `src`.
-const CRATES: [(&str, &[&str]); 2] = [
+const CRATES: [(&str, &[&str]); 3] = [
     ("engine", &["Cargo.toml"]),
+    ("bots", &["Cargo.toml"]),
     ("train/tarok_env", &["Cargo.toml", "Cargo.lock", "build.rs"]),
 ];
 

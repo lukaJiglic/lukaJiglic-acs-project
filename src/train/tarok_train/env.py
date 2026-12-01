@@ -89,12 +89,13 @@ STATE_ARRAYS = ("run", "deal_in_run", "deals_done", "n_actions", "actions")
 
 # ---- the stale-module check (D130) ----
 
-# The repo's `src` folder. The fingerprint covers the engine crate and the binding crate under it.
+# The repo's `src` folder. The fingerprint covers the engine crate, the bots crate (spec 012) and the binding crate under it.
 SOURCE_ROOT = Path(__file__).resolve().parents[2]
 # crate folder under SOURCE_ROOT -> its files outside `src` that count. Every .rs file under `src` counts.
 # The same list is in src/train/tarok_env/build.rs.
 SOURCE_CRATES = {
     "engine": ("Cargo.toml",),
+    "bots": ("Cargo.toml",),
     "train/tarok_env": ("Cargo.toml", "Cargo.lock", "build.rs"),
 }
 
@@ -218,6 +219,12 @@ class EngineEnv:
         """The arrays of the acting seat of every table. The next step overwrites them."""
         with self._lock:
             return self._obs
+
+    def bot_actions(self, bots, rows) -> np.ndarray:
+        """The slots that `bots` (a `tarok_env.Bots` for this environment) choose at the tables `rows` (spec 012)."""
+        rows = np.ascontiguousarray(rows, dtype=np.int64)
+        with self._lock:
+            return np.asarray(bots.act(self._tables, rows), dtype=np.int64)
 
     def step(self, actions: np.ndarray, hold=None):
         """Apply one action (a slot number) per table.

@@ -1,5 +1,5 @@
-//! Spec 011, criteria 2, 4 and 5: the crate stays apart from the engine's
-//! fingerprint, and a bot reads only what its seat may know.
+//! Spec 011, criteria 2, 4 and 5: the binding's fingerprint counts the crate
+//! (since spec 012), and a bot reads only what its seat may know.
 
 mod common;
 
@@ -15,17 +15,18 @@ fn crate_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// Criterion 2: the binding's fingerprint counts the engine and the
-/// binding only, so no file of this crate can make the module stale.
+/// Criterion 2, changed by spec 012 (criterion 2): the binding compiles
+/// the bots in, so its fingerprint counts this crate next to the engine and
+/// the binding. A change of a bot makes the installed module stale.
 #[test]
-fn c02_the_bindings_fingerprint_does_not_count_the_bots() {
+fn c02_the_bindings_fingerprint_counts_the_bots() {
     let build = fs::read_to_string(crate_dir().join("../train/tarok_env/build.rs")).unwrap();
     let start = build.find("const CRATES").expect("the crate list");
     let list = &build[start..start + build[start..].find("];").unwrap()];
     assert!(list.contains("(\"engine\""), "{list}");
+    assert!(list.contains("(\"bots\", &[\"Cargo.toml\"])"), "{list}");
     assert!(list.contains("(\"train/tarok_env\""), "{list}");
-    assert!(!list.contains("bots"), "{list}");
-    assert_eq!(list.matches("(\"").count(), 2, "{list}");
+    assert_eq!(list.matches("(\"").count(), 3, "{list}");
 }
 
 /// Every `.rs` file under `folder`.

@@ -8,8 +8,9 @@ license = "MIT"
 publish = false
 
 # Its own workspace: the crate is built apart from the engine and the
-# binding, so the binding's source fingerprint never sees it (spec 011,
-# criterion 2).
+# binding. Since spec 012 the binding compiles the bots in (without the
+# feature "arena"), and its source fingerprint counts this crate's
+# Cargo.toml and src: a change here makes the installed module stale.
 [workspace]
 
 [dependencies]
