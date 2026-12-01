@@ -1,6 +1,6 @@
 # 019 — App shell and Play against the rule bot
 
-Status: **draft** (2026-12-01). Open points A to I answered as recommended (D176). Aligned with the built spec 011 on 2026-12-01: the section "The bots of spec 011, as built" replaces the assumption of the first draft. Criteria 1 to 66 and the new open point J wait for the user (D173).
+Status: **approved** (2026-12-01, D180). Open points A to I as D176; J (a), `silent-random` plays "Naključni". Aligned with the built spec 011 on 2026-12-01: the section "The bots of spec 011, as built" replaces the assumption of the first draft.
 
 Build-plan section 8: "app shell with Play against the rule bot". Order-of-work step 3 of D82. Tool and model: Claude Code, `claude-opus-5-5` (D152).
 
