@@ -145,8 +145,8 @@ def test_c01_every_config_has_the_key_and_the_configs_that_existed_are_rolling()
     assert len(files) >= 17
     for path in files:
         cfg = train.load_config(path)  # validates: a file without the key is refused
-        # Later runs are aligned (D159): the training check of spec 010 (check-c-*) too.
-        wanted = "aligned" if path.name.startswith(("aligned-", "check-c-")) else "rolling"
+        # Later runs are aligned (D159): the training check of spec 010 (check-c-*) and the full run of spec 012 (full-c-*) too.
+        wanted = "aligned" if path.name.startswith(("aligned-", "check-c-", "full-c-")) else "rolling"
         assert cfg["ppo"]["collection"] == wanted, path.name
 
 
