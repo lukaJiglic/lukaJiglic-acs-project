@@ -45,7 +45,7 @@ Tool and model: ...
 | 009 | [Deal flow B: announcements and kontra](009-deal-flow-b.md) | done 2026-11-25 (merge `8a65214`) |
 | 010 | [Deal flow C: klop, berač, solo brez, valat, radelci](010-deal-flow-c.md) | done 2026-11-30 (engine 0.4.0; odprti berač and barvni valat behind a switch, off) |
 | 011 | [Bots and arena](011-bots-and-arena.md) | done 2026-11-30 (crate `tarok-bots`; readings 8 to 11 accepted, D178) |
-| 012 | [First full training run](012-first-full-training-run.md) | draft 2026-12-01; criteria and open points in Batch 26 |
+| 012 | [First full training run](012-first-full-training-run.md) | approved 2026-12-01 (D179) |
 | 013 | [Three rulings of 12 November](013-rulings-of-12-nov.md) | done 2026-11-12 |
 | 014 | [Longer run on deal flow A](014-longer-run-flow-a.md) | done 2026-11-24 |
 | 015 | [Findings of the longer run](015-findings-of-the-longer-run.md) | done 2026-11-24 (`65cc565`) |

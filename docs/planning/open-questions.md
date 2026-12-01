@@ -59,7 +59,7 @@
 - **Waiting on the user:** corrections to the wireframe and `pitch.md`; the proposal format. Later: C13 (the new figure of G3, after the smoke run), C14 (tier of the trula toggle).
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
 - The proposal, Figma wireframe and pitch slide are due Wed 18 Nov. The product batch must follow soon after the bots batch.
-- 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below.
+- 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved.
 
 ## Clarifications
 
@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 26 — spec 012, the first full training run (asked 2026-12-01)
+## Batch 26 — spec 012, the first full training run (asked and answered 2026-12-01: "All recommended"; see D179)
 
 The options, the recommendation and the reason for each point are in the spec's section "Open points for the user".
 

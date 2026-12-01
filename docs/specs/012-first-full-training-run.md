@@ -1,6 +1,6 @@
 # 012 — First full training run
 
-Status: **draft** (2026-12-01). Criteria 1 to 30, five readings and open points A to F wait for the user (Batch 26).
+Status: **approved** (2026-12-01, D179). Criteria 1 to 30 and the five readings; open points A to F all (a). With E (a), criterion 29 does not apply.
 
 Build-plan row 012. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Executed in the main session: the GPU runs need it, and the binding is shared with every later Python step.
 
