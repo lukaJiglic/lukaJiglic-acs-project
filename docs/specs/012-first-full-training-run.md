@@ -184,3 +184,16 @@ Built in the main session with Claude Code, model claude-opus-5-5. Tests were wr
 
 **The review pass** (a separate Opus agent over the diff) found no mismatch with the arena. Of its 15 items, 12 are fixed: a lost backslash in `src/bots/README.md`; three stale or wrong sentences in the READMEs and `docs/architecture.md` (the statistics agreed only within 1e-14, so sums now run in order; the command line always takes a checkpoint as A); the missing "machine" mark on c14; the checkpoints' fingerprints missing from the file; a declarer test that could not see a wrong sign; no test of the keys after chunk 0, of the agents' rows, of a transformer under hold, of B's seed or of B's training seed; NaN in the JSON; the report's join of overlapping log parts. Two are noted, not changed: c12 cannot see a letters bug (c07 does), and the file has no decisions by line. The last item confirmed the fields of criterion 9.
 
+### Stage (d): the short check (criterion 18; 2026-12-01)
+
+Commit `07556ab`, module `0b92f566a760ceef`. Three free GPU readings a minute apart (0%, 456 to 462 MiB) before the start, 14:34 to 14:36. Each network ran 20 updates with its `full-c` config and `--updates 20`, then `--seatings 8` of its update-20 checkpoint against `rule-v0`, 200 deals, seed 12900, 10 records.
+
+| | MLP | Transformer |
+|---|---|---|
+| 20 updates | 27.0 s, 512,285 decisions, 0 illegal | 144.8 s, 567,133 decisions, 0 illegal |
+| Peak memory (tensors / reserved) | 359 / 598 MiB | 2,735 / 4,228 MiB |
+| h against `rule-v0` (update 20) | −0.61 (−0.76 to −0.46) | −1.54 (−1.99 to −1.09) |
+| The evaluation, 200 deals in eight seatings | 1.1 s | 4.1 s |
+| Records replayed equal | 10 of 10 | 10 of 10 |
+
+**Passes.** Nothing stopped with an error; no action was illegal. After 20 updates both networks are behind the rule bot, as expected. The evaluations are much faster than the spec's estimate: 10,000 deals in eight seatings should take about one minute for the MLP and four for the transformer, so all evaluations of the first pair take well under an hour. The two folders were deleted after this was written, as the criterion says.
