@@ -19,15 +19,16 @@ Built so far: the pinned environment, the GPU check, a PyO3 probe and a throughp
 | `tarok_train/opponents.py` | Past checkpoints as opponents: which seats they play, the pool of snapshots. |
 | `tarok_train/mock_env.py` | Mock environment with the contract's arrays: a learnable task and a random one. Built with `table_streams=True` it can hold tables (spec 016). |
 | `tarok_train/env.py` | The real environment: the Rust engine behind the mock's interface (`EngineEnv`, `make`), and the environment-only benchmark. |
-| `tarok_env/` | Rust crate with the PyO3 bindings of the engine (`src/engine`). Built with maturin into the venv as the module `tarok_env`. |
+| `tarok_env/` | Rust crate with the PyO3 bindings of the engine (`src/engine`) and, since spec 012, of the bots (`src/bots`, class `Bots`). Built with maturin into the venv as the module `tarok_env`. Its fingerprint counts the engine, the bots and the binding. |
 | `tarok_train/train.py` | The loop on the mock or the engine, config check, checkpoints, TensorBoard logs, `run-info.json` and `summary.json` per run. |
-| `tarok_train/evaluate.py` | A checkpoint on seeded deals, against random legal play, silent random play (`--opponent silent-random`, spec 018) or another checkpoint (`--opponent`, spec 015), with a 95% interval; exports game records. |
+| `tarok_train/evaluate.py` | A checkpoint on seeded deals, against random legal play, silent random play (`--opponent silent-random`, spec 018) or another checkpoint (`--opponent`, spec 015), with a 95% interval; exports game records. `--seatings 8` (spec 012): the eight seatings of D25 against `random`, `silent-random`, `rule-v0` or a checkpoint, decided by the half difference h (D158). |
+| `tarok_train/full_report.py` | Spec 012: the run log of a long run from its TensorBoard files (all log parts of a resumed run): steps, hours, the SHA-256 of the last checkpoint and the monitors at update 1, every 500th and the last. |
 | `tarok_train/smoke_report.py` | Reads the files of a run folder and prints the numbers of spec 008 as Markdown. |
 | `tarok_train/trial_report.py` | Reads the files of a run folder and prints the numbers of spec 017 as Markdown: the entropy of the play and its weight over the run, every phase beside its target, the phases whose weight went under 0.01, means over the last 100 updates, the dips under the band. |
 | `tarok_train/trial_compare.py` | Reads the two evaluation files of a pair of checkpoints (one seat against three, both ways) and prints both, with half their sum and half their difference, paired over the deals (spec 017). |
 | `tarok_train/aligned_report.py` | Spec 016: reads the four run folders of the two collections and prints criteria 15 to 19 as Markdown: the loop checks, decisions played and trained, steps, lengths, contract shares of update 1, time shares, memory tags, the speed gate and the strength of the two checkpoints of update 200. |
 | `tarok_train/flowb_report.py` | Spec 018: measures the entropy of random legal play per phase on the engine (`--random-entropy`), and reads the run folders of the first runs on flow B: the round's monitors at eight updates, when the valat share stays under 50%, 20% and 5%, the reading of criterion 19, the evaluations. |
-| `configs/` | One TOML file per run (D79). Every hyperparameter is in the file; the code has no defaults. `mock.toml` (spec 007), `smoke-a-mlp.toml`, `smoke-a-transformer.toml` and the small `smoke-a-ci.toml` for the tests (spec 008). `long-a-mlp.toml` and `long-a-transformer.toml`: the same runs with 2,000 updates (spec 014). `trial-floor-*.toml`: the seven runs of the trial of the entropy controller's lower limit (spec 017). `smoke-b-mlp.toml`, `smoke-b-transformer.toml`: the first runs on deal flow B (spec 018). `aligned-mlp.toml`, `aligned-transformer.toml`: the same runs with the aligned collection (spec 016). |
+| `configs/` | One TOML file per run (D79). Every hyperparameter is in the file; the code has no defaults. `mock.toml` (spec 007), `smoke-a-mlp.toml`, `smoke-a-transformer.toml` and the small `smoke-a-ci.toml` for the tests (spec 008). `long-a-mlp.toml` and `long-a-transformer.toml`: the same runs with 2,000 updates (spec 014). `trial-floor-*.toml`: the seven runs of the trial of the entropy controller's lower limit (spec 017). `smoke-b-mlp.toml`, `smoke-b-transformer.toml`: the first runs on deal flow B (spec 018). `aligned-mlp.toml`, `aligned-transformer.toml`: the same runs with the aligned collection (spec 016). `check-c-*.toml`: the training check on flow C (spec 010). `full-c-*.toml`: the first full training run, 3,000 updates, seeds 12 and 13 (`-s2`) (spec 012). |
 | `runs/` | Checkpoints and TensorBoard files of local runs. Not tracked by git. |
 | `pyo3_probe/` | Throwaway Rust crate: fills an array on 12 threads with the GIL released, returns NumPy arrays. |
 | `bench_results/` | Raw rows of each benchmark run, JSON. Numbers only: no process names, no paths. |
@@ -63,9 +64,9 @@ maturin develop --release
 cd ..\..\..
 ```
 
-Run maturin from `src\train\tarok_env`, for the same reason as the probe: the folder's `.cargo\config.toml` sets `PYO3_USE_RAW_DYLIB=0`. Build again after every change in `src\engine` or `src\train\tarok_env`. The build takes about 15 seconds.
+Run maturin from `src\train\tarok_env`, for the same reason as the probe: the folder's `.cargo\config.toml` sets `PYO3_USE_RAW_DYLIB=0`. Build again after every change in `src\engine`, `src\bots` or `src\train\tarok_env`. The build takes about 15 seconds.
 
-A module that is out of date is refused (D130). The build writes a fingerprint of the Rust sources into the module (`tarok_env.SOURCE_HASH`, `tarok_env.SOURCE_MANIFEST`: every `.rs` file under `src` of both crates, their `Cargo.toml`, this crate's `Cargo.lock` and `build.rs`). `EngineEnv` compares it with the files on disk when it starts. If they differ it raises `StaleModuleError` and names the files; build again. Where the sources are not on disk nothing is compared.
+A module that is out of date is refused (D130). The build writes a fingerprint of the Rust sources into the module (`tarok_env.SOURCE_HASH`, `tarok_env.SOURCE_MANIFEST`: every `.rs` file under `src` of the engine, the bots (since spec 012) and the binding, their `Cargo.toml`, the binding's `Cargo.lock` and `build.rs`). `EngineEnv` compares it with the files on disk when it starts. If they differ it raises `StaleModuleError` and names the files; build again. Where the sources are not on disk nothing is compared.
 
 ```python
 from tarok_train.env import EngineEnv
@@ -386,3 +387,28 @@ The numbers of criteria 15 to 19, from the run folders and the evaluation files:
 ```bat
 python -m tarok_train.aligned_report src\train\runs\<rolling MLP> src\train\runs\<aligned MLP> src\train\runs\<rolling transformer> src\train\runs\<aligned transformer>
 ```
+
+## The first full training run (spec 012; cmd, venv active, from the repo root)
+
+`full-c-mlp.toml` and `full-c-transformer.toml` are the `check-c` configs key by key but for five keys of `[run]`: name, seed (12), updates (3,000), `checkpoint_every` (100) and `time_limit_minutes` (720). The `-s2` files are the second seed (13). `tests\test_spec012.py` checks this. Wait for three free GPU readings before each start. A run that stops goes on with `--resume` from its last checkpoint.
+
+```bat
+python -m tarok_train.train --config src\train\configs\full-c-mlp.toml
+python -m tarok_train.train --config src\train\configs\full-c-transformer.toml
+python -m tarok_train.train --resume src\train\runs\<run folder>\checkpoint-001200.pt
+```
+
+The run log, with the monitors at update 1, every 500th and the last:
+
+```bat
+python -m tarok_train.full_report src\train\runs\<run folder>
+```
+
+The eight seatings (D25) against the rule bot, a fixed bot or another checkpoint. h, half the difference of the two one-against-three directions, decides (D158). The file is `match-<updates>-vs-<opponent>-s<seed>-d<deals>.json` next to the checkpoint:
+
+```bat
+python -m tarok_train.evaluate --checkpoint src\train\runs\<run folder>\checkpoint-003000.pt --seatings 8 --opponent rule-v0 --deals 10000 --seed 12100 --records 100
+python -m tarok_train.evaluate --checkpoint src\train\runs\<transformer folder>\checkpoint-003000.pt --seatings 8 --opponent src\train\runs\<MLP folder>\checkpoint-003000.pt --deals 10000 --seed 12400
+```
+
+The command line always takes a checkpoint as A. In Python, `evaluate.match()` also plays a bot against a bot: with one chunk (`tables` at least `deals`) and the arena's seed, the deals, the random bots' draws, the entries and the rewards are those of the Rust arena of spec 011 to the digit, and its statistics agree within 1e-12 (criterion 6).

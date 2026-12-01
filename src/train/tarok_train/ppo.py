@@ -521,8 +521,20 @@ def deal_stats(deals: SeatDeals) -> dict:
     opponent = entry(C.ROLE_BLOCK)[:, C.ROLES.index("opponent")] > 0.5
     # Klop has no declarer (spec 010): its deals are left out of the share.
     declared = contract != C.BIDS.index("klop")
-    wins = (np.where(opponent, -won, won) > 0)[declared]
+    won_by_side = np.where(opponent, -won, won) > 0
+    wins = won_by_side[declared]
     stats["deals/declarer_wins"] = float(wins.mean()) if declared.any() else 0.0
+    # Spec 012, criterion 16: the share of bidding decisions with a choice that pass (the first bid
+    # slot), over every stored decision, not once per deal.
+    phase_start, phase_width = C.STATE_BLOCKS["B1"]
+    phase = deals.state[..., phase_start : phase_start + phase_width].argmax(axis=-1)
+    bidding = deals.valid & (phase == C.PHASES.index("bidding")) & (deals.mask.sum(axis=-1) >= 2)
+    if bidding.any():
+        stats["bids/pass_share"] = float((deals.action[bidding] == C.ACTION_GROUPS["BID"][0]).mean())
+    # Spec 012, criterion 16: the same share per contract, for each contract that occurs (not klop).
+    for index, name in enumerate(C.BIDS):
+        if counts[index] and name != "klop":
+            stats[f"deals/declarer_wins_{name.replace(' ', '_')}"] = float(won_by_side[contract == index].mean())
     # Spec 010, criterion 61: the radelci per deal.
     valat_scored = deals.true_parts[first][:, C.SCORE_PARTS.index("valat")] != 0  # zero-sum: every seat has one
     gives = (contract == C.BIDS.index("klop")) | (contract >= C.BIDS.index("berac")) | valat_scored

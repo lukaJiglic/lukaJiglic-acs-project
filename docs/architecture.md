@@ -30,12 +30,12 @@ Built: every contract of the Default preset (klop, the six normal contracts, ber
 
 ## Bots and arena — built (spec 011)
 
-A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the engine by path and is not counted in the binding's source fingerprint, so a bot change never makes the installed `tarok_env` stale.
+A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the engine by path. Since spec 012 the binding compiles it in, and its source fingerprint counts it: a bot change makes the installed `tarok_env` stale.
 
 - **Bots.** `random`, `silent-random` and the rule bot `rule-v0` (34 numbered lines, spec 011). A bot gets a `BotView`: the public view, its own seat's private view and the legal set. Only the arena holds the `Game`. A source scan and a swap test of hidden cards check that a bot reads nothing else.
 - **Arena.** Deal d with seed S is the first deal at table d of a `VecEnv` with base seed S, with zero radelci. Each deal is played in eight seatings (D25). The arena reports a, b, the half difference h that decides (D158) and the half sum s, with 95% intervals, and writes a summary file, a deals file and game records. The result does not depend on the number of threads.
 - **Feature `arena`.** On by default; it brings the thread pool and the engine's `vecenv`. Without it the bots build with no threads, for a later WASM build (D24: the app's levels).
-- Python has no access yet; spec 012 adds it (D174, open point B).
+- **Python.** Since spec 012 the binding `tarok_env` compiles the bots in (without the feature `arena`) as `tarok_env.Bots`, and its fingerprint counts `src/bots`. `evaluate.py --seatings 8` plays a checkpoint against a bot or another checkpoint in the eight seatings, with the arena's deals, letters, keys and statistics: with bots on both sides (`evaluate.match()`) it gives the arena's deals, entries and rewards to the digit, and its statistics within 1e-12.
 
 ## Report (`report/`, `tools/`) — built (spec 021)
 

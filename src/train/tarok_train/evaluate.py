@@ -54,7 +54,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -303,6 +305,235 @@ def evaluate(
     }
 
 
+# ---- eight seatings (spec 012, stage (b)) -------------------------------------------------
+
+SEATINGS_8 = 8
+BOT_KINDS = ("random", "silent-random", "rule-v0")  # tarok_env.Bots, the bots of spec 011
+
+
+def letters(seating: int) -> list:
+    """Who sits where in seating 0 to 7, as the arena of spec 011 has it: seatings 0 to 3 put A
+    alone in seat 0 to 3 among three B; seatings 4 to 7 put B alone in seat 0 to 3 among three A."""
+    if not 0 <= seating < SEATINGS_8:
+        raise ValueError(f"seating {seating}: there are eight, 0 to 7")
+    alone, rest = ("A", "B") if seating < 4 else ("B", "A")
+    out = [rest] * SEATS
+    out[seating % 4] = alone
+    return out
+
+
+class BotPlayer:
+    """A bot of spec 011 (`random`, `silent-random`, `rule-v0`), played by `tarok_env.Bots`.
+
+    The random bots of table t and seat s of a chunk with engine seed S draw from the key
+    (S, t, s, letter). In a chunk with the arena's seed, table t is the arena's deal t, so the
+    draws are the arena's (criteria 3 and 6)."""
+
+    def __init__(self, kind: str):
+        if kind not in BOT_KINDS:
+            raise ValueError(f"no bot {kind!r}: the bots are {', '.join(BOT_KINDS)}")
+        self.kind = kind
+        self.name = kind
+        self.training_seed = None
+
+    def make(self, env, chunk_seed: int, letter: str):
+        bots = tarok_env.Bots(self.kind, env.n, chunk_seed, letter)
+        return lambda rows, obs: env.bot_actions(bots, rows)
+
+
+class NetworkPlayer:
+    """A network that samples from its policy. `make_agent` comes from `network_agent`: one
+    generator for the whole match, so no environment gets the numbers of another."""
+
+    def __init__(self, make_agent, name: str, training_seed=None):
+        self.make_agent = make_agent
+        self.name = name
+        self.training_seed = training_seed
+
+    def make(self, env, chunk_seed: int, letter: str):
+        return self.make_agent(env.n)
+
+
+def play_letters(env, seat_letters: list, agents: dict):
+    """The first deal of every table of a fresh `env`, each seat played by its letter's agent.
+
+    A table whose deal has ended is held until all have ended (spec 009's hold flag), so no
+    later deal is played and no agent is asked for it. Returns the 32-bit rewards (n, 4), the
+    paper entries (n, 4) and the slots of each table's deal."""
+    n = env.n
+    rewards = np.zeros((n, SEATS), dtype=np.float32)
+    entries = np.zeros((n, SEATS), dtype=np.int32)
+    seats_of = {letter: [seat for seat in range(SEATS) if seat_letters[seat] == letter] for letter in ("A", "B")}
+    open_tables = np.ones(n, dtype=bool)
+    taken, opened = [], []
+    while open_tables.any():
+        obs = env.observe()
+        action = np.zeros(n, dtype=np.int64)
+        for letter, seats in seats_of.items():
+            rows = np.flatnonzero(open_tables & np.isin(obs["seat"], seats))
+            if len(rows):
+                action[rows] = agents[letter](rows, obs)
+        taken.append(action)
+        opened.append(open_tables.copy())
+        done, step_reward, _ = env.step(action, hold=~open_tables)
+        ended = done & open_tables
+        if ended.any():
+            rewards[ended] = step_reward[ended]
+            entries[ended] = env.entries[ended]
+        open_tables &= ~done
+    taken, opened = np.array(taken), np.array(opened)
+    slots = [taken[opened[:, table], table].tolist() for table in range(n)]
+    return rewards, entries, slots
+
+
+def _sum(values) -> float:
+    """A sum in the order of the values, as Rust's `Iterator::sum` (NumPy sums pairwise)."""
+    total = 0.0
+    for value in values:
+        total += float(value)
+    return total
+
+
+def interval_of(values) -> dict:
+    """Mean, 95% interval (1.96 standard errors) and standard deviation (n - 1), as the arena."""
+    values = [float(value) for value in values]
+    n = len(values)
+    mean = _sum(values) / n
+    sd = math.sqrt(_sum((value - mean) * (value - mean) for value in values) / (n - 1)) if n > 1 else float("inf")
+    error = sd / math.sqrt(n)
+    return {"mean": mean, "low": mean - 1.96 * error, "high": mean + 1.96 * error, "sd": sd}
+
+
+def deals_needed(sd: float, half_width: float) -> float:
+    """n = (1.96 sd / half width)^2, rounded up: the deals for that half-width of the interval."""
+    return float(math.ceil((1.96 * sd / half_width) ** 2)) if math.isfinite(sd) else math.inf
+
+
+def match_statistics(a_d, b_d) -> dict:
+    """a, b, h = (a - b) / 2 (decides, D158) and s = (a + b) / 2, as the arena of spec 011."""
+    a, b = np.asarray(a_d, dtype=np.float64), np.asarray(b_d, dtype=np.float64)
+    h = interval_of((a - b) / 2.0)
+    if h["low"] > 0:
+        words = "A is ahead of B"
+    elif h["high"] < 0:
+        words = "A is behind B"
+    else:
+        words = "no difference shown"
+    ma, mb = _sum(a) / len(a), _sum(b) / len(b)
+    da, db = [x - ma for x in a], [y - mb for y in b]
+    denominator = math.sqrt(_sum(x * x for x in da) * _sum(y * y for y in db))
+    return {
+        "statistics": {"a": interval_of(a), "b": interval_of(b), "h": h, "s": interval_of((a + b) / 2.0)},
+        "words": words,
+        "correlation": _sum(x * y for x, y in zip(da, db)) / denominator if denominator > 0 else None,
+        "t": h["mean"] / (h["sd"] / math.sqrt(len(a))) if 0 < h["sd"] < math.inf else None,
+    }
+
+
+def finite_or_none(value):
+    """A copy of nested dicts and lists with every NaN or infinity as None: strict JSON, as the arena's serde writes."""
+    if isinstance(value, dict):
+        return {key: finite_or_none(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [finite_or_none(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def behaviour_of(games: list) -> dict:
+    """Per letter: the contracts it declared with their share of all games and win rate, its
+    announcements and kontras per game; the klop rate. As the arena's summary (criterion 15)."""
+    count = sum(len(seatings) for seatings in games)
+    flat = [game for seatings in games for game in seatings]
+    out = {}
+    for letter in ("A", "B"):
+        declared = {}
+        for game in flat:
+            if game["declarer"] is not None and game["letters"][game["declarer"]] == letter:
+                entry = declared.setdefault(game["contract"], [0, 0])
+                entry[0] += 1
+                entry[1] += bool(game["declarer_won"])
+        said = lambda key: sum(sum(game[key][s] for s in range(SEATS) if game["letters"][s] == letter) for game in flat) / count  # noqa: E731
+        out[letter] = {
+            "contracts_as_declarer": {
+                name: {"games": games_won[0], "declarer_share": games_won[0] / count, "win_rate": games_won[1] / games_won[0]}
+                for name, games_won in declared.items()
+            },
+            "announcements_per_game": said("announcements"),
+            "kontras_per_game": said("kontras"),
+        }
+    out["klop_rate"] = sum(game["contract"] == "klop" for game in flat) / count
+    return out
+
+
+def match(player_a, player_b, deals: int, tables: int, seed: int, threads: int, records: int = 0) -> dict:
+    """`deals` seeded deals, each in the eight seatings of D25 (spec 012, criteria 7 and 8).
+
+    Deal d is table d mod `tables` of chunk d // `tables`, whose engine seed is `seed` + chunk,
+    as in `evaluate`. With one chunk and the arena's seed the deals are the arena's. a_d is A's
+    mean reward alone (seatings 0 to 3), b_d B's (seatings 4 to 7). The rewards are the engine's
+    32-bit ones, widened to 64 bits; the means are taken in 64 bits, as the arena does.
+    `records`: that many deals of the first chunk, seating 0, as game records, replayed.
+    """
+    seeds = chunk_seeds(deals, tables, seed)
+    for player, who in ((player_a, "A"), (player_b, "B")):
+        if player.training_seed is not None and player.training_seed in seeds:
+            raise ValueError(
+                f"the evaluation would play a chunk of deals with the engine seed {player.training_seed}, the seed of "
+                f"{who}'s training run (its chunks use the seeds {seeds[0]} to {seeds[-1]}): choose a seed outside that range"
+            )
+    if records > min(tables, deals):
+        raise ValueError(f"at most {min(tables, deals)} records: they come from the first chunk of tables")
+    games = []
+    exported = []
+    for chunk, first in enumerate(range(0, deals, tables)):
+        n = min(tables, deals - first)
+        chunk_games = [[None] * SEATINGS_8 for _ in range(n)]
+        for seating in range(SEATINGS_8):
+            env = EngineEnv(n, seeds[chunk], threads)
+            seat_letters = letters(seating)
+            agents = {"A": player_a.make(env, seeds[chunk], "A"), "B": player_b.make(env, seeds[chunk], "B")}
+            rewards, entries, slots = play_letters(env, seat_letters, agents)
+            for table in range(n):
+                deal_seed = tarok_env.deal_seed(seeds[chunk], table, 0, 0)
+                dealer = tarok_env.first_dealer(table, 0)
+                contract, declarer, won, said, kontras = tarok_env.deal_facts(deal_seed, dealer, slots[table])
+                chunk_games[table][seating] = {
+                    "letters": seat_letters,
+                    "contract": contract,
+                    "declarer": None if declarer < 0 else int(declarer),  # None in klop, as the arena
+                    "declarer_won": won,
+                    "entries": entries[table].tolist(),
+                    "rewards": [float(value) for value in rewards[table]],
+                    "announcements": list(said),
+                    "kontras": list(kontras),
+                }
+                if chunk == 0 and seating == 0 and table < records:
+                    text = tarok_env.record_json(deal_seed, dealer, slots[table])
+                    exported.append({"table": table, "json": text, "entries": entries[table].tolist()})
+        games.extend(chunk_games)
+    a_d = [sum(seatings[k]["rewards"][k] for k in range(4)) / 4.0 for seatings in games]
+    b_d = [sum(seatings[k]["rewards"][k - 4] for k in range(4, 8)) / 4.0 for seatings in games]
+    result = {"deals": deals, "seatings": SEATINGS_8, "a_name": player_a.name, "b_name": player_b.name}
+    result.update(match_statistics(a_d, b_d))
+    a, b = result["statistics"]["a"], result["statistics"]["b"]
+    # The rule before D158, still reported: each one-against-three interval on its own.
+    result["old_rule"] = {
+        "a": {**a, "above_zero": bool(a["low"] > 0), "below_zero": bool(a["high"] < 0)},
+        "b": {**b, "above_zero": bool(b["low"] > 0), "below_zero": bool(b["high"] < 0)},
+    }
+    sd = result["statistics"]["h"]["sd"]
+    result["deals_needed"] = {"0.05": deals_needed(sd, 0.05), "0.1": deals_needed(sd, 0.1)}
+    result["behaviour"] = behaviour_of(games)
+    result["a_d"], result["b_d"] = a_d, b_d
+    result["records"] = exported
+    result["records_exported"] = len(exported)
+    result["records_replayed_equal"] = sum(replays_equal(record["json"], record["entries"]) for record in exported)
+    result["seatings_played"] = games  # for the tests; not written to the file
+    return result
+
+
 CHECKPOINT_KEYS = ("config", "network", "updates", "model", "encoding_version")
 
 
@@ -372,7 +603,7 @@ def main(argv=None) -> int:
         description="A checkpoint on seeded deals, against random legal play (spec 008) or another checkpoint (spec 015)."
     )
     parser.add_argument("--checkpoint", required=True, help="a checkpoint of tarok_train.train")
-    parser.add_argument("--deals", type=int, required=True, help="number of deals; each is played in four seatings")
+    parser.add_argument("--deals", type=int, required=True, help="number of deals; each is played in four seatings (eight with --seatings 8)")
     parser.add_argument("--seed", type=int, required=True, help="seed of the deals; not the seed of the training run")
     parser.add_argument("--tables", type=int, default=500, help="deals played at the same time (memory of the acting cache)")
     parser.add_argument("--threads", type=int, default=6, help="threads of the engine")
@@ -397,6 +628,15 @@ def main(argv=None) -> int:
         action="store_true",
         help="take a checkpoint made with another version of the engine, or before checkpoints held one (spec 009); a warning is printed",
     )
+    parser.add_argument(
+        "--seatings",
+        type=int,
+        choices=(4, 8),
+        default=4,
+        help="4 (the default): the checkpoint in each seat among three opponents, as before spec 012; "
+        "8: the eight seatings of D25 and the half difference h of D158 (spec 012), against random, "
+        "silent-random, rule-v0 (the bots of spec 011) or a checkpoint",
+    )
     args = parser.parse_args(argv)
 
     path = Path(args.checkpoint)
@@ -404,6 +644,11 @@ def main(argv=None) -> int:
     if data is None:
         return 2
     cfg = data["config"]
+    if args.seatings == 8:
+        return main_match(args, path, data)
+    if args.opponent == "rule-v0":
+        print("the rule bot plays only in the eight seatings: add --seatings 8")
+        return 2
     seeds = chunk_seeds(args.deals, args.tables, args.seed)
     if cfg["run"]["seed"] in seeds:
         print(
@@ -556,6 +801,95 @@ def main(argv=None) -> int:
             f"game records: {result['records_exported']} exported, "
             f"{result['records_replayed_equal']} replay to the same entries"
         )
+    return 0
+
+
+def main_match(args, path: Path, data: dict) -> int:
+    """`--seatings 8`: the checkpoint (A) against a bot or a checkpoint (B) in the eight seatings (spec 012)."""
+    cfg = data["config"]
+    device = args.device
+    if device == "auto":
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    if args.opponent in BOT_KINDS:
+        opponent_path = opponent_data = None
+        player_b = BotPlayer(args.opponent)
+        opponent_label = args.opponent
+    else:
+        opponent_path = Path(args.opponent)
+        opponent_data = load_checkpoint(opponent_path, "the opponent's checkpoint", args.other_engine)
+        if opponent_data is None:
+            return 2
+        net_b = load_network(opponent_data, device)
+        # The opponent's run folder, not its run name: two runs of one name give two files.
+        opponent_label = f"{opponent_path.resolve().parent.name}-{opponent_data['updates']:06d}"
+        player_b = NetworkPlayer(
+            network_agent(net_b, opponent_data["config"]["model"], device, args.seed + 1),
+            run_name(opponent_data),
+            opponent_data["config"]["run"]["seed"],
+        )
+    label = "untrained" if args.untrained else f"{data['updates']:06d}"
+    stem = f"match-{label}-vs-{opponent_label}-s{args.seed}-d{args.deals}"
+    out = path.parent / f"{stem}.json"
+    if out.exists() and not args.overwrite:
+        print(f"{out.name} exists next to the checkpoint: it is replaced only with --overwrite")
+        return 2
+    net_a = load_network(data, device, args.untrained)
+    player_a = NetworkPlayer(network_agent(net_a, cfg["model"], device, args.seed), run_name(data), cfg["run"]["seed"])
+    started = time.perf_counter()
+    try:
+        result = match(player_a, player_b, args.deals, args.tables, args.seed, args.threads, args.records)
+    except ValueError as error:
+        print(error)
+        return 2
+    seconds = time.perf_counter() - started
+    result.pop("seatings_played")
+    records = result.pop("records")
+    folder = path.parent / f"{stem}-records"
+    if folder.is_dir():
+        for stale in folder.glob("deal-*.json"):  # of the call that --overwrite replaces
+            stale.unlink()
+    if records:
+        folder.mkdir(parents=True, exist_ok=True)
+        for record in records:
+            (folder / f"deal-{record['table']:04d}.json").write_text(record["json"], encoding="utf-8")
+    result.update(
+        {
+            "checkpoint": None if args.untrained else path.name,
+            "updates": 0 if args.untrained else data["updates"],
+            "opponent_kind": args.opponent if opponent_data is None else "checkpoint",
+            "opponent": None
+            if opponent_data is None
+            else {
+                "checkpoint": opponent_path.name,
+                "run": run_name(opponent_data),
+                "updates": opponent_data["updates"],
+                "folder": opponent_path.resolve().parent.name,
+            },
+            "networks": "sample from their policies; A's generator is seeded with the seed, B's with the seed + 1",
+            "unit": "reward of training: (own entry - mean of the other three) / 50",
+            "seed": args.seed,
+            "tables": args.tables,
+            "threads": args.threads,
+            "device": device,
+            "engine_sources": tarok_env.SOURCE_HASH,
+            "engine_version": tarok_env.ENGINE_VERSION,
+            "checkpoint_engine_version": data.get("engine_version"),
+            "opponent_engine_version": None if opponent_data is None else opponent_data.get("engine_version"),
+            # Criterion 26: the fingerprint each checkpoint was trained on, next to the module's.
+            "checkpoint_engine_sources": data.get("engine_sources"),
+            "opponent_engine_sources": None if opponent_data is None else opponent_data.get("engine_sources"),
+        }
+    )
+    out.write_text(json.dumps(finite_or_none(result), indent=1, allow_nan=False), encoding="utf-8")
+    st = result["statistics"]
+    print(f"A {result['a_name']} ({label}) against B {result['b_name']}: {args.deals} deals in eight seatings, seed {args.seed}")
+    for name, words in (("h", "half difference, decides (D158)"), ("a", "A alone among three B"), ("b", "B alone among three A"), ("s", "half sum")):
+        i = st[name]
+        print(f"{name} {i['mean']:+.4f} ({i['low']:+.4f} to {i['high']:+.4f}), sd {i['sd']:.4f}: {words}")
+    print(f"{result['words']}; deals for a half-width of 0.05: {result['deals_needed']['0.05']:,.0f}")
+    if records:
+        print(f"game records: {result['records_exported']} exported, {result['records_replayed_equal']} replay to the same entries")
+    print(f"{seconds:.1f} s; written {out.name}")
     return 0
 
 
