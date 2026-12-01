@@ -1,0 +1,41 @@
+/* Design tokens of Tarok trener (spec 019, criterion 19; D60).
+   The only file with colour literals. Colours are named by material;
+   greys lean warm. --fired-clay is clay one step darker, chosen by the
+   user on 2026-12-01 so the red suits reach 4.5:1 on the card face. */
+:root {
+  /* Backgrounds: cream, parchment, chalk. */
+  --cream: #f5efe4;
+  --parchment: #ece2cf;
+  --chalk: #faf6ee;
+
+  /* Text: carbon (headings), ink (body), stone (muted). */
+  --carbon: #231f1b;
+  --ink: #3a332c;
+  --stone: #74695c;
+
+  /* Accents: clay strong and rare, sage soft. */
+  --clay: #c4532a;
+  --fired-clay: #a5421f;
+  --sage: #7a8f6e;
+  --ochre: #b8893a;
+
+  /* Ink tints for borders, never black alpha. */
+  --ink-05: rgba(58, 51, 44, 0.05);
+  --ink-10: rgba(58, 51, 44, 0.1);
+  --ink-20: rgba(58, 51, 44, 0.2);
+  --chalk-60: rgba(250, 246, 238, 0.6);
+
+  /* Clay-tinted shadows (criterion 22). */
+  --shadow-clay: 0 6px 18px rgba(196, 83, 42, 0.2);
+  --shadow-clay-small: 0 2px 6px rgba(196, 83, 42, 0.18);
+
+  /* Type: three roles, never crossed (criterion 20). */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Space Mono', ui-monospace, 'Courier New', monospace;
+
+  /* Layout. */
+  --column: 560px;
+  --radius: 10px;
+  --band-height: 132px;
+}

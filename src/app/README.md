@@ -1,3 +1,64 @@
 # src/app
 
-The Vue 3 web app (PWA): Home, Learn, the Table in three modes, Review, Rules, Levels, Settings. The engine and the model run in the browser. Empty until the app-shell spec.
+The Vue 3 web app of Tarok trener (PWA, spec 019). Phone first, Slovenian first. Deployed to GitHub Pages at `https://lukajiglic.github.io/lukaJiglic-acs-project/`.
+
+Built so far (spec 019): Home, Settings with About, the setup sheet, the craft look (tokens, fonts, noise overlay), i18n keys, the engine worker, the service worker and the manifest. The table comes with stage (e) of spec 019.
+
+## Layout
+
+- `src/views/`: Home (SC-01), Settings (SC-09), Play (SC-03).
+- `src/components/`: the noise overlay, the page bar.
+- `src/stores/`: two Pinia stores. `game` holds the game and session data and talks to the engine worker. `table` holds the table's UI state.
+- `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26).
+- `src/lib/`: hash router, settings (localStorage through VueUse), speeds, motion rules, install hint, service worker registration.
+- `src/i18n/`: `t(key)` and the Slovenian texts. Every visible string has a key.
+- `src/styles/tokens.css`: the palette, named by material. The only file with colour literals.
+- `src/fonts/`: Playfair Display, Lora and Space Mono as woff2, with `OFL.txt`. Copied from the pinned `@fontsource` packages by `scripts/copy-fonts.mjs`.
+- `public/icons/`: the PWA icons, drawn by `scripts/make-icons.py` (standard library).
+- `pwa.config.ts`: the manifest and the service worker options.
+- `tests/unit/`: Vitest unit and component tests. `tests/e2e/`: Playwright tests in Chromium and WebKit.
+
+## Commands
+
+Run these in cmd from `src\app`. Node 24 is pinned in `.nvmrc` and `package.json`.
+
+Install:
+
+```
+npm ci
+```
+
+Develop (opens at `http://localhost:5173/lukaJiglic-acs-project/`):
+
+```
+npm run dev
+```
+
+Checks:
+
+```
+npm run lint
+npm run typecheck
+npm run check:style
+npm test
+```
+
+Browser tests. Once per machine, Playwright downloads its browsers (about 250 MB):
+
+```
+npx playwright install chromium webkit
+npm run e2e:build
+npm run e2e
+```
+
+Build for Pages:
+
+```
+npm run build
+```
+
+## Notes
+
+- Hash routes (`#/igra`, `#/nastavitve`): Pages has no fallback for deep links.
+- The service worker never reloads an open page. A new version waits and takes over at the next start of the app.
+- Licences: code MIT (`LICENSE`), cards CC BY 4.0 (`LICENSE-assets`), fonts OFL 1.1 (`src/fonts/OFL.txt`).

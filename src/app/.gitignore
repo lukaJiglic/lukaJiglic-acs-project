@@ -1,0 +1,7 @@
+# Build output and test reports of the app (spec 019).
+node_modules/
+dist/
+dist-next/
+dev-dist/
+test-results/
+playwright-report/

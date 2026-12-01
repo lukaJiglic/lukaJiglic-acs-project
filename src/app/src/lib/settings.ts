@@ -1,0 +1,41 @@
+// Settings in localStorage through VueUse (D58, criterion 52).
+import { useStorage } from '@vueuse/core'
+import { computed, type WritableComputedRef } from 'vue'
+import { SPEED_ORDER, type Speed } from './speed'
+
+export interface Settings {
+  speed: Speed
+  confirmPlay: boolean
+  installHintDismissed: boolean
+  /** Set when the first session starts; the intro sentence then hides. */
+  everStarted: boolean
+}
+
+export const SETTINGS_KEY = 'tarok.settings'
+const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false }
+
+/** A stored value of an older version falls back to the default. */
+function valid<K extends keyof Settings>(k: K, v: Settings[K]): Settings[K] {
+  if (k === 'speed') return (SPEED_ORDER.includes(v as Speed) ? v : DEFAULTS.speed) as Settings[K]
+  return typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k]
+}
+
+type SettingRefs = { [K in keyof Settings]: WritableComputedRef<Settings[K]> }
+
+/** One ref per setting. Instances with the same key stay in sync (VueUse). */
+export function useSettings(): SettingRefs {
+  const state = useStorage<Settings>(SETTINGS_KEY, { ...DEFAULTS }, localStorage, { mergeDefaults: true, flush: 'sync' })
+  const field = <K extends keyof Settings>(k: K) =>
+    computed<Settings[K]>({
+      get: () => valid(k, state.value[k]),
+      set: (v) => {
+        state.value = { ...state.value, [k]: v }
+      },
+    })
+  return {
+    speed: field('speed'),
+    confirmPlay: field('confirmPlay'),
+    installHintDismissed: field('installHintDismissed'),
+    everStarted: field('everStarted'),
+  }
+}

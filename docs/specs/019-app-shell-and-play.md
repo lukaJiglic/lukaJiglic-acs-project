@@ -298,4 +298,66 @@ Not touched: `src/engine`, `src/bots`, `src/train`, `docs/encoding.md`, `docs/pl
 
 ## Results
 
-Empty until the spec is executed.
+Executed by a parallel session (D109) from 2026-12-01, Claude Code with `claude-opus-5-5`. The session commits nothing; the main session commits per stage.
+
+### Decisions taken by the user during the execution
+
+- **2026-12-01, fonts:** download Playfair Display, Lora and Space Mono through the npm packages `@fontsource/playfair-display`, `@fontsource/lora` and `@fontsource/space-mono` 5.3.0 (OFL). Only the Latin and Latin Extended woff2 files and the licences are copied into the app. Answer to: "May I download their woff2 files? … via @fontsource".
+- **2026-12-01, Playwright:** run `npx playwright install chromium webkit`. Answer: "Yes, both".
+- **2026-12-01, WASM tools:** the user ran both install commands of "User actions". Answer: "Yes, both done".
+- **2026-12-01, red suits on the cards:** clay `#c4532a` reaches only 4.22:1 on the card face, below criterion 16. The user chose "fired clay" `#a5421f` (5.73:1) for srce and karo on the cards, kept as the token `--fired-clay`. Clay stays the accent elsewhere. Answer: "Fired clay #a5421f".
+
+The main session records these in `decisions.md`.
+
+### Stage (b), cards: criteria 12 to 17
+
+Built: `src/assets/cards/generate.py` (standard library), `src/assets/cards/test_cards.py` (25 tests, `unittest`), the 54 files in `src/assets/cards/svg/`, the README.
+
+| # | Result |
+|---|---|
+| 12 | Met. One template string and one data table write 54 files `00-tarok-01.svg` … `21-skis.svg` … `53-kriz-kralj.svg`, in the order of `docs/encoding.md` section 1. A test checks the imports are standard library only and that the script holds one `<svg` template. |
+| 13 | Met. Two runs into two folders give identical bytes. `generate.py --check` exits 1 and names the file when a card differs, is missing, or is not made by the script; tests cover all three. Files are UTF-8 with LF. |
+| 14 | Met. Taroks I to XXI, škis "Š", suit cards K D C F and 4 3 2 1 or 7 8 9 10, each with its suit mark (D176 F a). Tested per card against a table written by hand from `encoding.md`. |
+| 15 | Met. The index mark and the suit mark lie in the left 35% and top 35% (x ≤ 67 of 70, y ≤ 98 of 105 in a 200 × 300 card). The text width is fixed by `textLength`, so the box does not depend on the font. Long numerals are condensed (XVIII at font size 36, XXI at 52, others at 54). The overlap part is checked in the app at stage (e) (criterion 38). |
+| 16 | Met. Contrast on the card face `#faf6ee`: carbon 15.18:1, fired clay 5.73:1. The suit marks are drawn as paths, not glyphs. In a greyscale raster (48 × 48) the largest overlap between two suits is pik and križ at IoU 0.70 (limit 0.75); per-suit shape features (heart notch, empty diamond corners, spade point, gaps between club lobes) are tested too. Swapping any two suit shapes in the generator fails a test (checked for 4 swaps). |
+| 17 | Met. README and every SVG say CC BY 4.0 and point to `LICENSE-assets`; the README names the script. No `<image>`, no links, no embedded fonts: all art is drawn by the script. |
+
+Design notes: the face is chalk with a parchment centre panel. The centre numeral of a tarok is a low-contrast watermark (`#d6c6a6`), so a cut-off numeral in an overlapped hand never reads as the card's value; only the index carries it. Court cards have a ringed centre mark. Cards carry no `id` attributes, so many can be inlined in one page. 54 files: 140,553 bytes, 5,911 bytes gzipped together.
+
+Review pass (separate Opus agent): no serious faults. Fixed after it: `id` attributes replaced by `data-part`; the suit shapes tested by features, not only by their `data-suit` label; no colour override below the index group; the missing-file case asserted; `--check` also reports stray files of any type.
+
+### Stage (c), shell: criteria 18 to 32 and 55 to 60
+
+Built: the app in `src/app` (Vue 3.5.46, Pinia 4.1.0, Vite 8.4.0, TypeScript 6.0.3, VueUse 15.1.0, vite-plugin-pwa 2.0.0, GSAP 3.15.1, idb-keyval 6.3.0), Home, Settings with About, the setup sheet (its "Začni" stays disabled until stage e), the engine worker, the manifest and service worker, `.github/workflows/app.yml`. Tests: 61 Vitest unit and component tests (`tests/unit`), 9 Playwright tests run in Chromium and WebKit (18 runs, `tests/e2e`). Lint, `vue-tsc` and `scripts/check-style.mjs` report nothing.
+
+Other npm packages, beside the ones the spec names: `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `happy-dom`, `fake-indexeddb`, `@playwright/test`, `eslint`, `@eslint/js`, `eslint-plugin-vue`, `vue-eslint-parser`, `typescript-eslint`, `globals`, `@types/node`, `@vue/tsconfig`, `workbox-window` (the plugin's peer), and the three `@fontsource` packages. All development only, all pinned. TypeScript is 6.0.3, not 7: typescript-eslint 8.74 accepts TypeScript below 6.1. `npm audit` reports 7 moderate advisories, all in build tooling (minimatch under workbox-build and editorconfig); none ships in the app. Its fix would downgrade vite-plugin-pwa to 1.1.0; not applied.
+
+| # | Result |
+|---|---|
+| 18 | Met. Every version in `package.json` is exact; `package-lock.json` (lockfile 3) matches it, checked by a test. Node: `engines` `>=24 <25` and `.nvmrc` `24`. |
+| 19 | Met. `src/styles/tokens.css` holds cream, parchment, chalk, carbon, ink, stone, clay `#c4532a`, sage `#7a8f6e`, `--ink-05/10/20` (ink with alpha), plus `--fired-clay`, `--ochre`, `--chalk-60` and the clay shadows. A test checks red ≥ green and red > blue in every neutral. The style script finds no colour literal elsewhere (hex, rgb/hsl, named colours anywhere in a value, inline styles, SVG `fill`/`stroke`). |
+| 20 | Met. 12 woff2 files (Latin and Latin Extended; Playfair Display 700, Lora 400, 400 italic, 700, Space Mono 400, 700), 202,404 bytes, with one `OFL.txt` holding the three licences. No sans-serif family in any stylesheet or in `index.html`. |
+| 21 | Met. `NoiseOverlay.vue`: an inline SVG with `feTurbulence`, `position: fixed`, `opacity: 0.03`, `pointer-events: none`. |
+| 22 | Met for Home. Carbon band with a `polygon()` clip-path diagonal over the cream body; tiles enter with a 55 ms stagger; shadows are clay-tinted tokens. The table's carbon status bar is stage (e). |
+| 23 | Met for Home. GSAP runs the tile entrance; hover and press are CSS and use the `translate` property, apart from GSAP's `transform`. `assertAnimatable` refuses a target that holds an absolute, fixed or sticky child with a z-index. With `prefers-reduced-motion` no tween runs. Card moves are stage (e). |
+| 24 | Met. `t(key)` with `src/i18n/sl.ts`; keys are typed, so a missing key fails `vue-tsc`. The style script finds no text literal in a template, no string literal in a mustache or a bound text attribute, no static `aria-label`/`title`/`alt`. ESLint's `vue/no-bare-strings-in-template` is a second net. |
+| 25 | Met for the pages of this stage (Home, setup, Settings). Playwright at 360 × 800, 412 × 915 and 1280 × 800: `scrollWidth ≤ clientWidth`. Above 900 px the column (max 560 px) is centred within 2 px. The table is checked at stage (e). |
+| 26 | Met. `src/engine/connect.ts` starts `worker.ts` as a module worker; the store sends `{id, kind}` messages; replies match by id; a worker error rejects every waiting and later request. A test scans the sources: only the worker may import the WASM package. Until stage (a) the worker answers `hello` with the engine version read from `src/engine/Cargo.toml` at build time; a browser test reads it from the footer, through the real worker. |
+| 27 | Met. Two `defineStore` calls in the sources: `game` and `table`. Settings are not a store (VueUse, criterion 52). |
+| 28 | Met. "Tarok trener" and an online/offline mark ("na spletu", "brez povezave"); tiles Učenje, Igra, Svetovalec in the order of D2, each led by a colour swatch; Učenje and Svetovalec dimmed with "kmalu" and `aria-disabled`; links Pravila and Stopnje dimmed, Nastavitve live (D176 C). Igra opens `#/igra`, the setup sheet. |
+| 29 | Met for the card itself: shown when the store has an unfinished session, with mode, deal number and signed score; a tap opens the table. The stored session behind it is stage (e). |
+| 30 | Met. Footer: "aplikacija 0.1.0", "pogon 0.4.0", "brez modela". |
+| 31 | Met. First run: no "Nadaljuj", one intro sentence. The install hint shows on `beforeinstallprompt`, "Namesti" calls the browser's prompt, "Ne zdaj" hides it for good. |
+| 32 | Met. Hash routes (reading 5). Playwright reloads `#/nastavitve` and `#/igra` at `/lukaJiglic-acs-project/`, online and offline. |
+| 55 | Met. Speed hitro, normalno, počasi (default normalno); "Potrdi pred igranjem" on by default. Both in localStorage under `tarok.settings`. A stored value of an older version falls back to the default. No language row (D176 G). Speeds are in `src/lib/speed.ts` (reading 10). |
+| 56 | Met. About: app version, engine version, "brez modela", "koda: MIT", "karte in besedila: CC BY 4.0", "pisave: OFL 1.1", the repository link, the connection status. |
+| 57 | Met. Manifest: "Tarok trener", start URL and scope `/lukaJiglic-acs-project/`, standalone, portrait, theme carbon and background cream (a test compares them with the tokens). Icons 192, 512 and maskable 512 px, plus a 180 px Apple icon, drawn by `scripts/make-icons.py` (standard library; two fanned cards with a clay heart on carbon). |
+| 58 | Met for the shell. Workbox precaches `js, css, html, wasm, woff2, png, svg, webmanifest`: 27 files, 399.8 KiB now (the `.wasm` joins at stage a). Playwright: after one online load the routes load with the network off. Playing a whole deal offline is checked at stage (e). The UI never waits for the cache. |
+| 59 | Met. `registerType: 'prompt'` with no prompt, no `skipWaiting`, no `clientsClaim`, and `onNeedReload` set to do nothing (the plugin's default would reload the page when a new worker takes control). Playwright: with the app open, the test server switches to a second build; the new worker installs and waits; the page is the same document with the old version; after the page is closed, the next start shows the new version. Chromium and WebKit. |
+| 60 | Met for this stage; the WASM build and the parity tests join at stage (a). `app.yml` runs on pushes and pull requests that touch `src/app`, `src/engine`, `src/assets/cards` or the workflow. Order: install, lint, type check, style check, unit tests, the cards (`--check` and their tests), browser tests, build. On a push to `main` the `deploy` job (needs `app`) uploads `src/app/dist` to Pages. Runs on `main` are never cancelled half way. A test reads the workflow. Not yet run on GitHub. |
+
+Build: the app's JavaScript is 163.4 kB (63.6 kB gzipped), CSS 13.2 kB (2.8 kB gzipped), the worker 0.3 kB.
+
+**Before the first push of this stage: GitHub Pages must be switched on** (open point I; Settings → Pages → Source: GitHub Actions). Without it the `deploy` job of `app.yml` fails. D176 I (a): Claude switches it on with the GitHub CLI after the user's yes at that time.
+
+Review pass (separate Opus agent). Fixed after it: the worker's load errors now reject waiting requests; `onNeedReload` set explicitly (criterion 59); the style script now also catches strings in mustaches and bound attributes, named colours anywhere in a value, SVG colour attributes, `<svg><title>`, and no longer misreads `>` inside an attribute; ESLint's bare-strings rule added; GSAP and the CSS hover no longer animate the same property; the GSAP guard covers fixed and sticky children; install buttons 44 px high; the back button returns through history; an unknown stored speed falls back to the default; deploy runs are not cancelled; the workflow pins Python 3.12; weak tests made exact (the "Nadaljuj" line, the precache patterns, the install prompt). Left as is: the `.ts` sources are not scanned for visible strings (texts come from `t()` by type); the build step builds a third time instead of reusing the browser-test build.

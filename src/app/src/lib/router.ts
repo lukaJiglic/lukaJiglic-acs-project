@@ -1,0 +1,39 @@
+// Hash routes (spec 019, reading 5): GitHub Pages has no fallback for deep
+// links, and a hash route reloads offline without a 404 trick.
+import { ref } from 'vue'
+
+export type RouteName = 'home' | 'play' | 'settings'
+
+const HASHES: Record<RouteName, string> = { home: '#/', play: '#/igra', settings: '#/nastavitve' }
+
+export function resolveRoute(hash: string): RouteName {
+  const found = (Object.keys(HASHES) as RouteName[]).find((name) => HASHES[name] === hash)
+  return found ?? 'home'
+}
+
+/** The current route; follows the hash. */
+export const route = ref<RouteName>(resolveRoute(window.location.hash))
+
+window.addEventListener('hashchange', () => {
+  route.value = resolveRoute(window.location.hash)
+})
+
+/** Steps taken inside the app, so "back" can return through history. */
+let depth = 0
+
+export function navigate(name: RouteName): void {
+  depth += 1
+  window.location.hash = HASHES[name]
+  route.value = name
+}
+
+/** The back button of a page: one step back, or Home when the app was opened here. */
+export function goBack(): void {
+  if (depth > 0) {
+    depth -= 1
+    window.history.back()
+  } else {
+    window.location.replace(HASHES.home)
+    route.value = 'home'
+  }
+}

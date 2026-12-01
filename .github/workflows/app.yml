@@ -1,0 +1,89 @@
+name: app
+
+# Spec 019, criterion 60: the web app. Lint, type check, unit and component
+# tests, the card check, the browser tests, then the build. On a push to
+# main with all of these green, the build goes to GitHub Pages (D57).
+on:
+  push:
+    paths:
+      - 'src/app/**'
+      - 'src/engine/**'
+      - 'src/assets/cards/**'
+      - '.github/workflows/app.yml'
+  pull_request:
+    paths:
+      - 'src/app/**'
+      - 'src/engine/**'
+      - 'src/assets/cards/**'
+      - '.github/workflows/app.yml'
+
+permissions:
+  contents: read
+
+# A newer push cancels an older run, but never a run on main: a deploy
+# must not stop half way.
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/app/.nvmrc
+          cache: npm
+          cache-dependency-path: src/app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npx eslint . --max-warnings 0
+      - name: Type check
+        run: npx vue-tsc --noEmit
+      # Criteria 19, 20 and 24.
+      - name: Style check
+        run: node scripts/check-style.mjs
+      - name: Unit and component tests
+        run: npx vitest run
+      # Criteria 12 to 17: the cards match their script, and their tests pass.
+      - name: Cards
+        working-directory: .
+        run: |
+          python3 src/assets/cards/generate.py --check
+          python3 -m unittest discover -s src/assets/cards -v
+      - name: Browser tests
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npm run e2e:build
+          npx playwright test
+      - name: Build
+        run: npx vite build
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: src/app/dist
+
+  deploy:
+    needs: app
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
