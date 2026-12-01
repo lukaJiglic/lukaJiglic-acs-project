@@ -12,6 +12,15 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-01 — spec 012, the first pair: run log (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
+
+**Done:** the first pair of spec 012 ran in the chain `src/train/runs/s012/chain.sh`: three free GPU readings before each run, no stop, no resume. Configs `full-c-mlp.toml` and `full-c-transformer.toml`, seed 12, commit `6748bb8`, module `0b92f566a760ceef`. Then the evaluations of criteria 21 to 24. The second seeds started after it.
+- `full-c-mlp-20261201-144306`: 14:43 to 16:02, 3,000 updates, 107,517,411 steps, 1.33 hours of updates, 22,530 decisions per second, 0 illegal actions. Last checkpoint SHA-256 `e4e896b0ba48b725433456e419df1a30269aea293f1e8bf3bb1d34a682cbbcb8`.
+- `full-c-transformer-20261201-160545`: 16:05 to 22:09, 3,000 updates, 107,410,293 steps, 6.07 hours of updates, 4,919 decisions per second, 0 illegal actions, peak reserved 4,490 MiB. Last checkpoint SHA-256 `228704277b95ff05c55e2ce479b8b178ce77743d510f4292e2107a0e019d1016`.
+**Measurements:** against `rule-v0`, 10,000 deals in eight seatings: MLP h −0.024 (−0.029 to −0.019), behind; transformer h +0.004 (−0.002 to +0.010), no difference shown. G4 is not met. Both still improve at update 3,000. The transformer is ahead of the MLP: h +0.011 (+0.004 to +0.019). Spread between the two networks: sd of h 0.387, so 230 deals for a half-width of 0.05. The monitors and all evaluations are in the spec's Results.
+**Broken:** nothing.
+**Next:** the second seeds (about 8 hours) and their comparisons; then the batch on what follows G4 (D179 F).
+
 ## 2026-12-01 — spec 019 stages (b) and (c) (side session `spec-019-app`, claude-opus-5-5; committed by session 3; ai-log rows 11g, 11h)
 
 **Done:** Batch 27 answered (D180); spec 019 approved; `wasm-bindgen` 0.2.130 pinned. The side session built stage (b), the 54 cards from one script, and stage (c), the app shell: tokens, fonts, i18n, Home, Settings, the PWA and the workflow `app.yml`. Four answers of the user during the build are D181. The main session ran the tests again and committed the two stages.

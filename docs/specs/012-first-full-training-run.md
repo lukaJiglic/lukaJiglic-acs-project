@@ -197,3 +197,71 @@ Commit `07556ab`, module `0b92f566a760ceef`. Three free GPU readings a minute ap
 | Records replayed equal | 10 of 10 | 10 of 10 |
 
 **Passes.** Nothing stopped with an error; no action was illegal. After 20 updates both networks are behind the rule bot, as expected. The evaluations are much faster than the spec's estimate: 10,000 deals in eight seatings should take about one minute for the MLP and four for the transformer, so all evaluations of the first pair take well under an hour. The two folders were deleted after this was written, as the criterion says.
+
+### Stages (e) and (f): the first pair (criteria 20 to 26; 2026-12-01)
+
+A detached script ran the chain (`src/train/runs/s012/chain.sh`, untracked; its log `chain.log` and a GPU sample per minute `gpu-samples.log`). Each run waited for three free GPU readings a minute apart. Commit `6748bb8`, module `0b92f566a760ceef`. No run stopped; no resume was needed.
+
+**The run log (criterion 20).** From `python -m tarok_train.full_report <run folder>`.
+
+| | MLP, seed 12 | Transformer, seed 12 |
+|---|---|---|
+| Folder | `full-c-mlp-20261201-144306` | `full-c-transformer-20261201-160545` |
+| Wall time | 14:43 to 16:02 | 16:05 to 22:09 |
+| Updates; steps (decisions played) | 3,000; 107,517,411 | 3,000; 107,410,293 |
+| Hours of logged updates; decisions per second | 1.33; 22,530 | 6.07; 4,919 |
+| Illegal actions | 0 | 0 |
+| Peak memory (tensors / reserved) | 359 / 598 MiB | 2,686 / 4,490 MiB |
+| SHA-256 of `checkpoint-003000.pt` | `e4e896b0…a682cbbcb8` | `228704277b…0e019d1016` |
+
+The full hashes are in the progress entry. The transformer's speed is under G3's old 10,000 decisions per second, as in spec 008 (C13 is still open). The whole card read at most 5,525 MiB during the transformer run.
+
+Monitors at updates 500, 1,500 and 3,000 (MLP / transformer):
+
+| Monitor | 500 | 1,500 | 3,000 |
+|---|---|---|---|
+| dve | 0.85 / 0.87 | 0.53 / 0.01 | 0.52 / 0.01 |
+| ena | 0.15 / 0.10 | 0.21 / 0.65 | 0.22 / 0.44 |
+| solo tri | 0 / 0 | 0.23 / 0.34 | 0.25 / 0.55 |
+| klop | 0.002 / 0 | 0 / 0 | 0.002 / 0 |
+| bids that pass | 0.67 / 0.69 | 0.64 / 0.60 | 0.65 / 0.59 |
+| declarer's side wins | 0.70 / 0.71 | 0.66 / 0.69 | 0.68 / 0.68 |
+| trula announced | 0.09 / 0.17 | 0.16 / 0.23 | 0.17 / 0.14 |
+| kontra on a bonus | 0.04 / 0.05 | 0.12 / 0.11 | 0.15 / 0.07 |
+| radelci given per deal | 0.014 / 0.021 | 0.007 / 0.021 | 0.028 / 0.014 |
+| partner accuracy (uniform guess) | 0.88 (0.85) / 0.88 (0.81) | 0.89 (0.85) / 0.92 (0.83) | 0.88 (0.82) / 0.92 (0.82) |
+| critic's explained variance | 0.33 / 0.21 | 0.30 / 0.57 | 0.45 / 0.58 |
+| entropy of play | 0.46 / 0.69 | 0.60 / 0.61 | 0.52 / 0.59 |
+
+Both networks leave the high contracts and klop within the first updates, as in the check of spec 010. Then the bidding opens up again: the transformer moves from dve to ena and solo tri by update 1,500; the MLP follows more slowly. Berač, solo brez and valat are not played after the first updates.
+
+**The evaluations (criteria 21 to 24).** Eight seatings; h decides (D158).
+
+h of every 500th checkpoint against `rule-v0`, 2,000 deals, seed 12000:
+
+| Update | 500 | 1,000 | 1,500 | 2,000 | 2,500 | 3,000 |
+|---|---|---|---|---|---|---|
+| MLP | −0.089 | −0.089 | −0.085 | −0.032 | −0.026 | −0.018 |
+| Transformer | −0.120 | −0.087 | −0.048 | −0.058 | +0.012 | +0.007 |
+
+The last checkpoints:
+
+| A against B | Deals, seed | h (95% interval) | a | b |
+|---|---|---|---|---|
+| MLP, `rule-v0` | 10,000, 12100 | −0.024 (−0.029 to −0.019), behind | −0.038 (−0.044 to −0.033) | |
+| Transformer, `rule-v0` | 10,000, 12100 | +0.004 (−0.002 to +0.010), no difference shown | −0.033 (−0.041 to −0.025) | |
+| MLP, `random` | 2,000, 12200 | +16.59 (+16.13 to +17.05), ahead | | |
+| Transformer, `random` | 2,000, 12200 | +22.66 (+22.09 to +23.23), ahead | | |
+| MLP, `silent-random` | 2,000, 12300 | +5.81 (+5.71 to +5.91), ahead | | |
+| Transformer, `silent-random` | 2,000, 12300 | +5.97 (+5.86 to +6.07), ahead | | |
+| Transformer, MLP | 10,000, 12400 | +0.011 (+0.004 to +0.019), ahead | −0.014 (−0.024 to −0.003) | −0.036 (−0.044 to −0.027) |
+
+- **G4 (criterion 23): not met.** Under D158 the transformer and the rule bot show no difference: h +0.004 (−0.002 to +0.010). In G4's own wording, one transformer seat among three rule bots, it is behind: a −0.033 (−0.041 to −0.025). Under D179 F (a) the spec is done anyway; the next step goes to the user as a batch.
+- **Both networks are still improving at update 3,000.** h against the rule bot rose by about 0.07 (MLP) and 0.13 (transformer) from update 500.
+- **The transformer is ahead of the MLP** (criterion 24), as spec 015 found on flow A.
+- 100 records of each last checkpoint against `rule-v0` replay to the same entries (criterion 22).
+- All 19 evaluation files name the module's fingerprint `0b92f566a760ceef`, and so do their checkpoints (criterion 26).
+
+**The spread between two networks (criterion 25).** In the transformer–MLP pair the sd of h per deal is 0.387. A half-width of 0.05 needs 230 deals and 0.1 needs 58. Against a bot the spread is larger: sd of h 0.25 (MLP) and 0.30 (transformer) against `rule-v0` at update 3,000, 2.4 against `silent-random`, 13 against `random`. The counts of D25 (2,000 and 10,000) are far above what network comparisons need; new counts go to the user.
+
+The second seeds (D179 B) started after this pair; their results follow.
