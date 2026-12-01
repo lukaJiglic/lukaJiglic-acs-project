@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-01 — spec 019 stages (b) and (c) (side session `spec-019-app`, claude-opus-5-5; committed by session 3; ai-log rows 11g, 11h)
+
+**Done:** Batch 27 answered (D180); spec 019 approved; `wasm-bindgen` 0.2.130 pinned. The side session built stage (b), the 54 cards from one script, and stage (c), the app shell: tokens, fonts, i18n, Home, Settings, the PWA and the workflow `app.yml`. Four answers of the user during the build are D181. The main session ran the tests again and committed the two stages.
+**Measurements:** cards: `generate.py --check` OK, 25 tests. App: lint, type check and style check clean; 61 unit tests; 18 browser runs (Chromium and WebKit) pass on this PC.
+**Broken:** `app.yml` has not run on GitHub yet; its deploy job needs GitHub Pages switched on (open point I, the user's yes). `npm audit` lists 7 moderate advisories in build tools; their fix would downgrade vite-plugin-pwa, so they stay.
+**Next:** the Pages switch, then the push; stages (a) and (d), the WASM binding with the bots, in the side session.
+
 ## 2026-12-01 — spec 012 runs started; spec 019 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
 
 **Done:** stage (d) of spec 012 passed (`6748bb8`). The run chain started at 14:43 as a detached script (`src/train/runs/s012/chain.sh`, untracked): the MLP, the transformer, their evaluations, the pair, then the second seeds. Spec 019 aligned with the built crate `tarok-bots`: the bot section rewritten, criteria 1, 2, 6, 8, 33 and 49 changed, open point J added (Batch 27). Spec 020's text names the bots crate too.
