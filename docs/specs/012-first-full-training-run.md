@@ -1,0 +1,164 @@
+# 012 — First full training run
+
+Status: **draft** (2026-12-01). Criteria 1 to 30, five readings and open points A to F wait for the user (Batch 26).
+
+Build-plan row 012. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Executed in the main session: the GPU runs need it, and the binding is shared with every later Python step.
+
+## Goal
+
+The first full training run on the Default preset (D107), measured against the bots of spec 011.
+
+- Python gets the bots of spec 011 through the binding (D174, open point B of spec 011).
+- `evaluate.py` plays the eight seatings of D25 and decides by half the paired difference h (D158).
+- Both networks train on flow C (engine 0.4.0) with the aligned collection (D159), long enough to show whether they still improve.
+- Every 500th checkpoint is measured against `rule-v0`. The last checkpoints are measured against `rule-v0`, `random` and `silent-random`, and the transformer against the MLP (D153, D158).
+- The spread between two networks is measured, so the deal counts of D25 can be set from data (D174, open point F of spec 011).
+
+Done when (build plan, section 1): a run of at least 10^7 steps completes, checkpoints are saved, the monitors are logged, and the checkpoint is measured against the random bot and the rule bot on seeded duplicate deals. Results and failures go to `docs/progress.md`. A step is one decision of one seat, as G3 and C13 count them.
+
+## Why
+
+- G4 asks for a transformer that beats the rule bot. Nothing has measured a network against the rule bot yet.
+- The training check of spec 010 (200 updates) ended with both networks on dve in 86% to 95% of the deals. Whether the bidding opens up again with longer training is not known.
+- Spec 015 showed both networks still improving at update 2,000 on flow A, and the transformer ahead of the MLP. D153 asked to look at that again at this run, with two seeds per network on flow B if time allows. Flow C has replaced flow B since engine 0.4.0, so the seeds run on flow C.
+- The app's Play against a network needs released weights (D79). This run picks the checkpoint; open point E says when and in which format it goes into `models/`.
+
+## Needs
+
+- Specs 010 and 011 committed (engine 0.4.0, crate `tarok-bots`). Both are done.
+- The GPU free for the runs: three free readings before each start (standing rule). The runs take about 12 hours with open point B (a) at its recommendation; see "Time".
+- No change under `src/engine`, `src/bots` or `src/train/tarok_env` from the start of stage (d) until the last evaluation of stage (f) (reading 5). Spec 019, built while this spec trains (D173), must not touch those folders in that time; its "Not touched" list gets `src/bots` when its criteria are aligned. Spec 020 changes `src/engine/src`, so it starts after stage (f), also when the second seeds run.
+
+## In scope
+
+1. **Stage (a): the bots in the binding.** `tarok_env` depends on `tarok-bots` without its default feature (no thread pool of its own). A class `tarok_env.Bots` holds one bot per seat of each table and returns their actions for a `VecEnv`.
+2. **Stage (b): eight seatings in `evaluate.py`.** A new option `--seatings 8`. The checkpoint is A; the opponent B is `random`, `silent-random`, `rule-v0` or a checkpoint. The default `--seatings 4` and its files stay as they are, so the commands of earlier specs give their files again.
+3. **Stage (c): monitors.** The share of deals the declarer's side wins, per contract, and the share of bids that pass. A report script that writes the monitor table of a run.
+4. **Stage (d): a short check** on the rebuilt module: 20 updates per network and a small evaluation.
+5. **Stage (e): the runs.** Two configs (four with open point B (a)), the runs, the run log.
+6. **Stage (f): the evaluations** of criteria 21 to 26.
+7. **Stage (g): the release** as open point E decides.
+
+## Out of scope
+
+- A change of the rules, the encoding, the reward, the network sizes or the PPO settings. The runs use the settings of the flow C check (`check-c-*.toml`) key by key, except the run's name, seed, length, checkpoint interval and time limit.
+- The rule bot as a training opponent (open point C).
+- A rule bot v1, or tuning `rule-v0` on these results.
+- The f16 weight format and the Rust forward pass (spec 020, D177).
+- New deal counts for D25. This spec measures the spread; the counts go to the user.
+- Any change under `src/engine`.
+
+## Time (estimates, not measured)
+
+From the flow C check (spec 010, criterion 61): 10.5 s per update for the transformer and 1.8 s for the MLP, 200 updates each. Spec 014 ran 6.9 hours against an estimate of 5.2, so the long runs may be slower.
+
+| Step | Estimate |
+|---|---|
+| Stages (a) to (c): code and tests | one session, no GPU |
+| Stage (d): 20 updates per network, two small evaluations | about 15 minutes |
+| Transformer, 3,000 updates | 9 to 12 hours |
+| MLP, 3,000 updates | about 1.5 hours |
+| Evaluations of criteria 21 to 25, first pair | 1 to 3 hours; stage (d) times it |
+| Second seeds (open point B (a)) | another 11 to 14 hours |
+
+A run of 3,000 updates is about 100 million decisions, ten times the 10^7 of the build plan. Disk: a transformer checkpoint is about 230 MB, so 30 checkpoints take about 7 GB per run. The disk had 941 GB free on 2026-12-01.
+
+## Acceptance criteria
+
+### Stage (a): the bots in the binding
+
+1. `src/train/tarok_env/Cargo.toml` depends on `tarok-bots` by path with `default-features = false`. `cargo tree -e features` in `src\train\tarok_env` shows `tarok-bots` without its feature `arena`.
+2. The binding's source fingerprint counts `src/bots` too, the same way it counts the engine: its `Cargo.toml` and every `.rs` file under `src`. A change of a file under `src/bots/src` changes `tarok_env.SOURCE_HASH`. The list changes in both places that hold it, `src/train/tarok_env/build.rs` and `SOURCE_CRATES` in `src/train/tarok_train/env.py`. Spec 011's test c02 is changed to expect the three crates. `src/bots/README.md`, the comment in `src/bots/Cargo.toml` and `docs/architecture.md` say so.
+3. `tarok_env.Bots(kind, tables, seed, letter)`: `kind` is `random`, `silent-random` or `rule-v0`; `letter` is `A` or `B`; `seed` is the engine seed of the environment's chunk. The random bots of table t and seat s draw from the key (seed, t, s, letter) of spec 011. In a chunk with the arena's seed, table t plays the arena's deal t, so the bots draw what the arena's bots draw. Another kind or letter raises `ValueError` and names the valid ones.
+4. `Bots.act(env, tables)` returns, for each listed table, the action slot its bot chooses for the seat to act. The bot gets the `BotView` the arena gives: the public view, the acting seat's private view and the legal set. A table index out of range or listed twice raises `ValueError`. (A table always has a seat to act: it starts its next deal when one ends.)
+5. Over 2,000 deals with each kind in all four seats, played through `VecEnv`, no action is illegal and every deal ends.
+6. **Same as the arena.** A Python run of the eight seatings with bots in both letters plays the arena's deals when one chunk holds all deals. `rule-v0` against `random`, seed 1101, 1,000 deals, and `rule-v0` against `silent-random`, seed 1102, 1,000 deals: every deal's a_d and b_d equal the committed deals files in `src/bots/results/` within 1e-12, and so do a, b, h and s of the summary files.
+
+### Stage (b): eight seatings in `evaluate.py`
+
+7. `--seatings 8` plays each deal in the eight seatings of D25, with the letters of the arena: seatings 0 to 3 put A alone in seat 0 to 3, seatings 4 to 7 put B alone in seat 0 to 3. a_d is A's mean reward alone, b_d is B's. h_d = (a_d − b_d) / 2 decides (D158); s_d = (a_d + b_d) / 2 is reported. Intervals: mean ± 1.96 standard errors, standard deviation with n − 1.
+8. Rewards are the engine's reward of each seat (32-bit, as training gets it), widened to 64 bits; means and intervals are computed in 64 bits. That is what the arena does.
+9. The file is `match-NNNNNN-vs-<opponent>-s<seed>-d<deals>.json` next to the checkpoint (N: A's updates), so the evaluations of criteria 21 and 22 of the same checkpoint get two files. It holds a, b, h and s with their intervals, the old rule's two intervals (D158 keeps them reported), the standard deviation of h_d, the deals needed for a half-width of 0.05 and of 0.1 of h, the per-deal a_d and b_d, the seed, the deals, the engine version and `SOURCE_HASH`, and A's and B's names. An existing file is replaced only with `--overwrite`.
+10. B may be `random`, `silent-random` or `rule-v0` (from `tarok_env.Bots`, letter B) or a checkpoint. A network samples from its policy with one generator per letter, seeded from `--seed` (A) and `--seed` + 1 (B), as spec 015.
+11. The same command twice gives the same file on the same device.
+12. `rule-v0` against `rule-v0` gives h_d = 0 in every deal (a test of the letters; the rule bot draws no random numbers).
+13. A chunk of deals must not use the training seed of A or of B (as today). `--records N` exports N deals of the first chunk, seating 0, and replays them to the same entries.
+14. `--seatings 4` (the default) is unchanged: a small evaluation of a fixed checkpoint gives the same file as the code before this spec, every field but `engine_sources` (the fingerprint moves with criterion 2). The test stores that file before the change. It is a "machine" test, run locally: the CI runner rounds floats otherwise.
+15. The behaviour of each letter is in the file: contracts as declarer with share and win rate, announcements per game and kontras per game, as the arena's summary has them for bots.
+
+### Stage (c): monitors
+
+16. The trainer logs `deals/declarer_wins_<contract>`: the share of deals the declarer's side wins, per contract, when that contract occurs in the update. Klop has no declarer and is left out, as in `deals/declarer_wins`. It also logs `bids/pass_share`: the share of bidding decisions with a choice that pass. Tests on hand-built seat-deals.
+17. `python -m tarok_train.full_report <run folder>` writes the monitor table of criterion 20 from the run's logs, at updates 1, 500, 1,000 and so on to the last. A resumed run has several log parts; the report joins them. Test on a short mock run with one resume.
+
+### Stage (d): the short check
+
+18. On the rebuilt module: 20 updates of each network with the configs of stage (e) and `--updates 20`, then `--seatings 8` of each update-20 checkpoint against `rule-v0`, 200 deals. Passes when nothing stops with an error and no action is illegal. The folders are deleted after the check is logged; they are not results.
+
+### Stage (e): the runs
+
+19. Configs `full-c-mlp.toml` and `full-c-transformer.toml` (with open point B (a) also `full-c-mlp-s2.toml` and `full-c-transformer-s2.toml`). Each is its `check-c-*.toml` key by key except: `name`, `seed` (12; the second seeds 13), `updates` (3,000, open point A), `checkpoint_every` (100) and `time_limit_minutes` (720). A test compares the keys.
+20. Each run reaches its updates. A run that stops (time limit, out of memory, a CUDA fault, the PC) goes on from its last checkpoint with `--resume`; the run log names every stop and its cause. Every run has zero illegal actions. The run log in `docs/progress.md` (D79) holds the steps, the hours and the SHA-256 of the last checkpoint of each run, and, at updates 1, 500, 1,000 and so on: entropy per phase and the controller's weight per phase; the share of each contract and of klop; the share of bids that pass; the declarer's wins overall and per contract; announcements and kontra per deal; radelci given and held per deal; partner accuracy next to the uniform guess; the critic's explained variance; decisions per second (next to G3); GPU memory peaks.
+
+### Stage (f): the evaluations
+
+21. Every 500th checkpoint of each run against `rule-v0`: 2,000 deals in eight seatings, seed 12000, the same deals for all. h and its interval per checkpoint, as a table and a line per run.
+22. The last checkpoint of each run: against `rule-v0`, 10,000 deals, seed 12100 (the release count of D25); against `random`, 2,000 deals, seed 12200; against `silent-random`, 2,000 deals, seed 12300. 100 records against `rule-v0` replay to the same entries.
+23. G4 is reported for the last transformer checkpoint: h against `rule-v0` with its interval (the rule since D158), and G4's own wording next to it (a, the mean reward of one transformer seat among three rule bots, with its interval). Whether it beats the rule bot is a result, not a pass condition (open point F).
+24. The last transformer checkpoint against the last MLP checkpoint, 10,000 deals, seed 12400. D158 decides which is ahead. With the second seeds: each of the other three transformer–MLP pairs at 2,000 deals, seed 12500, and each network's seed 12 against its seed 13 at 2,000 deals, seed 12600.
+25. The spread between two networks: the standard deviation of h_d in criterion 24 and the deals needed for a half-width of 0.05 and 0.1. In `docs/progress.md`, next to the bot spreads of spec 011. New counts for D25 go to the user.
+26. Every evaluation file names a checkpoint whose engine version and `SOURCE_HASH` equal the module's.
+
+### Stage (g): the release (open point E)
+
+27. The run log names the checkpoint chosen for release, with its SHA-256 and its numbers of criteria 21 to 24. It is the last transformer checkpoint; if the MLP is ahead under D158, the choice goes back to the user. The file is kept when other checkpoints are cleaned up.
+28. With E (a): nothing goes into `models/` in this spec. The first release is spec 020's export of the checkpoint of criterion 27, in spec 020's format (`model.safetensors` in f16 and `MODEL.md`, D177).
+29. With E (b): `models/tarok-c1/actor.pt` holds the actor's state dict, float32, no optimizer, no critic, no pool, and loads with `torch.load(..., weights_only=True)`. `MODEL.md` beside it names the run, the config, the commit, the engine version, `SOURCE_HASH`, the encoding version, the parameter count, the file's size and SHA-256, the numbers of criteria 21 to 24, and how to load it (cmd). A test loads it into the config's network and gets the full checkpoint's policy logits on 64 engine observations, to 1e-6. Spec 020's criterion 40 must then accept this folder.
+
+### All stages
+
+30. `cargo test` in `src\bots` and in `src\train\tarok_env` where it has tests, `pytest` in `src\train`, `python tools\check_skeleton.py`, `python tools\check_report.py --skeleton` and CI pass at each commit. Tests are written from these criteria before the code (D73).
+
+## Checks
+
+- Criteria 1 to 17, 19 and 29: tests, written before the code.
+- Criterion 6 reads the committed files of spec 011; nothing is regenerated.
+- Criteria 18, 20 to 27: the run folders and evaluation files. The numbers in the Results come from those files, read by a committed script, not from the console. The main session reads them again before it writes the Results.
+- A separate review pass over each code commit's diff (D72).
+
+## Files expected to change
+
+`src/train/tarok_env/` (`Cargo.toml`, `Cargo.lock`, `build.rs`, `src/lib.rs`), `src/bots/tests/crate_and_view.rs` (c02), `src/bots/README.md`, the comment in `src/bots/Cargo.toml`, `src/train/tarok_train/env.py` (`SOURCE_CRATES`), `evaluate.py`, `ppo.py` (the monitor), `full_report.py` (new), `src/train/configs/full-c-*.toml` (new), `src/train/tests/test_spec012.py` (new) and its stored reference file, `src/train/README.md`, `models/tarok-c1/` (new, with E (b) only), `.github/workflows/train.yml` if the build needs the bots path, `docs/architecture.md`, `docs/progress.md`, this spec.
+
+## Commits
+
+1. `test(train): tests for the bots in the binding and the eight seatings (spec 012)`
+2. `feat(train): the bots in the binding (spec 012)`
+3. `feat(train): eight seatings in the evaluation, the declarer monitor, the report (spec 012)`
+4. `train(full-c): the configs and the run log of the first pair (spec 012)`
+5. `docs(progress): the evaluations of the first pair (spec 012)`
+6. With B (a): `train(full-c): the second seeds (spec 012)`
+7. With E (b) only: `model(tarok-c1): the first released weights (spec 012)`
+
+## Open points for the user (Batch 26)
+
+| # | Question | Options | Rec. | Reason |
+|---|---|---|---|---|
+| A | Length of each run | (a) 3,000 updates; (b) 2,000; (c) 5,000 | (a) | Spec 015 saw both networks still improving at 2,000. 3,000 fits a night and a morning for the transformer. A longer run can go on later with `--resume` and a higher `--updates`, so nothing is lost. |
+| B | Second seeds (D153: two seeds per network if time allows) | (a) after the first pair, a second seed of each network at the same length; (b) a second seed of the MLP only; (c) none in this spec | (a) | D153 asked for two. One transformer seed cannot show the spread between runs. The GPU is otherwise idle while spec 019 is built. You can stop the second pair at any point. |
+| C | Opponents in training | (a) as D14: self-play, 20% past checkpoints; (b) also `rule-v0` in 10% of the seats | (a) | One change at a time. Kept out of training, the rule bot stays a clean measure. |
+| D | Evaluation plan | (a) as criteria 21 to 25; (b) the last checkpoints only | (a) | The curve against the rule bot shows whether a longer run is worth it. It adds twelve evaluations of 2,000 deals; stage (d) measures what that costs. |
+| E | Release | (a) name and keep the checkpoint now; the first release is spec 020's export in its format (safetensors f16, D177); (b) release now as `models/tarok-c1/actor.pt` (f32, about 15 MB), and spec 020 adds the f16 file later; (c) both networks now, as (b) | (a) | One release, in the format the app reads, with no 15 MB file in git that is replaced soon after. The cost: until spec 020, the weights exist only on this PC's disk. |
+| F | If the transformer does not beat `rule-v0` | (a) the spec is done anyway; the result is reported and a next step is proposed as a batch; (b) the run goes on with `--resume` to 6,000 updates and is measured again | (a) | The run is the deliverable of this spec. Why it falls short decides the right next step, and that is your call. |
+
+Readings in the criteria, accepted with them:
+
+1. The binding's fingerprint counts `src/bots` from now on (criterion 2). Spec 011 kept the bots out so a bot change never made the module stale. Once the binding compiles the bots in, a bot change must make it stale.
+2. `--seatings 4` stays the default, and its random opponents stay the NumPy ones (criterion 14). The files of earlier specs can still be repeated.
+3. With `--seatings 8`, `random` and `silent-random` are the Rust bots of spec 011 (criterion 10). That is what makes criterion 6 possible.
+4. The flow C check's settings are kept key by key (criterion 19), including the learning rate with no schedule. A change there is a later trial, not part of this run.
+5. D173 puts spec 020 "between GPU runs". Here that means after the last evaluation of this spec, not between its first pair and its second seeds. Spec 020 changes the engine's sources, and every evaluation must name the module's fingerprint (criterion 26).
+
+## Results
+
+Not executed.

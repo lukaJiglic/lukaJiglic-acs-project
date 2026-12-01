@@ -12,12 +12,20 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-01 — spec 012 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11e)
+
+**Done:** spec 012, the first full training run, drafted with 30 criteria in seven stages: the bots in the binding, eight seatings in `evaluate.py`, a monitor and a report, a short check, the runs, the evaluations, the release. Six open points and the criteria are Batch 26. An Opus review pass over the draft found 16 points, all taken in. The main ones: the arena's rewards are the engine's 32-bit ones; two evaluation files would have had one name; open point E now follows spec 020's weight format (D177); spec 020 waits until this spec's evaluations are done (reading 5). The progress entry of spec 021 had lost a backslash in `tools
+eport_data.py`; fixed.
+**Measurements:** none. The time table in the spec is estimated from the flow C check (10.5 s and 1.8 s per update).
+**Broken:** nothing.
+**Next:** Batch 26. After approval: stages (a) to (c) in the main session, then the GPU runs. Spec 019's criteria are asked while the runs train (D173); its "Not touched" list gets `src/bots` then.
+
 ## 2026-11-30 — spec 021: report skeleton (side session `spec-021-report-skeleton`, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11d)
 
 **Done:** spec 021, built in a side session (D173, D109) and committed by the main session. `report/` holds the template with nine section files, each naming the course requirements it covers. `tools/report_data.py` writes the generated parts (models and dates from the AI log, counts from the decisions, specs and commits, the goals from the README). `tools/check_report.py` checks the coverage (`--skeleton` in CI, `--final` at the end). `tools/build_report.py` builds the PDF; the `report` workflow builds it in CI and keeps it as an artifact.
 **Measurements:** the PDF builds in 1.2 to 1.8 s on this PC (3 pages). 92 tests. 31 wrong changes in the tools and 12 in the report files, all caught.
 **Broken:** nothing known. Criterion 19 (the CI build) is checked by the first push. A reading on criterion 15: each generated file names the commit it counted up to, so the counts lag the history by the commits since the last run.
-**Next:** every session that edits the AI log, the decisions, a spec status line or the README goals must run `python toolseport_data.py` before its commit, or the check fails. Whether to add that step to the session routine (D78, `CLAUDE.md`) is the user's call.
+**Next:** every session that edits the AI log, the decisions, a spec status line or the README goals must run `python tools\report_data.py` before its commit, or the check fails. Whether to add that step to the session routine (D78, `CLAUDE.md`) is the user's call.
 
 ## 2026-11-30 — spec 011: bots and arena (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11c)
 

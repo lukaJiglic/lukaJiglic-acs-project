@@ -59,6 +59,7 @@
 - **Waiting on the user:** corrections to the wireframe and `pitch.md`; the proposal format. Later: C13 (the new figure of G3, after the smoke run), C14 (tier of the trula toggle).
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
 - The proposal, Figma wireframe and pitch slide are due Wed 18 Nov. The product batch must follow soon after the bots batch.
+- 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below.
 
 ## Clarifications
 
@@ -73,6 +74,20 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
+
+## Batch 26 — spec 012, the first full training run (asked 2026-12-01)
+
+The options, the recommendation and the reason for each point are in the spec's section "Open points for the user".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| K | Criteria 1 to 30 of spec 012 and its five readings | (a) approve; (b) correct by number | a |
+| A | Length of each run | (a) 3,000 updates; (b) 2,000; (c) 5,000 | a |
+| B | Second seeds (D153) | (a) a second seed of each network after the first pair; (b) the MLP only; (c) none | a |
+| C | Opponents in training | (a) as D14; (b) also `rule-v0` in 10% of the seats | a |
+| D | Evaluation plan | (a) every 500th checkpoint against `rule-v0`, then the last ones in full; (b) the last ones only | a |
+| E | Release | (a) name and keep the checkpoint; the first release is spec 020's export (safetensors f16); (b) release now as `actor.pt` (f32), f16 later; (c) both networks now | a |
+| F | If the transformer does not beat `rule-v0` | (a) done anyway, next step as a batch; (b) go on to 6,000 updates | a |
 
 ## Batch 25 — the four drafts: specs 011, 019, 020, 021 (asked and answered 2026-11-30: "All recommended"; see D173–D177)
 
