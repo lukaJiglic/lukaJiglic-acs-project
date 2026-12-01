@@ -36,7 +36,7 @@ Inferred, not checked: the engine builds for `wasm32-unknown-unknown` with `vece
 
 ## User actions (not done by the agent)
 
-This spec builds the WASM crate first (D176), so it needs the WASM tools before spec 020 does. The agent installs no toolchain and never runs `rustup`. Before stage 1 the user runs steps 1 and 2 of the section "User actions" of spec 020 in cmd: the target `wasm32-unknown-unknown` for the GNU toolchain, and `wasm-bindgen-cli` at the version this spec pins (D177 C). Node 24 is already installed.
+This spec builds the WASM crate first (D176), so it needs the WASM tools before spec 020 does. The agent installs no toolchain and never runs `rustup`. Before stage 1 the user runs steps 1 and 2 of the section "User actions" of spec 020 in cmd: the target `wasm32-unknown-unknown` for the GNU toolchain, and `wasm-bindgen-cli` at the version this spec pins, 0.2.130 (D177 C; the crate `wasm-bindgen` is pinned to the same number). Node 24 is already installed.
 
 ## The engine in the browser (open point A)
 

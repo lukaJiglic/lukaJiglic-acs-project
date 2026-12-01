@@ -178,10 +178,10 @@ The agent installs no toolchain or tool on this PC (build plan section 5). Befor
 rustup target add wasm32-unknown-unknown --toolchain stable-x86_64-pc-windows-gnu
 ```
 
-2. The `wasm-bindgen` tool, at the version the executing session pins in the binding crate. The session writes the number here before asking (shown as `V`):
+2. The `wasm-bindgen` tool, at the version the binding crate pins: 0.2.130 (released 2026-10-30, needs Rust 1.81 or newer; pinned on 2026-12-01 for spec 019, D177 C):
 
 ```bat
-cargo +stable-x86_64-pc-windows-gnu install wasm-bindgen-cli --version V --locked
+cargo +stable-x86_64-pc-windows-gnu install wasm-bindgen-cli --version 0.2.130 --locked
 ```
 
 If this build fails on `dlltool` or `as.exe` (as `getrandom` did in spec 002), the fallback is the prebuilt Windows archive from the release page of `wasm-bindgen`. The session then gives the exact address and commands. The download needs the user's yes.
