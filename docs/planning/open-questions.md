@@ -75,16 +75,16 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 28 — after the runs of spec 012 (asked 2026-12-02)
+## Batch 28 — after the runs of spec 012 (asked 2026-12-02; corrected the same day after the review pass, before an answer)
 
 The options, the recommendation and the reason for each point are in spec 012's section "Open points after execution".
 
 | # | Question | Options | Rec. |
 |---|---|---|---|
-| A | Which checkpoint is released | (a) transformer 13; (b) transformer 12; (c) MLP 12 | a |
+| A | Which checkpoint is released | (a) transformer 13; (b) transformer 12; (c) MLP 13 | a |
 | B | How G4 is read | (a) h of D158; (b) G4's own wording; (c) both | a |
 | C | The next step | (a) both transformers on to 6,000 updates, then spec 020; (b) spec 020 first; (c) a training-change trial first | a |
-| D | The deal counts of D25 | (a) keep 2,000 and 10,000; (b) 500 and 2,000 | a |
+| D | The deal counts of D25 | (a) 2,000 routine, 10,000 for every deciding comparison incl. pairs; (b) as now, pairs at 2,000; (c) 500 and 2,000 | a |
 
 ## Batch 27 — spec 019, aligned with the built spec 011 (asked and answered 2026-12-01: "All recommended"; see D180)
 

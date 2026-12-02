@@ -12,13 +12,301 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-02 — spec 012, run logs (criterion 20; D79)
+
+The output of `python -m tarok_train.full_report <run folder>` for the four runs: steps, hours, the SHA-256 of the last checkpoint and every logged monitor at update 1, every 500th and 3,000. Added after the review pass found that the entries above held only a subset.
+
+### MLP, seed 12
+
+**Run `full-c-mlp-20261201-144306`**
+
+- log parts: 1; updates logged: 3000
+- steps (decisions played): 107,517,411
+- hours of logged updates: 1.33 (each part from its first logged update; its start-up and first update are not in it)
+- decisions played per second: 22,530
+- last checkpoint `checkpoint-003000.pt`, SHA-256 `e4e896b0ba48b725433456e419df1a30269aea293f1e8bf3bb1d34a682cbbcb8`
+
+| monitor | 1 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 |
+|---|---|---|---|---|---|---|---|
+| entropy/bidding | 1.005 | 0.1878 | 0.2333 | 0.2072 | 0.1907 | 0.189 | 0.1867 |
+| entropy/contract choice | 0.1136 | 0.04294 | 0.0568 | 0.06798 | 0.02006 | 0.03947 | 0.04765 |
+| entropy/king call | - | 0.2737 | 0.3726 | 0.3939 | 0.362 | 0.3433 | 0.4065 |
+| entropy/talon pick | 1.792 | 0.5074 | 0.9693 | 0.8478 | 0.5479 | 0.8438 | 0.6633 |
+| entropy/discard | 2.398 | 0.6567 | 0.7469 | 0.6245 | 0.5361 | 0.6709 | 0.5948 |
+| entropy/announcements | 0.2831 | 0.2518 | 0.3201 | 0.2685 | 0.2962 | 0.2278 | 0.2409 |
+| entropy/play | 1.176 | 0.4643 | 0.5283 | 0.6047 | 0.5896 | 0.5349 | 0.5233 |
+| entropy_weight/bidding | 0.01 | 0.03913 | 0.03042 | 0.03483 | 0.04537 | 0.06223 | 0.03485 |
+| entropy_weight/contract choice | 0.01 | 0.01 | 0.01 | 0.01 | 0.03178 | 0.0471 | 0.01 |
+| entropy_weight/king call | 0.01 | 0.03565 | 0.06472 | 0.1013 | 0.02967 | 0.0256 | 0.05618 |
+| entropy_weight/talon pick | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| entropy_weight/discard | 0.01 | 0.01 | 0.01 | 0.01 | 0.01171 | 0.01 | 0.01022 |
+| entropy_weight/announcements | 0.01 | 0.0819 | 0.0838 | 0.09847 | 0.1056 | 0.1385 | 0.1282 |
+| entropy_weight/play | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| deals/contract_berac | 0.009766 | - | - | - | - | - | - |
+| deals/contract_dve | 0 | 0.8471 | 0.7955 | 0.5342 | 0.6408 | 0.4806 | 0.5194 |
+| deals/contract_ena | 0 | 0.1478 | 0.1661 | 0.2067 | 0.09155 | 0.1849 | 0.2191 |
+| deals/contract_klop | - | 0.001718 | 0.01049 | - | 0.005282 | 0.001761 | 0.001767 |
+| deals/contract_solo_brez | 0.06836 | - | - | 0.001751 | - | - | - |
+| deals/contract_solo_dve | 0 | 0 | 0 | 0.01576 | 0.001761 | 0 | 0 |
+| deals/contract_solo_ena | 0.001953 | 0 | 0 | 0 | 0 | 0 | 0 |
+| deals/contract_solo_tri | 0 | 0 | 0 | 0.2347 | 0.2201 | 0.3275 | 0.2527 |
+| deals/contract_tri | 0 | 0.003436 | 0.02797 | 0.007005 | 0.04049 | 0.005282 | 0.007067 |
+| deals/contract_valat | 0.9199 | - | - | - | - | - | - |
+| bids/pass_share | 0.2927 | 0.671 | 0.6724 | 0.6381 | 0.6757 | 0.6255 | 0.6468 |
+| deals/declarer_wins | 0.005859 | 0.7005 | 0.6484 | 0.6637 | 0.6832 | 0.7055 | 0.6796 |
+| deals/declarer_wins_berac | 0.2 | - | - | - | - | - | - |
+| deals/declarer_wins_dve | - | 0.7059 | 0.6571 | 0.6984 | 0.6236 | 0.696 | 0.6497 |
+| deals/declarer_wins_ena | - | 0.6628 | 0.5789 | 0.5593 | 0.6538 | 0.6381 | 0.6613 |
+| deals/declarer_wins_solo_brez | 0.05714 | - | - | 0 | - | - | - |
+| deals/declarer_wins_solo_dve | - | - | - | 0.4444 | 1 | - | - |
+| deals/declarer_wins_solo_ena | 0 | - | - | - | - | - | - |
+| deals/declarer_wins_solo_tri | - | - | - | 0.6866 | 0.832 | 0.7527 | 0.7483 |
+| deals/declarer_wins_tri | - | 1 | 0.8125 | 1 | 0.8696 | 1 | 1 |
+| deals/declarer_wins_valat | 0 | - | - | - | - | - | - |
+| round/announced_kralj_ultimo | 0 | 0.005155 | 0.003497 | 0.001751 | 0.001761 | 0 | 0 |
+| round/announced_kralji | 0.001953 | 0.1082 | 0.08566 | 0.08056 | 0.07923 | 0.07923 | 0.1025 |
+| round/announced_pagat_ultimo | 0.001953 | 0.09794 | 0.09091 | 0.06655 | 0.06338 | 0.04401 | 0.05124 |
+| round/announced_trula | 0.001953 | 0.08591 | 0.2063 | 0.1629 | 0.1813 | 0.1426 | 0.1749 |
+| round/announced_valat | 0.001953 | 0 | 0 | 0 | 0 | 0 | 0 |
+| round/bonus_kontra | 0.001953 | 0.04124 | 0.1329 | 0.1173 | 0.1285 | 0.1197 | 0.1537 |
+| round/decision_share | 0.388 | 0.08858 | 0.09856 | 0.09126 | 0.09277 | 0.08441 | 0.09408 |
+| round/decisions_per_seat_deal | 2.384 | 1.392 | 1.563 | 1.446 | 1.465 | 1.33 | 1.49 |
+| round/game_kontra | 0.416 | 0.1375 | 0.2115 | 0.1944 | 0.1866 | 0.09683 | 0.1784 |
+| round/game_mort | 0.1895 | 0 | 0.001748 | 0 | 0.001761 | 0 | 0 |
+| round/game_none | 0.123 | 0.8351 | 0.7185 | 0.7636 | 0.7729 | 0.8891 | 0.7756 |
+| round/game_re | 0.07227 | 0.02749 | 0.05769 | 0.04203 | 0.03697 | 0.01408 | 0.03534 |
+| round/game_sub | 0.1992 | 0 | 0.01049 | 0 | 0.001761 | 0 | 0.0106 |
+| deals/radelci_given | 4 | 0.01375 | 0.04895 | 0.007005 | 0.02817 | 0.02113 | 0.02827 |
+| deals/radelci_held | 0 | 0.366 | 0.1976 | 0.07531 | 0.2324 | 0.06338 | 0.1484 |
+| aux/partner_accuracy | 0 | 0.8828 | 0.9043 | 0.8907 | 0.8828 | 0.8808 | 0.8802 |
+| aux/partner_guess | 0 | 0.8529 | 0.8627 | 0.8474 | 0.8423 | 0.8143 | 0.8155 |
+| critic/explained_variance | -6.986e-05 | 0.3275 | 0.391 | 0.3009 | 0.5681 | 0.5866 | 0.4517 |
+| env/illegal_actions | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| rollout/played | 12,581 | 36,631 | 36,300 | 36,108 | 35,931 | 35,706 | 35,887 |
+| gpu/peak_memory_mib | 312 | 359 | 359 | 359 | 359 | 359 | 359 |
+| gpu/peak_memory_reserved_mib | 380 | 598 | 598 | 598 | 598 | 598 | 598 |
+| loss/total | 31.59 | 0.3805 | 0.3466 | 0.3046 | 0.2673 | 0.2315 | 0.3005 |
+
+### Transformer, seed 12
+
+**Run `full-c-transformer-20261201-160545`**
+
+- log parts: 1; updates logged: 3000
+- steps (decisions played): 107,410,293
+- hours of logged updates: 6.07 (each part from its first logged update; its start-up and first update are not in it)
+- decisions played per second: 4,919
+- last checkpoint `checkpoint-003000.pt`, SHA-256 `228704277b95ff05c55e2ce479b8b178ce77743d510f4292e2107a0e019d1016`
+
+| monitor | 1 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 |
+|---|---|---|---|---|---|---|---|
+| entropy/bidding | 1.064 | 0.192 | 0.1946 | 0.2084 | 0.2145 | 0.1631 | 0.1897 |
+| entropy/contract choice | 0.193 | 0.02466 | 0.04022 | 0.02158 | 0.02796 | 0.02038 | 0.01488 |
+| entropy/king call | - | 0.4764 | 0.2777 | 0.4208 | 0.3312 | 0.4683 | 0.3209 |
+| entropy/talon pick | 1.774 | 0.9708 | 0.5465 | 0.4074 | 0.441 | 0.478 | 0.4063 |
+| entropy/discard | 2.383 | 0.672 | 0.5932 | 0.5077 | 0.7069 | 0.5797 | 0.6008 |
+| entropy/announcements | 0.2982 | 0.2664 | 0.2199 | 0.2574 | 0.2927 | 0.2248 | 0.2041 |
+| entropy/play | 1.137 | 0.686 | 0.6134 | 0.6104 | 0.586 | 0.59 | 0.5862 |
+| entropy_weight/bidding | 0.01 | 0.0358 | 0.0462 | 0.01605 | 0.0212 | 0.01614 | 0.01064 |
+| entropy_weight/contract choice | 0.01 | 0.08711 | 0.01844 | 0.03775 | 0.03866 | 0.01942 | 0.3423 |
+| entropy_weight/king call | 0.01 | 0.02395 | 0.05777 | 0.06985 | 0.05702 | 0.07741 | 0.0893 |
+| entropy_weight/talon pick | 0.01 | 0.01 | 0.01 | 0.03781 | 0.04892 | 0.03896 | 0.07119 |
+| entropy_weight/discard | 0.01 | 0.01 | 0.01014 | 0.03223 | 0.02907 | 0.03422 | 0.01384 |
+| entropy_weight/announcements | 0.01 | 0.08671 | 0.1213 | 0.09134 | 0.09504 | 0.1516 | 0.1475 |
+| entropy_weight/play | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| deals/contract_berac | 0.02148 | - | - | - | - | - | - |
+| deals/contract_dve | 0 | 0.8656 | 0.4404 | 0.01235 | 0 | 0.007005 | 0.005357 |
+| deals/contract_ena | 0 | 0.1012 | 0.5561 | 0.6455 | 0.477 | 0.606 | 0.4375 |
+| deals/contract_klop | - | - | - | - | - | - | - |
+| deals/contract_solo_brez | 0.09961 | - | - | - | - | - | - |
+| deals/contract_solo_dve | 0 | 0 | 0 | 0 | 0.007092 | 0.003503 | 0.001786 |
+| deals/contract_solo_ena | 0.009766 | 0 | 0 | 0 | 0.001773 | 0 | 0 |
+| deals/contract_solo_tri | 0 | 0 | 0 | 0.3422 | 0.5142 | 0.3835 | 0.5536 |
+| deals/contract_tri | 0 | 0.03316 | 0.003454 | 0 | 0 | 0 | 0.001786 |
+| deals/contract_valat | 0.8691 | - | - | - | - | - | - |
+| bids/pass_share | 0.3517 | 0.6871 | 0.5823 | 0.6002 | 0.5877 | 0.5444 | 0.5903 |
+| deals/declarer_wins | 0.007812 | 0.7086 | 0.6511 | 0.6878 | 0.672 | 0.7128 | 0.6804 |
+| deals/declarer_wins_berac | 0.09091 | - | - | - | - | - | - |
+| deals/declarer_wins_dve | - | 0.7097 | 0.7216 | 0.8571 | - | 1 | 1 |
+| deals/declarer_wins_ena | - | 0.6034 | 0.5932 | 0.6503 | 0.6283 | 0.6618 | 0.5918 |
+| deals/declarer_wins_solo_brez | 0.03922 | - | - | - | - | - | - |
+| deals/declarer_wins_solo_dve | - | - | - | - | 0.25 | 1 | 1 |
+| deals/declarer_wins_solo_ena | 0.2 | - | - | - | 0 | - | - |
+| deals/declarer_wins_solo_tri | - | - | - | 0.7526 | 0.7207 | 0.7854 | 0.7452 |
+| deals/declarer_wins_tri | - | 1 | 1 | - | - | - | 1 |
+| deals/declarer_wins_valat | 0 | - | - | - | - | - | - |
+| round/announced_kralj_ultimo | 0 | 0 | 0 | 0 | 0 | 0.003503 | 0 |
+| round/announced_kralji | 0.009766 | 0.04014 | 0.1002 | 0.05996 | 0.09574 | 0.05079 | 0.01429 |
+| round/announced_pagat_ultimo | 0.009766 | 0 | 0.1054 | 0.08642 | 0.0922 | 0.06655 | 0.075 |
+| round/announced_trula | 0.009766 | 0.171 | 0.1468 | 0.2257 | 0.2252 | 0.1734 | 0.1375 |
+| round/announced_valat | 0.009766 | 0 | 0 | 0.001764 | 0 | 0 | 0 |
+| round/bonus_kontra | 0.007812 | 0.04887 | 0.05699 | 0.1076 | 0.1773 | 0.1033 | 0.06607 |
+| round/decision_share | 0.3525 | 0.08383 | 0.08985 | 0.09062 | 0.09671 | 0.08799 | 0.08087 |
+| round/decisions_per_seat_deal | 2.306 | 1.311 | 1.425 | 1.431 | 1.544 | 1.397 | 1.269 |
+| round/game_kontra | 0.4219 | 0.1169 | 0.1572 | 0.127 | 0.1525 | 0.1243 | 0.08393 |
+| round/game_mort | 0.1465 | 0.005236 | 0.005181 | 0 | 0 | 0 | 0.001786 |
+| round/game_none | 0.1543 | 0.8499 | 0.7755 | 0.8342 | 0.789 | 0.8371 | 0.875 |
+| round/game_re | 0.07031 | 0.02443 | 0.05527 | 0.03704 | 0.05851 | 0.03503 | 0.03929 |
+| round/game_sub | 0.207 | 0.00349 | 0.006908 | 0.001764 | 0 | 0.003503 | 0 |
+| deals/radelci_given | 4 | 0.02094 | 0.02073 | 0.02116 | 0.007092 | 0.007005 | 0.01429 |
+| deals/radelci_held | 0 | 0.1728 | 0.2332 | 0.06878 | 0.09043 | 0.02977 | 0.04464 |
+| aux/partner_accuracy | 0 | 0.8764 | 0.9088 | 0.9164 | 0.9041 | 0.9383 | 0.9222 |
+| aux/partner_guess | 0 | 0.8121 | 0.7471 | 0.8251 | 0.7976 | 0.8095 | 0.8172 |
+| critic/explained_variance | 1.621e-05 | 0.2065 | 0.3751 | 0.571 | 0.5426 | 0.5518 | 0.583 |
+| env/illegal_actions | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| rollout/played | 13,397 | 35,851 | 36,655 | 35,717 | 35,969 | 36,244 | 35,113 |
+| gpu/peak_memory_mib | 2,385 | 2,686 | 2,686 | 2,686 | 2,686 | 2,686 | 2,686 |
+| gpu/peak_memory_reserved_mib | 3,966 | 4,230 | 4,490 | 4,490 | 4,490 | 4,490 | 4,490 |
+| loss/total | 25.02 | 0.3104 | 0.3646 | 0.2913 | 0.308 | 0.2836 | 0.2637 |
+
+### MLP, seed 13
+
+**Run `full-c-s2-mlp-20261201-222145`**
+
+- log parts: 1; updates logged: 3000
+- steps (decisions played): 107,566,345
+- hours of logged updates: 1.40 (each part from its first logged update; its start-up and first update are not in it)
+- decisions played per second: 21,268
+- last checkpoint `checkpoint-003000.pt`, SHA-256 `0e9d2d3d794df63a434c92e55a179bf880f5d493658b66f85c56dbe5d2f076fc`
+
+| monitor | 1 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 |
+|---|---|---|---|---|---|---|---|
+| entropy/bidding | 1.03 | 0.1869 | 0.1874 | 0.1818 | 0.1789 | 0.1964 | 0.1673 |
+| entropy/contract choice | 0.1075 | 0.03444 | 0.01965 | 0.01725 | 0.0397 | 0.1065 | 0.04233 |
+| entropy/king call | - | 0.1861 | 0.1974 | 0.2927 | 0.4912 | 0.4217 | 0.2648 |
+| entropy/talon pick | 1.792 | 0.9102 | 0.6316 | 0.6445 | 0.6315 | 0.5746 | 0.5246 |
+| entropy/discard | 2.398 | 0.7166 | 0.5904 | 0.5896 | 0.5829 | 0.5378 | 0.6706 |
+| entropy/announcements | 0.2851 | 0.2107 | 0.2527 | 0.2634 | 0.2827 | 0.2491 | 0.2208 |
+| entropy/play | 1.226 | 0.5428 | 0.6201 | 0.5943 | 0.5443 | 0.5112 | 0.4565 |
+| entropy_weight/bidding | 0.01 | 0.04477 | 0.01688 | 0.06964 | 0.07036 | 0.06299 | 0.04454 |
+| entropy_weight/contract choice | 0.01 | 0.0228 | 0.01555 | 0.06532 | 0.01 | 0.01 | 0.01 |
+| entropy_weight/king call | 0.01 | 0.1201 | 0.1928 | 0.09207 | 0.03554 | 0.04357 | 0.08056 |
+| entropy_weight/talon pick | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| entropy_weight/discard | 0.01 | 0.01 | 0.01327 | 0.02722 | 0.01752 | 0.02725 | 0.01 |
+| entropy_weight/announcements | 0.01 | 0.1398 | 0.136 | 0.1103 | 0.06492 | 0.1222 | 0.1431 |
+| entropy_weight/play | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| deals/contract_berac | 0.009766 | - | - | - | - | 0.001727 | - |
+| deals/contract_dve | 0 | 0.8619 | 0.7105 | 0.5951 | 0.5682 | 0.4231 | 0.6316 |
+| deals/contract_ena | 0 | 0.09912 | 0.0807 | 0.103 | 0.09965 | 0.2642 | 0.1825 |
+| deals/contract_klop | - | 0.03894 | 0.003509 | - | - | - | - |
+| deals/contract_solo_brez | 0.05273 | - | - | - | - | - | - |
+| deals/contract_solo_dve | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| deals/contract_solo_ena | 0.001953 | 0 | 0 | 0 | 0 | 0 | 0 |
+| deals/contract_solo_tri | 0 | 0 | 0.1754 | 0.281 | 0.3287 | 0.3092 | 0.1842 |
+| deals/contract_tri | 0 | 0 | 0.02982 | 0.02094 | 0.003497 | 0.001727 | 0.001754 |
+| deals/contract_valat | 0.9355 | - | - | - | - | - | - |
+| bids/pass_share | 0.2937 | 0.6943 | 0.6706 | 0.6572 | 0.6587 | 0.5957 | 0.629 |
+| deals/declarer_wins | 0 | 0.6851 | 0.7025 | 0.6963 | 0.6783 | 0.6459 | 0.6912 |
+| deals/declarer_wins_berac | 0 | - | - | - | - | 0 | - |
+| deals/declarer_wins_dve | - | 0.7002 | 0.6938 | 0.6657 | 0.6615 | 0.649 | 0.6972 |
+| deals/declarer_wins_ena | - | 0.5536 | 0.6304 | 0.5932 | 0.5439 | 0.549 | 0.5769 |
+| deals/declarer_wins_solo_brez | 0 | - | - | - | - | - | - |
+| deals/declarer_wins_solo_dve | - | - | - | - | - | - | - |
+| deals/declarer_wins_solo_ena | 0 | - | - | - | - | - | - |
+| deals/declarer_wins_solo_tri | - | - | 0.73 | 0.7888 | 0.7447 | 0.7263 | 0.781 |
+| deals/declarer_wins_tri | - | - | 0.9412 | 0.8333 | 1 | 1 | 1 |
+| deals/declarer_wins_valat | 0 | - | - | - | - | - | - |
+| round/announced_kralj_ultimo | 0 | 0 | 0.01053 | 0.001745 | 0.006993 | 0 | 0.001754 |
+| round/announced_kralji | 0.001953 | 0.04602 | 0.08246 | 0.07679 | 0.1224 | 0.1019 | 0.07719 |
+| round/announced_pagat_ultimo | 0.001953 | 0.04071 | 0.05439 | 0.06283 | 0.08916 | 0.07945 | 0.04035 |
+| round/announced_trula | 0.001953 | 0.08142 | 0.1035 | 0.2286 | 0.1818 | 0.1848 | 0.1737 |
+| round/announced_valat | 0.001953 | 0 | 0 | 0 | 0 | 0 | 0 |
+| round/bonus_kontra | 0.001953 | 0.04602 | 0.09825 | 0.1169 | 0.1311 | 0.1364 | 0.1228 |
+| round/decision_share | 0.3881 | 0.08176 | 0.08657 | 0.09046 | 0.09635 | 0.09553 | 0.0897 |
+| round/decisions_per_seat_deal | 2.344 | 1.27 | 1.359 | 1.428 | 1.531 | 1.526 | 1.42 |
+| round/game_kontra | 0.4668 | 0.1504 | 0.1035 | 0.1449 | 0.1748 | 0.1813 | 0.1825 |
+| round/game_mort | 0.1875 | 0.00177 | 0 | 0.001745 | 0.001748 | 0 | 0 |
+| round/game_none | 0.1152 | 0.8248 | 0.8526 | 0.7853 | 0.7552 | 0.7789 | 0.7825 |
+| round/game_re | 0.05859 | 0.02124 | 0.04035 | 0.06457 | 0.06469 | 0.03454 | 0.02632 |
+| round/game_sub | 0.1719 | 0.00177 | 0.003509 | 0.00349 | 0.003497 | 0.005181 | 0.008772 |
+| deals/radelci_given | 4 | 0.1628 | 0.02807 | 0.006981 | 0 | 0.02763 | 0.02807 |
+| deals/radelci_held | 0 | 0.3965 | 0.1 | 0.1169 | 0.07867 | 0.08463 | 0.0614 |
+| aux/partner_accuracy | 0 | 0.8107 | 0.848 | 0.874 | 0.8886 | 0.9111 | 0.866 |
+| aux/partner_guess | 0 | 0.7482 | 0.7613 | 0.7995 | 0.7997 | 0.8382 | 0.7877 |
+| critic/explained_variance | 9.036e-05 | 0.2292 | 0.485 | 0.5322 | 0.4016 | 0.428 | 0.4766 |
+| env/illegal_actions | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| rollout/played | 12,372 | 35,123 | 35,837 | 36,306 | 36,377 | 36,853 | 36,073 |
+| gpu/peak_memory_mib | 318 | 402 | 402 | 402 | 402 | 402 | 402 |
+| gpu/peak_memory_reserved_mib | 430 | 606 | 606 | 606 | 606 | 606 | 606 |
+| loss/total | 31.04 | 0.3844 | 0.2833 | 0.2871 | 0.311 | 0.3024 | 0.2836 |
+
+### Transformer, seed 13
+
+**Run `full-c-s2-transformer-20261201-234911`**
+
+- log parts: 1; updates logged: 3000
+- steps (decisions played): 107,027,320
+- hours of logged updates: 5.98 (each part from its first logged update; its start-up and first update are not in it)
+- decisions played per second: 4,972
+- last checkpoint `checkpoint-003000.pt`, SHA-256 `fddbb0d98f58dbe4419c1ded5d3cc193e4bd3614a99ca926b3781edfa083c6b1`
+
+| monitor | 1 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 |
+|---|---|---|---|---|---|---|---|
+| entropy/bidding | 1.015 | 0.1888 | 0.2126 | 0.1917 | 0.243 | 0.17 | 0.2248 |
+| entropy/contract choice | 0.1155 | 0.04916 | 0.03223 | 0.0349 | 0.02491 | 0.03015 | 0.05059 |
+| entropy/king call | - | 0.5189 | 0.2969 | 0.3857 | 0.36 | 0.3845 | 0.3479 |
+| entropy/talon pick | - | 1.003 | 0.7808 | 0.5817 | 0.4927 | 0.442 | 0.5614 |
+| entropy/discard | - | 0.6095 | 0.6501 | 0.6859 | 0.605 | 0.588 | 0.6211 |
+| entropy/announcements | 0.2742 | 0.31 | 0.2458 | 0.2023 | 0.2848 | 0.2818 | 0.2228 |
+| entropy/play | 1.214 | 0.6855 | 0.582 | 0.5408 | 0.499 | 0.5488 | 0.5835 |
+| entropy_weight/bidding | 0.01 | 0.0261 | 0.03741 | 0.01203 | 0.01421 | 0.02864 | 0.01636 |
+| entropy_weight/contract choice | 0.01 | 0.01 | 0.01686 | 0.01 | 0.02359 | 0.1748 | 0.01444 |
+| entropy_weight/king call | 0.01 | 0.03984 | 0.09493 | 0.124 | 0.1383 | 0.1627 | 0.1451 |
+| entropy_weight/talon pick | 0.01 | 0.01 | 0.01 | 0.01 | 0.01057 | 0.03791 | 0.02945 |
+| entropy_weight/discard | 0.01 | 0.0101 | 0.01 | 0.03534 | 0.01348 | 0.01496 | 0.01637 |
+| entropy_weight/announcements | 0.01 | 0.055 | 0.1302 | 0.1205 | 0.08129 | 0.1185 | 0.1351 |
+| entropy_weight/play | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| deals/contract_berac | 0.01172 | - | - | - | - | - | - |
+| deals/contract_dve | 0 | 0.7826 | 0.7954 | 0.1208 | 0.001789 | 0.001783 | 0 |
+| deals/contract_ena | 0 | 0.1965 | 0.1779 | 0.7793 | 0.8962 | 0.6809 | 0.7386 |
+| deals/contract_klop | - | - | 0.003559 | 0.001751 | - | - | - |
+| deals/contract_solo_brez | 0.05664 | - | - | - | - | - | - |
+| deals/contract_solo_dve | 0 | 0 | 0 | 0.07005 | 0.09839 | 0.008913 | 0.005263 |
+| deals/contract_solo_ena | 0 | 0 | 0 | 0 | 0 | 0.001783 | 0 |
+| deals/contract_solo_tri | 0 | 0 | 0 | 0 | 0 | 0.3066 | 0.2561 |
+| deals/contract_tri | 0 | 0.02087 | 0.02313 | 0.02802 | 0.003578 | 0 | 0 |
+| deals/contract_valat | 0.9316 | - | - | - | - | - | - |
+| bids/pass_share | 0.2919 | 0.6667 | 0.6754 | 0.6022 | 0.6319 | 0.6349 | 0.5961 |
+| deals/declarer_wins | 0.003906 | 0.6748 | 0.6929 | 0.6684 | 0.653 | 0.7184 | 0.6719 |
+| deals/declarer_wins_berac | 0 | - | - | - | - | - | - |
+| deals/declarer_wins_dve | - | 0.6778 | 0.698 | 0.8841 | 1 | 0 | - |
+| deals/declarer_wins_ena | - | 0.646 | 0.63 | 0.618 | 0.6387 | 0.699 | 0.6081 |
+| deals/declarer_wins_solo_brez | 0.06897 | - | - | - | - | - | - |
+| deals/declarer_wins_solo_dve | - | - | - | 0.75 | 0.7636 | 0.8 | 0.3333 |
+| deals/declarer_wins_solo_ena | - | - | - | - | - | 1 | - |
+| deals/declarer_wins_solo_tri | - | - | - | - | - | 0.7616 | 0.863 |
+| deals/declarer_wins_tri | - | 0.8333 | 1 | 0.9375 | 1 | - | - |
+| deals/declarer_wins_valat | 0 | - | - | - | - | - | - |
+| round/announced_kralj_ultimo | 0 | 0 | 0.001779 | 0.007005 | 0.001789 | 0.005348 | 0 |
+| round/announced_kralji | 0 | 0.09565 | 0.06584 | 0.02452 | 0.0483 | 0.1034 | 0.05965 |
+| round/announced_pagat_ultimo | 0 | 0.1965 | 0.02313 | 0.02627 | 0.06082 | 0.07665 | 0.07368 |
+| round/announced_trula | 0 | 0.2661 | 0.1584 | 0.1961 | 0.2522 | 0.2086 | 0.1333 |
+| round/announced_valat | 0 | 0.003478 | 0 | 0 | 0 | 0 | 0 |
+| round/bonus_kontra | 0 | 0.1443 | 0.09964 | 0.1033 | 0.1449 | 0.1515 | 0.0614 |
+| round/decision_share | 0.384 | 0.1053 | 0.08627 | 0.08706 | 0.09934 | 0.09281 | 0.08195 |
+| round/decisions_per_seat_deal | 2.327 | 1.686 | 1.351 | 1.366 | 1.565 | 1.46 | 1.278 |
+| round/game_kontra | 0.4688 | 0.1913 | 0.1512 | 0.1751 | 0.1807 | 0.1373 | 0.1035 |
+| round/game_mort | 0.1797 | 0.003478 | 0.001779 | 0 | 0 | 0.003565 | 0 |
+| round/game_none | 0.1074 | 0.7878 | 0.8185 | 0.8126 | 0.7442 | 0.8431 | 0.8754 |
+| round/game_re | 0.06836 | 0.01043 | 0.02491 | 0.01226 | 0.0644 | 0.01426 | 0.01754 |
+| round/game_sub | 0.1758 | 0.006957 | 0.003559 | 0 | 0.01073 | 0.001783 | 0.003509 |
+| deals/radelci_given | 4 | 0.02087 | 0.02847 | 0.007005 | 0.007156 | 0.00713 | 0 |
+| deals/radelci_held | 0 | 0.1113 | 0.1744 | 0.08406 | 0.07335 | 0.05526 | 0.0193 |
+| aux/partner_accuracy | 0 | 0.9102 | 0.9001 | 0.9252 | 0.9244 | 0.9262 | 0.9381 |
+| aux/partner_guess | 0 | 0.8646 | 0.8428 | 0.8305 | 0.8426 | 0.8114 | 0.8029 |
+| critic/explained_variance | -2.086e-05 | -0.03012 | 0.5279 | 0.5166 | 0.3489 | 0.515 | 0.6141 |
+| env/illegal_actions | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| rollout/played | 12,413 | 36,798 | 35,226 | 35,726 | 35,228 | 35,313 | 35,552 |
+| gpu/peak_memory_mib | 1,659 | 2,719 | 2,814 | 2,814 | 2,814 | 2,814 | 2,814 |
+| gpu/peak_memory_reserved_mib | 2,118 | 4,598 | 4,598 | 4,598 | 4,598 | 4,598 | 4,598 |
+| loss/total | 29.57 | 0.7916 | 0.2516 | 0.2609 | 0.3713 | 0.275 | 0.2253 |
+
 ## 2026-12-02 — spec 012, the second seeds and the end of the chain (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11i)
 
 **Done:** the second seeds ran and were evaluated; the chain ended at 05:56. Spec 012 is done but for criterion 27, the choice of the released checkpoint (Batch 28). `app` workflow fixed: a test of 300 positions ran 5.2 s on the GitHub runner, over Vitest's 5 s; it has its own limit now (`8bf3ea5`).
 - `full-c-s2-mlp-20261201-222145`: 22:21 to 23:46, 3,000 updates, 107,566,345 steps, 1.40 hours, 0 illegal actions. SHA-256 `0e9d2d3d794df63a434c92e55a179bf880f5d493658b66f85c56dbe5d2f076fc`.
 - `full-c-s2-transformer-20261201-234911`: 23:49 to 05:48, 3,000 updates, 107,027,320 steps, 5.98 hours, 0 illegal actions. SHA-256 `fddbb0d98f58dbe4419c1ded5d3cc193e4bd3614a99ca926b3781edfa083c6b1`.
 - Both ran on commit `816cd65`, whose training code and module are those of `6748bb8`.
-**Measurements:** against `rule-v0`, 10,000 deals: transformer 13 h +0.010 (+0.004 to +0.016), ahead; MLP 13 h −0.007, behind. Transformer 13 is behind both MLPs on 2,000 deals (h −0.040, −0.044); transformer 12 shows no difference from transformer 13 or MLP 13. All four still improve at update 3,000. Details in the spec.
+**Measurements:** against `rule-v0`, 10,000 deals: transformer 13 h +0.010 (+0.004 to +0.016), ahead; MLP 13 h −0.007, behind. Transformer 13 is behind both MLPs on 2,000 deals (h −0.040, −0.044); transformer 12 shows no difference from transformer 13 or MLP 13. All four rose from update 2,000 to 3,000; from 2,500 only the seed-13 runs still rose. Details in the spec.
 **Broken:** nothing.
 **Next:** Batch 28 (release, the reading of G4, the next step, the deal counts). The phone run of spec 019, criterion 61.
 
@@ -50,9 +338,9 @@ Later the same evening: stages (a) and (d), the crate `tarok-wasm` in `src/app/e
 ## 2026-12-01 — spec 012 runs started; spec 019 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
 
 **Done:** stage (d) of spec 012 passed (`6748bb8`). The run chain started at 14:43 as a detached script (`src/train/runs/s012/chain.sh`, untracked): the MLP, the transformer, their evaluations, the pair, then the second seeds. Spec 019 aligned with the built crate `tarok-bots`: the bot section rewritten, criteria 1, 2, 6, 8, 33 and 49 changed, open point J added (Batch 27). Spec 020's text names the bots crate too.
-**Measurements:** the MLP run ended at 16:02: 3,000 updates, 107.5 million decisions in 1.33 hours (22,530 per second), 0 illegal actions. At update 3,000 dve 52%, solo tri 25%, ena 22%; the declarer wins 68%. The transformer started at 16:05 at about 12 s per update.
+**Measurements:** the MLP run ended at 16:02: 3,000 updates, 107.5 million decisions in 1.33 hours (22,530 per second), 0 illegal actions. At update 3,000 dve 52%, solo tri 25%, ena 22%; the declarer wins 68%. The transformer started at 16:05. (An estimate written here, about 12 s per update, was wrong: the logs show 7.1 to 7.3 s per update.)
 **Broken:** the first launch of the chain had no Unix tools on its PATH; its wait loop spun for seconds and was stopped before any GPU work. The review of the 019 alignment found that open point J's first reason used flow B numbers; rewritten with spec 011's flow C numbers.
-**Next:** Batch 27. The transformer run ends about 02:30; then the evaluations and the second seeds.
+**Next:** Batch 27. The transformer run then; it ended at 22:09, not about 02:30 as estimated here. Then the evaluations and the second seeds.
 
 ## 2026-12-01 — spec 012 approved; stages (a) to (c) built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11f)
 

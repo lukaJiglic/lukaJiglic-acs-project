@@ -233,7 +233,7 @@ Monitors at updates 500, 1,500 and 3,000 (MLP / transformer):
 | critic's explained variance | 0.33 / 0.21 | 0.30 / 0.57 | 0.45 / 0.58 |
 | entropy of play | 0.46 / 0.69 | 0.60 / 0.61 | 0.52 / 0.59 |
 
-Both networks leave the high contracts and klop within the first updates, as in the check of spec 010. Then the bidding opens up again: the transformer moves from dve to ena and solo tri by update 1,500; the MLP follows more slowly. Berač, solo brez and valat are not played after the first updates.
+Both networks leave the high contracts and klop within the first updates, as in the check of spec 010. Then the bidding opens up again: the transformer moves from dve to ena and solo tri by update 1,500; the MLP follows more slowly. Berač, solo brez and valat are almost never played after the first updates (solo brez 0.2% of the MLP's deals at update 1,500).
 
 **The evaluations (criteria 21 to 24).** Eight seatings; h decides (D158).
 
@@ -257,12 +257,12 @@ The last checkpoints:
 | Transformer, MLP | 10,000, 12400 | +0.011 (+0.004 to +0.019), ahead | −0.014 (−0.024 to −0.003) | −0.036 (−0.044 to −0.027) |
 
 - **G4 (criterion 23): not met.** Under D158 the transformer and the rule bot show no difference: h +0.004 (−0.002 to +0.010). In G4's own wording, one transformer seat among three rule bots, it is behind: a −0.033 (−0.041 to −0.025). Under D179 F (a) the spec is done anyway; the next step goes to the user as a batch.
-- **Both networks are still improving at update 3,000.** h against the rule bot rose by about 0.07 (MLP) and 0.13 (transformer) from update 500.
+- **Both networks rose to the end.** h against the rule bot rose by about 0.07 (MLP) and 0.13 (transformer) from update 500, and both are higher at 3,000 than at 2,000. The transformer peaked at 2,500 (+0.012); from 2,500 to 3,000 neither change is outside its interval (see "What the four runs show").
 - **The transformer is ahead of the MLP** (criterion 24), as spec 015 found on flow A.
 - 100 records of each last checkpoint against `rule-v0` replay to the same entries (criterion 22).
 - All 19 evaluation files name the module's fingerprint `0b92f566a760ceef`, and so do their checkpoints (criterion 26).
 
-**The spread between two networks (criterion 25).** In the transformer–MLP pair the sd of h per deal is 0.387. A half-width of 0.05 needs 230 deals and 0.1 needs 58. Against a bot the spread is larger: sd of h 0.25 (MLP) and 0.30 (transformer) against `rule-v0` at update 3,000, 2.4 against `silent-random`, 13 against `random`. The counts of D25 (2,000 and 10,000) are far above what network comparisons need; new counts go to the user.
+**The spread between two networks (criterion 25).** In the transformer–MLP pair the sd of h per deal is 0.387. A half-width of 0.05 needs 230 deals and 0.1 needs 58. Against a bot the spread is larger: sd of h 0.25 (MLP) and 0.30 (transformer) against `rule-v0` at update 3,000, 2.4 against `silent-random`, 10 to 13 against `random`. New counts go to the user (Batch 28, D).
 
 ### The second seeds (D179 B; 2026-12-01 to 02)
 
@@ -290,7 +290,7 @@ The last checkpoints of seed 13:
 | A against B | Deals, seed | h (95% interval) | a |
 |---|---|---|---|
 | MLP 13, `rule-v0` | 10,000, 12100 | −0.007 (−0.012 to −0.002), behind | −0.013 (−0.019 to −0.008) |
-| Transformer 13, `rule-v0` | 10,000, 12100 | **+0.010 (+0.004 to +0.016), ahead** | −0.009 (−0.016 to −0.002) |
+| Transformer 13, `rule-v0` | 10,000, 12100 | **+0.010 (+0.004 to +0.016), ahead** | −0.009 (−0.016 to −0.001) |
 | MLP 13, `random` / `silent-random` | 2,000 | +28.27 / +6.21, ahead | |
 | Transformer 13, `random` / `silent-random` | 2,000 | +16.47 / +5.03, ahead | |
 
@@ -310,9 +310,9 @@ The pairs (2,000 deals; seeds 12500 and 12600):
 ### What the four runs show
 
 - **Against the rule bot,** all four networks end close to it: from h −0.024 (MLP 12) to +0.010 (transformer 13), all within 0.035 of each other. Transformer 13 is ahead under D158; transformer 12 shows no difference; both MLPs are just behind. In G4's own wording (one seat among three rule bots, a) all four are still under zero.
-- **All four still improve at update 3,000.** h against the rule bot rose by 0.07 to 0.13 from update 500.
+- **All four rose from update 2,000 to 3,000.** h against the rule bot rose by 0.07 to 0.13 from update 500. From 2,500 to 3,000 only the two seed-13 runs still rose, with paired intervals above zero (MLP 13 +0.030, +0.013 to +0.046; transformer 13 +0.020, +0.008 to +0.032, on the same 2,000 deals). MLP 12 rose +0.008 (−0.003 to +0.020); transformer 12 fell −0.005 (−0.017 to +0.007) from its peak at 2,500. These paired differences were computed by the review pass from the per-deal files.
 - **Transformer against MLP is not settled.** Transformer 12 is ahead of MLP 12; transformer 13 is behind both MLPs, although it does better than they do against the rule bot. So the order is not transitive: who is ahead depends on the opponent. The two transformers show no difference from each other, nor do the two MLPs. D153's question (is the transformer ahead of the MLP?) has no clear answer from two seeds; the run-to-run spread is as large as the difference.
-- **The spread between two networks** is sd of h 0.31 to 0.49 per deal over the six pairs. A half-width of 0.05 needs 150 to 371 deals. The differences measured here are 0.01 to 0.04; at sd 0.4, telling 0.04 from zero needs about 400 deals and 0.01 about 6,000.
+- **The spread between two networks** is sd of h 0.31 to 0.49 per deal over the six pairs. A half-width of 0.05 needs 150 to 370 deals. The differences measured here are 0.01 to 0.04. At sd 0.4 a half-width of 0.01 needs about 6,000 deals; at 2,000 deals a pair's half-width is 0.014 to 0.022, so the three pairs with "no difference shown" were all too small to see a difference of 0.01.
 
 ### Criteria
 
@@ -320,7 +320,7 @@ The pairs (2,000 deals; seeds 12500 and 12600):
 |---|---|---|
 | 18 | yes | Stage (d). |
 | 19 | yes | Four configs, tested. |
-| 20 | yes | Four runs of 3,000 updates, no stop, 0 illegal actions; the run logs above and in `docs/progress.md`. |
+| 20 | yes | Four runs of 3,000 updates, no stop, 0 illegal actions. The full monitor table of each run (every monitor of the criterion at updates 1, 500 to 3,000) is in `docs/progress.md`, entry "spec 012, run logs"; it was added after the review pass found it missing. |
 | 21 | yes | Every 500th checkpoint of each run against `rule-v0`. |
 | 22 | yes | The last checkpoints against `rule-v0` (10,000), `random`, `silent-random` (2,000); 100 records replay. |
 | 23 | yes | G4 reported both ways; met under h by transformer 13 only; not met in G4's own wording. A result, not a pass condition (D179 F). |
@@ -335,7 +335,7 @@ The pairs (2,000 deals; seeds 12500 and 12600):
 
 | # | Question | Options | Rec. | Reason |
 |---|---|---|---|---|
-| A | Which checkpoint is released (criterion 27) | (a) transformer 13; (b) transformer 12; (c) MLP 12 | (a) | The only network ahead of the rule bot (h +0.010, 10,000 deals). Against transformer 12 no difference. It is behind both MLPs, but the app has no MLP opponent. |
-| B | How G4 is read | (a) h of D158; (b) G4's own wording, a; (c) both | (a) | D158's reason holds here too: a lone seat loses to three of the other side whichever it is (the rule bot alone among three transformer 13 scores −0.028). Under (a) G4 is met by transformer 13. |
-| C | The next step | (a) both transformers on to 6,000 updates with `--resume` (about 12 GPU hours), measured as here, then spec 020 with the stronger one; (b) spec 020 first with the checkpoint of A, longer training later; (c) a trial of a training change first (for example the rule bot in 10% of the seats) | (a) | All four curves still rise. Spec 020 changes the engine's sources, so training after it needs a rebuilt module; before it, the runs go on as they are. Spec 020's criteria can be asked while the runs train. |
-| D | The deal counts of D25 | (a) keep 2,000 routine and 10,000 release; (b) 500 and 2,000 | (a) | The differences that matter now are about 0.01, which needs about 6,000 deals; an evaluation of 10,000 deals takes 1 to 4 minutes. |
+| A | Which checkpoint is released (criterion 27) | (a) transformer 13; (b) transformer 12; (c) MLP 13 | (a) | The only network ahead of the rule bot (h +0.010, 10,000 deals), and no difference shown against transformer 12. It is behind both MLPs on 2,000 deals. The transformer is the main network and the MLP its control (D18, D155). |
+| B | How G4 is read | (a) h of D158; (b) G4's own wording, a; (c) both | (a) | h counts both directions, one network alone among three of the other and the other way round, as D158 decided for networks. a counts only the agent alone. Against the rule bot the lone-seat effect differs by network: the half sums are −0.037 and −0.018 for the transformers, −0.015 and −0.007 for the MLPs, so the rule bot alone among three MLPs even scores +0.009 and +0.000. a alone mixes that effect into the result. Under (a) G4 is met by transformer 13 only; under (b) by no network. |
+| C | The next step | (a) both transformers on to 6,000 updates with `--resume` (about 12 GPU hours), measured as here, then spec 020 with the stronger one; (b) spec 020 first with the checkpoint of A, longer training later; (c) a trial of a training change first (for example the rule bot in 10% of the seats) | (a) | All four rose from update 2,000 to 3,000, and the seed-13 runs still rose from 2,500. Transformer 12 had flattened from 2,500, so a longer run also tests whether it goes on. Spec 020 changes the engine's sources, so training after it needs a rebuilt module. Spec 020's criteria can be asked while the runs train. |
+| D | The deal counts of D25 | (a) 2,000 routine; 10,000 for every comparison that decides something, pairs of networks included; (b) keep 2,000 and 10,000 as now, pairs at 2,000; (c) 500 and 2,000 | (a) | The differences that matter are about 0.01, which needs about 6,000 deals. At 2,000 deals the pairs of the second seeds could not see that. An evaluation of 10,000 deals takes 20 s (MLP) to about 2 minutes (transformer, or a pair). |
