@@ -104,7 +104,8 @@ describe('criterion 4: the enabled controls are exactly the legal slots', () => 
     for (const p of ['bidding', 'kingCall', 'talonPick', 'discard', 'announcements', 'play']) {
       expect(phases, p).toContain(p)
     }
-  })
+    // 300 positions mount the table 300 times: about 2 s here, 5.2 s on the CI runner (11c7d37).
+  }, 60_000)
 
   it('no control is enabled while a bot is to act', () => {
     let checked = 0
