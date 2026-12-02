@@ -1,6 +1,6 @@
 # 012 — First full training run
 
-Status: **done** (2026-12-02) but for criterion 27: which checkpoint is released goes to the user (Batch 28). Approved 2026-12-01 (D179): criteria 1 to 30 and the five readings; open points A to F all (a). With E (a), criterion 29 does not apply.
+Status: **in execution** (2026-12-02): stage (h), the transformers on to 6,000 updates (D184). Criteria 1 to 30 met; criterion 27 answered by D184 A. Approved 2026-12-01 (D179): criteria 1 to 30 and the five readings; open points A to F all (a). With E (a), criterion 29 does not apply.
 
 Build-plan row 012. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Executed in the main session: the GPU runs need it, and the binding is shared with every later Python step.
 
@@ -339,3 +339,15 @@ The pairs (2,000 deals; seeds 12500 and 12600):
 | B | How G4 is read | (a) h of D158; (b) G4's own wording, a; (c) both | (a) | h counts both directions, one network alone among three of the other and the other way round, as D158 decided for networks. a counts only the agent alone. Against the rule bot the lone-seat effect differs by network: the half sums are −0.037 and −0.018 for the transformers, −0.015 and −0.007 for the MLPs, so the rule bot alone among three MLPs even scores +0.009 and +0.000. a alone mixes that effect into the result. Under (a) G4 is met by transformer 13 only; under (b) by no network. |
 | C | The next step | (a) both transformers on to 6,000 updates with `--resume` (about 12 GPU hours), measured as here, then spec 020 with the stronger one; (b) spec 020 first with the checkpoint of A, longer training later; (c) a trial of a training change first (for example the rule bot in 10% of the seats) | (a) | All four rose from update 2,000 to 3,000, and the seed-13 runs still rose from 2,500. Transformer 12 had flattened from 2,500, so a longer run also tests whether it goes on. Spec 020 changes the engine's sources, so training after it needs a rebuilt module. Spec 020's criteria can be asked while the runs train. |
 | D | The deal counts of D25 | (a) 2,000 routine; 10,000 for every comparison that decides something, pairs of networks included; (b) keep 2,000 and 10,000 as now, pairs at 2,000; (c) 500 and 2,000 | (a) | The differences that matter are about 0.01, which needs about 6,000 deals. At 2,000 deals the pairs of the second seeds could not see that. An evaluation of 10,000 deals takes 20 s (MLP) to about 2 minutes (transformer, or a pair). |
+
+Answered 2026-12-02 (D184): A (a), B (a), C (a), D (a).
+
+## Stage (h): the transformers on to 6,000 updates (D184 C)
+
+Criteria, as answered in D184 C ("measured as here") and D (10,000 deals for every deciding comparison). No new code.
+
+31. Both transformer runs go on from `checkpoint-003000.pt` with `--resume` and `--updates 6000`, into the same folders. Three free GPU readings before each part. A stop goes on from the last checkpoint, as criterion 20. Zero illegal actions. The run log of the second part in `docs/progress.md`, with the full monitor table from update 1 to 6,000 (criterion 17's report joins the parts).
+32. Every 500th checkpoint from 3,500 to 6,000 against `rule-v0`, 2,000 deals, seed 12000 (routine, D184 D).
+33. Each update-6,000 checkpoint: against `rule-v0`, 10,000 deals, seed 12100, 100 records replayed; against `random` and `silent-random`, 2,000 deals, seeds 12200 and 12300.
+34. Deciding pairs at 10,000 deals: each transformer at 6,000 against itself at 3,000 (seed 12700), and transformer 12 against transformer 13 at 6,000 (seed 12800).
+35. The stronger transformer at 6,000 under D158 against `rule-v0` and in the pair of criterion 34 is named for spec 020 with its SHA-256 (criterion 27). If the two disagree, the choice goes to the user.

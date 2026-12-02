@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 28 — after the runs of spec 012 (asked 2026-12-02; corrected the same day after the review pass, before an answer)
+## Batch 28 — after the runs of spec 012 (asked 2026-12-02; corrected the same day after the review pass, before an answer; answered "All recommended", see D184)
 
 The options, the recommendation and the reason for each point are in spec 012's section "Open points after execution".
 
