@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-02 — spec 012, the second seeds and the end of the chain (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11i)
+
+**Done:** the second seeds ran and were evaluated; the chain ended at 05:56. Spec 012 is done but for criterion 27, the choice of the released checkpoint (Batch 28). `app` workflow fixed: a test of 300 positions ran 5.2 s on the GitHub runner, over Vitest's 5 s; it has its own limit now (`8bf3ea5`).
+- `full-c-s2-mlp-20261201-222145`: 22:21 to 23:46, 3,000 updates, 107,566,345 steps, 1.40 hours, 0 illegal actions. SHA-256 `0e9d2d3d794df63a434c92e55a179bf880f5d493658b66f85c56dbe5d2f076fc`.
+- `full-c-s2-transformer-20261201-234911`: 23:49 to 05:48, 3,000 updates, 107,027,320 steps, 5.98 hours, 0 illegal actions. SHA-256 `fddbb0d98f58dbe4419c1ded5d3cc193e4bd3614a99ca926b3781edfa083c6b1`.
+- Both ran on commit `816cd65`, whose training code and module are those of `6748bb8`.
+**Measurements:** against `rule-v0`, 10,000 deals: transformer 13 h +0.010 (+0.004 to +0.016), ahead; MLP 13 h −0.007, behind. Transformer 13 is behind both MLPs on 2,000 deals (h −0.040, −0.044); transformer 12 shows no difference from transformer 13 or MLP 13. All four still improve at update 3,000. Details in the spec.
+**Broken:** nothing.
+**Next:** Batch 28 (release, the reading of G4, the next step, the deal counts). The phone run of spec 019, criterion 61.
+
 ## 2026-12-02 — Pages on; spec 019 stage (e) (session 3 and side session `spec-019-app`, claude-opus-5-5; ai-log rows 11g, 11h)
 
 **Done:** GitHub Pages switched on with GitHub Actions as the source (D182); the seven local commits pushed (`071e2e7`). Spec 019 stage (e) built by the side session: the table in every state, the deal result, the session with radelci and the −70 settlement, IndexedDB storage and "Nadaljuj". One answer of the user during the stage: one-tap buttons in the round of announcements (D183). The main session ran the checks again and committed the stage. The manual phone script `docs/manual-tests/019-play.md` went in with `816cd65` by accident of a `git add docs`; its content is final.

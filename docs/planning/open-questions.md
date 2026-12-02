@@ -75,6 +75,17 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 28 — after the runs of spec 012 (asked 2026-12-02)
+
+The options, the recommendation and the reason for each point are in spec 012's section "Open points after execution".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Which checkpoint is released | (a) transformer 13; (b) transformer 12; (c) MLP 12 | a |
+| B | How G4 is read | (a) h of D158; (b) G4's own wording; (c) both | a |
+| C | The next step | (a) both transformers on to 6,000 updates, then spec 020; (b) spec 020 first; (c) a training-change trial first | a |
+| D | The deal counts of D25 | (a) keep 2,000 and 10,000; (b) 500 and 2,000 | a |
+
 ## Batch 27 — spec 019, aligned with the built spec 011 (asked and answered 2026-12-01: "All recommended"; see D180)
 
 The open points A to I are answered (D176). The alignment rewrote the bot section and criteria 1, 2, 6, 8, 33 and 49; open point J is new. Options and reasons are in the spec.
