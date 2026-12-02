@@ -8,7 +8,12 @@ import type { UserView } from '../../engine/types'
 
 const props = defineProps<{ seat: number; view: UserView; level: 'random' | 'rules' }>()
 
-const bubble = computed(() => (props.view.phase === 'play' || props.view.phase === 'over' ? null : lastSay(props.view, props.seat)))
+// The calls stay until the first card is played, so a call that starts the
+// play at once (a forehand's klop) is still seen.
+const playing = computed(
+  () => props.view.phase === 'over' || (props.view.phase === 'play' && (props.view.tricks.length > 0 || props.view.current.length > 0)),
+)
+const bubble = computed(() => (playing.value ? null : lastSay(props.view, props.seat)))
 const declarer = computed(() => props.view.declarer === props.seat)
 // The partner mark only once the engine makes the partner public (berač has none).
 const partner = computed(() => props.view.partner === props.seat)

@@ -424,3 +424,47 @@ Decision taken by the user during this stage, for `decisions.md`: **2026-12-02, 
 Build: JavaScript 341.5 kB (82.9 kB gzipped; the 54 cards are inlined), CSS 23.5 kB, worker 11.1 kB, `.wasm` 302.4 kB (111.7 kB gzipped); precache 28 files, 889.7 KiB.
 
 Review pass (separate Opus agent). It confirmed: no legality in TypeScript; nothing hidden reaches the page before the deal ends. Fixed after it: the bot driver now always takes in a reply the worker sent, also after a stop, and a failed step falls back to the worker's state (a unit test holds a reply over a stop); "radelc ×2" came from a rule written in TypeScript, and was wrong for partners and klop: replaced by the engine-derived `doubled`; the partner-mark test walks whole deals; leaving by the browser's back button stops the bots; the test seed hook works only in test builds and cannot fail without storage; the reload test reaches bot turns and the result sheet and compares seat boxes; the entry shown is the engine's; "Končano" only after the user spoke in this turn; separate notices for another engine version and an unreadable record; 44 px score button and tray cards, a real button for "Tapni za naprej", the end dialog modal with focus. Left for stage (f): the 100 deals of criterion 34 (with criterion 63) and the bid bubbles in that check.
+
+### Stage (f), checks: criteria 34 (100 deals) and 61 to 66
+
+Built: `scripts/choose-sessions.mjs` and `tests/e2e/sessions.json` (the 20 sessions), `tests/e2e/sessions.spec.ts`, `scripts/make-positions.mjs` and `tests/unit/positions.json` (15 stored positions), `tests/unit/states.test.ts`, `scripts/check-tests.mjs` (the check of the tests), `scripts/measure.mjs`, the manual test script `docs/manual-tests/019-play.md`. Two UI fixes found by these tests: a bot's call that starts the play at once (a forehand's klop) now shows as a bubble until the first card; the valat note shows also for valat as the contract (scored in the game part).
+
+| # | Result |
+|---|---|
+| 34 | Met over 100 deals (with criterion 63), Chromium and WebKit: every played card (2,768 in all) is seen on the table, at the seat the engine names (a replay in the test runner), with the matching place class and lying toward its seat by its position on screen; every bot's last bid, king call, announcement or kontra is its bubble. |
+| 61 | **Open: the user's phone run.** The Pages address serves the build with Play since the deploy of d550b88 (green). Script: `docs/manual-tests/019-play.md` (open, install, start offline, three deals, reload and resume, end of session). The Results take what the user saw. |
+| 62 | Reported, on the Pages build of d550b88 (Playwright's Chromium, `scripts/measure.mjs`). Until the engine answers, the page loads 88 KiB of shell (HTML, JS with the 54 cards inlined, CSS, manifest) and 120 KiB of fonts, as sent; the engine worker fetches the `.wasm` (111 KiB as sent). The whole precache: 28 files, 445 KiB as sent (shell 91, `.wasm` 111, fonts 198, icons 45), 914 KiB unpacked. First load on simulated slow 4G (150 ms, 1.6 Mbit/s) with the page's CPU ×4: Home band at 1.85 s, the engine's answer at 2.66 s, "Začni" usable at 2.73 s (without throttling 0.63, 0.83, 1.11 s); the worker's CPU is not slowed by this method. Lighthouse 13.6.0, mobile, simulated throttling with CPU ×4: performance 98, accessibility 100, best practices 100; first contentful paint 1.2 s, largest contentful paint 1.2 s, total blocking time 50 ms, layout shift 0.092, interactive 1.9 s, 323 KiB. G14 (15 MB, 5 s) is measured when the weights exist. |
+| 63 | Met in Chromium (1.2 min) and WebKit (37.7 min). 20 sessions of 5 deals at 360 × 800, 10 at Pravila and 10 at Naključni, chosen outside the browser by `scripts/choose-sessions.mjs` with the module under Node. The user's choices are a SplitMix64 picker over the enabled controls in rising slot order (equal to the legal slots, criterion 4); in the discard it takes one card at a time, as the tray does. Every deal reaches SC-05 with the engine's entries, and every action of every deal equals the outside run. The set holds 7 deals of dve or ena with a called king, 1 klop, 15 deals where the user takes a talon packet; contracts: klop 1, dve 3, ena 4, solo tri 3, solo ena 9, berač 10, solo brez 30, valat 40 (random choices bid high). Each deal waits on a time limit, not a count of rounds: a first WebKit run, on a machine busy with the check of the tests, gave up on 3 sessions while the worker's replies were slow. |
+| 64 | Met. `states.test.ts`, 14 tests on 15 positions restored through the engine from stored snapshots: T-1 (12 cards, dealer and forehand), T-2 (the ladder; each other seat's bubble text from the events), T-3 (four kings, own marked), T-4 talon (packets of the contract size) and discard (tray, "Potrdi" at the count, kings and trula not choosable), T-5 (legal announcements and kontras, "Brez napovedi"), T-6 (cards at their seats, lead, dimming), T-7 (winner during the pause, last trick), T-8 (SC-05 with the engine's entries), klop before the first card (the forehand's "Klop" bubble) and with a gift, berač (no partner, no talon), berač ending early (the line), valat (no talon; the note). The positions come from a script whose user choices are steered by hand (pass, bid tri, bid berač, bid valat). |
+| 65 | Met locally: `cargo fmt --check`, clippy with `-D warnings` (native and wasm32) and `cargo test` for the binding; `#![forbid(unsafe_code)]`; ESLint and `vue-tsc` report nothing; `python tools/check_skeleton.py` 10 of 10. On GitHub: the deploys of 071e2e7 and d550b88 ran green; the main session checks the `ci`, `engine`, `train` and `app` workflows after the push of this stage. |
+| 66 | See the table below. |
+
+Criterion 66, the check of the tests (`scripts/check-tests.mjs`, run on 2026-12-02): each wrong behaviour is put into the code alone; the test first passes on the code as it is, then must fail by its own name (a compile error, a timeout or a missing file does not count); the file is put back after each, also on Ctrl+C. 20 of 20 are caught.
+
+| # | Wrong behaviour | Test | Result |
+|---|---|---|---|
+| 1 | A hidden card in the view: seat 1's hand as a shown hand | binding.rs c05_views_do_not_depend_on_hidden_cards (5) | fails |
+| 2 | The talon shown before the engine shows it (also in berač) | binding.rs c05_no_talon_in_berac_solo_brez_and_valat (5) | fails |
+| 3 | A radelc not settled at the end of the session | binding.rs c10_three_deals_end_with_radelci_settled (10) | fails |
+| 4 | A replay that does not check the bots' actions | binding.rs c02_replay_refuses_actions_the_bots_did_not_take (2) | fails |
+| 5 | A slot number wrapped at the boundary (65536 read as 0) | wasm.test.ts "a number the boundary would cut down is refused" (3) | fails |
+| 6 | An illegal bid enabled | table.test.ts "on 300 positions from seeded deals" (4) | fails |
+| 7 | Seats drawn counterclockwise | game.test.ts "user at the bottom, then left, top, right" (34) | fails |
+| 8 | Illegal cards not dimmed | table.test.ts "two rows, taroks above … dimmed" (37) | fails |
+| 9 | "Potrdi pred igranjem" ignored: one tap always plays | table.test.ts "a tap lifts, a second tap plays" (37) | fails |
+| 10 | The mondfang line left out of the result | result.test.ts "500 deals, both levels" (48) | fails |
+| 11 | A second kontra shown as "Kontra" again | game.test.ts "a second kontra on the same target is Re" (36) | fails |
+| 12 | The bots act without the speed's delay | session.test.ts "each bot step waits for the bot delay" (47) | fails |
+| 13 | The session not written after an action | session.test.ts "each action leaves the store holding the latest snapshot" (52) | fails |
+| 14 | A session not restored ("Nadaljuj" does nothing) | session.test.ts "two stores, one restored from the other's storage" (49) | fails |
+| 15 | A session of another engine closed without a notice | session.test.ts "otherwise it is closed with a one-line notice" (53) | fails |
+| 16 | The partner mark shown before the partner is public | table.test.ts "the partner mark shows only once the engine makes the partner public" (36) | fails |
+| 17 | Suit cards sorted low to high | game.test.ts "two rows, taroks above and suits below, sorted" (37) | fails |
+| 18 | "Potrdi pred igranjem" off by default | settings.test.ts "switches Potrdi pred igranjem" (55) | fails |
+| 19 | Colour literals let through the style check | style.test.ts "finds hex, rgb, hsl and named colours" (19) | fails |
+| 20 | Card ranks swapped (dama and kaval) | test_cards.py Criterion14Marks and the --check of criterion 13 | fails |
+
+
+Review pass (separate Opus agent). It found no blocking faults. Fixed after it: criterion 63 now compares every action of every deal with the outside run, not only the entries, and the session set holds ten sessions per level with fewer short valats; criterion 34 checks that every played card was seen and lies toward its seat by its position on screen; the check of the tests runs a baseline first and requires the named test to fail; the measurements count the precache from the service worker's list and record the time to a usable "Začni"; the state tests check the trula, the places of the trick cards, the dimming and the bubble texts; a test for the klop bubble before the first card.
+
+For the main session: the browser tests now take about 40 minutes in WebKit (the 20 sessions), about 2 minutes in Chromium. `app.yml` runs them all on every push that touches the app; a run on GitHub has not been timed yet.

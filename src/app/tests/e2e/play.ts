@@ -116,3 +116,40 @@ export async function engine() {
   mod.initSync({ module: readFileSync(new URL('../../src/engine/pkg/tarok_wasm_bg.wasm', import.meta.url)) })
   return mod
 }
+
+const MASK = (1n << 64n) - 1n
+const GAMMA = 0x9e3779b97f4a7c15n
+function mix(z: bigint): bigint {
+  z = (z + GAMMA) & MASK
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & MASK
+  return z ^ (z >> 31n)
+}
+
+/** SplitMix64, as scripts/choose-sessions.mjs and the crate's parity::Picker. */
+export class Picker {
+  private state: bigint
+  constructor(seed: string | number) {
+    this.state = BigInt(seed)
+  }
+  index(n: number): number {
+    const out = mix(this.state)
+    this.state = (this.state + GAMMA) & MASK
+    return Number(out % BigInt(n))
+  }
+}
+
+/** The enabled slots on the table, rising; in the discard, the hand cards that can go to the tray. */
+export async function enabledSlots(page: Page): Promise<{ slots: number[]; discard: boolean; confirm: boolean }> {
+  return page.evaluate(() => {
+    const confirm = document.querySelector<HTMLButtonElement>('[data-test=discard-confirm]')
+    const sel = confirm ? '[data-test=hand] button[data-slot]:not([disabled])' : '[data-test=table] button[data-slot]:not([disabled])'
+    const slots = [...new Set([...document.querySelectorAll(sel)].map((b) => Number(b.getAttribute('data-slot'))))].sort((a, b) => a - b)
+    return { slots, discard: !!confirm, confirm: !!confirm && !confirm.disabled }
+  })
+}
+
+/** Clicks the control of a slot (the first in page order). */
+export async function press(page: Page, selector: string) {
+  await page.evaluate((sel) => document.querySelector<HTMLElement>(sel)!.click(), selector)
+}

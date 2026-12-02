@@ -21,7 +21,10 @@ const kontras = computed(() =>
       }),
     ),
 )
-const valat = computed(() => props.result.parts.some((p) => p[6] !== 0))
+// D125: after a valat nothing else counts but a lost mond. A valat as the
+// contract (11) is scored in the game part; a silent or announced valat in
+// the valat part.
+const valat = computed(() => props.result.contract === 11 || props.result.parts.some((p) => p[6] !== 0))
 /** D163: berač and valat end where the engine ends them, with one line that says why. */
 const early = computed(() => {
   const n = props.view.tricks.length

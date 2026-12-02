@@ -209,11 +209,14 @@ describe('criteria 34 to 36: seats, status bar, marks', () => {
 describe('criterion 37: the hand', () => {
   it('two rows, taroks above, suits below; legal full strength, the others dimmed', () => {
     useSettings().confirmPlay.value = true
-    walk(21, 'rules', (st) => {
+    let checked = false
+    for (let seed = 21; seed < 80 && !checked; seed++) {
+      walk(seed, 'rules', (st) => {
       if (st.view.phase !== 'play' || st.toAct !== 0) return
       const taroks = st.view.hand.filter((c) => c <= 21)
       const suits = st.view.hand.filter((c) => c > 21)
-      if (!taroks.length || !suits.length) return
+      // Both rows, and some card the engine forbids, so dimming is seen.
+      if (!taroks.length || !suits.length || st.legal.length === st.view.hand.length) return
       const { w } = mountAt(st)
       const rows = w.findAll('[data-test^=hand-row-]')
       expect(rows[0].findAll('button').every((b) => Number(b.attributes('data-card')) <= 21)).toBe(true)
@@ -222,8 +225,12 @@ describe('criterion 37: the hand', () => {
         const legal = st.legal.includes(Number(b.attributes('data-slot')))
         expect(b.classes('dim')).toBe(!legal)
       }
+      expect(w.findAll('[data-test=hand] button.dim').length).toBeGreaterThan(0)
+      checked = true
       return true
     })
+    }
+    expect(checked).toBe(true)
   })
 
   it('a tap lifts, a second tap plays; with confirm off one tap plays', async () => {
