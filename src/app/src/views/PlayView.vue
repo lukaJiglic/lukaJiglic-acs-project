@@ -1,20 +1,51 @@
-<!-- SC-03 in Play mode. Stage (c): the setup sheet (criterion 33 comes with stage e). -->
+<!-- SC-03 in Play mode: the setup sheet (criterion 33), then the table. -->
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import TableView from '../components/table/TableView.vue'
 import { t } from '../i18n'
+import { openedHere } from '../lib/router'
+import { useGameStore } from '../stores/game'
 import { useTableStore, type Level } from '../stores/table'
 
+const game = useGameStore()
 const table = useTableStore()
+const starting = ref(false)
 const levels: { id: Level; title: 'level.random' | 'level.rules'; text: 'level.random.text' | 'level.rules.text' }[] = [
   { id: 'random', title: 'level.random', text: 'level.random.text' },
   { id: 'rules', title: 'level.rules', text: 'level.rules.text' },
 ]
+
+// The session goes on after a return from Settings, after "Nadaljuj" on
+// Home, and after a reload of the table (criteria 29, 49). The Igra tile
+// opens the setup sheet.
+const direct = openedHere()
+watch(
+  () => game.initialised,
+  (ready) => {
+    if (game.live && !game.live.info.ended) void game.resume()
+    else if (ready && !game.live && game.resumable && (direct || game.resumeRequested)) void game.resume()
+    game.resumeRequested = false
+  },
+  { immediate: true },
+)
+
+async function start() {
+  starting.value = true
+  try {
+    await game.start(table.level)
+  } finally {
+    starting.value = false
+  }
+}
 </script>
 
 <template>
-  <div>
+  <TableView v-if="game.live" />
+  <div v-else>
     <PageBar :title="t('setup.title')" />
     <main class="column page" data-test="page">
+      <p v-if="game.notice" class="notice" data-test="notice">{{ t(game.notice) }}</p>
       <section class="sheet" data-test="setup">
         <h2>{{ t('setup.level') }}</h2>
         <div class="levels">
@@ -38,7 +69,9 @@ const levels: { id: Level; title: 'level.random' | 'level.rules'; text: 'level.r
         </div>
         <p class="note">{{ t('setup.rulesFixed') }}</p>
 
-        <button type="button" class="start" data-test="start" disabled>{{ t('setup.start') }}</button>
+        <button type="button" class="start" data-test="start" :disabled="starting || !game.client" @click="start">
+          {{ t('setup.start') }}
+        </button>
       </section>
     </main>
   </div>
@@ -48,6 +81,12 @@ const levels: { id: Level; title: 'level.random' | 'level.rules'; text: 'level.r
 .page {
   padding-top: 8px;
   padding-bottom: 32px;
+}
+
+.notice {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--fired-clay);
 }
 
 .sheet {

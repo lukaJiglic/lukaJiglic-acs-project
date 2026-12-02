@@ -863,3 +863,51 @@ fn c10_a_tampered_snapshot_is_refused() {
     );
     assert!(Session::restore(&good).is_ok());
 }
+
+/// The radelc mark of the result comes from the engine (criterion 48).
+#[test]
+fn c48_doubled_seats_come_from_the_engine() {
+    let mut pick = Picker::new(12);
+    let mut seen = 0;
+    for n in 0..400u64 {
+        let radelci = [(n % 2) as u8, ((n / 2) % 2) as u8, ((n / 4) % 2) as u8, 1];
+        let mut table = Table::new(
+            n,
+            1,
+            Seat::ALL[(n % 4) as usize],
+            radelci,
+            [
+                None,
+                Some(Level::Random),
+                Some(Level::Random),
+                Some(Level::Random),
+            ],
+        );
+        play_out(&mut table, &mut pick);
+        let r = table.result().unwrap();
+        for s in 0..4 {
+            if r.doubled[s] {
+                seen += 1;
+                assert!(r.radelci_before.iter().any(|&x| x > 0));
+                let p = r.parts[s];
+                // Klop: +140 for an empty klop; otherwise every doubled part is even.
+                if r.contract == Some(0) {
+                    assert_eq!(p[8], 140);
+                } else {
+                    assert!(p[..7].iter().all(|v| v % 2 == 0), "deal {n} seat {s}");
+                    let d = r.declarer.unwrap() as usize;
+                    assert!(
+                        s == d || Some(s as u8) == r.partner,
+                        "deal {n}: only the declarer's side is doubled"
+                    );
+                    assert!(radelci[d] > 0);
+                }
+            }
+        }
+        // No radelci at the start: nothing is doubled.
+        let mut plain = Table::new(n, 1, Seat::ALL[(n % 4) as usize], [0; 4], LEVELS);
+        play_out(&mut plain, &mut pick);
+        assert_eq!(plain.result().unwrap().doubled, [false; 4]);
+    }
+    assert!(seen > 20);
+}

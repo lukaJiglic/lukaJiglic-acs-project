@@ -27,6 +27,11 @@ export function navigate(name: RouteName): void {
   route.value = name
 }
 
+/** True when the page was opened at its route (a reload, a link), not reached inside the app. */
+export function openedHere(): boolean {
+  return depth === 0
+}
+
 /** The back button of a page: one step back, or Home when the app was opened here. */
 export function goBack(): void {
   if (depth > 0) {

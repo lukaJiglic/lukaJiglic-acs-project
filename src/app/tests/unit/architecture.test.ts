@@ -36,15 +36,20 @@ describe('criterion 26: the binding runs in a Web Worker', () => {
       .filter((f) => !f.endsWith(join('engine', 'worker.ts')))
       // The module itself (built by scripts/build-wasm.mjs).
       .filter((f) => !f.includes(join('engine', 'pkg')))
-      .filter((f) => /engine-wasm|\.wasm['"]|tarok_wasm/.test(readFileSync(f, 'utf8')))
+      // An import of the module or of a .wasm file, static or dynamic.
+      .filter((f) =>
+        /(?:from|import)\s*\(?\s*['"][^'"]*(?:pkg\/tarok_wasm|\.wasm)['"]/.test(readFileSync(f, 'utf8')),
+      )
       .map((f) => relative(SRC, f))
     expect(offenders).toEqual([])
   })
 
   it('the worker loads the WASM module and asks it for the engine version', () => {
-    const src = readFileSync(join(SRC, 'engine', 'worker.ts'), 'utf8')
-    expect(src).toContain("from './pkg/tarok_wasm.js'")
-    expect(src).toContain('engineVersion()')
+    const worker = readFileSync(join(SRC, 'engine', 'worker.ts'), 'utf8')
+    expect(worker).toContain("from './pkg/tarok_wasm.js'")
+    expect(worker).toContain('new EngineHost(mod)')
+    const host = readFileSync(join(SRC, 'engine', 'host.ts'), 'utf8')
+    expect(host).toContain('this.mod.engineVersion()')
   })
 
   it('the page thread starts the worker as a module worker', () => {

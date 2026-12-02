@@ -132,6 +132,10 @@ pub struct DealResult {
     pub kontra: [u8; 6],
     /// The JSON game record of D59 (spec 006).
     pub record: String,
+    /// The seats whose entry a radelc doubled. Read from the engine: the
+    /// deal is played again without radelci, and a seat whose entry differs
+    /// was doubled (the rule itself lives in the engine's score.rs).
+    pub doubled: [bool; 4],
 }
 
 /// One deal.
@@ -364,7 +368,21 @@ impl Table {
         let record = Record::of_game(deal_seed(self.session_seed, self.deal), &self.game)
             .expect("a finished Default deal has a record")
             .to_json();
+        let mut plain = Game::with_radelci(
+            &Deal::from_seed(deal_seed(self.session_seed, self.deal)),
+            self.dealer,
+            [0; 4],
+        );
+        for &slot in &self.actions {
+            let action = Action::from_slot(slot as usize).expect("a stored slot");
+            plain
+                .apply(action)
+                .expect("radelci do not change what is legal");
+        }
+        let plain = plain.score().expect("the same deal ends the same way");
+        let doubled = Seat::ALL.map(|s| score.entry(s) != plain.entry(s));
         Some(DealResult {
+            doubled,
             entries: score.entries(),
             parts,
             radelci_before: self.radelci,

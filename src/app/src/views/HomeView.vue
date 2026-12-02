@@ -43,6 +43,11 @@ function go(to: RouteName | null): void {
   if (to) navigate(to)
 }
 
+function resume(): void {
+  game.resumeRequested = true
+  navigate('play')
+}
+
 function dismissInstall(): void {
   settings.installHintDismissed.value = true
 }
@@ -62,7 +67,7 @@ onMounted(() => enterStagger(tileEls.value))
     </header>
 
     <main class="column body" data-test="page">
-      <button v-if="game.resumable" class="resume" type="button" data-test="resume" @click="navigate('play')">
+      <button v-if="game.resumable" class="resume" type="button" data-test="resume" @click="resume">
         <span class="resume-title">{{ t('home.resume') }}</span>
         <span class="resume-line">
           {{ t('home.resumeLine', { mode: t('mode.play'), deal: game.resumable.deal, score: signed(game.resumable.score) }) }}

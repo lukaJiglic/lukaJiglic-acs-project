@@ -21,7 +21,7 @@ export default tseslint.config(
       'vue/singleline-html-element-content-newline': 'off',
       'vue/html-self-closing': 'off',
       // Criterion 24, a second net beside scripts/check-style.mjs.
-      'vue/no-bare-strings-in-template': ['error', { allowlist: ['←', '→', '·', '×', '−', '+'] }],
+      'vue/no-bare-strings-in-template': ['error', { allowlist: ['←', '→', '·', '×', '−', '+', '⋮'] }],
     },
   },
 )

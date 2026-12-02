@@ -1,5 +1,5 @@
 // The page side of the engine worker: one promise per request, matched by id.
-import type { Reply, Request, RequestBody } from './protocol'
+import type { ErrorCode, Reply, Request, RequestBody } from './protocol'
 
 /** What the client needs from a Worker; a fake in the tests. */
 export interface WorkerLike {
@@ -7,6 +7,13 @@ export interface WorkerLike {
   onmessage: ((e: MessageEvent<Reply>) => void) | null
   onerror?: ((e: ErrorEvent) => void) | null
   onmessageerror?: ((e: MessageEvent) => void) | null
+}
+
+/** A refused request, with the worker's code. */
+export class EngineError extends Error {
+  constructor(message: string, public code: ErrorCode = 'other') {
+    super(message)
+  }
 }
 
 export class EngineClient {
@@ -17,7 +24,7 @@ export class EngineClient {
 
   constructor(private worker: WorkerLike) {
     worker.onmessage = (e) => this.receive(e.data)
-    worker.onerror = (e) => this.fail(new Error(`engine worker failed: ${e.message || "load error"}`))
+    worker.onerror = (e) => this.fail(new Error(`engine worker failed: ${e.message || 'load error'}`))
     worker.onmessageerror = () => this.fail(new Error('engine worker sent a message that could not be read'))
   }
 
@@ -35,7 +42,7 @@ export class EngineClient {
     if (!p) return
     this.pending.delete(reply.id)
     if (reply.ok) p.resolve(reply.value)
-    else p.reject(new Error(reply.error))
+    else p.reject(new EngineError(reply.error, reply.code))
   }
 
   /** The worker is gone: every waiting request is refused. */

@@ -1,0 +1,113 @@
+// The engine side of the protocol, apart from the worker so the tests can
+// run it in Node. It holds the one live session.
+import type { ErrorCode, Hello, Request } from './protocol'
+import type { TableState } from './types'
+
+/** What the host needs from the module (src/engine/pkg). */
+export interface EngineModule {
+  engineVersion(): string
+  Session: {
+    new (seed: bigint, level: string): SessionHandle
+    restore(snapshot: string): SessionHandle
+  }
+}
+
+export interface SessionHandle {
+  view(): string
+  legal(): Uint16Array
+  toAct(): number
+  apply(slot: number): void
+  botStep(): string
+  isOver(): boolean
+  result(): string | undefined
+  info(): string
+  nextDeal(): void
+  end(): string
+  snapshot(): string
+  free(): void
+}
+
+export class HostError extends Error {
+  constructor(message: string, public code: ErrorCode) {
+    super(message)
+  }
+}
+
+function codeOf(message: string): ErrorCode {
+  if (message.includes('does not replay on engine')) return 'otherEngine'
+  if (message.includes('does not replay')) return 'replay'
+  if (message.includes('snapshot')) return 'snapshot'
+  return 'other'
+}
+
+export class EngineHost {
+  private session: SessionHandle | null = null
+
+  constructor(private mod: EngineModule) {}
+
+  private live(): SessionHandle {
+    if (!this.session) throw new HostError('no session', 'noSession')
+    return this.session
+  }
+
+  private state(s: SessionHandle): TableState {
+    const result = s.result()
+    return {
+      view: JSON.parse(s.view()),
+      legal: Array.from(s.legal()),
+      toAct: s.toAct(),
+      isOver: s.isOver(),
+      result: result ? JSON.parse(result) : null,
+      info: JSON.parse(s.info()),
+      snapshot: s.snapshot(),
+    }
+  }
+
+  private replace(s: SessionHandle): void {
+    this.session?.free()
+    this.session = s
+  }
+
+  handle(req: Request): unknown {
+    try {
+      switch (req.kind) {
+        case 'hello':
+          return { engineVersion: this.mod.engineVersion() } satisfies Hello
+        case 'start':
+          this.replace(new this.mod.Session(BigInt(req.seed), req.level))
+          return this.state(this.live())
+        case 'restore':
+          this.replace(this.mod.Session.restore(req.snapshot))
+          return this.state(this.live())
+        case 'state':
+          return this.state(this.live())
+        case 'apply': {
+          const s = this.live()
+          for (const slot of req.slots) s.apply(slot)
+          return this.state(s)
+        }
+        case 'botStep': {
+          const s = this.live()
+          const move = JSON.parse(s.botStep())
+          return { ...this.state(s), botMove: move }
+        }
+        case 'nextDeal': {
+          const s = this.live()
+          s.nextDeal()
+          return this.state(s)
+        }
+        case 'end': {
+          const s = this.live()
+          s.end()
+          return this.state(s)
+        }
+        default:
+          throw new HostError(`unknown request ${(req as { kind: string }).kind}`, 'other')
+      }
+    } catch (err) {
+      if (err instanceof HostError) throw err
+      const message = err instanceof Error ? err.message : String(err)
+      throw new HostError(message, codeOf(message))
+    }
+  }
+}
