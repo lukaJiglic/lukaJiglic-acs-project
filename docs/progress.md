@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-02 — Pages on; spec 019 stage (e) (session 3 and side session `spec-019-app`, claude-opus-5-5; ai-log rows 11g, 11h)
+
+**Done:** GitHub Pages switched on with GitHub Actions as the source (D182); the seven local commits pushed (`071e2e7`). Spec 019 stage (e) built by the side session: the table in every state, the deal result, the session with radelci and the −70 settlement, IndexedDB storage and "Nadaljuj". One answer of the user during the stage: one-tap buttons in the round of announcements (D183). The main session ran the checks again and committed the stage. The manual phone script `docs/manual-tests/019-play.md` went in with `816cd65` by accident of a `git add docs`; its content is final.
+**Measurements:** 27 + 2 native tests, 120 unit tests, 36 browser runs (Chromium and WebKit, 6.9 minutes) pass; the `.wasm` is 302,422 bytes (110,799 gzipped). Enabled controls equal the legal set on 300 positions; 20 reloads per browser give back the same table; a whole deal plays offline.
+**Broken:** criterion 34 is checked on 10 deals, not 100, until stage (f). A one-row hand of 12 cards is checked by the layout calculation, not on screen. Picked but unconfirmed discards go back to the hand after a reload.
+**Next:** stage (f) in the side session; the phone run (criterion 61) once the Pages deploy is up. The second seeds of spec 012 end about 06:00.
+
 ## 2026-12-01 — spec 012, the first pair: run log (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11g)
 
 **Done:** the first pair of spec 012 ran in the chain `src/train/runs/s012/chain.sh`: three free GPU readings before each run, no stop, no resume. Configs `full-c-mlp.toml` and `full-c-transformer.toml`, seed 12, commit `6748bb8`, module `0b92f566a760ceef`. Then the evaluations of criteria 21 to 24. The second seeds started after it.
