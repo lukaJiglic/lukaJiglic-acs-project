@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-03 — spec 020 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11k)
+
+**Done:** spec 020 (Rust forward pass, golden test, WASM) aligned with what was built since its draft: spec 019's crate `tarok-wasm` gets the forward pass; the first release is transformer 12 at update 6,000 (D179 E, D184, spec 012 criterion 35), new criteria 44 to 47; the local export test uses spec 012's checkpoints; SIMD for the module. An Opus review pass found 13 points, all taken in. Its criteria and open points G to J are Batch 29.
+**Measurements:** none.
+**Broken:** nothing.
+**Next:** Batch 29. The phone run of spec 019, criterion 61.
+
 ## 2026-12-03 — spec 012, stage (h): the transformers to 6,000 updates (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11j)
 
 **Done:** D184 recorded; both transformers went on from update 3,000 to 6,000 (`chain2.sh`), then the evaluations of criteria 32 to 34. Transformer 12 stopped twice on the CUDA fault (13:39, 16:30; nvlddmkm event 13 each time, card at 75 to 77 °C) and went on from its checkpoints; transformer 13 was paused by the user at 20:49 and went on at 22:17. Last part ended 01:09; the evaluations ended 01:33.

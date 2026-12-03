@@ -75,6 +75,18 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 29 — spec 020, aligned with the built specs 011, 012 and 019 (asked 2026-12-03)
+
+Open points A to F are answered (D177). The alignment changed criteria 24, 26 to 28, 30, 35 to 38, 41 and added 44 to 47 (the first release: transformer 12 at update 6,000). Options and reasons are in the spec.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| K | Criteria 1 to 47 of spec 020 and its reading | (a) approve; (b) correct by number | a |
+| G | Name of the first release folder | (a) `models/tarok-c1`; (b) `models/full-c-t12-u6000` | a |
+| H | Where the weight files are stored | (a) plain git; (b) Git LFS; (c) a GitHub release asset | a |
+| I | Licence of the weights | (a) CC BY 4.0; (b) MIT; (c) none for now | a |
+| J | WASM SIMD | (a) for the whole module; (b) two builds; (c) none in this spec | a |
+
 ## Batch 28 — after the runs of spec 012 (asked 2026-12-02; corrected the same day after the review pass, before an answer; answered "All recommended", see D184)
 
 The options, the recommendation and the reason for each point are in spec 012's section "Open points after execution".
