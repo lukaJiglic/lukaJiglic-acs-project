@@ -1,6 +1,6 @@
 # 012 — First full training run
 
-Status: **in execution** (2026-12-02): stage (h), the transformers on to 6,000 updates (D184). Criteria 1 to 30 met; criterion 27 answered by D184 A. Approved 2026-12-01 (D179): criteria 1 to 30 and the five readings; open points A to F all (a). With E (a), criterion 29 does not apply.
+Status: **done** (2026-12-03). Criteria 1 to 35 met; G4 met by both transformers at update 6,000; transformer 12 at 6,000 goes to spec 020 (criterion 35, D184 A). Approved 2026-12-01 (D179): criteria 1 to 30 and the five readings; open points A to F all (a); with E (a), criterion 29 does not apply. Stage (h), criteria 31 to 35, by D184.
 
 Build-plan row 012. Tool and model: Claude Code, `claude-opus-5-5` (D152, D154). Executed in the main session: the GPU runs need it, and the binding is shared with every later Python step.
 
@@ -351,3 +351,55 @@ Criteria, as answered in D184 C ("measured as here") and D (10,000 deals for eve
 33. Each update-6,000 checkpoint: against `rule-v0`, 10,000 deals, seed 12100, 100 records replayed; against `random` and `silent-random`, 2,000 deals, seeds 12200 and 12300.
 34. Deciding pairs at 10,000 deals: each transformer at 6,000 against itself at 3,000 (seed 12700), and transformer 12 against transformer 13 at 6,000 (seed 12800).
 35. The stronger transformer at 6,000 under D158 against `rule-v0` and in the pair of criterion 34 is named for spec 020 with its SHA-256 (criterion 27). If the two disagree, the choice goes to the user.
+
+### Stage (h): results (2026-12-02 to 03)
+
+The chain `src/train/runs/s012/chain2.sh`, after the pause `chain3.sh` (one log, `chain2.log`), resumed each transformer from update 3,000, commit `d2ef488`, module `0b92f566a760ceef`. Three free GPU readings before every part.
+
+- **Transformer 12** went on in three parts. The CUDA fault of D156 and D157 stopped it twice: at 13:39 (last checkpoint 4,400) and at 16:30 (last checkpoint 5,700). Each time the Windows log holds an nvlddmkm event 13, "Graphics Exception", one second before the stop; the card read 75 to 77 °C before both. The chain went on from the last checkpoint each time (criterion 31). It reached 6,000 at 17:08.
+- **Transformer 13** went on from 17:11. The user paused it at 20:49 ("pause it now") at checkpoint 4,600; it went on at 22:17 when the GPU read free ("When the GPU is free") and reached 6,000 at 01:09.
+- The stops lost 58 updates (4,401 to 4,458) and 79 (5,701 to 5,779), and the pause at least 44 (to 4,644); each part played them again from its checkpoint. The card read 75 to 77 °C before both faults, but it read 75 °C or more in 233 of 814 samples of the stage, up to 78.1 °C with no fault, so the heat is not shown to cause them. The driver log also holds an event 153 at 20:48:58, six seconds before the pause; most likely from stopping the process.
+
+| | Transformer 12 | Transformer 13 |
+|---|---|---|
+| Log parts; updates | 4; 6,000 | 3; 6,000 |
+| Steps (decisions played), all 6,000 updates | 215,638,486 | 214,756,296 |
+| Hours of logged updates; decisions per second | 12.44; 4,817 | 12.43; 4,798 (both about 1% to 2% low: the hours count the replayed updates, the steps do not) |
+| Illegal actions; peak reserved | 0; 4,570 MiB | 0; 4,598 MiB |
+| SHA-256 of `checkpoint-006000.pt` | `fee1b0c72489fcaa714035ebf09edd478d98225e12c92eae46f3d1e125307348` | `529ed6f16e6734e208bdad8d85372d918840910a47578499fac85634871ebb63` |
+| Contracts at 6,000 | ena 0.60, solo tri 0.40 | ena 0.48, solo tri 0.52 |
+| Declarer's side wins at 6,000 | 0.69 | 0.66 |
+
+h against `rule-v0`, 2,000 deals, seed 12000 (criterion 32):
+
+| Update | 3,000 | 3,500 | 4,000 | 4,500 | 5,000 | 5,500 | 6,000 |
+|---|---|---|---|---|---|---|---|
+| Transformer 12 | +0.007 | +0.034 | +0.015 | +0.037 | +0.054 | +0.044 | +0.062 |
+| Transformer 13 | +0.011 | +0.036 | +0.011 | +0.029 | +0.041 | +0.079 | +0.076 |
+
+The update-6,000 checkpoints (criteria 33 and 34):
+
+| A against B | Deals, seed | h (95% interval) | a |
+|---|---|---|---|
+| Transformer 12, `rule-v0` | 10,000, 12100 | **+0.070 (+0.064 to +0.076), ahead** | **+0.054 (+0.047 to +0.062)** |
+| Transformer 13, `rule-v0` | 10,000, 12100 | **+0.075 (+0.069 to +0.081), ahead** | **+0.061 (+0.053 to +0.069)** |
+| Transformer 12, `random` / `silent-random` | 2,000 | +25.75 / +6.11, ahead | |
+| Transformer 13, `random` / `silent-random` | 2,000 | +16.82 / +5.74, ahead | |
+| Transformer 12 at 6,000, itself at 3,000 | 10,000, 12700 | +0.078 (+0.072 to +0.085), ahead | |
+| Transformer 13 at 6,000, itself at 3,000 | 10,000, 12700 | +0.072 (+0.063 to +0.080), ahead | |
+| Transformer 12, transformer 13 (both 6,000) | 10,000, 12800 | +0.014 (+0.008 to +0.021), ahead | |
+
+100 records of each update-6,000 checkpoint against `rule-v0` replay to the same entries. All 21 evaluation files of stage (h) name the module's fingerprint, as do their checkpoints.
+
+**What it shows.**
+- **G4 is met in both readings** by both transformers at update 6,000: h is ahead under D158, and in G4's own wording one transformer seat among three rule bots scores above zero (a +0.054 and +0.061, intervals above zero, 10,000 deals). The rule bot alone among three transformers scores −0.086 and −0.089.
+- **Both improved from 3,000 to 6,000.** Each beats its own update-3,000 checkpoint by about 0.07 to 0.08 in h. Whether they still rise at 6,000 is not shown: transformer 13 is flat from 5,500 (+0.079) to 6,000 (+0.076). Against the rule bot h rose from about +0.01 to +0.07 over the 3,000 more updates, with ups and downs between checkpoints (2,000 deals each, half-width about 0.013).
+- **The two seeds.** Against the rule bot they show no difference: +0.070 and +0.075 with overlapping intervals (two unpaired measurements). In the direct pair transformer 12 is ahead, +0.014 (+0.008 to +0.021). The pair is the paired comparison of the two; the rule-bot measures do not disagree with it, they only do not separate the two.
+
+| # | Met | Note |
+|---|---|---|
+| 31 | yes | Both to 6,000; two CUDA faults and one pause, each gone on from the last checkpoint; 0 illegal actions; the run logs in `docs/progress.md`. |
+| 32 | yes | Above. |
+| 33 | yes | Above; 100 of 100 records. |
+| 34 | yes | Above. |
+| 35 | yes | Transformer 12 at update 6,000 (`full-c-transformer-20261201-160545/checkpoint-006000.pt`, SHA-256 `fee1b0c7…25307348`) goes to spec 020. The rule bot does not separate the two seeds; the direct pair puts transformer 12 ahead; the two do not disagree, so under this criterion and D184 A ("the stronger transformer goes to spec 020") the choice is made, not asked again. |
