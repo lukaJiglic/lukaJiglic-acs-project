@@ -1,6 +1,6 @@
 # 020 — Rust forward pass, golden test and WASM build
 
-Status: **draft** (2026-12-03). Open points A to F answered as recommended (D177). Aligned on 2026-12-03 with the built specs 011, 012 and 019 and with D179 and D184: see "Alignment of 2026-12-03". Criteria 1 to 47, one reading and open points G to J wait for the user.
+Status: **approved** (2026-12-04, D185): criteria 1 to 47 and the reading; G to J all (a): `models/tarok-c1`, plain git, CC BY 4.0, SIMD for the whole module. Open points A to F as D177. Aligned on 2026-12-03 with the built specs 011, 012 and 019 and with D179 and D184: see "Alignment of 2026-12-03".
 
 Tool and model: Claude Code. Drafted in a side session with claude-opus-5-5 (D152).
 

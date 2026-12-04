@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 29 — spec 020, aligned with the built specs 011, 012 and 019 (asked 2026-12-03)
+## Batch 29 — spec 020, aligned with the built specs 011, 012 and 019 (asked 2026-12-03, answered 2026-12-04: "All recommended"; see D185)
 
 Open points A to F are answered (D177). The alignment changed criteria 24, 26 to 28, 30, 35 to 38, 41 and added 44 to 47 (the first release: transformer 12 at update 6,000). Options and reasons are in the spec.
 
