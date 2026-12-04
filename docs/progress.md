@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-04 — spec 019 done (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11k)
+
+**Done:** the user ran the manual phone test of spec 019 at the Pages address and confirmed it: "I tested on the phone and confirm 019 as expected". Criterion 61 is met; spec 019 is done.
+**Measurements:** none new; the versions of Android, Chrome and the app were not reported.
+**Broken:** nothing.
+**Next:** spec 020, in execution in this session.
+
 ## 2026-12-03 — spec 020 aligned (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11k)
 
 **Done:** spec 020 (Rust forward pass, golden test, WASM) aligned with what was built since its draft: spec 019's crate `tarok-wasm` gets the forward pass; the first release is transformer 12 at update 6,000 (D179 E, D184, spec 012 criterion 35), new criteria 44 to 47; the local export test uses spec 012's checkpoints; SIMD for the module. An Opus review pass found 13 points, all taken in. Its criteria and open points G to J are Batch 29.
