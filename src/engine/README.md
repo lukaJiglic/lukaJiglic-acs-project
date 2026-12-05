@@ -36,12 +36,15 @@ Pinned off (D44): odprti berač and barvni valat. They are built behind one swit
 | `src/encode/` | The encoding: `tokens.rs`, `state.rs` (blocks A to G), `inference.rs` (what a seat knows for certain, block F), `critic.rs` (hidden features, targets), `reward.rs`. The sizes are constants in `mod.rs`. |
 | `src/vecenv.rs` | `Tables` and `VecEnv`: N tables, runs of 24 deals, deal seeds from (base seed, table, run, deal). A step can hold tables (`step_hold`): a held table does not move, so a trainer can make finished tables wait for the others (spec 009, D142). Needs the feature `vecenv` (on by default). |
 | `src/record.rs` | `Record`: the JSON game record, export and replay. |
+| `src/net/` | The forward pass of the trained networks, by hand (spec 020, D54): `weights.rs` reads and writes the weight file (safetensors, no extra crate), `ops.rs` the arithmetic (eight partial sums in a fixed order, `libm` for exp and erf, so native and WASM give the same bits), `mod.rs` the MLP and the transformer with its cache per seat. The prefix path is the cached path on a new cache. |
+| `src/bin/net_golden.rs` | The golden comparison: the Rust forward pass against PyTorch's outputs (spec 020, criteria 18 to 22). |
+| `src/bin/net_bench.rs` | The forward pass natively on a thread pool, decisions per second (criterion 35). Needs the feature `vecenv`. |
 | `src/bin/bench_game.rs` | Benchmark: whole deals with random legal actions, deals per second. |
 | `examples/print_deal.rs` | Prints the deal for a seed. CI compares it with `tests/golden_deal_reference.py`. |
 | `examples/record_deal.rs` | Prints the JSON record of a deal played with the lowest legal actions. |
 | `tests/` | Tests named by acceptance criterion; the name starts with the criterion number. |
 
-Test files of spec 002: `cards_and_counting.rs`, `cardset.rs`, `deal.rs`, `trick_winner.rs`, `legal_cards.rs`, `whole_deals.rs`. Of spec 005: `bidding.rs`, `king_call.rs`, `talon.rs`, `game_play.rs`, `scoring.rs`, `written_deals.rs`, `whole_games.rs`, `actions.rs`. The tests of spec 013 are in `trick_winner.rs` (`c17`) and `scoring.rs` (`c39`, `c42`, the `d125_` tests, the `d133_` test). Of spec 006: `encoding_contract.rs` (reads `docs/encoding.md`), `tokens.rs`, `state_features.rs`, `inference.rs`, `no_leak.rs`, `critic_targets_reward.rs`, `vecenv.rs`, `record.rs`; the golden record is `tests/golden/record_seed_42.json`. Shared helpers are in `tests/common/`. Of spec 009: `announcements.rs` (criteria 1 to 10 and 17), `kontra.rs` (11 to 16), `scoring_b.rs` (18 to 32), `encode.rs` (34 to 38), and tests named `c33`, `c38` to `c44` and `c50` to `c51` in `written_deals.rs`, `no_leak.rs`, `record.rs`, `whole_games.rs` and `vecenv.rs`. The built deals both scoring files use are in `tests/common/built.rs`.
+Test files of spec 002: `cards_and_counting.rs`, `cardset.rs`, `deal.rs`, `trick_winner.rs`, `legal_cards.rs`, `whole_deals.rs`. Of spec 005: `bidding.rs`, `king_call.rs`, `talon.rs`, `game_play.rs`, `scoring.rs`, `written_deals.rs`, `whole_games.rs`, `actions.rs`. The tests of spec 013 are in `trick_winner.rs` (`c17`) and `scoring.rs` (`c39`, `c42`, the `d125_` tests, the `d133_` test). Of spec 006: `encoding_contract.rs` (reads `docs/encoding.md`), `tokens.rs`, `state_features.rs`, `inference.rs`, `no_leak.rs`, `critic_targets_reward.rs`, `vecenv.rs`, `record.rs`; the golden record is `tests/golden/record_seed_42.json`. Shared helpers are in `tests/common/`. Of spec 020: `forward.rs` (criteria 5 to 15) and `golden.rs` (19 to 21; it needs `TAROK_GOLDEN_DIR`, see below). Of spec 009: `announcements.rs` (criteria 1 to 10 and 17), `kontra.rs` (11 to 16), `scoring_b.rs` (18 to 32), `encode.rs` (34 to 38), and tests named `c33`, `c38` to `c44` and `c50` to `c51` in `written_deals.rs`, `no_leak.rs`, `record.rs`, `whole_games.rs` and `vecenv.rs`. The built deals both scoring files use are in `tests/common/built.rs`.
 
 The tests play several hundred thousand deals. `Cargo.toml` turns optimisation on for test builds (`[profile.dev] opt-level = 2`); overflow checks and debug assertions stay on. The whole suite takes about 30 seconds.
 
@@ -117,7 +120,16 @@ cargo run --example record_deal -- 42 3
 cargo test --no-default-features
 ```
 
-The last line builds and tests the crate without the thread pool (`rayon`), as a WASM build will need: everything but `vecenv` and its test file.
+The last line builds and tests the crate without the thread pool (`rayon`), as the WASM build needs: everything but `vecenv`, its test file and `net_bench`.
+
+The forward pass against PyTorch (spec 020). The golden files come from `python -m tarok_train.golden` (in `src\train`, venv active); `TAROK_GOLDEN_DIR` names the folder:
+
+```
+cargo run --release --bin net_golden -- --weights <model.safetensors> --golden <golden.safetensors>
+set TAROK_GOLDEN_DIR=<folder>
+cargo test --release --test golden
+cargo run --release --bin net_bench -- --weights <model.safetensors> --tables 512 --threads 6 --seconds 30
+```
 
 The property tests use fixed seeds: every run tries the same cases, so a test passes or fails the same way each time. Each call of `run_cases` has its own seed, made from a constant, the name of the test file and the line of the call (`tests/common/mod.rs`). A failure prints the seed. To try new cases on every run:
 

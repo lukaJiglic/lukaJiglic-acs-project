@@ -18,6 +18,9 @@ serde_json = "=1.0.154"
 # The vectorised environment steps its tables on a thread pool. Optional:
 # a build without threads (WASM) turns the feature "vecenv" off.
 rayon = { version = "=1.12.0", optional = true }
+# The forward pass (spec 020): exp, erf and sqrt from pure Rust, the same on
+# every target, so native and WASM give the same bits (criterion 13).
+libm = "=0.2.16"
 
 [features]
 default = ["vecenv"]
@@ -27,6 +30,11 @@ vecenv = ["dep:rayon"]
 # feature `cargo test --no-default-features` leaves it out.
 [[test]]
 name = "vecenv"
+required-features = ["vecenv"]
+
+# Spec 020, criterion 35: the native speed of the forward pass on a thread pool.
+[[bin]]
+name = "net_bench"
 required-features = ["vecenv"]
 
 [dev-dependencies]

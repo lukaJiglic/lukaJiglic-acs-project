@@ -72,6 +72,7 @@ pub mod contract;
 pub mod deal;
 pub mod encode;
 pub mod game;
+pub mod net;
 pub mod play;
 pub mod points;
 pub mod record;
