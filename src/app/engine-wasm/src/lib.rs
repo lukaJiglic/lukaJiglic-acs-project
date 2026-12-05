@@ -11,11 +11,15 @@
 //!   [`Snapshot`], which a restore replays from the seeds.
 //! - [`UserView`]: what the user's seat may see during a deal (D94).
 //!
+//! - [`agent`]: the trained network (spec 020): weights from bytes, one
+//!   cache per seat, the five outputs as one array.
+//!
 //! [`wasm`] holds the thin wasm-bindgen layer that the app's worker calls.
 //! Actions cross the boundary as the slots of `docs/encoding.md` section 5.
 
 #![forbid(unsafe_code)]
 
+pub mod agent;
 pub mod parity;
 pub mod seeds;
 pub mod session;

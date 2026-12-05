@@ -1,0 +1,5 @@
+# Spec 020, criterion 27 (D51, D185 J): WASM SIMD for the whole module. In this
+# file, not in the build script, so `cargo build` and `cargo clippy --target
+# wasm32-unknown-unknown` (app.yml) build the same thing.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

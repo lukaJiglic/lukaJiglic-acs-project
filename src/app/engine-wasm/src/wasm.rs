@@ -3,9 +3,11 @@
 //! slots; seeds as BigInt. Errors become JavaScript `Error`s.
 
 use serde::Serialize;
+use tarok_engine::record::Record;
 use tarok_engine::{Action, Deal, Game, Phase, Seat};
 use wasm_bindgen::prelude::*;
 
+use crate::agent::{self, OUTPUT_LEN};
 use crate::session::{Session, Snapshot};
 use crate::table::{Level, Table};
 
@@ -254,6 +256,7 @@ impl WasmTable {
 /// stored session does not already hold.
 #[wasm_bindgen]
 pub struct RawGame {
+    seed: u64,
     game: Game,
 }
 
@@ -262,8 +265,55 @@ impl RawGame {
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u64, dealer: f64, radelci_in: &[u8]) -> Result<RawGame, JsError> {
         Ok(RawGame {
+            seed,
             game: Game::with_radelci(&Deal::from_seed(seed), seat(dealer)?, radelci(radelci_in)?),
         })
+    }
+
+    /// The seat to act, or -1 when the deal is over (spec 020).
+    #[wasm_bindgen(js_name = toAct)]
+    pub fn to_act(&self) -> i32 {
+        self.game.to_act().map_or(-1, |s| s.index() as i32)
+    }
+
+    /// The observation of the seat to act (spec 020, criterion 28): the
+    /// 128 tokens of 5 fields, as the encoder writes them.
+    #[wasm_bindgen(js_name = obsTokens)]
+    pub fn obs_tokens(&self) -> Result<Vec<i16>, JsError> {
+        Ok(agent::observe(&self.game, self.acting()?).tokens)
+    }
+
+    #[wasm_bindgen(js_name = obsTokenCount)]
+    pub fn obs_token_count(&self) -> Result<u32, JsError> {
+        Ok(agent::observe(&self.game, self.acting()?).n_tokens as u32)
+    }
+
+    #[wasm_bindgen(js_name = obsState)]
+    pub fn obs_state(&self) -> Result<Vec<f32>, JsError> {
+        Ok(agent::observe(&self.game, self.acting()?).state)
+    }
+
+    /// The legal mask as 160 bytes, 1 where legal.
+    #[wasm_bindgen(js_name = obsMask)]
+    pub fn obs_mask(&self) -> Result<Vec<u8>, JsError> {
+        Ok(agent::observe(&self.game, self.acting()?)
+            .mask
+            .iter()
+            .map(|&m| u8::from(m))
+            .collect())
+    }
+
+    /// The game record of D59 as JSON, once the deal is over (spec 020, criterion 30).
+    pub fn record(&self) -> Result<String, JsError> {
+        Record::of_game(self.seed, &self.game)
+            .map(|r| r.to_json())
+            .map_err(err)
+    }
+
+    fn acting(&self) -> Result<Seat, JsError> {
+        self.game
+            .to_act()
+            .ok_or_else(|| err("the deal is over: no seat to act"))
     }
 
     /// The legal slots of the seat to act.
@@ -319,5 +369,104 @@ impl RawGame {
                 })
                 .collect(),
         )
+    }
+}
+
+fn mask_of(bytes: &[u8]) -> Vec<bool> {
+    bytes.iter().map(|&b| b != 0).collect()
+}
+
+/// A trained network loaded from the bytes of a weight file (spec 020,
+/// criterion 28). The module fetches nothing; the page hands it the bytes.
+#[wasm_bindgen(js_name = NetModel)]
+pub struct WasmModel {
+    inner: agent::Model,
+}
+
+#[wasm_bindgen(js_class = NetModel)]
+impl WasmModel {
+    #[wasm_bindgen(constructor)]
+    pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
+        Ok(WasmModel {
+            inner: agent::Model::from_bytes(bytes).map_err(err)?,
+        })
+    }
+
+    /// `transformer` or `mlp`.
+    pub fn kind(&self) -> String {
+        format!("{:?}", self.inner.network().kind()).to_lowercase()
+    }
+
+    /// The length of an output array: 550.
+    #[wasm_bindgen(js_name = outputLength)]
+    pub fn output_length() -> u32 {
+        OUTPUT_LEN as u32
+    }
+
+    /// One decision from its whole prefix: tokens (640 values), the token
+    /// count, the state (1,382) and the mask (160 bytes).
+    pub fn prefix(
+        &self,
+        tokens: &[i16],
+        n_tokens: u32,
+        state: &[f32],
+        mask: &[u8],
+    ) -> Result<Vec<f32>, JsError> {
+        self.inner
+            .prefix(tokens, n_tokens as usize, state, &mask_of(mask))
+            .map_err(err)
+    }
+
+    /// A new agent for one seat, with its own cache.
+    #[wasm_bindgen(js_name = newSeat)]
+    pub fn new_seat(&self) -> WasmSeat {
+        WasmSeat {
+            inner: self.inner.new_seat(),
+        }
+    }
+}
+
+/// One seat's agent with its cache (spec 020, criteria 10 and 28).
+#[wasm_bindgen(js_name = SeatAgent)]
+pub struct WasmSeat {
+    inner: agent::SeatAgent,
+}
+
+#[wasm_bindgen(js_class = SeatAgent)]
+impl WasmSeat {
+    pub fn step(
+        &mut self,
+        model: &WasmModel,
+        tokens: &[i16],
+        n_tokens: u32,
+        state: &[f32],
+        mask: &[u8],
+    ) -> Result<Vec<f32>, JsError> {
+        self.inner
+            .step(
+                &model.inner,
+                tokens,
+                n_tokens as usize,
+                state,
+                &mask_of(mask),
+            )
+            .map_err(err)
+    }
+
+    pub fn len(&self) -> u32 {
+        self.inner.len() as u32
+    }
+
+    #[wasm_bindgen(js_name = isEmpty)]
+    pub fn is_empty(&self) -> bool {
+        self.inner.is_empty()
+    }
+
+    pub fn truncate(&mut self, n: u32) {
+        self.inner.truncate(n as usize);
+    }
+
+    pub fn clear(&mut self) {
+        self.inner.clear();
     }
 }
