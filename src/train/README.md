@@ -22,6 +22,10 @@ Built so far: the pinned environment, the GPU check, a PyO3 probe and a throughp
 | `tarok_env/` | Rust crate with the PyO3 bindings of the engine (`src/engine`) and, since spec 012, of the bots (`src/bots`, class `Bots`). Built with maturin into the venv as the module `tarok_env`. Its fingerprint counts the engine, the bots and the binding. |
 | `tarok_train/train.py` | The loop on the mock or the engine, config check, checkpoints, TensorBoard logs, `run-info.json` and `summary.json` per run. |
 | `tarok_train/evaluate.py` | A checkpoint on seeded deals, against random legal play, silent random play (`--opponent silent-random`, spec 018) or another checkpoint (`--opponent`, spec 015), with a 95% interval; exports game records. `--seatings 8` (spec 012): the eight seatings of D25 against `random`, `silent-random`, `rule-v0` or a checkpoint, decided by the half difference h (D158). |
+| `tarok_train/weights.py` | Spec 020: the weight file (safetensors, written and read with NumPy only), its metadata, a network rebuilt from the file alone. |
+| `tarok_train/export.py` | Spec 020: a checkpoint's actor as a weight file (f16), the golden check on 10,000 states through the Rust side, the play check (D186), the draft `MODEL.md`. |
+| `tarok_train/golden.py` | Spec 020: golden states from seeded games (every phase at least 20 in 1,000), PyTorch's outputs in f32 and with f16 weights, the games of criterion 30. |
+| `tarok_train/onnx_check.py` | Spec 020: the networks exported to ONNX, onnxruntime against PyTorch (D54). Needs the ONNX packages. |
 | `tarok_train/full_report.py` | Spec 012: the run log of a long run from its TensorBoard files (all log parts of a resumed run): steps, hours, the SHA-256 of the last checkpoint and the monitors at update 1, every 500th and the last. |
 | `tarok_train/smoke_report.py` | Reads the files of a run folder and prints the numbers of spec 008 as Markdown. |
 | `tarok_train/trial_report.py` | Reads the files of a run folder and prints the numbers of spec 017 as Markdown: the entropy of the play and its weight over the run, every phase beside its target, the phases whose weight went under 0.01, means over the last 100 updates, the dips under the band. |
@@ -412,3 +416,19 @@ python -m tarok_train.evaluate --checkpoint src\train\runs\<transformer folder>\
 ```
 
 The command line always takes a checkpoint as A. In Python, `evaluate.match()` also plays a bot against a bot: with one chunk (`tables` at least `deals`) and the arena's seed, the deals, the random bots' draws, the entries and the rewards are those of the Rust arena of spec 011 to the digit, and its statistics agree within 1e-12 (criterion 6).
+
+## The weight export and the golden check (spec 020; cmd, venv active, from the repo root)
+
+A release: the actor in f16, the golden check on 10,000 states (needs cargo), the play check of D186 (the f16-rounded network against the original, 10,000 deals in eight seatings, on the GPU when there is one), the draft `MODEL.md`. A failed check writes no `MODEL.md` and exits with 1:
+
+```bat
+python -m tarok_train.export --checkpoint src\train\runs\<run folder>\checkpoint-006000.pt --out models\tarok-c1 --name tarok-c1
+```
+
+Golden files for the Rust and WASM tests (`TAROK_GOLDEN_DIR`), from a seeded random network of full size or a release:
+
+```bat
+python -m tarok_train.golden --random transformer --states 1000 --games 1000 --out <folder>\transformer
+python -m tarok_train.golden --weights models\tarok-c1\model.safetensors --states 1000 --out <folder>\release
+```
+
