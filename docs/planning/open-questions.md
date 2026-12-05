@@ -75,6 +75,23 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 31 — spec 020, the release limit after the second export (asked 2026-12-05, answered the same day: "Agree with a"; see D187)
+
+On all 10,003 states one q entry of 1.6 million is 1.18e-3 relative from PyTorch; D186 set 1e-3 from a sample of 205 states. PyTorch f32 itself is 8.0e-4 relative from float64. Numbers in spec 020's section "Open point found at the second release export".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Release limit of criteria 19 and 20 | (a) relative 2e-3; (b) a float64 reference, Rust no further from it than twice PyTorch f32; (c) f64 sums in Rust | a |
+
+## Batch 30 — spec 020, the limits at the release export (asked 2026-12-04, answered 2026-12-05: "All recommended"; see D186)
+
+The export of transformer 12 stopped at the golden check: f32 rounding on a trained network exceeds 1e-4, and the f16 file moves q by up to 0.86 while the play does not change. Numbers and reasons in spec 020's section "Open points found at the release export".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Limit of criteria 19 and 20 for a release | (a) 1e-4 on CI's random networks, relative 1e-3 for a release; (b) f64 sums in Rust, no further from float64 than PyTorch; (c) 1e-4 everywhere, no release | a |
+| B | Criterion 21 for the f16 release | (a) same most likely action in ≥ 99.9% of states and no difference in play on 10,000 deals; (b) release f32 | a |
+
 ## Batch 29 — spec 020, aligned with the built specs 011, 012 and 019 (asked 2026-12-03, answered 2026-12-04: "All recommended"; see D185)
 
 Open points A to F are answered (D177). The alignment changed criteria 24, 26 to 28, 30, 35 to 38, 41 and added 44 to 47 (the first release: transformer 12 at update 6,000). Options and reasons are in the spec.

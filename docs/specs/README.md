@@ -53,5 +53,5 @@ Tool and model: ...
 | 017 | [Trial: the entropy controller's lower limit at 0.001](017-entropy-floor-trial.md) | done 2026-11-25 (`931d7d4`); 0.01 stays (D153) |
 | 018 | [First runs on deal flow B](018-first-runs-on-flow-b.md) | done 2026-11-27 (`41c6f29`, `453885c`) |
 | 019 | [App shell and Play against the rule bot](019-app-shell-and-play.md) | done 2026-12-04 (live on Pages; phone run by the user) |
-| 020 | [Rust forward pass, golden test and WASM build](020-forward-pass-and-wasm.md) | approved 2026-12-04 (D185) |
+| 020 | [Rust forward pass, golden test and WASM build](020-forward-pass-and-wasm.md) | done 2026-12-05: the forward pass in Rust and WASM, the golden test, the first release `models/tarok-c1` (D186, D187) |
 | 021 | [Report skeleton](021-report-skeleton.md) | done 2026-11-30 (`report/`, `tools/report_data.py`, `check_report.py`, `build_report.py`) |

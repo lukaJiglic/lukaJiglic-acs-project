@@ -26,7 +26,9 @@ Status: **planned, not built** (2026-11-10). This file follows the code: each sp
 
 One Rust crate. Rules of four-player Slovenian tarok on the Default preset, toggles, scoring, seeded deals, JSON game records, the observation and action encoding. Built natively for training and tests, and as WASM for the browser. The hand-written transformer forward pass (D54) is added after training has started (D111).
 
-Built: every contract of the Default preset (klop, the six normal contracts, berač, solo brez, valat), the round of announcements and kontra, radelci, scoring, seeded deals, JSON game records with replay, the encoding of `docs/encoding.md` and the vectorised environment. The crate is at 0.4.0. Odprti berač and barvni valat are built behind one switch (`Rules::extra_contracts`), off in the Default preset and in training (spec 010, criteria 46 to 60; D165, D168). Not built yet: the toggles, the WASM build and the forward pass.
+Built: every contract of the Default preset (klop, the six normal contracts, berač, solo brez, valat), the round of announcements and kontra, radelci, scoring, seeded deals, JSON game records with replay, the encoding of `docs/encoding.md` and the vectorised environment. The crate is at 0.4.0. Odprti berač and barvni valat are built behind one switch (`Rules::extra_contracts`), off in the Default preset and in training (spec 010, criteria 46 to 60; D165, D168). Not built yet: the toggles. The WASM build is spec 019's crate `src/app/engine-wasm`.
+
+**The forward pass** (spec 020, D54), in `src/net`: the MLP and the transformer of `model.py` by hand, weights from a safetensors file (f16 converted to f32 at load), one cache per seat. The prefix path is the cached path on a new cache, so the two are equal bit for bit. Native and WASM give the same bits: sums in a fixed order and `libm` for exp and erf. Checked against PyTorch on golden states and against ONNX Runtime. A seeded random network gets strict limits (1e-4 in f32, 1e-2 for f16 weights against f32); a trained network gets the release limits of D186 and D187 (relative 2e-3; the same most likely action in 99.9% of the states; a play check of the f16-rounded network against the original on 10,000 deals). The golden file names which limits apply. One new dependency, `libm`. Python writes and reads the same file format (`tarok_train/weights.py`), exports a checkpoint's actor (`export.py`) and writes the golden files (`golden.py`). The workflow `forward.yml` runs it all; `tools/check_models.py` checks the releases in `models/`.
 
 ## Bots and arena — built (spec 011)
 
@@ -65,9 +67,9 @@ aligned collection, one update
   PPO on every stored seat-deal; nothing dropped
 ```
 
-## App (`src/app`) — planned
+## App (`src/app`) — built (spec 019), with the network in its module (spec 020)
 
-Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58).
+Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58). Built by spec 019: the app on GitHub Pages plays against the bots with the engine as WASM (`src/app/engine-wasm`). Spec 020 added the network to that module (`NetModel`, `SeatAgent`); the app does not load weights yet.
 
 ## Shared formats — planned
 

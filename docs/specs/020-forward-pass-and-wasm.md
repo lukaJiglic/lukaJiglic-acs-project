@@ -1,6 +1,6 @@
 # 020 — Rust forward pass, golden test and WASM build
 
-Status: **approved** (2026-12-04, D185): criteria 1 to 47 and the reading; G to J all (a): `models/tarok-c1`, plain git, CC BY 4.0, SIMD for the whole module. Open points A to F as D177. Aligned on 2026-12-03 with the built specs 011, 012 and 019 and with D179 and D184: see "Alignment of 2026-12-03".
+Status: **done** (2026-12-05). Criteria 1 to 47 met; the first release is `models/tarok-c1`, transformer 12 at update 6,000, with the release limits of D186 and D187. Approved 2026-12-04 (D185): criteria 1 to 47 and the reading; G to J all (a): `models/tarok-c1`, plain git, CC BY 4.0, SIMD for the whole module. Open points A to F as D177. Aligned on 2026-12-03 with the built specs 011, 012 and 019 and with D179 and D184: see "Alignment of 2026-12-03".
 
 Tool and model: Claude Code. Drafted in a side session with claude-opus-5-5 (D152).
 
@@ -116,10 +116,10 @@ G14 allows 15 MB for the app shell and the weights together. The f16 transformer
 16. The golden states come from seeded games of the current engine on the Default preset. The actions are chosen by a fixed function of the seed and the decision number, the same on every side. Every decision of every seat is a candidate; a seeded draw takes the states. In 1,000 states each of the phases bidding, contract choice, king call, talon pick, discard, announcements and play has at least 20 states. The counts and the longest token count are reported. Added to these: synthetic states with one legal action, with 128 tokens, and with every token field at its highest value.
 17. `python -m tarok_train.golden` writes a golden file with the inputs and the PyTorch outputs, in f32 on the CPU: `forward_prefix` for the transformer, `forward` for the MLP. It uses the format of the weight file.
 18. The comparison: for each of the five outputs, the largest absolute difference over all states and entries. Logits are compared at legal slots; at illegal slots both sides are −∞. The report names the output, the difference and the state where it is largest.
-19. f32: the Rust forward pass with the f32 file against PyTorch in f32: at most 1e-4 (G2).
-20. f16, the same arithmetic: Rust with the f16 file against PyTorch with the weights rounded to f16, computed in f32: at most 1e-4.
-21. f16 against f32: Rust with the f16 file against PyTorch in f32 with the original weights: at most 1e-2 (G2). Also reported: the share of states with the same most likely action, and the largest difference of a probability.
-22. At every export: 10,000 states, as D54 asks. The export runs criteria 19 to 21 through a Rust command-line tool and writes the results into the draft `MODEL.md` (criterion 39). If a check fails, no `MODEL.md` is written and the exit code is 1.
+19. f32: the Rust forward pass with the f32 file against PyTorch in f32: at most 1e-4 (G2). On a trained network (D186 A, D187) the limit is relative: difference / max(1, |PyTorch value|) at most 2e-3. The golden file names its limits: `limits` = strict for a seeded random network, release for a checkpoint or a released file.
+20. f16, the same arithmetic: Rust with the f16 file against PyTorch with the weights rounded to f16, computed in f32: at most 1e-4; on a trained network, relative 2e-3 as in criterion 19 (D186 A, D187).
+21. f16 against f32: Rust with the f16 file against PyTorch in f32 with the original weights: at most 1e-2 (G2). Also reported: the share of states with the same most likely action, and the largest difference of a probability. On a trained network (D186 B) the 1e-2 is replaced by two checks: the same most likely action in at least 99.9% of the states, and no difference shown in play (criterion 22).
+22. At every export: 10,000 states, as D54 asks. The export runs criteria 19 to 21 through a Rust command-line tool and writes the results into the draft `MODEL.md` (criterion 39). If a check fails, no `MODEL.md` is written and the exit code is 1. Since D186 B the export also plays the f16-rounded network against the original on 10,000 deals in eight seatings (seed 12900 by default); the 95% interval of h must hold 0. Its result goes into the draft `MODEL.md`.
 23. In CI: 1,000 states (G2), on seeded random-weight networks of both kinds at full size, and on every weight file under `models/`.
 24. Once in this spec, locally: the export and criteria 19 to 21 on 10,000 states for transformer 12 at update 6,000 and MLP 13 at update 3,000 of spec 012. Their numbers go into the Results; the transformer's file is the release of criterion 44, the MLP's is not committed.
 25. ONNX cross-check (D54): both networks exported to ONNX from PyTorch; onnxruntime on the CPU against PyTorch on the golden states, at most 1e-4. Runs in CI.
@@ -196,7 +196,7 @@ New with the release: `models/<name>/model.safetensors` and `MODEL.md` (criteria
 
 The agent installs no toolchain or tool on this PC (build plan section 5). Before the WASM criteria, the user runs these in cmd from the repo root.
 
-Steps 1 and 2 are done (D181, 2026-12-01). Step 3 is left.
+Steps 1 and 2 are done (D181, 2026-12-01). Step 3 is done (2026-12-05); the session pinned the three new dependencies it pulled in.
 
 1. The WASM target for the GNU toolchain:
 
@@ -290,6 +290,45 @@ Reading in the aligned criteria, accepted with them: D177 E (a) said the first `
 | I | Licence of the weights | (a) CC BY 4.0; (b) MIT; (c) none for now | a | One rule for every non-code asset (D61) |
 | J | WASM SIMD | (a) for the whole module; (b) two builds; (c) none in this spec | a | D51 asks for it; current browsers and the reference phone have it; one build |
 
+## Open points found at the release export (Batch 30, 2026-12-04; answered 2026-12-05, D186: A a, B a)
+
+The export of transformer 12 at update 6,000 stopped at the golden check (criterion 22): no MODEL.md was written. The code is not at fault: on the seeded random networks of CI the limits hold with a wide margin (1.8e-6 in f32), and all ten planted wrong changes of criterion 42 are caught. On the trained network the outputs are larger (q up to 65), and f32 rounding alone exceeds 1e-4.
+
+| Measured on 205 of the 10,000 states (float64 PyTorch as the exact value) | logits | q | value | partner | cards |
+|---|---|---|---|---|---|
+| Largest value | 20.7 | 65.2 | 9.0 | 20.8 | 15.4 |
+| PyTorch f32 against float64 | 2.4e-4 | 7.7e-4 | 1.0e-4 | 1.3e-4 | 7.2e-5 |
+| Rust f32 against float64 | 4.0e-4 | 2.4e-3 | 1.9e-4 | 2.2e-4 | 3.1e-4 |
+| Rust against PyTorch, f32 (criterion 19, limit 1e-4) | 6.4e-4 | 2.5e-3 | 2.0e-4 | 3.2e-4 | 3.2e-4 |
+| The same, relative: difference / max(1, value) | 1.1e-4 | 6.6e-4 | 1.2e-4 | 3.0e-5 | 1.3e-4 |
+
+On all 10,000 states: criterion 19 2.4e-3; criterion 20 (f16 weights, same arithmetic) 3.1e-3; criterion 21 (f16 against f32, limit 1e-2) 0.86 on q, 0.13 on logits, with the same most likely action in 99.98% of states and the largest probability difference 0.031. Played: the f16-rounded network against the original, 10,000 deals in eight seatings, seed 12900: h +0.0053 (−0.0002 to +0.0108), no difference shown.
+
+| # | Question | Options | Rec. | Reason |
+|---|---|---|---|---|
+| A | The limit of criteria 19 and 20 on a trained network | (a) keep 1e-4 absolute on CI's random networks; for a release, a relative limit of 1e-3: difference / max(1, value); (b) Rust sums in f64, and a release must be no further from float64 than PyTorch f32 is; (c) keep 1e-4 everywhere: no release | (a) | PyTorch f32 itself is 7.7e-4 from the exact value; no f32 code meets 1e-4 here. The random networks still catch a wrong change (all ten). (b) is stricter and costs speed and work for no change in play. |
+| B | Criterion 21 for the f16 release | (a) replace 1e-2 by two checks: the same most likely action in at least 99.9% of the 10,000 states, and no difference shown in play against the f32 network on 10,000 deals; release f16; (b) release f32 (15.1 MB, over G14's 15 MB with the app) | (a) | The numbers move, the play does not: 99.98% same action, h +0.0053 (−0.0002 to +0.0108). (b) breaks G14 and D177 A. |
+
+## Open point found at the second release export (Batch 31, 2026-12-05; answered the same day, D187: A a)
+
+The export with the limits of D186 stopped at criterion 19. On all 10,003 states one q entry of 1,600,480 is 1.18e-3 from PyTorch, relative to max(1, |value|); D186 set 1e-3, from a sample of 205 states (6.6e-4). The f16 file passes: criterion 20 relative 9.1e-4, the same most likely action in 99.98% of the states. The play check did not run.
+
+Float64 PyTorch as the exact value, all 10,003 states:
+
+| Output | PyTorch f32: absolute, relative | Rust f32: absolute, relative | Largest value |
+|---|---|---|---|
+| logits | 2.9e-4, 2.1e-4 | 4.0e-4, 9.6e-5 | 31.2 |
+| q | 1.9e-3, 8.0e-4 | 2.4e-3, 1.18e-3 | 68.9 |
+| value | 2.2e-4, 1.1e-4 | 1.9e-4, 9.4e-5 | 10.5 |
+| partner | 1.4e-4, 5.5e-5 | 2.2e-4, 6.0e-5 | 24.6 |
+| cards | 2.0e-4, 8.1e-5 | 3.1e-4, 1.3e-4 | 20.1 |
+
+The worst entry: state 9762, slot 87, q exact 1.49699, PyTorch 1.49698, Rust 1.49875. The value is small, but its dot product sums terms of the size of the larger q values, so its error is of their size.
+
+| # | Question | Options | Rec. | Reason |
+|---|---|---|---|---|
+| A | The release limit of criteria 19 and 20 | (a) relative 2e-3; (b) a float64 reference in the release's golden file: Rust f32 no further from it than twice PyTorch f32 (measured 1.5 times on q); (c) f64 sums in Rust | (a) | Rust f32 is as far from the exact value as PyTorch f32 is. Wrong code is caught on the random networks at 1e-4 (all ten planted changes). (b) is exact in what it says but adds a float64 pass to every export; (c) costs speed in the browser for no change in play. |
+
 ## Verified and inferred
 
 - Checked in the repo on 2026-11-30: the networks and the checkpoint keys (`model.py`, `train.py`), the sizes (`contract.py`), the configs of spec 016, the parameter counts (`docs/progress.md`), the `engine` and `train` workflows, the engine's dependencies, the empty `models/`, the decisions named above, G2 and G14.
@@ -297,3 +336,57 @@ Reading in the aligned criteria, accepted with them: D177 E (a) said the first `
 - Inferred, not measured: the file sizes and the costs in the table, and that 20 ms per cached decision is reachable in Node.
 - From memory, not checked: the change of maintainers of `wasm-pack`; that the prebuilt `wasm-bindgen` archive works on this PC.
 - Risk, inferred: criterion 21 (1e-2 between f16 and f32) may fail for a trained network with large logits. If it fails, the session stops and reports; the user decides.
+
+## Results (2026-12-05)
+
+Built in the main session (session 3) with claude-opus-5-5. Tests were written from the criteria before the code (D73). Every number below comes from a file a committed script writes, except where it says "console".
+
+| # | Met | How |
+|---|---|---|
+| 1–4 | yes | `test_spec020.py` c01 to c04: actor only, f16, the header's metadata; the network from the file alone gives the checkpoint's outputs; refusals with one line and exit code 2. |
+| 5–15 | yes | `src/engine/tests/forward.rs`, 17 tests: file reading, every refusal (zero and huge sizes too), the prefix path equal to the cached path bit for bit, truncate and clear, bad input and a cache of another network as an error. |
+| 16–18 | yes | `golden.py`: 1,000 states hold at least 20 of every phase (king call is the smallest); 3 synthetic states; the report names output, difference and state. |
+| 19–21 | yes | Strict limits on CI's random networks of full size: transformer f32 1.8e-6; f16 2.4e-6 against ref16 and 9.2e-4 against ref32; MLP 3e-8. The release limits of D186 and D187 on the release: see criterion 24. `net_golden` unit tests for both sets of limits. |
+| 22 | yes | `export.py` runs the golden check on 10,000 states through `net_golden`, then the play check (D186 B), and writes MODEL.md only when both pass. Tests c22 (pass, failed golden check, failed play check). |
+| 23 | yes | `forward.yml` writes golden files for both random networks and every file under `models/`. |
+| 24 | yes | See "The release export" below. |
+| 25 | yes | `onnx_check.py`, test c25: onnxruntime against PyTorch on the golden states, both networks, within 1e-4. The packages were installed on 2026-12-05 (user action 3). |
+| 26–29 | yes | The engine's tree has no wasm-bindgen or pyo3 (a step in `forward.yml`). `tarok-wasm` offers the observation, `NetModel` and `SeatAgent`; `+simd128` in `.cargo/config.toml`; no threads, no fetch. |
+| 30 | yes | 1,000 Python games replay in Rust (`engine-wasm/tests/forward.rs`) and in WASM (`forward.test.ts`): the same slots, encoding arrays (SHA-256), records and entries. |
+| 31–33 | yes | WASM equals native bit for bit on every golden state, both files; the limits hold; the cached path equals the prefix path on 50 whole games. `forward.test.ts` on the golden folders of both random networks and the release: 8 passed in 471 s. |
+| 34 | yes | `measure-forward.mjs`, Node v24.14.0, SIMD, f16: transformer cached median 5.44 ms, p95 12.13 ms (gate 20 ms); prefix 32/64/128 tokens 56.7/110.7/223.4 ms; load 14 ms. MLP cached 0.64 ms. `.wasm` 443,673 bytes when measured (159,796 gzipped; gate 1.5 MB), 444,805 bytes after the review's fixes; JS glue 33,803 bytes. |
+| 35 | yes | `net_bench`, 6 threads: transformer 3,800 decisions per second, MLP 38,967. Reported only; self-play keeps PyTorch on the GPU. |
+| 36–37 | yes | `forward.yml`, with `TAROK_REQUIRE_GOLDEN=1`; elsewhere the tests skip and say so. |
+| 38–40 | yes | `models/tarok-c1/`; MODEL.md from the export, filled; `check_models.py` passes. |
+| 41 | yes | fmt, clippy and tests in the four crates; pytest; the app's tests. |
+| 42 | yes | Ten planted wrong changes, each failed a numbered test: GELU tanh, epsilon 1e-6, no attention scale, the state keys kept, a later position, q and k swapped, heads before the LayerNorm, bf16, illegal slots not −∞, truncate off by one. |
+| 43 | yes | `docs/architecture.md`, `src/engine/README.md`, `src/train/README.md`, `models/README.md`. |
+| 44–46 | yes | The release: see below. |
+| 47 | yes | Nothing loads the weights in the app; the footer keeps "brez modela". |
+
+### The release export (criterion 24, D186)
+
+Transformer 12 at update 6,000 (`full-c-transformer-20261201-160545/checkpoint-006000.pt`, SHA-256 `fee1b0c7…7348`), exported on 2026-12-05 with `python -m tarok_train.export --checkpoint … --out models\tarok-c1 --name tarok-c1`. The numbers are from the export's report, the same as in `models/tarok-c1/MODEL.md`.
+
+| Check | Measured | Limit |
+|---|---|---|
+| Golden states | 10,000 (seed 20020) + 3 synthetic; king call 93, the smallest phase; longest 94 tokens | at least 20 per phase |
+| 19: Rust f32 against PyTorch f32 | 2.45e-3 absolute (q); relative 1.18e-3 | relative 2e-3 (D187) |
+| 20: Rust f16 against PyTorch with f16 weights | 3.1e-3 absolute; relative 9.1e-4 | relative 2e-3 |
+| 21: Rust f16 against PyTorch f32 | same most likely action in 99.98% of the states; q up to 0.86, logits 0.13; largest probability difference 0.031 | 99.9% (D186 B) |
+| Play check: f16-rounded against the original | 10,000 deals, eight seatings, seed 12900: h +0.0003 (−0.0051 to +0.0058), no difference | the interval holds 0 |
+
+The weight file: f16, 7,541,428 bytes, 3,767,590 parameters, SHA-256 `bbeabe40…bebd6`. From the console: the export took 35 minutes, the golden check about 6 and the play check on the GPU about 28. During the play check PyTorch logged two failed 1 GB allocations on the GPU and went on; the result was not affected.
+
+The play check of Batch 30 (h +0.0053, −0.0002 to +0.0108) was an ad hoc command whose setup was not kept; it is not the export's `play_check`, so the two runs are not comparable deal for deal. The release's number is the export's.
+
+MLP 13 at update 3,000 (`full-c-s2-mlp-20261201-222145`), exported to a local folder, not committed: 1,243,430 parameters. Criterion 19: 1.2e-4 absolute, relative 1.8e-5. Criterion 20: 9.2e-5, relative 1.1e-5. Criterion 21: 0.026 absolute; the same most likely action in 100% of the states; largest probability difference 0.0063. The play check, 10,000 deals, seed 12900: h +0.0048 (+0.0001 to +0.0095), a difference just shown, so the export wrote no MODEL.md, removed the weight file and exited with 1, as built. With the same action in every golden state this is most likely the false alarm a 95% interval gives in one run of twenty; the MLP is not released, so no second seed was tried.
+
+Golden folders as `forward.yml` writes them (1,000 states, the release included): the release passes the release limits with relative 3.0e-4 (its f32 file is the f16 file widened, so criteria 19 to 21 measure the same arithmetic).
+
+### What did not go as planned
+
+- The first export failed criteria 19 to 21 on the trained network. f32 rounding alone exceeds 1e-4 when q reaches 65; PyTorch in f32 is itself 7.7e-4 from float64. Batch 30 went to the user; D186 set the release limits.
+- The second export failed D186's relative 1e-3: one q entry in 1.6 million was 1.18e-3. The 1e-3 had come from a sample of 205 states. Batch 31 went to the user; D187 set 2e-3.
+- The first review pass found 9 points; all were taken in except one (below): `cargo fmt` and one clippy error that would have failed CI; a seat's cache used with another network, and zero sizes in a weight file, both panicked (now errors, with tests); `check_models.py` did not check the sizes; the dependency-tree step could pass without running; a failed export left its weight file behind; a golden file with wrong lengths panicked. The one not taken: the run time of `forward.yml` was not measured before the push. A second review pass, over the fixes and the release, found the release correct and 9 smaller points: numbers that disagreed between files, failure paths of the export that kept the weight file, an empty golden file, and wording; all taken in.
+- The play check is a 95% interval, so it shows a false difference in about one run of twenty. The tests fix a seed that holds 0 on their small networks. The MLP's export hit the edge of it (above).
