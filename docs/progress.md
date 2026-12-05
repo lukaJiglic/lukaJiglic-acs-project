@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-05 — Batch 33 answered (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11q)
+
+**Done:** CI green on all seven workflows for `192ad6c`. Batch 33 put to the user and answered "All recommended" (D189 to D193): criterion 27's proxy is accepted; the sprint-1 talk shows a deal against "Agent" on the phone, the rule bot as fallback; `docs/sprint-1.md` keeps its full length; talk notes in English; the numbers are refreshed on 12 Dec, then frozen. Sections 9 and 10 of `docs/sprint-1.md` now record the answers.
+**Measurements:** none.
+**Broken:** nothing known.
+**Next:** the user's phone test at "Agent" (spec 022, criterion 33); on 12 Dec, the refresh of `docs/sprint-1.md` (D193) and its talk notes in English (D192).
+
 ## 2026-12-05 — spec 022 built: the trained network as the level "Agent" (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 11o and 11p)
 
 **Done:** spec 022 built from its criteria, tests first. The engine's encoder reads a seat's views (G (a)); the net bot in `tarok-bots` draws a seeded action from the masked softmax (A (a)); the arena takes `--model`. `tarok-wasm` has the level "net" with snapshot version 2 and the model's hash. The app precaches the weights, loads them in the worker, and shows "Agent" with its measured line, preselected once loaded (B (a), D (a)). The footer names the model; Settings shows the agent's move times (E (a)). The parallel session `sprint-1-doc` wrote `docs/sprint-1.md` (H (a)); an Opus review found it sound with four small fixes, applied.

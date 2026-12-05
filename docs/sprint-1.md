@@ -2,7 +2,7 @@
 
 Milestone deliverable for the sprint-1 checkpoint. Sun 13 Dec 2026: sprint-1 milestone self-submitted. Mon 14 Dec: a 5-minute lightning talk and this written deliverable (`docs/planning/course-requirements.md`). Content as decided in D84.
 
-**Draft 1, 2026-12-05.** State at commit `32e31c1`. Spec 022 is being built at the time of writing; its results are not in this draft. The choices still open are listed at the end.
+**Draft 1, 2026-12-05.** State at commit `32e31c1`. Spec 022 is being built at the time of writing; its results are not in this draft. The choices about this file were answered on 5 Dec (D190 to D193, section 10). The rest of this draft, spec 022 included, is updated in the refresh of 12 Dec (D193).
 
 How to read the numbers. Every number names the file it comes from. "Not measured" means no file holds a measurement.
 
@@ -179,16 +179,16 @@ No commit says `Produced-by: user`. At least 19 of 188 decisions went against Cl
 
 ## 9. The talk: one live thing
 
-D84 asks for one live thing. Proposed, not decided (see section 10): a deal on the phone at the Pages address. If spec 022 is done and passes the phone test in time, the deal is against the network ("Agent"). Otherwise it is against the rule bot.
+D84 asks for one live thing. Decided (D190): a deal on the phone at the Pages address, against the network ("Agent"). The fallback is a deal against the rule bot.
 
-## 10. Open before 13 Dec
+## 10. Decided for this file
 
-Each item goes to the user. Recommendation in bold.
+Answered by the user on 5 Dec ("All recommended").
 
-1. **Live thing in the talk.** (a) **A deal against "Agent" on the phone, the rule bot as fallback**; (b) a deal against the rule bot only; (c) the arena on the laptop, `tarok-c1` against `rule-v0`.
-2. **Length.** (a) **Keep the full document as it is**; (b) cut it to the summary, the goals table and what broke, about two pages.
-3. **Language of the talk notes.** (a) **English, as the rest of the repo**; (b) Slovenian; (c) no talk notes in this file.
-4. **When the numbers are frozen.** (a) **Refresh on 12 Dec, after spec 022, then freeze**; (b) freeze at this draft (5 Dec).
+1. **Live thing in the talk** (D190): a deal against "Agent" on the phone; the rule bot as fallback.
+2. **Length** (D191): the full document stays.
+3. **Language of the talk notes** (D192): English.
+4. **When the numbers are frozen** (D193): refreshed on 12 Dec, then frozen.
 
 To refresh the counts before the freeze, in cmd from the repo root:
 

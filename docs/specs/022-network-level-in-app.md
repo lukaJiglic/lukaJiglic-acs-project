@@ -1,6 +1,6 @@
 # 022 — The trained network as a level in the app
 
-Status: **built** (2026-12-05); criterion 33, the user's phone test, is open. Approved 2026-12-05 (D188): criteria 1 to 33 and the four readings; open points A to H all (a).
+Status: **built** (2026-12-05); criterion 33, the user's phone test, is open. Criterion 27's proxy accepted (D189). Approved 2026-12-05 (D188): criteria 1 to 33 and the four readings; open points A to H all (a).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -205,7 +205,7 @@ Rows 12 to 15 of spec 019 were run again, since `game.ts` changed. Row 12 passed
 
 ### Deviations
 
-- **Criterion 27.** Chromium refuses CPU throttling for a dedicated worker ("Operation is only supported for pages, not workers", checked on 2026-12-05 over CDP). The engine worker cannot be slowed by the proxy. The test throttles the page ×4 and multiplies the measured step by 4. The phone test (criterion 33) is the real check.
+- **Criterion 27.** Chromium refuses CPU throttling for a dedicated worker ("Operation is only supported for pages, not workers", checked on 2026-12-05 over CDP). The engine worker cannot be slowed by the proxy. The test throttles the page ×4 and multiplies the measured step by 4. The phone test (criterion 33) is the real check. The user accepted this proxy on 2026-12-05 (D189).
 - **Criterion 13.** "Nadaljuj" on a net session while the model loads shows the line "nalaganje modela" in place of the setup sheet, not the table. The worker can only rebuild the table by replaying the deal with the model, so there is no table to show yet. The bots do not act; the session stays open. If the load fails, one line says so and the session stays stored.
 
 ### Other notes
