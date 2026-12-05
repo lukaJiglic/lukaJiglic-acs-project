@@ -79,17 +79,23 @@ describe('criterion 29: the "Nadaljuj" card', () => {
   })
 })
 
-describe('criterion 30: footer', () => {
-  it('shows the app version, the engine version and "brez modela"', async () => {
+describe('criterion 30: footer; spec 022, criterion 21: the model', () => {
+  it('shows the app version, the engine version and the model state', async () => {
     const game = useGameStore()
     game.engineVersion = '0.4.0'
     const w = mountHome()
     await flushPromises()
-    const footer = w.find('[data-test=footer]').text()
-    expect(footer).toContain(APP_VERSION)
-    expect(footer).toContain('0.4.0')
-    expect(footer).toContain(t('model.none'))
-    expect(t('model.none')).toBe('brez modela')
+    const footer = () => w.find('[data-test=footer]').text()
+    expect(footer()).toContain(APP_VERSION)
+    expect(footer()).toContain('0.4.0')
+    expect(w.find('[data-test=footer-model]').text()).toBe('nalaganje modela')
+    game.model = { state: 'ready', name: 'tarok-c1' }
+    await flushPromises()
+    expect(w.find('[data-test=footer-model]').text()).toBe('model tarok-c1')
+    expect(footer()).not.toContain('brez modela')
+    game.model = { state: 'failed', name: null }
+    await flushPromises()
+    expect(w.find('[data-test=footer-model]').text()).toBe('model ni na voljo')
   })
 })
 

@@ -6,7 +6,7 @@ import { lastSay } from '../../game/bubbles'
 import { t, type Key } from '../../i18n'
 import type { UserView } from '../../engine/types'
 
-const props = defineProps<{ seat: number; view: UserView; level: 'random' | 'rules' }>()
+const props = defineProps<{ seat: number; view: UserView; level: 'random' | 'rules' | 'net' }>()
 
 // The calls stay until the first card is played, so a call that starts the
 // play at once (a forehand's klop) is still seen.

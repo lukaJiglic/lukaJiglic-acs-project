@@ -12,6 +12,8 @@ export type RequestBody =
   | { kind: 'botStep' }
   | { kind: 'nextDeal' }
   | { kind: 'end' }
+  /** The worker fetches the released weights itself (spec 022, criterion 17). */
+  | { kind: 'loadModel' }
 
 export type Request = RequestBody & { id: number }
 
@@ -19,8 +21,14 @@ export interface Hello {
   engineVersion: string
 }
 
+/** The loaded model: its name and the SHA-256 of its file. */
+export interface ModelInfo {
+  name: string
+  sha256: string
+}
+
 /** Why a request failed, when the page must tell cases apart. */
-export type ErrorCode = 'otherEngine' | 'replay' | 'snapshot' | 'noSession' | 'other'
+export type ErrorCode = 'otherEngine' | 'replay' | 'snapshot' | 'noSession' | 'noModel' | 'otherModel' | 'other'
 
 export type Reply =
   | { id: number; ok: true; value: unknown }

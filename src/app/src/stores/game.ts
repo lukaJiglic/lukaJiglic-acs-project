@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
-import type { Hello } from '../engine/protocol'
+import type { Hello, ModelInfo } from '../engine/protocol'
 import type { TableState, TrickView } from '../engine/types'
 import type { Key } from '../i18n'
 import { useSettings } from '../lib/settings'
@@ -36,6 +36,19 @@ let sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 let generation = 0
 let pauseCount = 0
 let pauseWaiters: (() => void)[] = []
+let modelWaiters: (() => void)[] = []
+
+/** The agent's move times kept for Settings (criterion 32): the last 500. */
+const MOVE_TIMES = 500
+
+/** The level of a stored snapshot, or null if it cannot be read. */
+function levelOf(snapshot: string): string | null {
+  try {
+    return (JSON.parse(snapshot) as { level?: string }).level ?? null
+  } catch {
+    return null
+  }
+}
 
 export function setSessionStore(s: SessionStore): void {
   sessions = s
@@ -82,6 +95,12 @@ export const useGameStore = defineStore('game', {
     initialised: false,
     /** "Nadaljuj" was tapped on Home. */
     resumeRequested: false,
+    /** The released network (spec 022): loading, ready or failed (D64: nothing waits for it). */
+    model: { state: 'loading' as 'loading' | 'ready' | 'failed', name: null as string | null },
+    /** The agent's move times in this page, in ms: request to reply in the worker. */
+    moveTimes: [] as number[],
+    /** "Nadaljuj" on a session of the level "net" waits for the model (criterion 13). */
+    waitingModel: false,
   }),
   getters: {
     /** The user may act now: the user's turn, nothing pending. */
@@ -101,6 +120,27 @@ export const useGameStore = defineStore('game', {
     async hello() {
       const h = await this.request<Hello>({ kind: 'hello' })
       this.engineVersion = h.engineVersion
+    },
+
+    /** Loads the released network in the worker (spec 022, criterion 17). */
+    async loadModel() {
+      this.model = { state: 'loading', name: this.model.name }
+      try {
+        const info = await this.request<ModelInfo>({ kind: 'loadModel' })
+        this.model = { state: 'ready', name: info.name }
+      } catch (err) {
+        console.error(err)
+        this.model = { state: 'failed', name: null }
+      }
+      const waiters = modelWaiters
+      modelWaiters = []
+      waiters.forEach((r) => r())
+    },
+
+    /** Resolves once the model has loaded or failed. */
+    modelSettled(): Promise<void> {
+      if (this.model.state !== 'loading') return Promise.resolve()
+      return new Promise((r) => modelWaiters.push(r))
     },
 
     /** At start: is storage there, and is a session unfinished? */
@@ -131,6 +171,8 @@ export const useGameStore = defineStore('game', {
         }
       }
       const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level })
+      // Settings' move times are those of this session (criterion 32).
+      this.moveTimes = []
       this.setLive(st, false)
       useSettings().everStarted.value = true
       await this.save()
@@ -155,16 +197,49 @@ export const useGameStore = defineStore('game', {
         this.resumable = null
         return false
       }
+      // A session of the level "net" needs the model (criterion 13). It
+      // waits for the load; if the load fails, the session stays open.
+      if (levelOf(cur.snapshot) === 'net') {
+        // The wait ends with the page that asked: leaving it (stop()) or a
+        // second "Nadaljuj" cancels this one (review of spec 022).
+        const g = ++generation
+        this.waitingModel = true
+        try {
+          // A failed load is tried once more: the session resumes later (criterion 13).
+          if (this.model.state === 'failed') await this.loadModel()
+          await this.modelSettled()
+        } finally {
+          if (g === generation) this.waitingModel = false
+        }
+        if (g !== generation) return false
+        if (this.model.state !== 'ready') {
+          this.notice = 'model.unavailable'
+          return false
+        }
+        // Read again: the stored session may have changed during the wait.
+        cur = await sessions.loadCurrent().catch(() => undefined)
+        if (!cur || cur.status !== 'open') {
+          this.resumable = null
+          return false
+        }
+      }
       try {
         const st = await this.request<TableState>({ kind: 'restore', snapshot: cur.snapshot })
+        this.moveTimes = []
         this.level = st.info.level
         this.setLive(st, false)
         void this.drive()
         return true
       } catch (err) {
         if (!(err instanceof EngineError)) throw err
-        // Closed with a one-line notice and kept (criterion 53).
-        this.notice = err.code === 'otherEngine' ? 'strip.otherEngine' : 'strip.unreadable'
+        if (err.code === 'noModel') {
+          // Not closed: it resumes once the model is there (criterion 13).
+          this.notice = 'model.unavailable'
+          return false
+        }
+        // Closed with a one-line notice and kept (criterion 53; spec 022, criterion 12).
+        this.notice =
+          err.code === 'otherEngine' ? 'strip.otherEngine' : err.code === 'otherModel' ? 'strip.otherModel' : 'strip.unreadable'
         this.resumable = null
         try {
           await sessions.keep({ ...cur, status: 'closed', savedAt: Date.now() })
@@ -203,7 +278,12 @@ export const useGameStore = defineStore('game', {
           try {
             // A reply is always taken in, even when the driver was stopped
             // meanwhile: the worker has applied the step.
+            const t0 = performance.now()
             const st = await this.request<TableState>({ kind: 'botStep' })
+            if (st.info.level === 'net') {
+              this.moveTimes.push(performance.now() - t0)
+              if (this.moveTimes.length > MOVE_TIMES) this.moveTimes.shift()
+            }
             this.setLive(st)
             await this.save()
           } finally {
@@ -224,6 +304,7 @@ export const useGameStore = defineStore('game', {
     /** Stops the bots (leaving the table); the session stays. */
     stop() {
       generation++
+      this.waitingModel = false
       this.clearPause()
     },
 

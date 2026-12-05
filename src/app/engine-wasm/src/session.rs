@@ -4,8 +4,10 @@
 //! The session lives here, not in TypeScript.
 
 use std::fmt;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use tarok_bots::Model;
 use tarok_engine::Seat;
 
 use crate::seeds::first_dealer;
@@ -14,8 +16,39 @@ use crate::table::{BotMove, Level, Table, TableError};
 /// −70 for each radelc left at the end of a session (D88).
 pub const RADELC_LEFT: i32 = -70;
 
-/// The version of the snapshot format.
+/// The version of the snapshot format of the levels "random" and "rules".
 pub const SNAPSHOT_VERSION: u32 = 1;
+
+/// The version of a snapshot of the level "net": version 1 with the model's
+/// name and SHA-256 (spec 022, reading 4). Version 1 is still written for
+/// the other levels, so an older app reads their sessions.
+pub const SNAPSHOT_VERSION_NET: u32 = 2;
+
+/// A loaded model and what names it: its name and the SHA-256 of its file,
+/// as the page computed it from the bytes it loaded.
+#[derive(Clone)]
+pub struct LoadedModel {
+    pub model: Arc<Model>,
+    pub name: String,
+    pub sha256: String,
+}
+
+impl LoadedModel {
+    pub fn reference(&self) -> ModelRef {
+        ModelRef {
+            name: self.name.clone(),
+            sha256: self.sha256.clone(),
+        }
+    }
+}
+
+/// The model a snapshot of the level "net" was played with.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModelRef {
+    pub name: String,
+    pub sha256: String,
+}
 
 /// One finished deal in the session sheet.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +91,15 @@ pub enum SessionError {
         expected: String,
         why: String,
     },
+    /// The level "net" without a loaded model: the session waits for it
+    /// and is not closed (spec 022, criterion 13).
+    NoModel,
+    /// A session of the level "net" played with another model (criterion
+    /// 12): it is closed and kept.
+    OtherModel {
+        found: ModelRef,
+        loaded: ModelRef,
+    },
 }
 
 impl fmt::Display for SessionError {
@@ -78,6 +120,12 @@ impl fmt::Display for SessionError {
                     "a session of engine {found} does not replay on engine {expected}: {why}"
                 )
             }
+            SessionError::NoModel => write!(f, "the level net needs a loaded model"),
+            SessionError::OtherModel { found, loaded } => write!(
+                f,
+                "a session of model {} ({}) does not resume with model {} ({})",
+                found.name, found.sha256, loaded.name, loaded.sha256
+            ),
         }
     }
 }
@@ -107,6 +155,9 @@ pub struct Snapshot {
     pub rows: Vec<DealRow>,
     pub current: CurrentDeal,
     pub ended: Option<Settlement>,
+    /// Version 2 only: the model of the level "net".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<ModelRef>,
 }
 
 impl Snapshot {
@@ -122,6 +173,7 @@ impl Snapshot {
 pub struct Session {
     seed: u64,
     level: Level,
+    model: Option<LoadedModel>,
     rows: Vec<DealRow>,
     table: Table,
     ended: Option<Settlement>,
@@ -134,13 +186,44 @@ fn levels(level: Level) -> [Option<Level>; 4] {
 impl Session {
     /// A new session: deal 1, the first dealer from the seed, no radelci.
     pub fn new(seed: u64, level: Level) -> Session {
-        Session {
+        Session::new_with(seed, level, None).expect("the levels random and rules need no model")
+    }
+
+    /// A new session with the model of the level "net" (spec 022). Without
+    /// a model the level "net" is refused (criterion 10); the other levels
+    /// do not keep the model.
+    pub fn new_with(
+        seed: u64,
+        level: Level,
+        model: Option<LoadedModel>,
+    ) -> Result<Session, SessionError> {
+        let model = if level == Level::Net {
+            Some(model.ok_or(SessionError::NoModel)?)
+        } else {
+            None
+        };
+        let table = Table::try_new_with(
+            seed,
+            1,
+            first_dealer(seed),
+            [0; 4],
+            levels(level),
+            model.as_ref().map(|m| Arc::clone(&m.model)),
+        )
+        .map_err(SessionError::Table)?;
+        Ok(Session {
             seed,
             level,
+            model,
             rows: Vec::new(),
-            table: Table::new(seed, 1, first_dealer(seed), [0; 4], levels(level)),
+            table,
             ended: None,
-        }
+        })
+    }
+
+    /// The model of the level "net".
+    pub fn model(&self) -> Option<&LoadedModel> {
+        self.model.as_ref()
     }
 
     pub fn seed(&self) -> u64 {
@@ -245,7 +328,15 @@ impl Session {
         self.book();
         let deal = self.table.deal() + 1;
         let dealer = first_dealer(self.seed).plus((deal - 1) as usize);
-        self.table = Table::new(self.seed, deal, dealer, self.radelci(), levels(self.level));
+        self.table = Table::try_new_with(
+            self.seed,
+            deal,
+            dealer,
+            self.radelci(),
+            levels(self.level),
+            self.model.as_ref().map(|m| Arc::clone(&m.model)),
+        )
+        .expect("the session holds the model its level needs");
         Ok(())
     }
 
@@ -273,7 +364,11 @@ impl Session {
 
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
-            snapshot_version: SNAPSHOT_VERSION,
+            snapshot_version: if self.model.is_some() {
+                SNAPSHOT_VERSION_NET
+            } else {
+                SNAPSHOT_VERSION
+            },
             engine_version: tarok_engine::VERSION.to_string(),
             seed: self.seed.to_string(),
             level: self.level.name().to_string(),
@@ -285,6 +380,7 @@ impl Session {
                 actions: self.table.actions(),
             },
             ended: self.ended,
+            model: self.model.as_ref().map(LoadedModel::reference),
         }
     }
 
@@ -292,18 +388,44 @@ impl Session {
     /// the bots' state is rebuilt too (criterion 49). A snapshot of another
     /// engine version is taken when its deal still replays (D135).
     pub fn restore(s: &Snapshot) -> Result<Session, SessionError> {
-        if s.snapshot_version != SNAPSHOT_VERSION {
-            return Err(SessionError::Snapshot(format!(
-                "snapshot version {}",
-                s.snapshot_version
-            )));
-        }
+        Session::restore_with(s, None)
+    }
+
+    /// [`Session::restore`] with the loaded model, if any. A snapshot of the
+    /// level "net" needs the model of the same SHA-256: without one it
+    /// waits ([`SessionError::NoModel`]); with another it is refused
+    /// ([`SessionError::OtherModel`]).
+    pub fn restore_with(
+        s: &Snapshot,
+        loaded: Option<&LoadedModel>,
+    ) -> Result<Session, SessionError> {
         let seed: u64 = s
             .seed
             .parse()
             .map_err(|_| SessionError::Snapshot("seed".into()))?;
         let level =
             Level::from_name(&s.level).ok_or_else(|| SessionError::Snapshot("level".into()))?;
+        let net = level == Level::Net;
+        match (s.snapshot_version, net, &s.model) {
+            (SNAPSHOT_VERSION, false, None) | (SNAPSHOT_VERSION_NET, true, Some(_)) => {}
+            (version, _, _) => {
+                return Err(SessionError::Snapshot(format!(
+                    "snapshot version {version} with level {}",
+                    s.level
+                )));
+            }
+        }
+        let model = match (&s.model, loaded) {
+            (None, _) => None,
+            (Some(_), None) => return Err(SessionError::NoModel),
+            (Some(found), Some(m)) if found.sha256 != m.sha256 => {
+                return Err(SessionError::OtherModel {
+                    found: found.clone(),
+                    loaded: m.reference(),
+                });
+            }
+            (Some(_), Some(m)) => Some(m.clone()),
+        };
         let dealer =
             Seat::new(s.current.dealer).ok_or_else(|| SessionError::Snapshot("dealer".into()))?;
         // The current deal must follow from the rows: its number, its dealer
@@ -328,12 +450,13 @@ impl Session {
         if s.current.radelci != before.last().map_or([0; 4], |r| r.radelci_after) {
             return Err(SessionError::Snapshot("radelci".into()));
         }
-        let table = Table::replay(
+        let table = Table::replay_with(
             seed,
             s.current.deal,
             dealer,
             s.current.radelci,
             levels(level),
+            model.as_ref().map(|m| Arc::clone(&m.model)),
             &s.current.actions,
         )
         .map_err(|e| {
@@ -350,6 +473,7 @@ impl Session {
         Ok(Session {
             seed,
             level,
+            model,
             rows: s.rows.clone(),
             table,
             ended: s.ended,

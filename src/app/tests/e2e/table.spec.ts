@@ -1,7 +1,12 @@
 // Browser tests of the table (spec 019): criteria 25 (table), 34, 38, 47,
-// 49 and 58 (a whole deal offline). The deals come from known seeds.
+// 49 and 58 (a whole deal offline). The deals come from known seeds. Spec
+// 022 runs the same tests at the level "net": criteria 23 (reloads), 24
+// (offline) and 25 (the seats, 3 deals).
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { BASE, BID_TRI, engine, play, prepare, step, stored, tableState } from './play'
+
+type Level = 'rules' | 'random' | 'net'
 
 const POSITION = ['bottom', 'left', 'top', 'right']
 
@@ -12,8 +17,10 @@ async function tap(page: Page, selector: string) {
   await page.clock.runFor(50)
 }
 
-async function startSession(page: Page, level: 'rules' | 'random') {
+async function startSession(page: Page, level: Level) {
   await page.goto(BASE + '#/igra')
+  // The agent can be picked once the worker has loaded the model (spec 022, criterion 20).
+  if (level === 'net') await page.locator('[data-test=level-net-line]').waitFor({ timeout: 30_000 })
   await tap(page, `[data-test=level-${level}]`)
   await tap(page, '[data-test=start]')
   await page.locator('[data-test=table]').waitFor()
@@ -32,6 +39,15 @@ async function waitForTurn(page: Page) {
     await page.clock.runFor(700)
   }
   throw new Error('the user never got a turn')
+}
+
+/** After "Naslednja igra": waits until the old result sheet is gone. */
+async function nextDealShown(page: Page) {
+  for (let i = 0; i < 200; i++) {
+    if ((await page.locator('[data-test=result]').count()) === 0) return
+    await page.clock.runFor(50)
+  }
+  throw new Error('the result sheet stayed after "Naslednja igra"')
 }
 
 /** A fixed start for a paused clock. */
@@ -62,11 +78,17 @@ async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
   const mod = await engine()
   const snap = JSON.parse((await stored(page))!.snapshot)
   const level = snap.level
-  const t = new mod.Table(BigInt(snap.seed), BigInt(snap.current.deal), snap.current.dealer, Uint8Array.from(snap.current.radelci), [
-    level,
-    level,
-    level,
-  ])
+  const seed = BigInt(snap.seed)
+  const deal = BigInt(snap.current.deal)
+  const radelci = Uint8Array.from(snap.current.radelci)
+  let model: InstanceType<typeof mod.NetModel> | null = null
+  if (level === 'net') {
+    model = new mod.NetModel(readFileSync(new URL('../../../../models/tarok-c1/model.safetensors', import.meta.url)))
+    expect(snap.model.sha256).toBe(MODEL_SHA)
+  }
+  const t = model
+    ? mod.Table.withModel(seed, deal, snap.current.dealer, radelci, [level, level, level], model)
+    : new mod.Table(seed, deal, snap.current.dealer, radelci, [level, level, level])
   const seats = new Map<number, number>()
   for (const slot of snap.current.actions as number[]) {
     const seat = t.toAct()
@@ -75,12 +97,23 @@ async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
     if (slot >= 90 && slot <= 143) seats.set(slot - 90, seat)
   }
   t.free()
+  model?.free()
   return seats
 }
 
+/** The SHA-256 of models/tarok-c1/model.safetensors (its MODEL.md). */
+const MODEL_SHA = 'bbeabe40945001e0593516659c923ad98a950592a7dbc5044d92d74d1e8bebd6'
+
+/** Seeds of the seat test; the net level plays 3 deals (spec 022, criterion 25). */
+const SEAT_RUNS: { level: Level; seed: string; deals: number }[] = [
+  { level: 'rules', seed: '4101', deals: 5 },
+  { level: 'random', seed: '4102', deals: 5 },
+  { level: 'net', seed: '4103', deals: 3 },
+]
+
 test.describe('criteria 34 and 47: every card appears at the seat the engine names', () => {
-  for (const level of ['rules', 'random'] as const) {
-    test(`5 deals, ${level}`, async ({ page }) => {
+  for (const { level, seed, deals } of SEAT_RUNS) {
+    test(`${deals} deals, ${level}`, async ({ page }) => {
       test.setTimeout(240_000)
       await page.clock.install()
       // Record every card that lands on the table, with its place.
@@ -103,9 +136,9 @@ test.describe('criteria 34 and 47: every card appears at the seat the engine nam
             })
         }).observe(document, { childList: true, subtree: true })
       })
-      await prepare(page, { seed: level === 'rules' ? '4101' : '4102' })
+      await prepare(page, { seed })
       await startSession(page, level)
-      for (let deal = 0; deal < 5; deal++) {
+      for (let deal = 0; deal < deals; deal++) {
         await play(page)
         const seats = await seatsOfPlays(page)
         const seen = await page.evaluate(() => (window as unknown as { seen: { card: string; seat: string; pos: string }[] }).seen)
@@ -118,6 +151,9 @@ test.describe('criteria 34 and 47: every card appears at the seat the engine nam
         }
         await page.evaluate(() => ((window as unknown as { seen: unknown[] }).seen = []))
         await tap(page, '[data-test=next-deal]')
+        // The worker's reply removes the result sheet; until then play() would
+        // see the old result and stop at once (a race seen in WebKit).
+        await nextDealShown(page)
       }
     })
   }
@@ -158,7 +194,7 @@ test.describe('criterion 38: the hand at 360 x 800', () => {
 })
 
 test.describe('criterion 49: reload, then "Nadaljuj"', () => {
-  for (const level of ['rules', 'random'] as const) {
+  for (const level of ['rules', 'random', 'net'] as const) {
     test(`10 reloads, ${level}`, async ({ page }) => {
       test.setTimeout(240_000)
       // A paused clock: page time moves only in runFor, and the pause holds
@@ -168,7 +204,7 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
       await page.clock.install({ time: CLOCK_START })
       await page.clock.pauseAt(CLOCK_START + 1000)
       // Seed 9029 makes the user the declarer of a low contract (searched in Node).
-      await prepare(page, { seed: level === 'rules' ? '9029' : '9002' })
+      await prepare(page, { seed: { rules: '9029', random: '9002', net: '9003' }[level] })
       await startSession(page, level)
       let reloads = 0
       let deals = 1
@@ -206,6 +242,7 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
           // The bots took the actions the engine takes without reloads.
           await seatsOfPlays(page)
           await tap(page, '[data-test=next-deal]')
+          await nextDealShown(page)
           deals++
           fresh = true
           continue
@@ -283,18 +320,22 @@ test.describe('criterion 25 for the table', () => {
 })
 
 test.describe('criterion 58: a whole deal offline', () => {
-  test('after one online load, a deal is played with the network off', async ({ page, context }) => {
-    await page.clock.install()
-    await prepare(page, { seed: '31337' })
-    await page.goto(BASE)
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready
+  // At "net" the weights come from the service worker's cache (spec 022, criterion 24).
+  for (const level of ['rules', 'net'] as const) {
+    test(`after one online load, a deal is played with the network off, ${level}`, async ({ page, context }) => {
+      await page.clock.install()
+      await prepare(page, { seed: '31337' })
+      await page.goto(BASE)
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready
+      })
+      await page.reload()
+      await context.setOffline(true)
+      await page.reload()
+      await startSession(page, level)
+      await play(page)
+      await expect(page.locator('[data-test=result]')).toBeVisible()
+      if (level === 'net') await seatsOfPlays(page)
     })
-    await page.reload()
-    await context.setOffline(true)
-    await page.reload()
-    await startSession(page, 'rules')
-    await play(page)
-    await expect(page.locator('[data-test=result]')).toBeVisible()
-  })
+  }
 })

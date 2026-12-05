@@ -2,9 +2,10 @@
 //! engine seat 0, the bots of their level at the other three.
 
 use std::fmt;
+use std::sync::Arc;
 
 use serde::Serialize;
-use tarok_bots::{Bot, BotKind, BotView, Key, Letter};
+use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot};
 use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, record::Record};
 
 use crate::seeds::deal_seed;
@@ -21,6 +22,8 @@ pub enum Level {
     Random,
     /// "Pravila": the rule bot v0.
     Rules,
+    /// "Agent": the released network (spec 022). Needs a loaded model.
+    Net,
 }
 
 impl Level {
@@ -28,6 +31,7 @@ impl Level {
         match name {
             "random" => Some(Level::Random),
             "rules" => Some(Level::Rules),
+            "net" => Some(Level::Net),
             _ => None,
         }
     }
@@ -36,13 +40,16 @@ impl Level {
         match self {
             Level::Random => "random",
             Level::Rules => "rules",
+            Level::Net => "net",
         }
     }
 
-    pub const fn bot_kind(self) -> BotKind {
+    /// The fixed bot of the level; `None` for the network.
+    pub const fn bot_kind(self) -> Option<BotKind> {
         match self {
-            Level::Random => BotKind::SilentRandom,
-            Level::Rules => BotKind::RuleV0,
+            Level::Random => Some(BotKind::SilentRandom),
+            Level::Rules => Some(BotKind::RuleV0),
+            Level::Net => None,
         }
     }
 }
@@ -71,6 +78,8 @@ pub enum TableError {
     ReplayIllegal { index: usize, slot: u16 },
     /// The user's seat must have no level, the others one each.
     Levels,
+    /// The level "net" needs a loaded model (spec 022, criterion 10).
+    NoModel,
 }
 
 impl fmt::Display for TableError {
@@ -97,6 +106,7 @@ impl fmt::Display for TableError {
                 write!(f, "action {index}: slot {slot} is not legal")
             }
             TableError::Levels => write!(f, "the user's seat has no level; each bot seat has one"),
+            TableError::NoModel => write!(f, "the level net needs a loaded model"),
         }
     }
 }
@@ -145,6 +155,7 @@ pub struct Table {
     dealer: Seat,
     radelci: [u8; 4],
     levels: [Option<Level>; 4],
+    model: Option<Arc<Model>>,
     game: Game,
     bots: [Option<Box<dyn Bot>>; 4],
     actions: Vec<u16>,
@@ -172,6 +183,20 @@ impl Table {
         radelci: [u8; 4],
         levels: [Option<Level>; 4],
     ) -> Result<Table, TableError> {
+        Table::try_new_with(session_seed, deal, dealer, radelci, levels, None)
+    }
+
+    /// [`Table::try_new`] with the model the level "net" plays with. Its
+    /// key is (session seed, deal, seat, letter A); the net bot draws on
+    /// letter index 2 ("NA"), so its stream is apart from the random bots'.
+    pub fn try_new_with(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        model: Option<Arc<Model>>,
+    ) -> Result<Table, TableError> {
         if levels[USER.index()].is_some()
             || Seat::ALL
                 .iter()
@@ -184,14 +209,22 @@ impl Table {
             dealer,
             radelci,
         );
+        if levels.contains(&Some(Level::Net)) && model.is_none() {
+            return Err(TableError::NoModel);
+        }
         let bots = Seat::ALL.map(|s| {
             levels[s.index()].map(|level| {
-                level.bot_kind().make(Key {
+                let key = Key {
                     seed: session_seed,
                     deal,
                     seat: s.index() as u8,
                     letter: Letter::A,
-                })
+                };
+                match (level.bot_kind(), &model) {
+                    (Some(kind), _) => kind.make(key),
+                    (None, Some(m)) => Box::new(NetBot::new(Arc::clone(m), key)) as Box<dyn Bot>,
+                    (None, None) => unreachable!("checked above"),
+                }
             })
         });
         Ok(Table {
@@ -200,6 +233,7 @@ impl Table {
             dealer,
             radelci,
             levels,
+            model,
             game,
             bots,
             actions: Vec::new(),
@@ -217,7 +251,20 @@ impl Table {
         levels: [Option<Level>; 4],
         actions: &[u16],
     ) -> Result<Table, TableError> {
-        let mut table = Table::try_new(session_seed, deal, dealer, radelci, levels)?;
+        Table::replay_with(session_seed, deal, dealer, radelci, levels, None, actions)
+    }
+
+    /// [`Table::replay`] with the model of the level "net".
+    pub fn replay_with(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        model: Option<Arc<Model>>,
+        actions: &[u16],
+    ) -> Result<Table, TableError> {
+        let mut table = Table::try_new_with(session_seed, deal, dealer, radelci, levels, model)?;
         for (index, &slot) in actions.iter().enumerate() {
             match table.to_act() {
                 None => return Err(TableError::ReplayIllegal { index, slot }),
@@ -258,6 +305,11 @@ impl Table {
 
     pub fn levels(&self) -> [Option<Level>; 4] {
         self.levels
+    }
+
+    /// The model of the level "net", if the table has one.
+    pub fn model(&self) -> Option<&Arc<Model>> {
+        self.model.as_ref()
     }
 
     /// The engine's game. For the native tests; the page never gets it.

@@ -1,0 +1,21 @@
+{
+  "model": "tarok-c1",
+  "date": "2026-12-05",
+  "opponent": "rule-v0",
+  "deals": 10000,
+  "seatings": 8,
+  "seed": 12100,
+  "h": {
+    "mean": 0.07024041702463292,
+    "low": 0.06448725230944558,
+    "high": 0.07599358173982027
+  },
+  "points_per_deal": {
+    "mean": 3.512020851231646,
+    "low": 3.2243626154722786,
+    "high": 3.7996790869910133
+  },
+  "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+  "source": "src/train/runs/full-c-transformer-20261201-160545/match-006000-vs-rule-v0-s12100-d10000.json",
+  "source_sha256": "9eb399fadd77b7b22234904a30f7e8976dc36aa4a54b958830081b2a145a7145"
+}

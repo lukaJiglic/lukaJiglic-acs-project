@@ -2,13 +2,15 @@
 //! call. Views, results and snapshots cross as JSON strings; actions as
 //! slots; seeds as BigInt. Errors become JavaScript `Error`s.
 
+use std::sync::Arc;
+
 use serde::Serialize;
 use tarok_engine::record::Record;
 use tarok_engine::{Action, Deal, Game, Phase, Seat};
 use wasm_bindgen::prelude::*;
 
 use crate::agent::{self, OUTPUT_LEN};
-use crate::session::{Session, Snapshot};
+use crate::session::{LoadedModel, Session, Snapshot};
 use crate::table::{Level, Table};
 
 fn err(e: impl std::fmt::Display) -> JsError {
@@ -39,6 +41,14 @@ fn seat(x: f64) -> Result<Seat, JsError> {
 
 fn level(name: &str) -> Result<Level, JsError> {
     Level::from_name(name).ok_or_else(|| err(format!("no level {name}")))
+}
+
+fn loaded(model: &WasmModel, name: &str, sha256: &str) -> LoadedModel {
+    LoadedModel {
+        model: Arc::clone(&model.inner),
+        name: name.to_string(),
+        sha256: sha256.to_string(),
+    }
 }
 
 fn radelci(values: &[u8]) -> Result<[u8; 4], JsError> {
@@ -74,6 +84,8 @@ struct SessionInfo<'a> {
     radelci: [u8; 4],
     rows: Vec<RowInfo<'a>>,
     ended: Option<crate::session::Settlement>,
+    /// The model of the level "net": its name and SHA-256.
+    model: Option<crate::session::ModelRef>,
 }
 
 #[derive(Serialize)]
@@ -88,11 +100,13 @@ struct RowInfo<'a> {
 
 #[wasm_bindgen(js_class = Session)]
 impl WasmSession {
-    /// A new session from a seed and the level of the three bots.
+    /// A new session from a seed and the level of the three bots. The
+    /// level "net" needs `startWithModel`; here it is refused with an
+    /// error, not a trap.
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u64, level_name: &str) -> Result<WasmSession, JsError> {
         Ok(WasmSession {
-            inner: Session::new(seed, level(level_name)?),
+            inner: Session::new_with(seed, level(level_name)?, None).map_err(err)?,
         })
     }
 
@@ -101,6 +115,38 @@ impl WasmSession {
         let s = Snapshot::from_json(snapshot).map_err(err)?;
         Ok(WasmSession {
             inner: Session::restore(&s).map_err(err)?,
+        })
+    }
+
+    /// A new session whose level may be "net", played by `model` (spec
+    /// 022). `name` and `sha256` name the weight file; the page computes
+    /// the hash from the bytes it loaded.
+    #[wasm_bindgen(js_name = startWithModel)]
+    pub fn start_with_model(
+        seed: u64,
+        level_name: &str,
+        model: &WasmModel,
+        name: &str,
+        sha256: &str,
+    ) -> Result<WasmSession, JsError> {
+        Ok(WasmSession {
+            inner: Session::new_with(seed, level(level_name)?, Some(loaded(model, name, sha256)))
+                .map_err(err)?,
+        })
+    }
+
+    /// [`WasmSession::restore`] with the loaded model. A session of the
+    /// level "net" resumes only with the model of the same SHA-256.
+    #[wasm_bindgen(js_name = restoreWithModel)]
+    pub fn restore_with_model(
+        snapshot: &str,
+        model: &WasmModel,
+        name: &str,
+        sha256: &str,
+    ) -> Result<WasmSession, JsError> {
+        let s = Snapshot::from_json(snapshot).map_err(err)?;
+        Ok(WasmSession {
+            inner: Session::restore_with(&s, Some(&loaded(model, name, sha256))).map_err(err)?,
         })
     }
 
@@ -165,6 +211,7 @@ impl WasmSession {
                 })
                 .collect(),
             ended: s.settlement(),
+            model: s.model().map(LoadedModel::reference),
         })
     }
 
@@ -211,6 +258,36 @@ impl WasmTable {
         }
         let inner = Table::try_new(session_seed, deal, seat(dealer)?, radelci(radelci_in)?, l)
             .map_err(err)?;
+        Ok(WasmTable { inner })
+    }
+
+    /// [`WasmTable::new`] with the loaded model, for levels that include
+    /// "net" (spec 022). Used by the browser tests to name the seats.
+    #[wasm_bindgen(js_name = withModel)]
+    pub fn with_model(
+        session_seed: u64,
+        deal: u64,
+        dealer: f64,
+        radelci_in: &[u8],
+        levels: Vec<String>,
+        model: &WasmModel,
+    ) -> Result<WasmTable, JsError> {
+        if levels.len() != 3 {
+            return Err(err("three bot levels"));
+        }
+        let mut l = [None; 4];
+        for (i, name) in levels.iter().enumerate() {
+            l[i + 1] = Some(level(name)?);
+        }
+        let inner = Table::try_new_with(
+            session_seed,
+            deal,
+            seat(dealer)?,
+            radelci(radelci_in)?,
+            l,
+            Some(Arc::clone(&model.inner)),
+        )
+        .map_err(err)?;
         Ok(WasmTable { inner })
     }
 
@@ -380,7 +457,7 @@ fn mask_of(bytes: &[u8]) -> Vec<bool> {
 /// criterion 28). The module fetches nothing; the page hands it the bytes.
 #[wasm_bindgen(js_name = NetModel)]
 pub struct WasmModel {
-    inner: agent::Model,
+    inner: Arc<agent::Model>,
 }
 
 #[wasm_bindgen(js_class = NetModel)]
@@ -388,7 +465,7 @@ impl WasmModel {
     #[wasm_bindgen(constructor)]
     pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
         Ok(WasmModel {
-            inner: agent::Model::from_bytes(bytes).map_err(err)?,
+            inner: Arc::new(agent::Model::from_bytes(bytes).map_err(err)?),
         })
     }
 

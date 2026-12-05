@@ -31,6 +31,13 @@ const links: { id: string; label: Key; to: RouteName | null }[] = [
 ]
 
 const game = useGameStore()
+
+// Criterion 21 (spec 022): the footer names the model once it is loaded.
+const modelText = computed(() => {
+  const m = game.model
+  if (m.state === 'ready' && m.name) return t('model.name', { name: m.name })
+  return t(m.state === 'failed' ? 'model.failed' : 'model.loading')
+})
 const settings = useSettings()
 const online = useOnline()
 const install = useInstallPrompt()
@@ -127,7 +134,7 @@ onMounted(() => enterStagger(tileEls.value))
       <footer class="footer" data-test="footer">
         <span data-test="app-version">{{ t('footer.app', { version: APP_VERSION }) }}</span>
         <span v-if="game.engineVersion">{{ t('footer.engine', { version: game.engineVersion }) }}</span>
-        <span>{{ t('model.none') }}</span>
+        <span data-test="footer-model">{{ modelText }}</span>
       </footer>
     </main>
   </div>

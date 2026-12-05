@@ -35,9 +35,10 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   manifest,
   includeAssets: ['icons/apple-touch-icon.png'],
   workbox: {
-    globPatterns: ['**/*.{js,css,html,wasm,woff2,png,svg,webmanifest}'],
+    // The released weights are precached with the app (spec 022, criterion 16; D53, D64).
+    globPatterns: ['**/*.{js,css,html,wasm,woff2,png,svg,webmanifest,safetensors}'],
     navigateFallback: 'index.html',
     cleanupOutdatedCaches: true,
-    maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+    maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
   },
 }

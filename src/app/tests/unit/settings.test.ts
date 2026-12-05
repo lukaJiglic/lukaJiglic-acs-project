@@ -56,17 +56,33 @@ describe('reading 10: speed values in one file', () => {
 })
 
 describe('criterion 56: About', () => {
-  it('shows versions, "brez modela", the licences, the repository and the offline status', () => {
-    useGameStore().engineVersion = '0.4.0'
+  it('shows versions, the model, the licences, the repository and the offline status', () => {
+    const game = useGameStore()
+    game.engineVersion = '0.4.0'
+    game.model = { state: 'ready', name: 'tarok-c1' }
     const w = mount(SettingsView)
     const about = w.find('[data-test=about]').text()
     expect(about).toContain(APP_VERSION)
     expect(about).toContain('0.4.0')
-    expect(about).toContain('brez modela')
+    expect(w.find('[data-test=about-model]').text()).toBe('model tarok-c1')
     expect(about).toContain('MIT')
     expect(about).toContain('CC BY 4.0')
     expect(about).toContain('OFL')
     expect(w.find('[data-test=about] a[href]').attributes('href')).toBe(REPO_URL)
     expect(about).toMatch(new RegExp(`${t('net.online')}|${t('net.offline')}`))
+  })
+})
+
+describe('spec 022, criterion 32: the move time of the agent', () => {
+  it('shows none before a move, then the last, the median and the p95 in ms', async () => {
+    const game = useGameStore()
+    const w = mount(SettingsView)
+    expect(w.find('[data-test=about-move-time]').text()).toBe(t('about.moveTimeNone'))
+    // 1..100 ms, the last 40: median 50, p95 95 (nearest rank).
+    game.moveTimes = [...Array.from({ length: 100 }, (_, i) => i + 1).filter((x) => x !== 40), 40]
+    await w.vm.$nextTick()
+    expect(w.find('[data-test=about-move-time]').text()).toBe(
+      t('about.moveTimeValue', { last: 40, median: 50, p95: 95, n: 100 }),
+    )
   })
 })

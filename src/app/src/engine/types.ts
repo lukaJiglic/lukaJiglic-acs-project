@@ -82,13 +82,15 @@ export interface Settlement {
 
 export interface SessionInfo {
   seed: string
-  level: 'random' | 'rules'
+  level: 'random' | 'rules' | 'net'
   deal: number
   dealer: number
   totals: Seats<number>
   radelci: Seats<number>
   rows: { deal: number; entries: Seats<number>; radelciAfter: Seats<number>; contract: number | null; declarer: number | null }[]
   ended: Settlement | null
+  /** The model of the level "net" (spec 022): its name and SHA-256. */
+  model?: { name: string; sha256: string } | null
 }
 
 /** Everything the page needs after each step. */

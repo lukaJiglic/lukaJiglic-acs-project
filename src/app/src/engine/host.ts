@@ -1,6 +1,6 @@
 // The engine side of the protocol, apart from the worker so the tests can
 // run it in Node. It holds the one live session.
-import type { ErrorCode, Hello, Request } from './protocol'
+import type { ErrorCode, Hello, ModelInfo, Request } from './protocol'
 import type { TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
@@ -9,7 +9,16 @@ export interface EngineModule {
   Session: {
     new (seed: bigint, level: string): SessionHandle
     restore(snapshot: string): SessionHandle
+    startWithModel(seed: bigint, level: string, model: ModelHandle, name: string, sha256: string): SessionHandle
+    restoreWithModel(snapshot: string, model: ModelHandle, name: string, sha256: string): SessionHandle
   }
+  NetModel: new (bytes: Uint8Array) => ModelHandle
+}
+
+/** A loaded network in the module. */
+export interface ModelHandle {
+  kind(): string
+  free(): void
 }
 
 export interface SessionHandle {
@@ -34,6 +43,8 @@ export class HostError extends Error {
 }
 
 function codeOf(message: string): ErrorCode {
+  if (message.includes('needs a loaded model')) return 'noModel'
+  if (message.includes('does not resume with model')) return 'otherModel'
   if (message.includes('does not replay on engine')) return 'otherEngine'
   if (message.includes('does not replay')) return 'replay'
   if (message.includes('snapshot')) return 'snapshot'
@@ -42,8 +53,35 @@ function codeOf(message: string): ErrorCode {
 
 export class EngineHost {
   private session: SessionHandle | null = null
+  private model: { handle: ModelHandle; info: ModelInfo } | null = null
 
   constructor(private mod: EngineModule) {}
+
+  /** Loads the weights once (spec 022, criterion 17). The bytes stay in the worker. */
+  setModel(bytes: Uint8Array, name: string, sha256: string): ModelInfo {
+    if (this.model) return { ...this.model.info }
+    let handle: ModelHandle
+    try {
+      handle = new this.mod.NetModel(bytes)
+    } catch (err) {
+      throw new HostError(err instanceof Error ? err.message : String(err), 'noModel')
+    }
+    this.model = { handle, info: { name, sha256 } }
+    return { name, sha256 }
+  }
+
+  /** A copy: the reply is cloned to the page. */
+  modelInfo(): ModelInfo | null {
+    return this.model ? { ...this.model.info } : null
+  }
+
+  /** Frees the session and the model in the module. The worker never needs it; tests share one module. */
+  dispose(): void {
+    this.session?.free()
+    this.session = null
+    this.model?.handle.free()
+    this.model = null
+  }
 
   private live(): SessionHandle {
     if (!this.session) throw new HostError('no session', 'noSession')
@@ -73,12 +111,29 @@ export class EngineHost {
       switch (req.kind) {
         case 'hello':
           return { engineVersion: this.mod.engineVersion() } satisfies Hello
-        case 'start':
-          this.replace(new this.mod.Session(BigInt(req.seed), req.level))
+        case 'start': {
+          const m = this.model
+          if (req.level === 'net' && !m) throw new HostError('the level net needs a loaded model', 'noModel')
+          this.replace(
+            m && req.level === 'net'
+              ? this.mod.Session.startWithModel(BigInt(req.seed), req.level, m.handle, m.info.name, m.info.sha256)
+              : new this.mod.Session(BigInt(req.seed), req.level),
+          )
           return this.state(this.live())
-        case 'restore':
-          this.replace(this.mod.Session.restore(req.snapshot))
+        }
+        case 'restore': {
+          const m = this.model
+          this.replace(
+            m
+              ? this.mod.Session.restoreWithModel(req.snapshot, m.handle, m.info.name, m.info.sha256)
+              : this.mod.Session.restore(req.snapshot),
+          )
           return this.state(this.live())
+        }
+        case 'loadModel':
+          // The worker fetches the bytes and calls setModel; here only the answer.
+          if (!this.model) throw new HostError('the model is not loaded', 'noModel')
+          return { ...this.model.info }
         case 'state':
           return this.state(this.live())
         case 'apply': {

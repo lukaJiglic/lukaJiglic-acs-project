@@ -3,12 +3,14 @@
 // store and the engine.
 import { defineStore } from 'pinia'
 
-export type Level = 'random' | 'rules'
+export type Level = 'random' | 'rules' | 'net'
 
 export const useTableStore = defineStore('table', {
   state: () => ({
-    /** Level chosen on the setup sheet; Pravila is preselected (D24). */
+    /** Level chosen on the setup sheet: Pravila until the model is loaded, then the network (D188 B). */
     level: 'rules' as Level,
+    /** The user picked a level on the sheet; it is then kept. */
+    levelPicked: false,
     /** The card index lifted by a first tap, or null. */
     lifted: null as number | null,
     /** Cards picked for the discard, in order. */

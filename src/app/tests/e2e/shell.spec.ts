@@ -53,12 +53,12 @@ test.describe('criterion 25: no page scrolls sideways', () => {
 })
 
 test.describe('criterion 30: the footer, through the real worker', () => {
-  test('shows the app version, the engine version and "brez modela"', async ({ page }) => {
+  test('shows the app version, the engine version and the model (spec 022, criterion 21)', async ({ page }) => {
     const cargo = readFileSync(new URL('../../../engine/Cargo.toml', import.meta.url), 'utf8')
     const engine = cargo.match(/^version\s*=\s*"([^"]+)"/m)![1]
     await page.goto(BASE)
     await expect(page.locator('[data-test=footer]')).toContainText(`pogon ${engine}`)
-    await expect(page.locator('[data-test=footer]')).toContainText('brez modela')
+    await expect(page.locator('[data-test=footer-model]')).toHaveText('model tarok-c1', { timeout: 30_000 })
   })
 })
 

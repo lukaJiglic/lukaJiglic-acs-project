@@ -536,8 +536,11 @@ fn c06_bots_play_as_the_arena_builds_them() {
 fn c06_level_names() {
     assert_eq!(Level::from_name("rules"), Some(Level::Rules));
     assert_eq!(Level::from_name("random"), Some(Level::Random));
-    assert_eq!(Level::Random.bot_kind(), tarok_bots::BotKind::SilentRandom);
-    assert_eq!(Level::Rules.bot_kind(), tarok_bots::BotKind::RuleV0);
+    assert_eq!(
+        Level::Random.bot_kind(),
+        Some(tarok_bots::BotKind::SilentRandom)
+    );
+    assert_eq!(Level::Rules.bot_kind(), Some(tarok_bots::BotKind::RuleV0));
     assert_eq!(Level::from_name("agent"), None);
 }
 

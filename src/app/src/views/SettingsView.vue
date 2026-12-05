@@ -1,6 +1,7 @@
 <!-- SC-09 Settings (criteria 55, 56). No language row in this slice (D176 G). -->
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
+import { computed } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import { t, type Key } from '../i18n'
 import { useSettings } from '../lib/settings'
@@ -13,6 +14,26 @@ const game = useGameStore()
 const online = useOnline()
 const speedKey = (s: string) => `speed.${s}` as Key
 const repoLabel = REPO_URL.replace(/^https:\/\//, '')
+
+const modelText = computed(() => {
+  const m = game.model
+  if (m.state === 'ready' && m.name) return t('model.name', { name: m.name })
+  return t(m.state === 'failed' ? 'model.failed' : 'model.loading')
+})
+
+/** Criterion 32: the agent's last move time and the session's median and p95, in ms. */
+const moveText = computed(() => {
+  const times = game.moveTimes
+  if (times.length === 0) return t('about.moveTimeNone')
+  const sorted = [...times].sort((a, b) => a - b)
+  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)]
+  return t('about.moveTimeValue', {
+    last: Math.round(times[times.length - 1]),
+    median: Math.round(at(0.5)),
+    p95: Math.round(at(0.95)),
+    n: times.length,
+  })
+})
 </script>
 
 <template>
@@ -52,7 +73,9 @@ const repoLabel = REPO_URL.replace(/^https:\/\//, '')
           <dt>{{ t('about.engine') }}</dt>
           <dd>{{ game.engineVersion }}</dd>
           <dt>{{ t('about.model') }}</dt>
-          <dd>{{ t('model.none') }}</dd>
+          <dd data-test="about-model">{{ modelText }}</dd>
+          <dt>{{ t('about.moveTime') }}</dt>
+          <dd data-test="about-move-time">{{ moveText }}</dd>
           <dt>{{ t('about.licences') }}</dt>
           <dd class="stack">
             <span>{{ t('about.licenceCode') }}</span>

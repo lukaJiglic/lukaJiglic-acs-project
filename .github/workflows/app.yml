@@ -4,7 +4,8 @@ name: app
 # tests, the card check, the WASM build and the parity tests, the browser
 # tests, then the build. On a push to main with all of these green, the
 # build goes to GitHub Pages (D57). src/bots is watched too: the binding
-# compiles the bots in (stage d).
+# compiles the bots in (stage d). models/ is watched since spec 022: the
+# build precaches the released weights.
 on:
   push:
     paths:
@@ -12,6 +13,7 @@ on:
       - 'src/engine/**'
       - 'src/bots/**'
       - 'src/assets/cards/**'
+      - 'models/**'
       - '.github/workflows/app.yml'
   pull_request:
     paths:
@@ -19,6 +21,7 @@ on:
       - 'src/engine/**'
       - 'src/bots/**'
       - 'src/assets/cards/**'
+      - 'models/**'
       - '.github/workflows/app.yml'
 
 permissions:
@@ -97,6 +100,10 @@ jobs:
           npx playwright test
       - name: Build
         run: npx vite build
+      # Spec 022, criteria 16 and 28: the weights are in the precache, and
+      # the precache total is at most 15 MB.
+      - name: Precache check
+        run: node scripts/check-precache.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:

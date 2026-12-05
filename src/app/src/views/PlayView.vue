@@ -1,8 +1,9 @@
-<!-- SC-03 in Play mode: the setup sheet (criterion 33), then the table. -->
+<!-- SC-03 in Play mode: the setup sheet (criterion 33; SC-08, spec 022), then the table. -->
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import TableView from '../components/table/TableView.vue'
+import { strengthLine } from '../game/strength'
 import { t } from '../i18n'
 import { openedHere } from '../lib/router'
 import { useGameStore } from '../stores/game'
@@ -11,10 +12,38 @@ import { useTableStore, type Level } from '../stores/table'
 const game = useGameStore()
 const table = useTableStore()
 const starting = ref(false)
-const levels: { id: Level; title: 'level.random' | 'level.rules'; text: 'level.random.text' | 'level.rules.text' }[] = [
+const levels: {
+  id: Level
+  title: 'level.random' | 'level.rules' | 'level.net'
+  text: 'level.random.text' | 'level.rules.text' | 'level.net.text'
+}[] = [
   { id: 'random', title: 'level.random', text: 'level.random.text' },
   { id: 'rules', title: 'level.rules', text: 'level.rules.text' },
+  { id: 'net', title: 'level.net', text: 'level.net.text' },
 ]
+const line = strengthLine()
+
+/** The trained level can be picked once its model is loaded (D64: "Začni" never waits). */
+const netReady = computed(() => game.model.state === 'ready')
+const available = (id: Level) => id !== 'net' || netReady.value
+const netState = computed(() => t(game.model.state === 'failed' ? 'model.failed' : 'model.loading'))
+
+// D188 B: the trained level is preselected once the model is loaded, unless
+// the user picked another; before that Pravila is.
+watch(
+  netReady,
+  (ready) => {
+    if (ready && !table.levelPicked) table.level = 'net'
+    if (!ready && table.level === 'net') table.level = 'rules'
+  },
+  { immediate: true },
+)
+
+function pick(id: Level) {
+  if (!available(id)) return
+  table.level = id
+  table.levelPicked = true
+}
 
 // The session goes on after a return from Settings, after "Nadaljuj" on
 // Home, and after a reload of the table (criteria 29, 49). The Igra tile
@@ -29,6 +58,11 @@ watch(
   },
   { immediate: true },
 )
+
+// Leaving the page ends a "Nadaljuj" that still waits for the model.
+onBeforeUnmount(() => {
+  if (game.waitingModel) game.stop()
+})
 
 async function start() {
   starting.value = true
@@ -46,7 +80,9 @@ async function start() {
     <PageBar :title="t('setup.title')" />
     <main class="column page" data-test="page">
       <p v-if="game.notice" class="notice" data-test="notice">{{ t(game.notice) }}</p>
-      <section class="sheet" data-test="setup">
+      <!-- Spec 022, criterion 13: the session waits for the model; the bots do not act. -->
+      <p v-if="game.waitingModel" class="notice" data-test="model-wait">{{ t('model.loading') }}</p>
+      <section v-else class="sheet" data-test="setup">
         <h2>{{ t('setup.level') }}</h2>
         <div class="levels">
           <button
@@ -56,10 +92,15 @@ async function start() {
             class="level"
             :data-test="`level-${level.id}`"
             :aria-pressed="table.level === level.id ? 'true' : 'false'"
-            @click="table.level = level.id"
+            :disabled="!available(level.id)"
+            @click="pick(level.id)"
           >
             <span class="level-title">{{ t(level.title) }}</span>
             <span class="level-text">{{ t(level.text) }}</span>
+            <template v-if="level.id === 'net'">
+              <span v-if="netReady" class="level-line" data-test="level-net-line">{{ line }}</span>
+              <span v-else class="level-line" data-test="level-net-state">{{ netState }}</span>
+            </template>
           </button>
         </div>
 
@@ -137,6 +178,17 @@ h2 {
 
 .level-text {
   font-size: 14px;
+}
+
+.level-line {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--stone);
+}
+
+.level:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .rules {

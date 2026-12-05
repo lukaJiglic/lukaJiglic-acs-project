@@ -2,20 +2,23 @@
 
 The Vue 3 web app of Tarok trener (PWA, spec 019). Phone first, Slovenian first. Deployed to GitHub Pages at `https://lukajiglic.github.io/lukaJiglic-acs-project/`.
 
-Built so far (spec 019): Home, Settings with About, the setup sheet, the craft look (tokens, fonts, noise overlay), i18n keys, the engine worker, the service worker and the manifest. The table comes with stage (e) of spec 019.
+Built: spec 019 (Home, Settings with About, the setup sheet, the table, the craft look, i18n, the engine worker, the service worker and the manifest) and spec 022 (the trained network as the level "Agent").
 
 ## Layout
 
 - `src/views/`: Home (SC-01), Settings (SC-09), Play (SC-03).
 - `src/components/`: the noise overlay, the page bar.
 - `src/stores/`: two Pinia stores. `game` holds the game and session data and talks to the engine worker. `table` holds the table's UI state.
-- `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26).
+- `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26) and the weights (`model.ts`; spec 022).
+- `src/game/strength.ts`: the line of the level "Agent", from `models/tarok-c1/strength.json`.
 - `src/lib/`: hash router, settings (localStorage through VueUse), speeds, motion rules, install hint, service worker registration.
 - `src/i18n/`: `t(key)` and the Slovenian texts. Every visible string has a key.
 - `src/styles/tokens.css`: the palette, named by material. The only file with colour literals.
 - `src/fonts/`: Playfair Display, Lora and Space Mono as woff2, with `OFL.txt`. Copied from the pinned `@fontsource` packages by `scripts/copy-fonts.mjs`.
 - `public/icons/`: the PWA icons, drawn by `scripts/make-icons.py` (standard library).
-- `pwa.config.ts`: the manifest and the service worker options.
+- `pwa.config.ts`: the manifest and the service worker options. The weights are precached (`.safetensors`, files up to 16 MiB).
+- `scripts/check-precache.mjs`: after a build, checks that the weights are in the precache and the total is at most 15 MB.
+- `scripts/check-tests.mjs`: the planted wrong changes of spec 019 (rows 1 to 20) and spec 022 (rows 21 to 27).
 - `tests/unit/`: Vitest unit and component tests. `tests/e2e/`: Playwright tests in Chromium and WebKit.
 
 ## Commands
@@ -51,14 +54,17 @@ npm run e2e:build
 npm run e2e
 ```
 
-Build for Pages:
+Build for Pages, then the precache check:
 
 ```
 npm run build
+node scripts\check-precache.mjs
 ```
 
 ## Notes
 
 - Hash routes (`#/igra`, `#/nastavitve`): Pages has no fallback for deep links.
+- The level "Agent" needs the weights. Until the worker has loaded them the level shows "nalaganje modela" and Pravila is preselected; "Začni" never waits.
+- After a new release, write its line file: `python tools\write_strength.py --match <match file> --model models\<name>` from the repository root.
 - The service worker never reloads an open page. A new version waits and takes over at the next start of the app.
 - Licences: code MIT (`LICENSE`), cards CC BY 4.0 (`LICENSE-assets`), fonts OFL 1.1 (`src/fonts/OFL.txt`).

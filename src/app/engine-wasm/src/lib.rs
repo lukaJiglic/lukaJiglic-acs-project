@@ -28,6 +28,6 @@ pub mod view;
 pub mod wasm;
 
 pub use seeds::{deal_seed, first_dealer};
-pub use session::{DealRow, Session, SessionError, Settlement, Snapshot};
+pub use session::{DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot};
 pub use table::{BotMove, DealResult, Level, Table, TableError, USER};
 pub use view::UserView;

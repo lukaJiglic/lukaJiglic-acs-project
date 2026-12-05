@@ -24,8 +24,11 @@ export default defineConfig({
   },
   worker: { format: 'es' },
   server: {
-    // The cards live in src/assets/cards, outside the app folder.
-    fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
+    // The cards live in src/assets/cards and the weights in models/, outside
+    // the app folder. Only those trees, not the whole repository.
+    fs: {
+      allow: [fileURLToPath(new URL('..', import.meta.url)), fileURLToPath(new URL('../../models', import.meta.url))],
+    },
   },
   test: {
     environment: 'happy-dom',

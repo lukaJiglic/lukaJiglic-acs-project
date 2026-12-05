@@ -25,6 +25,18 @@ const cargo = (test) => ({
   cmd: `cargo test --locked --test binding ${test}`,
   caught: (out) => out.includes(`test ${test} ... FAILED`),
 })
+// Spec 022: the net bot's tests in src/bots, and the level's in the crate.
+const BOTS = join(ROOT, 'src', 'bots')
+const bots = (test) => ({
+  cwd: BOTS,
+  cmd: `cargo test --release --locked --test net_bot ${test}`,
+  caught: (out) => out.includes(`test ${test} ... FAILED`),
+})
+const netLevel = (test) => ({
+  cwd: CRATE,
+  cmd: `cargo test --release --locked --test net_level ${test}`,
+  caught: (out) => out.includes(`test ${test} ... FAILED`),
+})
 const wasm = (file, name) => ({
   cwd: APP,
   cmd: `node scripts/build-wasm.mjs && npx vitest run ${file} -t "${name}"`,
@@ -78,7 +90,8 @@ const M = [
     "const st = await this.request<TableState>({ kind: 'start', seed: cur.id, level: cur.level })",
     vitest('tests/unit/session.test.ts', 'criterion 49'), 'session.test.ts "two stores, one restored from the other\'s storage" (49)'],
   ['A session of another engine closed without a notice', 'src/stores/game.ts',
-    "this.notice = err.code === 'otherEngine' ? 'strip.otherEngine' : 'strip.unreadable'", 'this.notice = null',
+    "this.notice =\n          err.code === 'otherEngine' ? 'strip.otherEngine' : err.code === 'otherModel' ? 'strip.otherModel' : 'strip.unreadable'",
+    'this.notice = null',
     vitest('tests/unit/session.test.ts', 'criterion 53'), 'session.test.ts "otherwise it is closed with a one-line notice" (53)'],
   ['The partner mark shown before the partner is public', 'src/components/table/SeatBox.vue',
     'const partner = computed(() => props.view.partner === props.seat)',
@@ -98,6 +111,37 @@ const M = [
     'COURTS = [("F", "fant"), ("D", "dama"), ("C", "kaval"), ("K", "kralj")]',
     { cwd: ROOT, cmd: 'python -m unittest discover -s src/assets/cards', caught: (out) => /^FAIL: test_/m.test(out) },
     'test_cards.py Criterion14Marks and the --check of criterion 13'],
+  // Spec 022, criterion 29 (rows 21 to 27).
+  ['022: the network gets an all-true mask', '../bots/src/net.rs',
+    '    write_mask_legal(legal, &mut mask);', '    mask.fill(true);',
+    bots('c01_the_encoder_from_the_views_writes_what_the_game_encoder_writes'),
+    'net_bot.rs c01_the_encoder_from_the_views_writes_what_the_game_encoder_writes (022: 1)'],
+  ['022: argmax instead of a draw', '../bots/src/net.rs',
+    '    let p = probabilities(logits, legal);\n    let mut sum = 0.0;',
+    '    let mut p = probabilities(logits, legal);\n    p.sort_by(|a, b| b.1.total_cmp(&a.1));\n    p.truncate(1);\n    let mut sum = 0.0;',
+    bots('c06_the_draws_follow_the_policy'), 'net_bot.rs c06_the_draws_follow_the_policy (022: 6)'],
+  ['022: the cache kept across deals', '../bots/src/net.rs',
+    'impl NetBot {\n    pub fn new(model: Arc<Model>, key: Key) -> NetBot {\n        let seat = model.new_seat();',
+    'thread_local! { static KEPT: std::cell::RefCell<Vec<SeatAgent>> = const { std::cell::RefCell::new(Vec::new()) }; }\n' +
+      'impl Drop for NetBot { fn drop(&mut self) { let s = std::mem::replace(&mut self.seat, self.model.new_seat()); KEPT.with(|k| k.borrow_mut().push(s)); } }\n' +
+      'impl NetBot {\n    pub fn new(model: Arc<Model>, key: Key) -> NetBot {\n        let seat = KEPT.with(|k| k.borrow_mut().pop()).unwrap_or_else(|| model.new_seat());',
+    bots('c03_c05_the_same_key_and_decisions_give_the_same_actions'),
+    'net_bot.rs c03_c05_the_same_key_and_decisions_give_the_same_actions (022: 3, 7)'],
+  ['022: the view of another seat encoded', '../bots/src/net.rs',
+    'encode::write_tokens_views(public, own.seat(), &mut tokens);',
+    'encode::write_tokens_views(public, tarok_engine::Seat::ALL[(own.seat().index() + 1) % 4], &mut tokens);',
+    bots('c01_the_encoder_from_the_views_writes_what_the_game_encoder_writes'),
+    'net_bot.rs c01_the_encoder_from_the_views_writes_what_the_game_encoder_writes (022: 1)'],
+  ["022: the model's hash not checked at restore", 'engine-wasm/src/session.rs',
+    '(Some(found), Some(m)) if found.sha256 != m.sha256 => {', '(Some(found), Some(m)) if false && found.sha256 != m.sha256 => {',
+    netLevel('c12_c13_restore_needs_the_same_model'), 'net_level.rs c12_c13_restore_needs_the_same_model (022: 12)'],
+  ['022: the weights left out of the precache', 'pwa.config.ts',
+    'webmanifest,safetensors}', 'webmanifest}',
+    vitest('tests/unit/precache.test.ts', 'safetensors'), 'precache.test.ts "the PWA options take .safetensors up to 16 MiB" (022: 16)'],
+  ["022: letter NA sharing letter A's stream", '../bots/src/net.rs',
+    'stream: key.stream_with_letter(net_letter_index(key)),', 'stream: key.stream(),',
+    bots('c04_the_letters_a_and_b_keep_their_streams_and_net_has_its_own'),
+    'net_bot.rs c04_the_letters_a_and_b_keep_their_streams_and_net_has_its_own (022: 4)'],
 ]
 
 // Optional: only the given numbers, e.g. node scripts/check-tests.mjs 8 12
