@@ -1,6 +1,6 @@
 # 022 — The trained network as a level in the app
 
-Status: **draft** (2026-12-05). Criteria 1 to 33 and open points A to H wait for the user (Batch 32).
+Status: **approved** (2026-12-05, D188). Criteria 1 to 33 and the four readings; open points A to H all (a).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -134,7 +134,7 @@ The user plays against the trained network in the app. The three bot seats can b
 - Criterion 33: the phone test, with E (a).
 - No new package. If the build needs one, it is asked first.
 
-## Open points for the user (Batch 32)
+## Open points for the user (Batch 32; answered 2026-12-05, D188: all (a))
 
 | # | Question | Options | Recommendation and reason |
 |---|---|---|---|

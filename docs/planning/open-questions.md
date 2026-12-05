@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 32 — spec 022, the trained network as a level in the app (asked 2026-12-05)
+## Batch 32 — spec 022, the trained network as a level in the app (asked 2026-12-05, answered the same day: "All recommended"; see D188)
 
 Spec 022 is drafted with 33 criteria: the encoder from a seat's views, the network bot in `tarok-bots`, an arena check against spec 012's strength, the level in `tarok-wasm`, the app, G14 measured, the reload and offline tests at the new level, the phone test. The user approves the criteria and answers A to H. Reasons in spec 022's section "Open points for the user". D53 and D64 (the weights in the service worker's cache) and SC-08 (points per deal against the rule bot) are applied as readings, not asked.
 
