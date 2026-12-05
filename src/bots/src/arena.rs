@@ -702,3 +702,14 @@ impl Tournament {
 pub fn maker(name: &str) -> Option<BotKind> {
     BotKind::from_name(name)
 }
+
+/// The net bot of one model (spec 022).
+impl Maker for crate::net::NetMaker {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn make(&self, key: Key) -> Box<dyn Bot> {
+        crate::net::NetMaker::make(self, key)
+    }
+}

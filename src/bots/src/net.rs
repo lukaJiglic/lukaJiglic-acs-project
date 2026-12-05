@@ -1,0 +1,297 @@
+//! The network bot `net` (spec 022): a released network plays a seat.
+//!
+//! It reads only its [`BotView`], as every bot (spec 011, criterion 4): the
+//! engine's encoder writes the seat's tokens, state and mask from the views
+//! (spec 022, criterion 1). It runs the cached forward pass of spec 020
+//! and draws one action from the softmax of the masked logits (D188 A).
+//!
+//! The draw is the same natively and in WASM: the uniform number comes from
+//! SplitMix64 on the bot's key, and the exponential is computed here from
+//! additions, multiplications and divisions only, which IEEE 754 rounds
+//! the same everywhere. So the arena measures the app's exact bot.
+//!
+//! [`Model`] and [`SeatAgent`] moved here from `tarok-wasm` (spec 020,
+//! `agent.rs`), so the arena and the app share them.
+
+use std::sync::Arc;
+
+use tarok_engine::encode::{
+    self, MAX_TOKENS, N_ACTIONS, STATE_FEATURES, TOKEN_FIELDS, write_mask_legal,
+};
+use tarok_engine::game::{PrivateView, PublicView};
+use tarok_engine::net::{Cache, NetError, Network, Outputs};
+use tarok_engine::{Action, ActionSet};
+
+use crate::random::{Key, mix};
+use crate::view::{Bot, BotView, Choice};
+
+/// 160 + 160 + 10 + 4 + 216: logits, q, value, partner, cards.
+pub const OUTPUT_LEN: usize = 550;
+
+/// The outputs as one array: logits (160, -inf at illegal slots), q (160),
+/// value (10), partner (4), cards (54 × 4, card-major).
+pub fn pack(o: &Outputs) -> Vec<f32> {
+    let mut v = Vec::with_capacity(OUTPUT_LEN);
+    v.extend_from_slice(&o.logits);
+    v.extend_from_slice(&o.q);
+    v.extend_from_slice(&o.value);
+    v.extend_from_slice(&o.partner);
+    v.extend_from_slice(&o.cards);
+    v
+}
+
+/// What a seat sees at its decision, as the network reads it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Observation {
+    /// 128 tokens of 5 fields.
+    pub tokens: Vec<i16>,
+    pub n_tokens: usize,
+    pub state: Vec<f32>,
+    pub mask: Vec<bool>,
+}
+
+/// The observation of the seat of `own`, from the public view, its private
+/// view and its legal set (empty when it is not to act). It writes what
+/// `encode::write_tokens`, `write_state` and `write_mask` write from the
+/// game (spec 022, criterion 1).
+pub fn observe_views(
+    public: PublicView<'_>,
+    own: PrivateView<'_>,
+    legal: ActionSet,
+) -> Observation {
+    let mut tokens = vec![0i16; MAX_TOKENS * TOKEN_FIELDS];
+    let n_tokens = encode::write_tokens_views(public, own.seat(), &mut tokens);
+    let mut state = vec![0f32; STATE_FEATURES];
+    encode::write_state_views(public, own, &mut state);
+    let mut mask = vec![false; N_ACTIONS];
+    write_mask_legal(legal, &mut mask);
+    Observation {
+        tokens,
+        n_tokens,
+        state,
+        mask,
+    }
+}
+
+/// The observation of the seat to act, from its bot view.
+pub fn observe(view: &BotView<'_>) -> Observation {
+    observe_views(view.public(), view.own(), view.legal())
+}
+
+/// A loaded network.
+pub struct Model {
+    net: Network,
+}
+
+impl Model {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Model, NetError> {
+        Ok(Model {
+            net: Network::from_bytes(bytes)?,
+        })
+    }
+
+    pub fn network(&self) -> &Network {
+        &self.net
+    }
+
+    /// One decision from its whole prefix.
+    pub fn prefix(
+        &self,
+        tokens: &[i16],
+        n_tokens: usize,
+        state: &[f32],
+        mask: &[bool],
+    ) -> Result<Vec<f32>, NetError> {
+        Ok(pack(
+            &self.net.forward_prefix(tokens, n_tokens, state, mask)?,
+        ))
+    }
+
+    pub fn new_seat(&self) -> SeatAgent {
+        SeatAgent {
+            cache: self.net.new_cache(),
+        }
+    }
+}
+
+/// One seat's agent: the cache of its tokens in the current deal.
+pub struct SeatAgent {
+    cache: Cache,
+}
+
+impl SeatAgent {
+    pub fn step(
+        &mut self,
+        model: &Model,
+        tokens: &[i16],
+        n_tokens: usize,
+        state: &[f32],
+        mask: &[bool],
+    ) -> Result<Vec<f32>, NetError> {
+        Ok(pack(&model.net.step(
+            &mut self.cache,
+            tokens,
+            n_tokens,
+            state,
+            mask,
+        )?))
+    }
+
+    pub fn len(&self) -> usize {
+        self.cache.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cache.is_empty()
+    }
+
+    /// Keeps the first `n` tokens (review and undo).
+    pub fn truncate(&mut self, n: usize) {
+        self.cache.truncate(n);
+    }
+
+    /// A new deal.
+    pub fn clear(&mut self) {
+        self.cache.clear();
+    }
+}
+
+/// e^x for x ≤ 0, from +, ×, ÷ and exact scaling only, so native and WASM
+/// give the same bits. x = k·ln 2 + r with |r| ≤ ln 2 / 2; e^r by its
+/// Taylor series to the 13th power (relative error below 1e-15); then
+/// times 2^k, built from the exponent bits.
+pub fn exp_neg(x: f64) -> f64 {
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x < -708.0 {
+        return 0.0;
+    }
+    const LN2_HI: f64 = 6.931_471_803_691_238e-1;
+    const LN2_LO: f64 = 1.908_214_929_270_587_7e-10;
+    let k = (x / std::f64::consts::LN_2 - 0.5).ceil();
+    let r = (x - k * LN2_HI) - k * LN2_LO;
+    let mut term = 1.0f64;
+    let mut sum = 1.0f64;
+    for n in 1..=13 {
+        term = term * r / f64::from(n);
+        sum += term;
+    }
+    // k is in -1022..=0 here, so 2^k is a normal number.
+    let scale = f64::from_bits(((1023 + k as i64) as u64) << 52);
+    sum * scale
+}
+
+/// The uniform number in [0, 1) of decision `n` of a stream: 53 bits of
+/// SplitMix64.
+pub fn uniform(stream: u64, n: u64) -> f64 {
+    let x = mix(mix(stream ^ n.wrapping_mul(0x9E37_79B9_7F4A_7C15)) ^ 0x0D2A_F000_0000_0022);
+    (x >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+}
+
+/// The probabilities of the legal slots, in rising slot order: the softmax
+/// of the masked logits, in f64 with [`exp_neg`].
+pub fn probabilities(logits: &[f32], legal: ActionSet) -> Vec<(usize, f64)> {
+    let slots: Vec<usize> = legal.iter().map(Action::slot).collect();
+    let max = slots
+        .iter()
+        .map(|&s| f64::from(logits[s]))
+        .fold(f64::NEG_INFINITY, f64::max);
+    let weights: Vec<f64> = slots
+        .iter()
+        .map(|&s| exp_neg(f64::from(logits[s]) - max))
+        .collect();
+    let total: f64 = weights.iter().sum();
+    slots
+        .into_iter()
+        .zip(weights)
+        .map(|(s, w)| (s, w / total))
+        .collect()
+}
+
+/// The slot drawn with the uniform number `u`: the first legal slot, in
+/// rising order, where the running sum of the weights passes u × total.
+pub fn draw(logits: &[f32], legal: ActionSet, u: f64) -> usize {
+    let p = probabilities(logits, legal);
+    let mut sum = 0.0;
+    for &(slot, prob) in &p {
+        sum += prob;
+        if u < sum {
+            return slot;
+        }
+    }
+    // u is below 1 and the sum is 1 up to rounding: the last slot.
+    p.last().expect("a legal action").0
+}
+
+/// The letter index of a net bot's stream: 2 ("NA") when it plays as A, 3
+/// ("NB") as B. Letters A and B (0 and 1) stay the random bots' streams.
+pub fn net_letter_index(key: Key) -> u64 {
+    2 + key.letter.index() as u64
+}
+
+/// The network bot of one seat for one deal.
+pub struct NetBot {
+    model: Arc<Model>,
+    seat: SeatAgent,
+    stream: u64,
+    decisions: u64,
+}
+
+impl NetBot {
+    pub fn new(model: Arc<Model>, key: Key) -> NetBot {
+        let seat = model.new_seat();
+        NetBot {
+            model,
+            seat,
+            stream: key.stream_with_letter(net_letter_index(key)),
+            decisions: 0,
+        }
+    }
+
+    /// The bot's random stream: its key's stream at letter NA or NB.
+    pub fn stream(&self) -> u64 {
+        self.stream
+    }
+
+    /// The number of tokens in the seat's cache.
+    pub fn cached(&self) -> usize {
+        self.seat.len()
+    }
+
+    /// The outputs of the decision of `view`, by the cached path.
+    pub fn outputs(&mut self, view: &BotView<'_>) -> Result<Vec<f32>, NetError> {
+        let o = observe(view);
+        self.seat
+            .step(&self.model, &o.tokens, o.n_tokens, &o.state, &o.mask)
+    }
+}
+
+impl Bot for NetBot {
+    fn act(&mut self, view: &BotView<'_>) -> Choice {
+        let out = self
+            .outputs(view)
+            .expect("the network reads the engine's own encoding");
+        let u = uniform(self.stream, self.decisions);
+        self.decisions += 1;
+        let slot = draw(&out[..N_ACTIONS], view.legal(), u);
+        Choice {
+            action: Action::from_slot(slot).expect("a legal slot is an action"),
+            line: None,
+        }
+    }
+}
+
+/// Makes net bots of one model: in the arena, and in the app's table.
+#[derive(Clone)]
+pub struct NetMaker {
+    pub model: Arc<Model>,
+    /// The name in the arena's files, e.g. `net:models/tarok-c1`.
+    pub name: String,
+}
+
+impl NetMaker {
+    pub fn make(&self, key: Key) -> Box<dyn Bot> {
+        Box::new(NetBot::new(Arc::clone(&self.model), key))
+    }
+}

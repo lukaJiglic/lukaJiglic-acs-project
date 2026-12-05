@@ -40,6 +40,10 @@ required-features = ["arena"]
 name = "whole_deals"
 required-features = ["arena"]
 
+[[test]]
+name = "net_bot"
+required-features = ["arena"]
+
 # The tests play tens of thousands of deals. Unoptimised that takes
 # minutes. Overflow checks and debug assertions stay on.
 [profile.dev]

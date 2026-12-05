@@ -40,7 +40,7 @@ pub struct Key {
 }
 
 /// SplitMix64's output function: a fixed mixing of 64 bits.
-const fn mix(mut z: u64) -> u64 {
+pub(crate) const fn mix(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -51,10 +51,16 @@ impl Key {
     /// The 64-bit stream number of the key. The four parts are mixed in
     /// one after the other, each with its own constant.
     pub const fn stream(self) -> u64 {
+        self.stream_with_letter(self.letter.index() as u64)
+    }
+
+    /// The stream with another letter index in place of the key's: 0 and 1
+    /// are A and B; the net bot uses 2 and 3 (spec 022, criterion 4).
+    pub const fn stream_with_letter(self, letter: u64) -> u64 {
         let mut h = mix(self.seed ^ 0x5EED_0011_0000_0001);
         h = mix(h ^ self.deal.wrapping_add(0x0DEA_1000_0000_0002));
         h = mix(h ^ (self.seat as u64).wrapping_add(0x5EA7_0000_0000_0003));
-        mix(h ^ (self.letter.index() as u64).wrapping_add(0x1E77_E400_0000_0004))
+        mix(h ^ letter.wrapping_add(0x1E77_E400_0000_0004))
     }
 }
 

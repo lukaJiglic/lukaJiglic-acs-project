@@ -9,6 +9,7 @@
 //! A bot sees a [`BotView`] only: the public view, its own seat's private
 //! view and the legal set.
 
+pub mod net;
 pub mod random;
 pub mod rule_v0;
 pub mod view;
@@ -16,6 +17,7 @@ pub mod view;
 #[cfg(feature = "arena")]
 pub mod arena;
 
+pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;
 pub use view::{Bot, BotView, Choice};

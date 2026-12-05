@@ -4,16 +4,19 @@
 //! cargo run --release --bin arena -- --a rule-v0 --b random --deals 1000 --seed 1101 --out results\rule-v0-vs-random-1101
 //! ```
 //!
-//! Bots: `random`, `silent-random`, `rule-v0`. Options: `--threads N`
-//! (default: all cores), `--overwrite`.
+//! Bots: `random`, `silent-random`, `rule-v0`, and `net` with
+//! `--model PATH` (a weight file of spec 020; spec 022). Options:
+//! `--threads N` (default: all cores), `--overwrite`.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Arc;
 
-use tarok_bots::arena::{self, maker};
+use tarok_bots::arena::{self, Maker, maker};
+use tarok_bots::{Model, NetMaker};
 
-const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--threads N] [--overwrite]\n\
-bots: random, silent-random, rule-v0";
+const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--threads N] [--overwrite]\n\
+bots: random, silent-random, rule-v0, net (needs --model)";
 
 struct Args {
     a: String,
@@ -21,6 +24,7 @@ struct Args {
     deals: u64,
     seed: u64,
     out: PathBuf,
+    model: Option<PathBuf>,
     threads: usize,
     overwrite: bool,
 }
@@ -31,6 +35,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut deals = None;
     let mut seed = None;
     let mut out = None;
+    let mut model = None;
     let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let mut overwrite = false;
     while let Some(flag) = args.next() {
@@ -41,6 +46,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--deals" => deals = Some(value()?.parse().map_err(|e| format!("--deals: {e}"))?),
             "--seed" => seed = Some(value()?.parse().map_err(|e| format!("--seed: {e}"))?),
             "--out" => out = Some(PathBuf::from(value()?)),
+            "--model" => model = Some(PathBuf::from(value()?)),
             "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--overwrite" => overwrite = true,
             other => return Err(format!("unknown option {other}")),
@@ -52,6 +58,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         deals: deals.ok_or("--deals is missing")?,
         seed: seed.ok_or("--seed is missing")?,
         out: out.ok_or("--out is missing")?,
+        model,
         threads,
         overwrite,
     })
@@ -65,7 +72,36 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let (Some(a), Some(b)) = (maker(&args.a), maker(&args.b)) else {
+    let net = match (&args.model, args.a == "net" || args.b == "net") {
+        (None, true) => {
+            eprintln!("net needs --model\n{USAGE}");
+            return ExitCode::from(2);
+        }
+        (Some(path), true) => {
+            let model = std::fs::read(path)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()));
+            match model {
+                Ok(model) => Some(NetMaker {
+                    model: Arc::new(model),
+                    name: format!("net:{}", path.display()),
+                }),
+                Err(e) => {
+                    eprintln!("{}: {e}", path.display());
+                    return ExitCode::from(2);
+                }
+            }
+        }
+        (_, false) => None,
+    };
+    let pick = |name: &str| -> Option<Box<dyn Maker>> {
+        if name == "net" {
+            net.clone().map(|m| Box::new(m) as Box<dyn Maker>)
+        } else {
+            maker(name).map(|k| Box::new(k) as Box<dyn Maker>)
+        }
+    };
+    let (Some(a), Some(b)) = (pick(&args.a), pick(&args.b)) else {
         eprintln!("unknown bot\n{USAGE}");
         return ExitCode::from(2);
     };
@@ -74,7 +110,7 @@ fn main() -> ExitCode {
         eprintln!("{} exists; pass --overwrite", summary.display());
         return ExitCode::from(1);
     }
-    let t = match arena::run(&a, &b, args.seed, args.deals, args.threads) {
+    let t = match arena::run(a.as_ref(), b.as_ref(), args.seed, args.deals, args.threads) {
         Ok(t) => t,
         Err(e) => {
             eprintln!("{e}");

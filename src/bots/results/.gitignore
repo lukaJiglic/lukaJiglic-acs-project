@@ -3,3 +3,4 @@
 # deal runs and the record folders stay local.
 *-records/
 spread-*-deals.json
+net-*-deals.json
