@@ -30,13 +30,14 @@ Built: every contract of the Default preset (klop, the six normal contracts, ber
 
 **The forward pass** (spec 020, D54), in `src/net`: the MLP and the transformer of `model.py` by hand, weights from a safetensors file (f16 converted to f32 at load), one cache per seat. The prefix path is the cached path on a new cache, so the two are equal bit for bit. Native and WASM give the same bits: sums in a fixed order and `libm` for exp and erf. Checked against PyTorch on golden states and against ONNX Runtime. A seeded random network gets strict limits (1e-4 in f32, 1e-2 for f16 weights against f32); a trained network gets the release limits of D186 and D187 (relative 2e-3; the same most likely action in 99.9% of the states; a play check of the f16-rounded network against the original on 10,000 deals). The golden file names which limits apply. One new dependency, `libm`. Python writes and reads the same file format (`tarok_train/weights.py`), exports a checkpoint's actor (`export.py`) and writes the golden files (`golden.py`). The workflow `forward.yml` runs it all; `tools/check_models.py` checks the releases in `models/`.
 
-## Bots and arena — built (spec 011)
+## Bots and arena — built (spec 011), with the net bot (spec 022)
 
 A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the engine by path. Since spec 012 the binding compiles it in, and its source fingerprint counts it: a bot change makes the installed `tarok_env` stale.
 
 - **Bots.** `random`, `silent-random` and the rule bot `rule-v0` (34 numbered lines, spec 011). A bot gets a `BotView`: the public view, its own seat's private view and the legal set. Only the arena holds the `Game`. A source scan and a swap test of hidden cards check that a bot reads nothing else.
 - **Arena.** Deal d with seed S is the first deal at table d of a `VecEnv` with base seed S, with zero radelci. Each deal is played in eight seatings (D25). The arena reports a, b, the half difference h that decides (D158) and the half sum s, with 95% intervals, and writes a summary file, a deals file and game records. The result does not depend on the number of threads.
 - **Feature `arena`.** On by default; it brings the thread pool and the engine's `vecenv`. Without it the bots build with no threads, for a later WASM build (D24: the app's levels).
+- **Net bot** (spec 022, `net.rs`). The released network as a bot: the engine's encoder writes the seat's tokens, state and mask from its `BotView` (view-based entry points, so a bot still never gets the game), the seat's cache steps the forward pass, and the action is a seeded draw from the softmax of the masked logits (D188 A). The draw uses its own exp (`exp_neg`, only +, ×, ÷ and exact scaling), so native and WASM draw the same. Its stream is the key's stream at letter NA or NB; letters A and B stay the random bots'. The arena takes `--model PATH` and the bot `net`. Against `rule-v0` (10,000 deals, seed 22100) it measured h +0.0634 (+0.0573 to +0.0694), the same as spec 012's evaluation of `tarok-c1`.
 - **Python.** Since spec 012 the binding `tarok_env` compiles the bots in (without the feature `arena`) as `tarok_env.Bots`, and its fingerprint counts `src/bots`. `evaluate.py --seatings 8` plays a checkpoint against a bot or another checkpoint in the eight seatings, with the arena's deals, letters, keys and statistics: with bots on both sides (`evaluate.match()`) it gives the arena's deals, entries and rewards to the digit, and its statistics within 1e-12.
 
 ## Report (`report/`, `tools/`) — built (spec 021)
@@ -67,9 +68,9 @@ aligned collection, one update
   PPO on every stored seat-deal; nothing dropped
 ```
 
-## App (`src/app`) — built (spec 019), with the network in its module (spec 020)
+## App (`src/app`) — built (spec 019), with the network in its module (spec 020) and as a level (spec 022)
 
-Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58). Built by spec 019: the app on GitHub Pages plays against the bots with the engine as WASM (`src/app/engine-wasm`). Spec 020 added the network to that module (`NetModel`, `SeatAgent`); the app does not load weights yet.
+Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58). Built by spec 019: the app on GitHub Pages plays against the bots with the engine as WASM (`src/app/engine-wasm`). Spec 020 added the network to that module (`NetModel`, `SeatAgent`). Spec 022 made it the level "Agent": the build copies `models/tarok-c1/model.safetensors` under a hashed name and the service worker precaches it (a build check enforces it and the 15 MB total). The worker fetches the bytes once, hashes them (SHA-256) and loads them; the page gets only the name and hash, and nothing waits for the load (D64). A session at "net" stores snapshot version 2 with the model's name and hash. It resumes only with the same hash; with no model it waits, and with another it is closed and kept. The setup sheet shows the level's measured line from `models/tarok-c1/strength.json`, which `tools/write_strength.py` writes from the match file.
 
 ## Shared formats — planned
 

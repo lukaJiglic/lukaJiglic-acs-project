@@ -1,6 +1,6 @@
 # 022 — The trained network as a level in the app
 
-Status: **approved** (2026-12-05, D188). Criteria 1 to 33 and the four readings; open points A to H all (a).
+Status: **built** (2026-12-05); criterion 33, the user's phone test, is open. Approved 2026-12-05 (D188): criteria 1 to 33 and the four readings; open points A to H all (a).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -152,6 +152,82 @@ The user plays against the trained network in the app. The three bot seats can b
 - Checked in the code and files: `BotView` and the `Bot` trait; the encoder's signatures; `BotKind`, `Key`, `Letter`; the snapshot's version and fields; `agent.rs`; `pwa.config.ts` and `app.yml`; the fingerprint's scope in `env.py`; that evaluation samples; the match file's unit and numbers; the size and SHA-256 of the weight file; D53, D64, D84, D158, D184, G14, SC-08.
 - Inferred, not measured: that the views hold all the encoder needs (criterion 1 tests it); the restore time bound (criterion 15); the arena run's time (about 15 minutes from spec 020's 3,800 decisions per second); the power of criterion 8; the phone's move time.
 
-## Results
+## Results (2026-12-05)
 
-Not executed.
+Built in the main session with claude-opus-5-5. Tests were written from the criteria before the code (D73). "Console" marks a number printed by a test run, not written to a file.
+
+| # | Met | How |
+|---|---|---|
+| 1 | yes | `net_bot.rs` c01: every decision of 2,000 `random` and 2,000 `rule-v0` deals, all four seats, every phase. Tokens, state (bit for bit) and mask from the views equal the game encoder's; over 400,000 checks. `docs/encoding.md`, `check_encoding.py` and `ENGINE_VERSION` unchanged. |
+| 2 | yes | `Model`, `SeatAgent` and the packing live in `src/bots/src/net.rs`; `agent.rs` re-exports them. Spec 020's binding tests pass. |
+| 3 | yes | `NetBot`: the shared `Arc<Model>`, one `SeatAgent` per bot, the cached step on its own view. |
+| 4 | yes | c04: letters A and B keep their pinned streams; a net bot's stream is the key's at letter index 2 (NA) or 3 (NB), checked on the bot itself; only legal slots are drawn for u from 0 to 1 − ε. |
+| 5 | yes | c03_c05: six deals played twice give the same actions; the cached path equals the prefix path bit for bit on the first 40 decisions. `net_level.rs`: a restored session goes on as the one that was not restored (4 seeds). |
+| 6 | yes | c06: 20 fixed states, 20,000 draws each; pooled chi-square passes at 0.1%. The same test fails argmax. |
+| 7 | yes | c07: after each step the cache holds the seat's tokens; c03_c05: each deal starts with an empty cache. |
+| 8 | yes | `results/net-tarok-c1-vs-rule-v0-22100.json`: h +0.0634 (+0.0573 to +0.0694), a +0.0465, b −0.0802; overlaps spec 012's +0.0645 to +0.0760. 10,000 deals × 8 seatings, 12 threads, 968 s. 80 records exported, 80 replay to the same entries. The 12 MB deals file stays local (`.gitignore`). |
+| 9 | reported | c09 (ignored test, console): 2,534 decisions of 40 deals, one thread, median 2.30 ms, p95 4.71 ms. |
+| 10–13 | yes | `net_level.rs` c10, c11, c12_c13 and the restore test; `net-store.test.ts` in the store. Reading of 13 below. |
+| 14 | yes | `net-level.test.ts`: the 200 sessions of `golden/net-parity.json` in WASM under Node give the native actions and entries; the file's SHA-256 equals the weight file's. 57 s. |
+| 15 | yes | Restore at the last trick, three deals in Node (console): 421, 90 and 75 ms (bound 2 s). The first includes warm-up. |
+| 16 | yes | `pwa.config.ts` takes `.safetensors` up to 16 MiB. The build has `assets/model-PnotP_4R.safetensors`. `scripts/check-precache.mjs` (a CI step after the build) fails without the weights, with other bytes, or over 15 MB; `precache.test.ts` checks it on good and bad builds. `app.yml` runs on `models/**`. |
+| 17 | yes | `worker.ts` fetches the bytes once (memoised), hashes them with `crypto.subtle` and loads them; the page gets the name and hash only. `net-store.test.ts`. |
+| 18 | yes | The sheet lists Naključni, Pravila and Agent. The line: "+3,5 točke na igro proti Pravilom (3,2 do 3,8), 10.000 iger · tarok-c1, 5. 12. 2026", from `models/tarok-c1/strength.json`, written by `tools/write_strength.py`. |
+| 19 | yes | `net-level.test.ts`: points = h × 50, the line's rounding, h against `MODEL.md`; and, where the match file exists (locally, not in CI), its h and SHA-256. `test_write_strength.py`: the same with `--check`. |
+| 20 | yes | `net-store.test.ts`: the level is disabled with "nalaganje modela" (or "model ni na voljo"), Pravila preselected, "Začni" enabled; once loaded, Agent is preselected unless the user picked another. |
+| 21 | yes | The footer shows "model tarok-c1" (`home.test.ts`; `shell.spec.ts` through the real worker). |
+| 22 | yes | `net.spec.ts`, Chromium, one deal in real time at "hitro": no long task on the page thread (none recorded at all). |
+| 23 | yes | `table.spec.ts`, criterion 49 at "net": 10 reloads over 2 deals in Chromium and WebKit, at the bidding, the bots' turn, the last trick and the result. |
+| 24 | yes | `table.spec.ts`, criterion 58 at "net": a whole deal offline after one online load, both browsers. |
+| 25 | yes | `table.spec.ts`, criteria 34 and 47 at "net": 3 deals, both browsers; the seats replayed in Node with `Table.withModel`. |
+| 26 | yes | `net-store.test.ts`: a version-1 Pravila session resumes, with and without the model loaded. |
+| 27 | yes, with a deviation | `net.spec.ts` (console): unthrottled median 8 ms, p95 13 ms over 57 bot steps. Page throttled ×4: median 9 ms, p95 22 ms; scaled p95 88 ms (gate 500 ms). See the deviation below. |
+| 28 | yes | `check-precache.mjs`: 29 files, 8,649,338 bytes (8.65 MB; limit 15 MB). The weights are 7,541,428 bytes of it. |
+| 29 | yes | `scripts/check-tests.mjs` rows 21 to 27; each fails its named test. Table below. |
+| 30 | yes | `cargo test`: engine 308, bots 60 (1 ignored: c09; 41 without `arena`), `tarok-wasm` 36; fmt and clippy clean in all three, and clippy for the WASM target. `tarok_env` rebuilt; `pytest -m "not slow"` 445 passed. App: 161 unit tests (2 skipped), eslint, vue-tsc, the style check. Browser suite, both browsers: 83 of 86 passed, 2 skipped (the Chromium-only tests in WebKit), 1 failed: spec 019's seat test at "random" in WebKit, a race in the test (below). After the fix: the table, net and shell files in both browsers, 42 passed and 2 skipped (12.2 min). `check_skeleton.py`, `check_models.py`, `check_trailers.py` and the tools' tests pass. CI: after the push. |
+| 31 | yes | `docs/architecture.md`, `src/app/README.md`, `src/bots/README.md`, `models/README.md`. |
+| 32 | yes | Settings shows the last move time and the median and p95 of the page's agent steps (`settings.test.ts`; read by `net.spec.ts`). |
+| 33 | open | The user's phone test. |
+
+### Planted wrong changes (criterion 29)
+
+| # | Wrong behaviour | Test | Result |
+|---|---|---|---|
+| 21 | The network gets an all-true mask | `net_bot.rs` c01 | fails |
+| 22 | Argmax instead of a draw | `net_bot.rs` c06_the_draws_follow_the_policy | fails |
+| 23 | The cache kept across deals | `net_bot.rs` c03_c05 | fails |
+| 24 | The view of another seat encoded | `net_bot.rs` c01 | fails |
+| 25 | The model's hash not checked at restore | `net_level.rs` c12_c13 | fails |
+| 26 | The weights left out of the precache | `precache.test.ts` "the PWA options take .safetensors" | fails |
+| 27 | Letter NA sharing letter A's stream | `net_bot.rs` c04 (letters) | fails |
+
+Rows 12 to 15 of spec 019 were run again, since `game.ts` changed. Row 12 passed once: its test (criterion 47) used a random seed, and when the user acts first no bot step happens, so the check was empty. The test now makes one user action first when needed and asserts at least one bot step. Row 12 then fails as it should. Row 15's text was updated to the new notice code.
+
+### Deviations
+
+- **Criterion 27.** Chromium refuses CPU throttling for a dedicated worker ("Operation is only supported for pages, not workers", checked on 2026-12-05 over CDP). The engine worker cannot be slowed by the proxy. The test throttles the page ×4 and multiplies the measured step by 4. The phone test (criterion 33) is the real check.
+- **Criterion 13.** "Nadaljuj" on a net session while the model loads shows the line "nalaganje modela" in place of the setup sheet, not the table. The worker can only rebuild the table by replaying the deal with the model, so there is no table to show yet. The bots do not act; the session stays open. If the load fails, one line says so and the session stays stored.
+
+### Other notes
+
+- Spec 019's seat test failed in WebKit in one full run (deal 4 at "random" showed no cards). The cause: after "Naslednja igra" the old result sheet was still shown, so `play()` stopped at once. Before the fix it failed 2 of 7 runs. The test (and the reload test, which has the same step) now waits until the sheet is gone; 6 of 6 runs then passed.
+
+- `Table.withModel` was added to the binding so the browser tests can name each card's seat at "net".
+- The model info is returned as a copy by the host; the in-process test worker sits inside Pinia's reactive state, and a reactive object cannot be cloned as a reply.
+- The bots crate's `net_bot` test needs the feature `arena` (it uses the arena's deals); `Cargo.toml` says so, and `cargo test --no-default-features` builds again.
+- In the unit tests every test page loads its own network into the one shared module. Without freeing them a file of such tests ran the module out of memory about once in 20 runs ("memory access out of bounds"). `EngineHost.dispose()` and `disposeWorkers()` free them after each test; 25 runs in a row then passed. The app loads one network per page.
+
+### Review
+
+A separate Opus review pass over the diff found no determinism, hidden-information or snapshot fault. Its smaller points, all taken in:
+
+1. A "Nadaljuj" that waits for the model could not be cancelled: leaving the page or a second tap let it restore unseen. Now leaving the page stops the wait, a second tap takes it over, and the stored session is read again after the wait. Tests in `net-store.test.ts`.
+2. A failed load was not tried again until a reload. "Nadaljuj" now tries once more. Test added.
+3. `new Session(seed, "net")` trapped in WASM; it now throws an error.
+4. c01 compares the view encoder with the game encoder, but the game encoder now calls the view encoder, so tokens and state are compared with themselves. The arithmetic is still pinned by the engine's own encoder tests and golden files (`tokens.rs`, `state_features.rs`, `golden.rs`), which pass unchanged. c01 tests the mask and the seat plumbing.
+5. c03 compared the prefix path with a fresh bot's one-step cache. It now steps a shadow bot at every decision of its seat, so the incremental cache is compared bit for bit.
+6. Criterion 19's match-file check runs only where the match file exists (locally); CI checks `strength.json` against itself and `MODEL.md`. Known limit.
+7. Settings' move times covered the page, not the session. They are now cleared when a session starts or resumes.
+8. The dev server's file access was narrowed from the repository to `src/` and `models/`.
+
+Inferred, not fixed: on a first visit the worker may fetch the weights before the service worker controls the page, so the 7.5 MB can download twice. It costs data once; behaviour is unchanged.

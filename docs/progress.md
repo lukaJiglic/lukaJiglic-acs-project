@@ -12,6 +12,26 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-05 — spec 022 built: the trained network as the level "Agent" (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 11o and 11p)
+
+**Done:** spec 022 built from its criteria, tests first. The engine's encoder reads a seat's views (G (a)); the net bot in `tarok-bots` draws a seeded action from the masked softmax (A (a)); the arena takes `--model`. `tarok-wasm` has the level "net" with snapshot version 2 and the model's hash. The app precaches the weights, loads them in the worker, and shows "Agent" with its measured line, preselected once loaded (B (a), D (a)). The footer names the model; Settings shows the agent's move times (E (a)). The parallel session `sprint-1-doc` wrote `docs/sprint-1.md` (H (a)); an Opus review found it sound with four small fixes, applied.
+**Measurements:**
+- Arena, `tarok-c1` as "net" against `rule-v0`, 10,000 deals × 8 seatings, seed 22100, 12 threads, 968 s: h +0.0634 (+0.0573 to +0.0694). Spec 012 measured +0.0702 (+0.0645 to +0.0760); the intervals overlap.
+- Net bot native, one thread: median 2.30 ms, p95 4.71 ms per decision (2,534 decisions).
+- Browser, Chromium, one deal at "net": agent step median 8 ms, p95 13 ms; page throttled ×4: p95 22 ms, scaled ×4 to 88 ms (gate 500 ms). No long task on the page thread.
+- WASM equals native on 200 net sessions (57 s in Node). Restore at the last trick: 75 to 421 ms.
+- Precache: 29 files, 8.65 MB (limit 15 MB); the weights 7,541,428 bytes.
+- Planted faults: 7 of 7 caught (rows 21 to 27 of `check-tests.mjs`).
+- Tests: engine 308, bots 60 (41 without `arena`), binding 36, pytest 445 (not slow), app unit 161, tools 4 new; browser suite 83 of 86 in both browsers with 1 race in a spec 019 test (fixed; the table, net and shell files then 42 passed, 2 skipped).
+**Broken:**
+- Chromium cannot CPU-throttle a worker, so criterion 27 uses the page throttle and a ×4 scale. Recorded as a deviation; the phone test is the real check.
+- Spec 019's criterion 47 test passed vacuously when the user acted first (random seed); fixed, and its planted fault fails again.
+- The bots crate without `arena` did not compile the new test; `net_bot` now requires the feature.
+- Spec 019's seat test raced in WebKit: after "Naslednja igra" the old result sheet was still shown, so a deal looked over at once (2 of 7 runs). The test now waits for the sheet to go; 6 of 6 then.
+- The unit tests leaked one 15 MB network per test page into the shared WASM module and failed about once in 20 runs; the test workers are now freed after each test.
+- An Opus review: no serious finding; eight small points fixed (a cancellable model wait, a retry after a failed load, the move times per session, and others; see the spec's Results).
+**Next:** the user's phone test at the new level (criterion 33), then the next spec in the build plan.
+
 ## 2026-12-05 — spec 022 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11n)
 
 **Done:** spec 022 (the trained network as a level in the app) drafted with 33 criteria and open points A to H (Batch 32). Two review passes. The first found that a bot in `tarok-bots` gets only its seat's views while the encoder needs the game (open point G), and that two draft questions were already decided by D53, D64 and SC-08 (now readings). The second found the default level could not start before the model loads, two statistics for G14 and a shared random stream; all fixed.
