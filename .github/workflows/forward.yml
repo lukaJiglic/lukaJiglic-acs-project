@@ -1,0 +1,117 @@
+name: forward
+
+# Spec 020, criteria 23, 25, 30 to 34, 36, 37, 40: the Rust forward pass against
+# PyTorch, ONNX, native against WASM, and the releases under models/.
+# A file of its own (build plan section 7). The golden files are written here
+# from seeded random networks of full size, and from every weight file under
+# models/; a missing golden file or tool fails the job (TAROK_REQUIRE_GOLDEN=1).
+on:
+  push:
+    paths:
+      - 'src/engine/**'
+      - 'src/train/**'
+      - 'src/app/engine-wasm/**'
+      - 'src/app/tests/unit/forward.test.ts'
+      - 'src/app/scripts/**'
+      - 'models/**'
+      - 'tools/check_models.py'
+      - '.github/workflows/forward.yml'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAROK_REQUIRE_GOLDEN: '1'
+      TAROK_REQUIRE_ONNX: '1'
+      TAROK_REQUIRE_ENV: '1'
+      TAROK_GOLDEN_DIR: ${{ github.workspace }}/golden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: src/train/requirements-ci.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/app/.nvmrc
+          cache: npm
+          cache-dependency-path: src/app/package-lock.json
+      - name: Install the pinned toolchain with the WASM target
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal --component clippy --target wasm32-unknown-unknown
+          rustup default 1.94.1
+      - name: Cache wasm-bindgen-cli
+        id: bindgen
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-0.2.130-${{ runner.os }}
+      - name: Install wasm-bindgen-cli 0.2.130
+        if: steps.bindgen.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Python packages and the engine module
+        working-directory: src/train
+        run: |
+          python -m pip install -r requirements-ci.txt
+          python -m pip install ./tarok_env
+      # Criterion 26: the engine's own tree has no wasm-bindgen (and no pyo3).
+      - name: The engine's dependency tree
+        working-directory: src/engine
+        run: |
+          cargo tree --locked --no-default-features -e normal > tree.txt
+          ! grep -E "wasm-bindgen|pyo3" tree.txt
+      # Criterion 23: 1,000 states on seeded random networks of both kinds at full size,
+      # the games of criterion 30, and every weight file under models/.
+      - name: Write the golden files
+        working-directory: src/train
+        run: |
+          python -m tarok_train.golden --random transformer --network-seed 1 --states 1000 --games 1000 --out "$TAROK_GOLDEN_DIR/transformer"
+          python -m tarok_train.golden --random mlp --network-seed 1 --states 1000 --out "$TAROK_GOLDEN_DIR/mlp"
+          for f in ../../models/*/model.safetensors; do
+            [ -e "$f" ] || continue
+            name=$(basename "$(dirname "$f")")
+            python -m tarok_train.golden --weights "$f" --states 1000 --out "$TAROK_GOLDEN_DIR/release-$name"
+          done
+      # Criteria 5 to 22: the native forward tests and the golden comparison.
+      - name: Native forward tests and the golden comparison
+        working-directory: src/engine
+        run: |
+          cargo test --locked --release --test forward --test golden
+          for d in "$TAROK_GOLDEN_DIR"/*/; do
+            for f in f32 f16; do
+              cargo run --locked --release --quiet --bin net_golden -- --weights "$d/model-$f.safetensors" --golden "$d/golden.safetensors" --native-out "$d/native-$f.safetensors" > /dev/null
+            done
+          done
+      # Criterion 25.
+      - name: ONNX cross-check
+        working-directory: src/train
+        run: python -m pytest tests/test_spec020.py -k c25 -q
+      - name: Binding crate, native tests (criteria 28 and 30)
+        working-directory: src/app/engine-wasm
+        run: cargo test --locked --test forward
+      - name: npm ci
+        working-directory: src/app
+        run: npm ci
+      - name: WASM build
+        working-directory: src/app
+        run: node scripts/build-wasm.mjs
+      # Criteria 30 to 33: WASM in Node against native, PyTorch and Python's games.
+      - name: Node parity tests
+        working-directory: src/app
+        run: npx vitest run tests/unit/forward.test.ts --testTimeout=1500000
+      # Criterion 34: reported on this runner; the speed gate holds on the training PC.
+      - name: Size and speed report
+        working-directory: src/app
+        run: node scripts/measure-forward.mjs "$TAROK_GOLDEN_DIR/transformer/model-f16.safetensors" "$TAROK_GOLDEN_DIR/mlp/model-f16.safetensors" forward-report.json || echo "speed gate not met on this runner (report only)"
+      - name: The .wasm is at most 1.5 MB (D177 B)
+        working-directory: src/app
+        run: test "$(stat -c %s src/engine/pkg/tarok_wasm_bg.wasm)" -le 1500000
+      # Criterion 40.
+      - name: The releases under models/
+        run: python tools/check_models.py
