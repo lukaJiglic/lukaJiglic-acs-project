@@ -67,7 +67,14 @@ describe('criterion 47: bots act one at a time with the speed delay', () => {
     const { game, worker } = await ready()
     await game.start('rules')
     await settle(game)
+    // The seed is random: when the user acts first, no bot has acted yet.
+    // One user action makes the bots act, so the check below is never empty.
+    if (worker.sent.every((r) => r.kind !== 'botStep') && !game.live!.isOver) {
+      await game.act([game.live!.legal[0]])
+      await settle(game)
+    }
     const botSteps = worker.sent.filter((r) => r.kind === 'botStep').length
+    expect(botSteps).toBeGreaterThan(0)
     expect(sleeps.filter((ms) => ms === 250).length).toBeGreaterThanOrEqual(botSteps)
     if (!game.live!.isOver) {
       expect(game.live!.toAct).toBe(0)
