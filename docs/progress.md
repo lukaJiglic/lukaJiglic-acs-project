@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-05 — the flaky reload test of spec 019 fixed (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11m)
+
+**Done:** the WebKit reload test (spec 019, criterion 49) failed once on CI: after a reload at a bot's turn, the strip named the next seat. Cause: `page.clock.install()` lets page time run in real time between `runFor` calls. The bot delay at "hitro" is 250 ms, so on a slow run a bot acted between the read before the reload and the reload. A planted 600 ms wait there made both levels fail in WebKit. Fix, in the test only: the clock is paused (the pause holds across reloads); before a bot's turn the test moves time 150 ms, less than the bot delay; and the read before a reload waits until the table and the stored session are the same in three reads in a row. The app is unchanged. An Opus review pass found the first version's order weak (a step could land during the wait); its points were taken in.
+**Measurements:** with the planted wait, the fixed test passed 4 of 4 (both levels, both browsers). Without it, 10 runs per level in each browser: 40 of 40 passed in 21.6 minutes locally. Every run reached the same places as before, the bots' turns included.
+**Broken:** nothing known.
+**Next:** the next spec in the build plan.
+
 ## 2026-12-04 to 05 — spec 020 built; the first release `tarok-c1` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11l)
 
 **Done:** spec 020 built from its criteria, tests first: the forward pass in Rust (`src/engine/src/net/`), the weight format in Rust and Python, the golden files and `net_golden`, the export with the golden check and the play check, the ONNX check, the forward pass in the WASM crate with parity tests, `forward.yml`, `tools/check_models.py`. The first two release exports stopped at the golden limits; Batches 30 and 31 went to the user (D186, D187). The third passed: `models/tarok-c1`, transformer 12 at update 6,000, f16. Two Opus review passes found 9 points each; all were fixed but one (the run time of `forward.yml`, measured at the push), the code points with tests.

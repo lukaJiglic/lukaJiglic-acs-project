@@ -34,6 +34,29 @@ async function waitForTurn(page: Page) {
   throw new Error('the user never got a turn')
 }
 
+/** A fixed start for a paused clock. */
+const CLOCK_START = Date.UTC(2026, 0, 1)
+
+/**
+ * The table once an action already sent to the worker has most likely come
+ * back and been saved: the table and the stored session are the same in
+ * three reads in a row, 100 ms apart. With the clock paused nothing new
+ * starts meanwhile. Waits in real time, outside the page clock.
+ */
+async function settled(page: Page) {
+  let last = ''
+  let same = 0
+  for (let i = 0; i < 50; i++) {
+    const state = await tableState(page)
+    const now = JSON.stringify([state, (await stored(page))?.snapshot])
+    same = now === last ? same + 1 : 0
+    if (same === 2) return state
+    last = now
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error('the table did not settle')
+}
+
 /** The engine's seat of every played card of the stored deal, replayed in the test runner. */
 async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
   const mod = await engine()
@@ -138,7 +161,12 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
   for (const level of ['rules', 'random'] as const) {
     test(`10 reloads, ${level}`, async ({ page }) => {
       test.setTimeout(240_000)
-      await page.clock.install()
+      // A paused clock: page time moves only in runFor, and the pause holds
+      // across reloads. So no bot starts a step between the read before a
+      // reload and the reload, nor on the page the reload opens before
+      // "Nadaljuj". With a running clock a slow WebKit run let a bot act there.
+      await page.clock.install({ time: CLOCK_START })
+      await page.clock.pauseAt(CLOCK_START + 1000)
       // Seed 9029 makes the user the declarer of a low contract (searched in Node).
       await prepare(page, { seed: level === 'rules' ? '9029' : '9002' })
       await startSession(page, level)
@@ -156,7 +184,7 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
       const prefer = [...BID_TRI, '[data-test=announcements] button[data-slot="88"]:not([disabled])']
       /** Reload and "Nadaljuj"; at a bot's turn the state is compared before the bots go on. */
       const reloadHere = async (place?: string) => {
-        const before = await tableState(page)
+        const before = await settled(page)
         places.add(place ?? (await placeNow()))
         await page.reload()
         await page.goto(BASE)
@@ -190,8 +218,11 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
           continue
         }
         await play(page, 1, prefer)
-        // Once per deal: a reload while the bots are on, outside a trick pause.
-        await page.clock.runFor(300)
+        // Once per deal: a reload while a bot is to act, outside a trick
+        // pause. 150 ms is less than the bot delay (250 ms at "hitro"), so
+        // no bot step starts; settled() lets the user's own step land.
+        await page.clock.runFor(150)
+        await settled(page)
         const botsTurn = await page.evaluate(
           () =>
             !document.querySelector('[data-test=result]') &&
