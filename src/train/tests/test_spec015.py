@@ -1126,7 +1126,7 @@ def test_c15_a_checkpoint_against_itself_on_2000_deals_has_an_interval_that_incl
     # With a right interval more than 3 of 20 miss in under 2% of the cases; with the old code 3 or
     # fewer missed in under 2%. The same count for the two bounded statistics.
     outside = {"plain": [], "sign": [], "clipped": []}  # sign and clipped: measured, not asserted
-    widths = []
+    plain_widths = []
     correlations = []
     for seed in range(6000, 6400, 20):  # no chunk holds the training seed 8
         assert evaluate.main([*base, "--seed", str(seed), "--overwrite"]) == 0
@@ -1135,13 +1135,13 @@ def test_c15_a_checkpoint_against_itself_on_2000_deals_has_an_interval_that_incl
         for name, (_, low, high) in bounded_statistics(result["values"]).items():
             outside[name].append(not (low <= 0.0 <= high))
         bounded(result["values"], seed)
-        widths.append(result["high"] - result["low"])
+        plain_widths.append(result["high"] - result["low"])
         correlations.append(chunk_correlation(result["values"], chunks=4))
         assert result["above_zero"] == (result["low"] > 0) and result["below_zero"] == (result["high"] < 0)
     print(
         "20 seeds, zero outside the interval: "
         + ", ".join(f"{name} {sum(flags)}" for name, flags in outside.items())
-        + f"; plain width {min(widths):.3f} to {max(widths):.3f}; chunk correlation {np.mean(correlations):+.4f}; "
+        + f"; plain width {min(plain_widths):.3f} to {max(plain_widths):.3f}; chunk correlation {np.mean(correlations):+.4f}; "
         + "; ".join(f"{name} from {min(v):+.4f} to {max(v):+.4f}, mean {np.mean(v):+.4f}" for name, v in sizes.items())
     )
     assert sum(outside["plain"]) <= 3, outside["plain"]
