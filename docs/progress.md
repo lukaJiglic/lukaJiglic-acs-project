@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-05 — spec 022 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11n)
+
+**Done:** spec 022 (the trained network as a level in the app) drafted with 33 criteria and open points A to H (Batch 32). Two review passes. The first found that a bot in `tarok-bots` gets only its seat's views while the encoder needs the game (open point G), and that two draft questions were already decided by D53, D64 and SC-08 (now readings). The second found the default level could not start before the model loads, two statistics for G14 and a shared random stream; all fixed.
+**Measurements:** none. Read from the match file: h +0.0702 against `rule-v0` is +3.5 points per deal (+3.2 to +3.8).
+**Broken:** nothing known.
+**Next:** the user answers Batch 32 and approves the criteria; then spec 022 is built.
+
 ## 2026-12-05 — the flaky reload test of spec 019 fixed (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11m)
 
 **Done:** the WebKit reload test (spec 019, criterion 49) failed once on CI: after a reload at a bot's turn, the strip named the next seat. Cause: `page.clock.install()` lets page time run in real time between `runFor` calls. The bot delay at "hitro" is 250 ms, so on a slow run a bot acted between the read before the reload and the reload. A planted 600 ms wait there made both levels fail in WebKit. Fix, in the test only: the clock is paused (the pause holds across reloads); before a bot's turn the test moves time 150 ms, less than the bot delay; and the read before a reload waits until the table and the stored session are the same in three reads in a row. The app is unchanged. An Opus review pass found the first version's order weak (a step could land during the wait); its points were taken in.

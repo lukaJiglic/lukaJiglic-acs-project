@@ -75,6 +75,21 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 32 — spec 022, the trained network as a level in the app (asked 2026-12-05)
+
+Spec 022 is drafted with 33 criteria: the encoder from a seat's views, the network bot in `tarok-bots`, an arena check against spec 012's strength, the level in `tarok-wasm`, the app, G14 measured, the reload and offline tests at the new level, the phone test. The user approves the criteria and answers A to H. Reasons in spec 022's section "Open points for the user". D53 and D64 (the weights in the service worker's cache) and SC-08 (points per deal against the rule bot) are applied as readings, not asked.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | How the network picks its action | (a) seeded draw from its policy, as measured; (b) argmax; (c) both as levels | a |
+| B | Default level on the setup sheet | (a) the network; (b) Pravila | a |
+| C | Trained levels | (a) only `tarok-c1`; (b) also an earlier checkpoint | a |
+| D | The level's name | (a) "Agent"; (b) "Mreža"; (c) "tarok-c1" | a |
+| E | G14's 500 ms on the phone | (a) move time in Settings, the user's phone test; (b) the throttled proxy only | a |
+| F | Where the network bot lives | (a) Rust, `tarok-bots`; (b) TypeScript in the worker | a |
+| G | The encoder needs the game; a bot gets only views | (a) encoder entry points from the views, tested equal; (b) the net bot gets the game, an exception to spec 011 | a |
+| H | When `docs/sprint-1.md` (due Sun 13 Dec) is written | (a) now, in a side session; (b) after spec 022 | a |
+
 ## Batch 31 — spec 020, the release limit after the second export (asked 2026-12-05, answered the same day: "Agree with a"; see D187)
 
 On all 10,003 states one q entry of 1.6 million is 1.18e-3 relative from PyTorch; D186 set 1e-3 from a sample of 205 states. PyTorch f32 itself is 8.0e-4 relative from float64. Numbers in spec 020's section "Open point found at the second release export".
