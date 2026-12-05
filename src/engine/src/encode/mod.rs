@@ -33,8 +33,8 @@ use crate::game::Game;
 
 pub use critic::{targets, write_critic_extra};
 pub use reward::{Rewards, rewards};
-pub use state::write_state;
-pub use tokens::{event_id, write_tokens};
+pub use state::{write_state, write_state_views};
+pub use tokens::{event_id, write_tokens, write_tokens_views};
 
 /// The version of `docs/encoding.md` this module implements.
 pub const ENCODING_VERSION: u32 = 1;
@@ -250,6 +250,12 @@ pub fn write_mask(game: &Game, observer: Seat, out: &mut [bool]) {
     } else {
         crate::action::ActionSet::EMPTY
     };
+    write_mask_legal(legal, out);
+}
+
+/// [`write_mask`] from a legal set: the set of the seat to act, or the
+/// empty set for any other seat (spec 022, criterion 1).
+pub fn write_mask_legal(legal: crate::action::ActionSet, out: &mut [bool]) {
     for (slot, bit) in out.iter_mut().take(N_ACTIONS).enumerate() {
         *bit = legal.contains_slot(slot);
     }

@@ -36,7 +36,7 @@
 use crate::card::{Card, Suit};
 use crate::cardset::CardSet;
 use crate::deal::Seat;
-use crate::game::{Game, Phase};
+use crate::game::{Game, Phase, PrivateView, PublicView};
 use crate::talon::NEVER_DISCARDED;
 
 /// Index of the taroks in a list of five "suits": srce, karo, pik, križ,
@@ -70,7 +70,11 @@ pub const fn suit_cards(index: usize) -> CardSet {
 
 /// The voids every seat has shown so far by not following.
 pub fn shown_voids(game: &Game) -> [[bool; 5]; 4] {
-    let public = game.public();
+    shown_voids_views(game.public())
+}
+
+/// [`shown_voids`] from the public view.
+pub fn shown_voids_views(public: PublicView<'_>) -> [[bool; 5]; 4] {
     let mut voids = [[false; 5]; 4];
     let mut look = |leader: Seat, cards: &[Card]| {
         let Some(&led) = cards.first() else {
@@ -107,8 +111,13 @@ pub fn shown_voids(game: &Game) -> [[bool; 5]; 4] {
 /// Everything `observer` knows for certain at this moment. It reads the
 /// public view and the observer's private view only.
 pub fn knowledge(game: &Game, observer: Seat) -> Knowledge {
-    let public = game.public();
-    let private = game.private(observer);
+    knowledge_views(game.public(), game.private(observer))
+}
+
+/// [`knowledge`] from the public view and the observer's private view (spec
+/// 022): the observer is the seat of `private`.
+pub fn knowledge_views(public: PublicView<'_>, private: PrivateView<'_>) -> Knowledge {
+    let observer = private.seat();
     let hand = private.hand();
     let own_discards = private.discards();
 
@@ -140,7 +149,7 @@ pub fn knowledge(game: &Game, observer: Seat) -> Knowledge {
     let seen = hand | own_discards | played | talon | shown_discards;
     let unseen = seen.complement();
 
-    let voids = shown_voids(game);
+    let voids = shown_voids_views(public);
     let declarer = public.declarer();
     let i_am_declarer = declarer == Some(observer);
     let discards_done = matches!(

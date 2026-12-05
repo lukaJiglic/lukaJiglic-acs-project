@@ -11,7 +11,7 @@
 
 use crate::action::Action;
 use crate::deal::Seat;
-use crate::game::{EventKind, Game};
+use crate::game::{EventKind, Game, PublicView};
 
 use super::{MAX_TOKENS, NO_SEAT, TOKEN_FIELDS, relative};
 
@@ -66,7 +66,14 @@ pub const fn event_id(kind: EventKind) -> usize {
 /// should hold `MAX_TOKENS * TOKEN_FIELDS` entries; rows that do not fit
 /// are left out.
 pub fn write_tokens(game: &Game, observer: Seat, out: &mut [i16]) -> usize {
-    let events = game.public().events();
+    write_tokens_views(game.public(), observer, out)
+}
+
+/// [`write_tokens`] from the public view alone, for a bot that never holds
+/// the game (spec 022, criterion 1). `observer` is the seat the tokens are
+/// written for.
+pub fn write_tokens_views(public: PublicView<'_>, observer: Seat, out: &mut [i16]) -> usize {
+    let events = public.events();
     let rows = out.chunks_exact_mut(TOKEN_FIELDS).take(MAX_TOKENS);
     let mut written = 0;
     for (index, row) in rows.enumerate() {

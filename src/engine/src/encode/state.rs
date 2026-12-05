@@ -17,7 +17,7 @@ use crate::card::Card;
 use crate::cardset::CardSet;
 use crate::contract::Contract;
 use crate::deal::Seat;
-use crate::game::{Game, Phase, PublicPartner};
+use crate::game::{Game, Phase, PrivateView, PublicPartner, PublicView};
 use crate::points;
 use crate::talon::{KINGS, TRULA};
 
@@ -95,12 +95,18 @@ const fn bid_index(contract: Contract) -> usize {
 /// `out` must hold at least [`STATE_FEATURES`] entries; only the first
 /// 1,382 are written. A shorter slice is left untouched.
 pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
+    write_state_views(game.public(), game.private(observer), out);
+}
+
+/// [`write_state`] from the public view and the observer's private view,
+/// for a bot that never holds the game (spec 022, criterion 1). The
+/// observer is the seat of `private`.
+pub fn write_state_views(public: PublicView<'_>, private: PrivateView<'_>, out: &mut [f32]) {
     let Some(out) = out.get_mut(..STATE_FEATURES) else {
         return;
     };
     out.fill(0.0);
-    let public = game.public();
-    let private = game.private(observer);
+    let observer = private.seat();
     let rel = |seat: Seat| relative(observer, seat);
 
     // --- A: cards -----------------------------------------------------
@@ -263,8 +269,8 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
     }
 
     // --- F: exact inference bits ----------------------------------------
-    let known = inference::knowledge(game, observer);
-    write_inference(game, observer, &known, out);
+    let known = inference::knowledge_views(public, private);
+    write_inference(public, private, &known, out);
 
     // --- G: rules -----------------------------------------------------------
     let mut offset = G1;
@@ -281,9 +287,14 @@ pub fn write_state(game: &Game, observer: Seat, out: &mut [f32]) {
 }
 
 /// Block F from what the observer knows for certain.
-fn write_inference(game: &Game, observer: Seat, known: &Knowledge, out: &mut [f32]) {
-    let public = game.public();
-    let hand = game.private(observer).hand();
+fn write_inference(
+    public: PublicView<'_>,
+    private: PrivateView<'_>,
+    known: &Knowledge,
+    out: &mut [f32],
+) {
+    let observer = private.seat();
+    let hand = private.hand();
     for steps in 1..4 {
         let seat = observer.plus(steps).index();
         let other = steps - 1;
