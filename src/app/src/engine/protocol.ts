@@ -14,6 +14,8 @@ export type RequestBody =
   | { kind: 'end' }
   /** The worker fetches the released weights itself (spec 022, criterion 17). */
   | { kind: 'loadModel' }
+  /** The review of a finished deal from its record (spec 023). */
+  | { kind: 'review'; record: string }
 
 export type Request = RequestBody & { id: number }
 

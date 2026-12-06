@@ -3,6 +3,7 @@
      the result and session sheet (SC-05) at the end of a deal. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import type { DealReview } from '../../engine/types'
 import ActionBar from './ActionBar.vue'
 import HandView from './HandView.vue'
 import ResultView from './ResultView.vue'
@@ -14,7 +15,7 @@ import { SLOT } from '../../game/slots'
 import { signed, t, type Key } from '../../i18n'
 import { navigate } from '../../lib/router'
 import { useSettings } from '../../lib/settings'
-import { useGameStore } from '../../stores/game'
+import { useGameStore, type ReviewOutcome } from '../../stores/game'
 import { useTableStore } from '../../stores/table'
 
 const game = useGameStore()
@@ -53,6 +54,65 @@ const strip = computed(() => {
 })
 
 const showResult = computed(() => live.value.isOver && !game.pause && live.value.result !== null)
+
+// Spec 023: the review of the deal just finished, from its record.
+const review = ref<{ record: string; outcome: ReviewOutcome } | null>(null)
+watch(
+  () => (live.value.isOver ? live.value.result?.record ?? null : null),
+  async (record) => {
+    if (!record) {
+      review.value = null
+      return
+    }
+    if (review.value?.record === record) return
+    review.value = { record, outcome: { kind: 'none' } }
+    let outcome: ReviewOutcome
+    try {
+      outcome = await game.review(record)
+    } catch (err) {
+      // No engine (the worker is gone): the sheet keeps its score lines.
+      console.warn(err)
+      outcome = { kind: 'failed' }
+    }
+    // Another deal may have started meanwhile: keep only this deal's review.
+    if (live.value.result?.record === record) review.value = { record, outcome }
+  },
+  { immediate: true },
+)
+const currentReview = computed<DealReview | null>(() =>
+  review.value?.outcome.kind === 'review' ? review.value.outcome.review : null,
+)
+const currentStatus = computed(() => {
+  const kind = review.value?.outcome.kind
+  if (kind === 'unavailable' || kind === 'failed') return kind
+  return currentReview.value ? 'ready' : 'loading'
+})
+
+// Spec 023, criterion 13: an earlier deal from the session table.
+const past = ref<{ deal: number; outcome: ReviewOutcome | null } | null>(null)
+async function openDeal(deal: number) {
+  past.value = { deal, outcome: null }
+  let outcome: ReviewOutcome
+  try {
+    outcome = await game.reviewDeal(deal)
+  } catch (err) {
+    console.warn(err)
+    outcome = { kind: 'failed' }
+  }
+  if (past.value?.deal === deal) past.value = { deal, outcome }
+}
+const pastStatus = computed(() => {
+  const o = past.value?.outcome
+  if (!o) return 'loading'
+  return o.kind === 'review' ? 'ready' : o.kind
+})
+const PAST_KEY: Record<string, Key> = { unavailable: 'review.unavailable', none: 'review.none', failed: 'review.error' }
+const pastText = computed(() => t(PAST_KEY[pastStatus.value] ?? 'review.loading'))
+/** Without a review the past sheet still shows the deal's entries (criterion 13). */
+const pastEntries = computed(() => {
+  const row = past.value ? info.value.rows.find((r) => r.deal === past.value!.deal) : undefined
+  return row ? row.entries.map((e, s) => `${t(`seat.${s}` as Key)} ${signed(e)}`).join(' · ') : ''
+})
 
 // A new deal or phase clears the lifted card and the tray.
 watch(
@@ -223,9 +283,15 @@ function home() {
     </div>
 
     <div v-if="showResult || ui.sessionSheetOpen" class="sheet" data-test="sheet">
-      <ResultView v-if="showResult && live.result" :result="live.result" :view="view" />
+      <ResultView
+        v-if="showResult && live.result"
+        :result="live.result"
+        :review="currentReview"
+        :status="currentStatus"
+        :tricks-played="view.tricks.length"
+      />
       <h2>{{ t('session.title') }}</h2>
-      <SessionTable :info="info" />
+      <SessionTable :info="info" @open="openDeal" />
       <div v-if="!info.ended" class="sheet-actions">
         <button v-if="live.isOver" type="button" class="btn primary" data-test="next-deal" @click="game.nextDeal()">
           {{ t('session.next') }}
@@ -237,6 +303,24 @@ function home() {
       </div>
       <div v-else class="sheet-actions">
         <button type="button" class="btn primary" data-test="go-home" @click="home">{{ t('session.home') }}</button>
+      </div>
+    </div>
+
+    <div v-if="past" class="sheet" data-test="past-sheet">
+      <h2>{{ t('review.title', { n: past.deal }) }}</h2>
+      <ResultView
+        v-if="past.outcome?.kind === 'review'"
+        :result="past.outcome.review.result"
+        :review="past.outcome.review"
+        status="ready"
+        :tricks-played="past.outcome.review.tricks.length"
+      />
+      <template v-else>
+        <p v-if="pastEntries" class="line" data-test="past-entries">{{ pastEntries }}</p>
+        <p class="line" data-test="past-status">{{ pastText }}</p>
+      </template>
+      <div class="sheet-actions">
+        <button type="button" class="btn primary" data-test="past-close" @click="past = null">{{ t('table.close') }}</button>
       </div>
     </div>
 

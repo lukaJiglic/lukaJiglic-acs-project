@@ -1,11 +1,13 @@
 // The engine side of the protocol, apart from the worker so the tests can
 // run it in Node. It holds the one live session.
 import type { ErrorCode, Hello, ModelInfo, Request } from './protocol'
-import type { TableState } from './types'
+import type { DealReview, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
   engineVersion(): string
+  /** The review of a finished deal from its JSON record (spec 023). */
+  review(record: string): string
   Session: {
     new (seed: bigint, level: string): SessionHandle
     restore(snapshot: string): SessionHandle
@@ -45,7 +47,7 @@ export class HostError extends Error {
 function codeOf(message: string): ErrorCode {
   if (message.includes('needs a loaded model')) return 'noModel'
   if (message.includes('does not resume with model')) return 'otherModel'
-  if (message.includes('does not replay on engine')) return 'otherEngine'
+  if (message.includes('does not replay on engine') || message.includes('was written by engine')) return 'otherEngine'
   if (message.includes('does not replay')) return 'replay'
   if (message.includes('snapshot')) return 'snapshot'
   return 'other'
@@ -151,6 +153,9 @@ export class EngineHost {
           s.nextDeal()
           return this.state(s)
         }
+        case 'review':
+          // Needs no session: earlier deals are reviewed from their records.
+          return JSON.parse(this.mod.review(req.record)) as DealReview
         case 'end': {
           const s = this.live()
           s.end()

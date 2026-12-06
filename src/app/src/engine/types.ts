@@ -74,6 +74,30 @@ export interface DealResult {
   doubled: Seats<boolean>
 }
 
+/** The review of a finished deal (spec 023), rebuilt by the engine from the record. */
+export interface DealReview {
+  result: DealResult
+  dealer: number
+  /** Each seat's twelve cards at the start. */
+  hands: Seats<number[]>
+  /** The six talon cards in the order they lay. */
+  talon: number[]
+  packetSize: number | null
+  takenPacket: number | null
+  /** All the declarer's discards, hidden ones included. */
+  discards: number[]
+  /** Where the talon cards not taken went. */
+  talonTo: 'opponents' | 'declarer' | 'tricks'
+  calledKing: number | null
+  events: EventView[]
+  tricks: TrickView[]
+  /** The cards that count for each side at the end; empty in klop. */
+  declarerPile: number[]
+  opponentsPile: number[]
+  /** Klop: each seat's points. */
+  seatPoints: Seats<number> | null
+}
+
 export interface Settlement {
   radelci: Seats<number>
   penalty: Seats<number>

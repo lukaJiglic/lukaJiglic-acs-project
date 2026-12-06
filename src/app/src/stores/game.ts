@@ -5,7 +5,7 @@ import { defineStore } from 'pinia'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
 import type { Hello, ModelInfo } from '../engine/protocol'
-import type { TableState, TrickView } from '../engine/types'
+import type { DealReview, TableState, TrickView } from '../engine/types'
 import type { Key } from '../i18n'
 import { useSettings } from '../lib/settings'
 import { SPEEDS } from '../lib/speed'
@@ -38,8 +38,21 @@ let pauseCount = 0
 let pauseWaiters: (() => void)[] = []
 let modelWaiters: (() => void)[] = []
 
+/** What the review of a deal gives (spec 023): the review, none kept, not for this engine, or an error. */
+export type ReviewOutcome = { kind: 'review'; review: DealReview } | { kind: 'none' } | { kind: 'unavailable' } | { kind: 'failed' }
+
 /** The agent's move times kept for Settings (criterion 32): the last 500. */
 const MOVE_TIMES = 500
+
+/** The record of a booked deal in a snapshot's rows, if it is there. */
+function recordIn(snapshot: string, deal: number): string | undefined {
+  try {
+    const rows = (JSON.parse(snapshot) as { rows?: { deal: number; record?: string }[] }).rows ?? []
+    return rows.find((r) => r.deal === deal)?.record || undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** The level of a stored snapshot, or null if it cannot be read. */
 function levelOf(snapshot: string): string | null {
@@ -356,6 +369,30 @@ export const useGameStore = defineStore('game', {
     close() {
       this.stop()
       this.live = null
+    },
+
+    /** The review of a finished deal from its record (spec 023). */
+    async review(record: string): Promise<ReviewOutcome> {
+      try {
+        return { kind: 'review', review: await this.request<DealReview>({ kind: 'review', record }) }
+      } catch (err) {
+        if (err instanceof EngineError) return { kind: 'unavailable' }
+        throw err
+      }
+    },
+
+    /**
+     * The review of deal `deal` of the live session (criterion 13). The
+     * session's snapshot keeps every booked deal's record (spec 019), and
+     * the snapshot is what IndexedDB stores, so it survives a reload.
+     */
+    async reviewDeal(deal: number): Promise<ReviewOutcome> {
+      const st = this.live
+      if (!st) return { kind: 'none' }
+      let record: string | undefined
+      if (st.isOver && st.info.deal === deal) record = st.result?.record
+      else record = recordIn(st.snapshot, deal)
+      return record === undefined ? { kind: 'none' } : this.review(record)
     },
 
     /** Writes the session after every action (criterion 52). */

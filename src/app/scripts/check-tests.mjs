@@ -142,6 +142,20 @@ const M = [
     'stream: key.stream_with_letter(net_letter_index(key)),', 'stream: key.stream(),',
     bots('c04_the_letters_a_and_b_keep_their_streams_and_net_has_its_own'),
     'net_bot.rs c04_the_letters_a_and_b_keep_their_streams_and_net_has_its_own (022: 4)'],
+  // Spec 023, criterion 17 (rows 28 to 31).
+  ['023: a wrong winner in one trick', 'src/game/review.ts',
+    '    winner: t.winner,\n    gift: t.gift,', '    winner: i === 0 ? (t.winner + 1) % 4 : t.winner,\n    gift: t.gift,',
+    vitest('tests/unit/review.test.ts', 'criterion 4'), 'review.test.ts "criterion 4: every trick …" (023: 4)'],
+  ['023: the difference shown already rounded', 'src/components/table/ResultView.vue',
+    'exact: signed(d.exact)', 'exact: signed(d.rounded)',
+    vitest('tests/unit/review.test.ts', 'criterion 5'), 'review.test.ts "criterion 5: the difference before and after rounding …" (023: 5)'],
+  ["023: an announcer's seat swapped", 'src/game/result.ts',
+    '{ seat: t(`seat.${by}` as Key) }', '{ seat: t(`seat.${r.declarer ?? by}` as Key) }',
+    vitest('tests/unit/review.test.ts', 'criterion 14'), 'review.test.ts "spec 023, criterion 14: the reported kralji case" (023: 14)'],
+  ['023: the review of the previous deal shown for the current one', 'src/components/table/TableView.vue',
+    '      review.value = null\n      return\n    }\n    if (review.value?.record === record) return',
+    '      return\n    }\n    if (review.value) return',
+    vitest('tests/unit/review.test.ts', 'Naslednja igra'), 'review.test.ts "after Naslednja igra the sheet reviews the new deal" (023: 17)'],
 ]
 
 // Optional: only the given numbers, e.g. node scripts/check-tests.mjs 8 12
