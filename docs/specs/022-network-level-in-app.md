@@ -1,6 +1,6 @@
 # 022 — The trained network as a level in the app
 
-Status: **built** (2026-12-05); criterion 33, the user's phone test, is open. Criterion 27's proxy accepted (D189). Approved 2026-12-05 (D188): criteria 1 to 33 and the four readings; open points A to H all (a).
+Status: **done** (2026-12-06). Criterion 27's proxy accepted (D189); criterion 33, the phone test, passed (D194). Approved 2026-12-05 (D188): criteria 1 to 33 and the four readings; open points A to H all (a).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -187,7 +187,7 @@ Built in the main session with claude-opus-5-5. Tests were written from the crit
 | 30 | yes | `cargo test`: engine 308, bots 60 (1 ignored: c09; 41 without `arena`), `tarok-wasm` 36; fmt and clippy clean in all three, and clippy for the WASM target. `tarok_env` rebuilt; `pytest -m "not slow"` 445 passed. App: 161 unit tests (2 skipped), eslint, vue-tsc, the style check. Browser suite, both browsers: 83 of 86 passed, 2 skipped (the Chromium-only tests in WebKit), 1 failed: spec 019's seat test at "random" in WebKit, a race in the test (below). After the fix: the table, net and shell files in both browsers, 42 passed and 2 skipped (12.2 min). `check_skeleton.py`, `check_models.py`, `check_trailers.py` and the tools' tests pass. CI: after the push. |
 | 31 | yes | `docs/architecture.md`, `src/app/README.md`, `src/bots/README.md`, `models/README.md`. |
 | 32 | yes | Settings shows the last move time and the median and p95 of the page's agent steps (`settings.test.ts`; read by `net.spec.ts`). |
-| 33 | open | The user's phone test. |
+| 33 | yes | The user's phone, at the Pages address (D194). Online: median 63 ms, p95 121 ms (46 moves). Offline: median 64 ms, p95 99 ms (54 moves). Gate 500 ms. |
 
 ### Planted wrong changes (criterion 29)
 
