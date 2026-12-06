@@ -400,54 +400,56 @@ impl Table {
 
     /// The result, once the deal is over.
     pub fn result(&self) -> Option<DealResult> {
-        let score = self.game.score()?;
-        let public = self.game.public();
-        let parts = Seat::ALL.map(|s| {
-            let p = score.parts(s);
-            [
-                p.game,
-                p.difference,
-                p.trula,
-                p.kralji,
-                p.kralj_ultimo,
-                p.pagat_ultimo,
-                p.valat,
-                p.mondfang,
-                p.klop,
-                p.radelc,
-            ]
-        });
-        let record = Record::of_game(deal_seed(self.session_seed, self.deal), &self.game)
-            .expect("a finished Default deal has a record")
-            .to_json();
-        let mut plain = Game::with_radelci(
-            &Deal::from_seed(deal_seed(self.session_seed, self.deal)),
-            self.dealer,
-            [0; 4],
-        );
-        for &slot in &self.actions {
-            let action = Action::from_slot(slot as usize).expect("a stored slot");
-            plain
-                .apply(action)
-                .expect("radelci do not change what is legal");
-        }
-        let plain = plain.score().expect("the same deal ends the same way");
-        let doubled = Seat::ALL.map(|s| score.entry(s) != plain.entry(s));
-        Some(DealResult {
-            doubled,
-            entries: score.entries(),
-            parts,
-            radelci_before: self.radelci,
-            radelci_after: score.radelci_after(),
-            declarer_points: score.declarer_points(),
-            opponents_points: score.opponents_points(),
-            declarer_won: score.declarer_won(),
-            contract: public.contract().map(|c| c.index() as u8),
-            declarer: public.declarer().map(|s| s.index() as u8),
-            partner: self.game.full().partner().map(|s| s.index() as u8),
-            announced: Bonus::ALL.map(|b| public.announced(b).map(|s| s.index() as u8)),
-            kontra: Target::ALL.map(|t| public.kontra_level(t)),
-            record,
-        })
+        result_of(&self.game, deal_seed(self.session_seed, self.deal))
     }
+}
+
+/// The result of a finished deal of the cards of `seed` (spec 023: also
+/// for a deal rebuilt from its record). Every number is the engine's.
+pub fn result_of(game: &Game, seed: u64) -> Option<DealResult> {
+    let score = game.score()?;
+    let public = game.public();
+    let parts = Seat::ALL.map(|s| {
+        let p = score.parts(s);
+        [
+            p.game,
+            p.difference,
+            p.trula,
+            p.kralji,
+            p.kralj_ultimo,
+            p.pagat_ultimo,
+            p.valat,
+            p.mondfang,
+            p.klop,
+            p.radelc,
+        ]
+    });
+    let record = Record::of_game(seed, game)
+        .expect("a finished Default deal has a record")
+        .to_json();
+    // The same deal without radelci: a seat whose entry differs was doubled.
+    let mut plain = Game::with_radelci(&Deal::from_seed(seed), public.dealer(), [0; 4]);
+    for action in game.full().actions() {
+        plain
+            .apply(action)
+            .expect("radelci do not change what is legal");
+    }
+    let plain = plain.score().expect("the same deal ends the same way");
+    let doubled = Seat::ALL.map(|s| score.entry(s) != plain.entry(s));
+    Some(DealResult {
+        doubled,
+        entries: score.entries(),
+        parts,
+        radelci_before: public.radelci(),
+        radelci_after: score.radelci_after(),
+        declarer_points: score.declarer_points(),
+        opponents_points: score.opponents_points(),
+        declarer_won: score.declarer_won(),
+        contract: public.contract().map(|c| c.index() as u8),
+        declarer: public.declarer().map(|s| s.index() as u8),
+        partner: game.full().partner().map(|s| s.index() as u8),
+        announced: Bonus::ALL.map(|b| public.announced(b).map(|s| s.index() as u8)),
+        kontra: Target::ALL.map(|t| public.kontra_level(t)),
+        record,
+    })
 }

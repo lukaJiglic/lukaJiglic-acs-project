@@ -61,6 +61,16 @@ pub fn engine_version() -> String {
     tarok_engine::VERSION.to_string()
 }
 
+/// The review of a finished deal from its JSON record (spec 023): the
+/// result, the hands, the talon, every event and trick. A record that does
+/// not replay is an error.
+#[wasm_bindgen]
+pub fn review(record: &str) -> Result<String, JsError> {
+    crate::review::review(record)
+        .map(|r| r.to_json())
+        .map_err(err)
+}
+
 /// The version of this binding crate.
 #[wasm_bindgen(js_name = bindingVersion)]
 pub fn binding_version() -> String {

@@ -10,6 +10,7 @@
 //!   settlement of leftover radelci at −70 each (D44, D88), and its
 //!   [`Snapshot`], which a restore replays from the seeds.
 //! - [`UserView`]: what the user's seat may see during a deal (D94).
+//! - [`review`]: everything about a finished deal, from its record (spec 023).
 //!
 //! - [`agent`]: the trained network (spec 020): weights from bytes, one
 //!   cache per seat, the five outputs as one array.
@@ -21,13 +22,15 @@
 
 pub mod agent;
 pub mod parity;
+pub mod review;
 pub mod seeds;
 pub mod session;
 pub mod table;
 pub mod view;
 pub mod wasm;
 
+pub use review::{DealReview, ReviewError, TalonTo, review, review_of};
 pub use seeds::{deal_seed, first_dealer};
 pub use session::{DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot};
-pub use table::{BotMove, DealResult, Level, Table, TableError, USER};
+pub use table::{BotMove, DealResult, Level, Table, TableError, USER, result_of};
 pub use view::UserView;
