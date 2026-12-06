@@ -75,6 +75,18 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 34 — spec 023, the deal record at the end of a deal (asked 2026-12-06)
+
+The user asked for every trick, its winner, the exact score before rounding and similar facts at the end of a deal. They also reported a kralji line that looked wrong. The engine scores that case correctly in its tests; the sheet does not say who announced a bonus. Spec 023 is drafted with 18 criteria. Reasons in its section "Open points for the user".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 023's criteria 1 to 18 and three readings | (a) approve; (b) correct by number | a |
+| B | Earlier deals of the session | (a) every row of the session table opens its review; (b) only the deal just finished | a |
+| C | Points of each trick | (a) exact in thirds ("4⅓"); (b) the sum of the card values; (c) none, only the totals | c |
+| D | Which section is open first | (a) the tricks; (b) the score lines; (c) all folded | b |
+| H | The four starting hands after the deal | (a) shown; (b) not shown | a |
+
 ## Batch 33 — after spec 022 was built, and the sprint-1 file (asked 2026-12-05, answered the same day: "All recommended"; see D189 to D193)
 
 Criterion 27 of spec 022 could not be measured as written: Chromium cannot CPU-throttle a worker. Items 2 to 5 were section 10 of `docs/sprint-1.md`.

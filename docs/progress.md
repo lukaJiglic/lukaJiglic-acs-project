@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-06 — spec 022 done; spec 023 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11r)
+
+**Done:** the user ran the phone test of spec 022 (criterion 33) and it passed (D194); spec 022 is done. The user asked for more facts on the result sheet and reported a kralji line that looked wrong. Claude checked the scoring of announced kralji under kontra in the code and its tests: correct, and checked by the second scorer. The sheet does not say who announced a bonus, so an opponent's failed kralji shows as "kralji, napovedano +40" in the declarer's box. Spec 023 (the deal record at the end of a deal) drafted with 18 criteria; Batch 34 put to the user.
+**Measurements:** the user's phone at "Agent": online median 63 ms, p95 121 ms (46 moves); offline median 64 ms, p95 99 ms (54 moves).
+**Broken:** the reported deal cannot be replayed; only the current deal is stored.
+**Next:** the user answers Batch 34; then spec 023 is built.
+
 ## 2026-12-05 — Batch 33 answered (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11q)
 
 **Done:** CI green on all seven workflows for `192ad6c`. Batch 33 put to the user and answered "All recommended" (D189 to D193): criterion 27's proxy is accepted; the sprint-1 talk shows a deal against "Agent" on the phone, the rule bot as fallback; `docs/sprint-1.md` keeps its full length; talk notes in English; the numbers are refreshed on 12 Dec, then frozen. Sections 9 and 10 of `docs/sprint-1.md` now record the answers.
