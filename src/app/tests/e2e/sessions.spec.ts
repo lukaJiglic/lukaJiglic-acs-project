@@ -138,6 +138,11 @@ for (const [i, s] of (
       if (d + 1 < FILE.deals) {
         await press(page, '[data-test=next-deal]')
         await page.clock.runFor(50)
+        // The worker's reply removes the result sheet; until then the loop
+        // above would see the old result and stop at once (a WebKit race,
+        // as in table.spec.ts).
+        for (let i = 0; i < 200 && (await page.locator('[data-test=result]').count()); i++) await page.clock.runFor(50)
+        await expect(page.locator('[data-test=result]')).toHaveCount(0)
       }
     }
   })
