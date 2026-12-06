@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 34 — spec 023, the deal record at the end of a deal (asked 2026-12-06)
+## Batch 34 — spec 023, the deal record at the end of a deal (asked 2026-12-06, answered the same day: "All recommended"; see D195)
 
 The user asked for every trick, its winner, the exact score before rounding and similar facts at the end of a deal. They also reported a kralji line that looked wrong. The engine scores that case correctly in its tests; the sheet does not say who announced a bonus. Spec 023 is drafted with 18 criteria. Reasons in its section "Open points for the user".
 

@@ -56,4 +56,4 @@ Tool and model: ...
 | 020 | [Rust forward pass, golden test and WASM build](020-forward-pass-and-wasm.md) | done 2026-12-05: the forward pass in Rust and WASM, the golden test, the first release `models/tarok-c1` (D186, D187) |
 | 021 | [Report skeleton](021-report-skeleton.md) | done 2026-11-30 (`report/`, `tools/report_data.py`, `check_report.py`, `build_report.py`) |
 | 022 | [The trained network as a level in the app](022-network-level-in-app.md) | done 2026-12-06 |
-| 023 | [The deal record at the end of a deal](023-deal-record-at-the-end.md) | draft 2026-12-06 |
+| 023 | [The deal record at the end of a deal](023-deal-record-at-the-end.md) | approved 2026-12-06 (D195) |
