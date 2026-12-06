@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-06 — spec 023 built: the deal record at the end of a deal (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11s)
+
+**Done:** Batch 34 answered "All recommended" (D195). Spec 023 built. The binding replays a deal's record and returns its review: starting hands, talon packets, discards, every event and trick, card points. The result sheet shows the difference before and after rounding to 5, names the announcer on each bonus line, and has folded sections for announcements, bidding, talon, tricks and hands. A row number in the session table opens that deal's review. A new engine test plays the reported kralji case: the engine's +40 is correct. An Opus review pass found a radelc bug in the difference line and a duplicate record store; both fixed (spec Results, "Review pass").
+**Measurements:**
+- Tests: engine 310 (2 new), binding 38 (2 new), app unit 174 (13 new) with 2 skipped, browser 83 passed and 2 skipped in the full run; the 3 failures there were fixed and rerun (spec 023 Results, "Suites").
+- Planted faults 28 to 31: 4 of 4 caught.
+- The binding's review test: 1,500 deals at three levels, 170 s in a release build.
+- Precache: 29 files, 8.70 MB (limit 15 MB). WASM module 502,182 bytes.
+**Broken:** WebKit session 17 of spec 019's session test raced after "Naslednja igra"; the test now waits for the old sheet to go, then 9 of 9 runs passed. It failed once more under load before that, so CI may still show it. The reported deal itself cannot be replayed: it was not kept.
+**Next:** the user checks the review on the phone; on 12 Dec, the refresh of `docs/sprint-1.md` (D193).
+
 ## 2026-12-06 — spec 022 done; spec 023 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11r)
 
 **Done:** the user ran the phone test of spec 022 (criterion 33) and it passed (D194); spec 022 is done. The user asked for more facts on the result sheet and reported a kralji line that looked wrong. Claude checked the scoring of announced kralji under kontra in the code and its tests: correct, and checked by the second scorer. The sheet does not say who announced a bonus, so an opponent's failed kralji shows as "kralji, napovedano +40" in the declarer's box. Spec 023 (the deal record at the end of a deal) drafted with 18 criteria; Batch 34 put to the user.

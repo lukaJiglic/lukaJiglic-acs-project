@@ -1,6 +1,6 @@
 # 023 — The deal record at the end of a deal
 
-Status: **draft** (2026-12-06).
+Status: **done** (2026-12-06). Approved 2026-12-06 (D195): criteria 1 to 18 and the three readings; B (a), C (c), D (b), H (a).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -109,7 +109,7 @@ When a deal ends, the user can check every number on the result sheet against wh
 3. `feat(app)`: earlier deals (B), if (a).
 4. `docs(spec)`: Results, progress, ai-log.
 
-## Open points for the user (Batch 34)
+## Open points for the user (Batch 34; answered 2026-12-06, D195: all as recommended)
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
@@ -128,4 +128,77 @@ The criteria are written for the recommendations. Another answer changes criteri
 
 ## Results
 
-Not executed.
+Built 2026-12-06 by the main session (claude-opus-5-5), ai-log row 11s.
+
+### What was built
+
+- `src/app/engine-wasm/src/review.rs`: `review(record)` replays the D59 record on the engine and returns the review as JSON. The starting hands come from `Deal::from_seed` with the record's dealer and radelci. The piles, the discards and the talon come from the engine's full view. `table.rs` got `result_of(game, seed)`, so the review and the table build the result the same way. `wasm.rs` exports `review`.
+- The worker answers a `review` request without a session. A record written by another engine version gives the error code `otherEngine`; the store reports it as "unavailable".
+- `ResultView.vue`: the score lines open first (D b), each bonus line names its announcer, the difference line ("Razlika: 38 − 35 = +3 → 5", then the kontra and radelc factors), klop points per seat, the declarer's tricks for contracts 7 and up.
+- `DealReviewSections.vue` and `src/game/review.ts`: the folded sections for announcements, bidding, talon, tricks and hands.
+- Earlier deals (B a): a row number in the session table opens that deal's review in a sheet. The record is read from the session's snapshot. `DealRow.record` has been in the snapshot since spec 019, and the snapshot is what IndexedDB stores. So no new storage was needed, and sessions saved before this spec get reviews too. The spec's "What exists" line missed this; the review pass found it.
+- `src/engine/tests/reported_kralji.rs`: the reported case and its mirror on the engine, with the second scorer. Test file only; no engine source changed.
+
+### Criteria
+
+| # | Result | Evidence |
+|---|---|---|
+| 1 | met | `review.rs`; binding test `c01_c02_the_review_equals_the_table`. Trick points left out (C c). |
+| 2 | met | Same test: 500 seeded deals at each of Random, Rules and Net. Review equals the table's result (with the entries), tricks, events and talon. |
+| 3 | met | `c03_a_record_that_does_not_replay_is_an_error`. |
+| 4 | met | Unit test "criterion 4" on 160 seeded deals; browser test compares every trick with the engine. |
+| 5 | met | Unit test "criterion 5": difference, kontra, radelc (20 deals with radelci), klop points and the klop rule read against the engine's klop part, contracts 7 and up. |
+| 6 | met | Unit test "criterion 6": each outcome checked against its fact, kralj ultimo included. |
+| 7 | met, worded differently | The line reads "kralji, napoved: Levi", not "napovedal Levi". "Napovedal Ti" is not Slovenian. Lines still add up to the entry (unit test "criterion 7"). |
+| 8–10 | met | Unit test "criteria 8 to 10". |
+| 11 | met | Unit test "criterion 11"; browser test at 360 × 800: folded sections at most 56 px each, no sideways scroll with all open. |
+| 12 | met | `check-style.mjs` passes; every text is a key in `sl.ts`. |
+| 13 | met | Four unit tests "criterion 13": a review after a reload, read from the resumed snapshot in IndexedDB; a deal not finished has none; an old-engine record is "unavailable"; the past sheet opens a row's deal, and for a record that does not replay shows the entries and one line. The reload is tested in a unit test with fake IndexedDB, not in the browser. |
+| 14 | met | Engine: `reported_kralji.rs`, +40 and −40 with the second scorer. App: unit tests "criterion 14" from the same kind of deal. |
+| 15 | met | Each number is asserted; no snapshots. |
+| 16 | met | `tests/e2e/review.spec.ts`, Chromium and WebKit. |
+| 17 | met | Rows 28 to 31 of `check-tests.mjs`; table below. |
+| 18 | met | See "Suites". |
+
+### Planted faults (criterion 17)
+
+| # | Wrong behaviour | Test | Result |
+|---|---|---|---|
+| 28 | a wrong winner in one trick | review.test.ts "criterion 4" | fails |
+| 29 | the difference shown already rounded | review.test.ts "criterion 5" | fails |
+| 30 | an announcer's seat swapped | review.test.ts "criterion 14: the reported kralji case" | fails |
+| 31 | the review of the previous deal shown for the current one | review.test.ts "after Naslednja igra …" (criterion 17) | fails |
+
+Row 31's first version only removed the record check. It was not caught, because the sheet already clears its review when a deal starts. The final version removes both the clearing and the check.
+
+### Suites
+
+- Engine `cargo test`: 310 passed (2 new); fmt and clippy clean.
+- Binding (`src/app/engine-wasm`) `cargo test --release`: 38 passed (2 new); clippy clean on the host and on `wasm32-unknown-unknown`. The review test runs 1,500 deals, 170 s here in a release build.
+- App: eslint, vue-tsc and the style check clean. Vitest 174 passed, 2 skipped, no unhandled errors. Planted faults 28 to 31 caught.
+- Browser suite, Chromium and WebKit: 83 passed, 2 skipped, 3 failed in the full run. Two were this spec's browser test, which still read the removed storage key; fixed, then 2 of 2 passed. The third was WebKit session 17 of spec 019's criterion 63: after "Naslednja igra" the old result sheet was still shown, the race already fixed in `table.spec.ts`. `sessions.spec.ts` now waits for the sheet to go, as `table.spec.ts` does. After that, session 17 failed once more under load, then passed 9 of 9 runs.
+- `check_skeleton.py` 10 of 10; `check_models.py` passes. Build: precache 29 files, 8.70 MB (limit 15 MB).
+
+### Review pass
+
+A separate Opus subagent read the diff. What it found and what was done:
+
+- The difference line read the radelc from `doubled`. That flag is false when the doubled parts sum to the plain entry, so the line could show a value ×2 too large. Fixed: it reads `radelciBefore`. Deals with radelci were added to the tests.
+- The reload test was served from an in-memory cache, not from IndexedDB. The records also duplicated `DealRow.record` in the snapshot. Fixed: the new storage key and the cache were removed; reviews read the snapshot.
+- Criterion 5's klop rule was not shown. Added: one line per full or empty seat, or the "minus points" rule.
+- A non-engine error left the sheet on "loading". It now says the review could not be built. The past sheet now shows the deal's entries when there is no review.
+- Kralj ultimo was not checked against its fact. Added to the criterion 6 test.
+- Criterion 2's result check shares `result_of` with the table, so it mostly tests the replay. Accepted: events and tricks are still compared, and criterion 14 checks the score on its own.
+
+### Deviations
+
+- Criterion 7's wording, as above.
+- Tests were written alongside the code, not all before it.
+- Criterion 13's reload is tested in a unit test with fake IndexedDB, not as a browser reload.
+- Criterion 13 expected sessions from before this spec to show no review. They show their reviews, because the snapshot already held the records.
+- Criterion 5 says the card points stay "as now". For contracts 7 and up the points line is now hidden, because after an early end the engine's points are not pile counts. The declarer's tricks are shown instead.
+- The binding's review test runs 1,500 deals and takes about 170 s in a release build.
+
+### The kralji report
+
+The engine's scoring was right. The new test plays the reported case: an opponent announces kralji in a solo tri, the declarer says kontra, a king is missed. The declarer's side gets +40. The sheet now names the announcer, so the line reads as the rules intend.
