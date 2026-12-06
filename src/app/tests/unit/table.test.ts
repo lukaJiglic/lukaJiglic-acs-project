@@ -204,7 +204,8 @@ describe('criteria 34 to 36: seats, status bar, marks', () => {
     }
     expect(hidden).toBeGreaterThan(0)
     expect(shown).toBeGreaterThan(0)
-  })
+    // Up to 80 seeded deals: 2 s here, up to 5.7 s on a CI runner.
+  }, 30_000)
 })
 
 describe('criterion 37: the hand', () => {
