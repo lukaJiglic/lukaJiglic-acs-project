@@ -20,7 +20,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Planted faults 28 to 31: 4 of 4 caught.
 - The binding's review test: 1,500 deals at three levels, 170 s in a release build.
 - Precache: 29 files, 8.70 MB (limit 15 MB). WASM module 502,182 bytes.
-**Broken:** WebKit session 17 of spec 019's session test raced after "Naslednja igra"; the test now waits for the old sheet to go, then 9 of 9 runs passed. It failed once more under load before that, so CI may still show it. The reported deal itself cannot be replayed: it was not kept.
+**Broken:** WebKit session 17 of spec 019's session test raced after "Naslednja igra"; the test now waits for the old sheet to go, then 9 of 9 runs passed. It failed once more under load before that, so CI may still show it. CI's first run failed spec 019's reload test: it read the result sheet before the review had loaded. The test now waits for the sheet to settle. The reported deal itself cannot be replayed: it was not kept.
 **Next:** the user checks the review on the phone; on 12 Dec, the refresh of `docs/sprint-1.md` (D193).
 
 ## 2026-12-06 — spec 022 done; spec 023 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11r)

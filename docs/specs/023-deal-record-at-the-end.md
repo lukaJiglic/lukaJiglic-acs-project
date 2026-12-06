@@ -177,6 +177,7 @@ Row 31's first version only removed the record check. It was not caught, because
 - Binding (`src/app/engine-wasm`) `cargo test --release`: 38 passed (2 new); clippy clean on the host and on `wasm32-unknown-unknown`. The review test runs 1,500 deals, 170 s here in a release build.
 - App: eslint, vue-tsc and the style check clean. Vitest 174 passed, 2 skipped, no unhandled errors. Planted faults 28 to 31 caught.
 - Browser suite, Chromium and WebKit: 83 passed, 2 skipped, 3 failed in the full run. Two were this spec's browser test, which still read the removed storage key; fixed, then 2 of 2 passed. The third was WebKit session 17 of spec 019's criterion 63: after "Naslednja igra" the old result sheet was still shown, the race already fixed in `table.spec.ts`. `sessions.spec.ts` now waits for the sheet to go, as `table.spec.ts` does. After that, session 17 failed once more under load, then passed 9 of 9 runs.
+- CI on `7c4d9d9`: six workflows green; the app workflow failed spec 019's reload test (criterion 49, Chromium, random). It compared the result sheet right after the reload, before the review had come back from the worker. The test now waits for the sheet to settle; 6 of 6 passed locally.
 - `check_skeleton.py` 10 of 10; `check_models.py` passes. Build: precache 29 files, 8.70 MB (limit 15 MB).
 
 ### Review pass

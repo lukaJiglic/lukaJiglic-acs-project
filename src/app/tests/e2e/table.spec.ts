@@ -227,7 +227,10 @@ test.describe('criterion 49: reload, then "Nadaljuj"', () => {
         await tap(page, '[data-test=resume]')
         await page.locator('[data-test=table]').waitFor()
         if (place === undefined) await waitForTurn(page)
-        expect(await tableState(page), `reload ${reloads + 1} (${place ?? 'user'})`).toEqual(before)
+        // On the result sheet the deal's review (spec 023) comes from the
+        // worker after the reload; wait until the sheet has settled.
+        const after = place === 'result' ? await settled(page) : await tableState(page)
+        expect(after, `reload ${reloads + 1} (${place ?? 'user'})`).toEqual(before)
         reloads++
       }
       let resultReloaded = false
