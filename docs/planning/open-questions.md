@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 35 — spec 024, the network's signals measured (asked 2026-12-07)
+## Batch 35 — spec 024, the network's signals measured (asked 2026-12-07, answered the same day: "All recommended"; see D196)
 
 Spec 023 is done and the user checked it on the phone ("looks great. Continue"). Next in D82 is step 6, explanations. Spec 024 measures the released network's Q, value, partner and card-location heads on held-out deals (G8 to G10), checks Q on actions the network did not take by playing the deal out, and proposes the coach and grade thresholds of D93 and D95. Drafted with 25 criteria and reviewed once. Reasons in its section "Open points for the user".
 

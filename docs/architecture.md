@@ -48,6 +48,10 @@ The LaTeX source of the course report, on the course's ERK template. Nine sectio
 
 A Python package. The Rust engine steps many games at once through a PyO3 module; the network runs in PyTorch on the GPU in batches (D111). PPO with a full-information critic (D14). A transformer over play and bid tokens with a state token (D18, D30), and an MLP control. Native Windows, pinned CUDA wheel (D55).
 
+### The signals of a release — built (spec 024)
+
+`tarok_train/signals.py` measures a released weight file: the partner head (G8), the card-location head (G9), Q and the value head against the deal's result (G10), and Q of actions not taken by playouts. A playout forks a deal: the environment is replayed to the decision once and checked against the recorded seat and a checksum of state and mask, its `get_state` is restored into new environments of the same size and seed, the action is forced and the network plays on with a new actor per copy (the acting cache is keyed by the deal counter, which a fork keeps). Four actions are played out per decision: the best and second by Q, a random other and the rule bot's. `--record` writes the full per-decision arrays to an `.npz` file. The output is `models/<release>/signals.json`; `tools/report_data.py` turns its main numbers into `report/generated/signals.tex`.
+
 ### The collection of an update — built (spec 016)
 
 `tarok_train/train.py`, class `Trainer`. One update collects seat-deals, then runs PPO on them. The config key `[ppo] collection` picks one of two ways to collect (D146):
