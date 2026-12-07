@@ -53,3 +53,8 @@ opt-level = 2
 [[test]]
 name = "thirty_five_count"
 required-features = ["arena"]
+
+# A measurement of the claims of tarok-c1: ignored; run by hand with --ignored.
+[[test]]
+name = "claims_measure"
+required-features = ["arena"]

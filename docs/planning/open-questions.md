@@ -75,6 +75,66 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 39 — spec 032, bigger networks, other improvements, evaluation (asked 2026-12-07)
+
+Spec 032 is drafted from D204 to D207: `docs/specs/032-choices-before-the-first-card.md`. Items A to D are its open points. Items E to H answer the user's request: "Think about bigger networks, and other improvements that could be made, soon we need thorough evaluation." No training run starts without a separate yes (D208).
+
+Facts (checked 2026-12-07): GPU GTX 1660 SUPER, 6,144 MiB. `tarok-c1` is a transformer of width 256 with 4 layers, 3,767,590 parameters, f16 file 7.5 MB. Its run took 7.1 to 7.3 s per update with 512 tables, peak 4,570 MiB under a limit of 5,000 MiB, of which the acting cache took 2,080 MiB; 3,000 updates take about 6 hours. On the user's phone a move takes median 63 ms, p95 121 ms; the limit is 500 ms (G14). From update 3,000 to 6,000 the network still gained h = +0.078 against itself.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 032: criteria 1 to 22 and readings 1 to 4 | (a) approve; (b) correct by number | **(a).** Part 1 is the measured fix: with the most likely action, opponents made 1 claim in 3,000 deals instead of 349. |
+| B | The failed-claim penalty (D206): size and scope | (a) the value the declarer's side writes for the failed bonus, kontra included; opponents' trula and kralji only; (b) the same value, for every announcer of a failed trula, kralji, kralj ultimo or pagat ultimo; (c) twice the value, scope as (b) | **(b).** One plain rule: the announcer pays. Example, a failed kralji against a three: the announcer's reward goes from −13.3 to −33.3 points, its partner's from −13.3 to −6.7. The cost moves to the seat that made the claim. Rewards always sum to zero, so each declarer-side seat's gain rises from +13.3 to +20.0; a kontra on the claim doubles that, which also makes the declarers' kontra more attractive. |
+| C | The fine-tune's config (part 3) | (a) early-phase targets halved: bidding 0.1, contract choice 0.015, king call 0.175, talon pick 0.225, discard 0.3, announcements 0.125; play stays 0.25; min weight 0.001; 1,000 updates, about 2 hours; (b) as (a) with 2,000 updates, about 4 hours; (c) early targets at a tenth of random play, 1,000 updates | **(a).** A short, measured step. The min weight goes down because the 0.01 floor may hold the entropy above a lower target (inferred, not measured). Criterion 18 shows whether more is worth it. |
+| D | The user's check of part 1 | (a) after part 1 is in the app, the user plays a few deals and says whether the early play looks better; the run ask of part 3 comes after that; (b) no check; the run ask follows part 2 directly | **(a).** The complaint came from the user's games. A few deals show whether part 1 already fixes most of it. |
+| E | A bigger network | (a) not now; train 256 × 4 longer; (b) a trial of 6 layers at width 256: about 5.3 M parameters, f16 file about 11 MB, about 1.5 × the compute per move, phone p95 about 180 ms, a 3,000-update run about 9 hours; the acting cache grows by about 1 GB, so the run needs fewer tables or a memory trial first; (c) a trial of width 384 with 6 layers and feed-forward 1,536: about 11.5 M parameters, file about 23 MB, about 3.4 × the compute, phone p95 about 410 ms, a 3,000-update run 18 hours or more and fewer tables to fit 6 GB | **(b), after spec 033.** It stays well inside the phone limit. On the card it needs a memory trial first. (c) leaves little margin on the phone. All sizes and times are Claude's estimates from the parameter count; the trial measures them. |
+| F | Other improvements, choose any | 1. **Search in play** for the early decisions. Before a talon pick, a discard, a claim or a kontra, the agent plays out each candidate with the network. The hidden cards are drawn again from what it can see. It takes the candidate with the best mean. No training. It needs a new Rust playout (spec 024's are Python and use the true deal). It must fit the 500 ms limit. 2. **Suit symmetry**: each training deal gets its suits permuted at random. The rules treat the four suits alike (inferred; to be checked in the engine). 3. **`rule-v0` in the opponent pool**: about 10% of the opponent seats, so the agent meets a player that is not itself. 4. **Learning-rate decay** over the last third of a run. 5. **Longer training** of 256 × 4 from `tarok-c1` (the same as E a). | **1 and 5.** 1 aims straight at the user's complaint and needs no GPU time. 5 has a measured gain. 2 is next if the suite shows the network short of data. |
+| G | Spec 033, the evaluation suite | (a) all six parts below; (b) E1 and E3 only | **(a).** Each part answers a different question; together they show where the agent is weak, not only how strong it is. |
+| H | Order | (a) spec 032 in full, then 033, then the improvements of E and F, each run asked separately; (b) 033 before part 3 of 032 | **(a).** D205 wants the fine-tune now; criterion 18 of 032 measures it. The suite then measures it again with everything else. |
+
+The parts of spec 033 (item G):
+
+- **E1. Strength ladder.** h with its interval against random, silent random, `rule-v0`, `tarok-c1` and every later release. 10,000 deals in eight seatings each; evaluation seeds apart from training seeds.
+- **E2. Decision loss per phase.** Fixed sets of positions, about 2,000 per kind: bids, king calls, talon picks, discards, claims, kontras and card plays. For each, the loss of the chosen action against the best one by playouts on redrawn hidden cards.
+- **E3. Contract and claim table.** Per contract: how often bid, the declarer's win rate, mean points. Per bonus and side: claim rate and success rate. Kontra rate and success. Next to the same table for `rule-v0`.
+- **E4. Fixed test hands.** Hand-built positions with a clear answer, for example a talon packet with the called king, or a kralji claim with all four kings. Written by the user or by Claude from the sources and checked by playouts. Reported as a pass rate.
+- **E5. The user's games.** The app keeps deal records (spec 023). A script reads exported records and gives E2's loss for the agent's moves in them.
+- **E6. One report.** A script writes E1 to E5 into one markdown file per model, for the course report.
+
+## Batch 38 — the agent's choices before the first card (asked 2026-12-07, answered the same day: A a, B b, C b, D a; see D204 to D208)
+
+The user plays against the agents: card play is good, but the bids, the talon pick, the discards, the claims and the kontras are often poor. D203: the claim scoring stays; the signal is to be stronger.
+
+Measured (2026-12-07, `src/bots/tests/claims_measure.rs`, `tarok-c1` in all four seats, 3,000 deals, seed 37000):
+
+| | Drawn from the policy (as the app, D188 A) | Most likely action |
+|---|---|---|
+| Opponent trula claims, failed | 198, 158 | 1, 0 |
+| Opponent kralji claims, failed | 151, 144 | 0, 0 |
+| Declarer's side trula claims, failed | 384, 169 | 180, 22 |
+| Declarer's side kralji claims, failed | 93, 75 | 0, 0 |
+| Points to the declarer's side from failed opponent claims | 12,100 | 0 |
+
+The failed opponent claims had a policy probability of 2.5% to 3.4% (median). The network rates them low; the app draws them anyway. Training keeps every phase's policy spread on purpose: the entropy targets are a quarter of random play's entropy (D136, D149), with a floor on the weight.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | How the agent chooses in the app and the arena | (a) the most likely action before the first card (bidding, king call, talon, discard, announcements, kontra), drawn in card play; (b) the most likely action everywhere; (c) drawn, but actions under 10% are dropped first; (d) as now | a, if the measurement in D does not show (b) or (c) clearly stronger |
+| B | A training change for the early phases (lower entropy targets, then a fine-tune of `tarok-c1`) | (a) not now; decide after A is in the app and the user has played; (b) now, in the same spec | a |
+| C | A training-only penalty for the announcer of a failed claim | (a) not now: with its most likely action the network makes almost no failing opponent claim; (b) now | a |
+| D | Spec and order | (a) spec 032, built next before 025: the choice rule in the bots crate and the app, measured against `rule-v0` and against the current agent on 10,000 deals in eight seatings (D184 D), the claim count above repeated, the strength line in Settings updated; (b) after 030 | a |
+
+## Batch 37 — who is scored for an opponent's announcement (asked 2026-12-07; withdrawn the same day: the scoring stays, the training signal is to be stronger; see D203)
+
+The user: "when someone who is not playing makes a claim, like trula or kings, they should be the ones scored." Now the engine writes an opponent's announced bonus in the declarer's side's entries only: a failed kralji announced by an opponent is +20 for the declarer and the partner (×2 per kontra level), and the announcer writes nothing (D141, spec 009 criteria 18 to 22). This follows the paper rule of the sources: the declarer and the partner write, the opponents write nothing (research/01, scoring; PAG, SLW). In training the announcer already loses by it, but its partner loses the same (reward = own entry minus the mean of the other three).
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Who writes an announced bonus of an opponent | (a) only the announcer: +value if made, −value if failed; the declarer's side writes nothing for it; (b) both opponents write it, as the partner writes the declarer's score; (c) the announcer writes it and the declarer's side the opposite; (d) keep the paper rule | a |
+| B | Which announcements | (a) trula, kralji, kralj ultimo, pagat ultimo; an announced valat keeps D141 5 a; (b) trula and kralji only; (c) all five, valat too | a |
+| C | Silent trula and kralji held by the opponents (now −10 for the declarer's side) | (a) unchanged; (b) the opponents write them too | a |
+| D | Spec and order | (a) spec 032 drafted now and built next, before 025, as spec 031 was: scenario tests, a new engine version, a count of changed deals; `tarok-c1` stays until the count is known; (b) after 030 | a |
+
 ## Batch 36 — spec 031 (35 plus a card) and what the coach measures (asked 2026-12-07, answered the same day: "All recommended"; see D198 to D202)
 
 The user found that the engine scores exactly 35 card points as a loss and decided that 35 plus a card wins (D197). Spec 031 is drafted for it. Spec 024 is built: Q is off by about +58 for actions the network plays with π under 1%. From 1% up, Q gaps are 4 to 12 points larger than the playout loss. The rule bot's Q gap overstates its loss by 13.

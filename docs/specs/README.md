@@ -57,3 +57,6 @@ Tool and model: ...
 | 021 | [Report skeleton](021-report-skeleton.md) | done 2026-11-30 (`report/`, `tools/report_data.py`, `check_report.py`, `build_report.py`) |
 | 022 | [The trained network as a level in the app](022-network-level-in-app.md) | done 2026-12-06 |
 | 023 | [The deal record at the end of a deal](023-deal-record-at-the-end.md) | done 2026-12-06 |
+| 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
+| 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
+| 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | draft 2026-12-07; criteria wait for Batch 39 A to D |

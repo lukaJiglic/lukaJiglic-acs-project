@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-07 — the agent's early choices: claims measured, spec 032 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11w)
+
+**Done:** The user reported failed opponent claims and poor early play by the agents. Batch 37 (who writes an opponent's claim) was withdrawn: the paper scoring stays and the training signal is to be stronger (D203). The claims of `tarok-c1` were measured and Batch 38 answered (D204 to D208): the most likely action before the first card, a fine-tune with lower early entropy targets, a training-only penalty for the announcer of a failed claim, spec 032 next, and an explicit ask before any retraining. Spec 032 is drafted with 22 criteria. Batch 39 holds its open points and Claude's proposals on bigger networks, other improvements and an evaluation suite (spec 033).
+**Measurements:**
+- `src/bots/tests/claims_measure.rs`, `tarok-c1` in all four seats, 3,000 deals, seed 37000, 861 s on the CPU. Drawn from the policy: opponents made 198 trula claims (158 failed) and 151 kralji claims (144 failed); the declarer's side 384 trula (169 failed) and 93 kralji (75 failed). Failed opponent claims gave the declarer's side 12,100 points; their median policy probability was 0.034 (trula) and 0.025 (kralji). Most likely action: opponents 1 trula claim (0 failed), 0 kralji; the declarer's side 180 trula (22 failed), 0 kralji.
+**Broken:** nothing new.
+**Next:** the user answers Batch 39; then spec 032 is built, part 1 first.
+
 ## 2026-12-07 — spec 031 built: 35 points plus a card wins (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11v)
 
 **Done:** Batch 36 answered "All recommended" (D198 to D202): spec 031 approved and built next; `tarok-c1` stays; the coach of spec 026 uses the Q gap and flags π under 1%; G9 recorded as not met. Spec 031 built from its criteria, tests first. The engine decides a card-point win at 106 thirds (35 points plus a card) in the normal contracts, the radelc's "won" and solo brez; klop is unchanged. Engine 0.5.0; the Python and WASM modules rebuilt. The result sheet shows "35 točk in ena karta → dobljeno" for such a win. `check_models.py` warns about a release of an older engine. A separate Opus review pass found nine points; all worked in.
