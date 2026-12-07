@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-07 — spec 031 built: 35 points plus a card wins (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11v)
+
+**Done:** Batch 36 answered "All recommended" (D198 to D202): spec 031 approved and built next; `tarok-c1` stays; the coach of spec 026 uses the Q gap and flags π under 1%; G9 recorded as not met. Spec 031 built from its criteria, tests first. The engine decides a card-point win at 106 thirds (35 points plus a card) in the normal contracts, the radelc's "won" and solo brez; klop is unchanged. Engine 0.5.0; the Python and WASM modules rebuilt. The result sheet shows "35 točk in ena karta → dobljeno" for such a win. `check_models.py` warns about a release of an older engine. A separate Opus review pass found nine points; all worked in.
+**Measurements:**
+- rule-v0 self-play, 20,000 deals, seed base 31000: 157 deals (0.79%) change their result (ena 108, dve 37, tri 5, solo tri 4, solo dve 2, solo ena 1, klop 0).
+- Binding parity file: 1 of 1,000 rule deals changed (deal 753, ena, −30 → +30).
+- Planted faults: 3 of 3 caught in the engine (threshold 105, solo brez at 36, the radelc's "won" at 36); 3 of 3 wrong conditions of the app line caught.
+- Tests: engine 320, bots 60, binding 38, app 178, Python 466, tools 99. Two spec 012 tests now read arena files written again on 0.5.0 (`-e050`); spec 011's files stay.
+**Broken:** `signals.py` no longer runs on `tarok-c1` (it refuses another engine version); `evaluate.py` needs `--other-engine` for its checkpoints. Not changed.
+**Next:** the user checks the Slovenian wording of the new result line; then spec 025 (explanation panel) is drafted.
+
 ## 2026-12-07 — spec 024 built: the network's signals measured (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11u)
 
 **Done:** Batch 35 answered "All recommended" (D196). Spec 024 built from its criteria: `tarok_train/signals.py` and 23 tests, a run on `tarok-c1`, `models/tarok-c1/signals.json`, a section in `MODEL.md`, `report/generated/signals.tex`. Two separate Opus review passes found 10 and 7 points before any commit; all worked in (spec 024, "Review of the build"). The user found that the engine scores exactly 35 card points as a loss; D197 makes 35 plus a card a win, and spec 031 is drafted for it. The playout check now also plays the rule bot's action and records the network's probability of each action.

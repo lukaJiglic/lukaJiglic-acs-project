@@ -310,7 +310,7 @@ Five players (PAG): dealer deals to the other four and sits out. He scores nothi
 
 | # | Variation point | Options seen | Official (TARZS, 3p) |
 |---|---|---|---|
-| 42 | Winning threshold | At least 36 (TZS10, PAG, HRW). More than 35, i.e. 35 + two blanks (TN). 35 + one card (PAG variation). SLW: exactly 35 is a loss with no difference | 36 |
+| 42 | Winning threshold | At least 36 (TZS10, PAG, HRW). More than 35, i.e. 35 + two blanks (TN). 35 + one card (PAG variation). SLW: exactly 35 is a loss with no difference. Project: 35 + one card since D197 (2026-12-07) | 36 |
 | 43 | Rounding of the difference | Nearest 5 (PAG 4p default). Exact (TZS10, PAG 3p and high-stakes, VAL snippet). Exact by default, 5 by agreement (TN) | Exact, no rounding |
 | 44 | Partner's share | Same as declarer (PAG, SLW). Half of declarer's score (TN). Per-player payments (PAG money game) | Not applicable in 3p |
 | 45 | Paper or money scoring | Only declarer's side writes (PAG, TZS10). Each loser pays a winner. A soloist collects from all three (PAG money game). Settle against the table average (PAG variation) | Declarer writes |

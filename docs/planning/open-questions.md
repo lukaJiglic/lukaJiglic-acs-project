@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 36 — spec 031 (35 plus a card) and what the coach measures (asked 2026-12-07; open)
+## Batch 36 — spec 031 (35 plus a card) and what the coach measures (asked 2026-12-07, answered the same day: "All recommended"; see D198 to D202)
 
 The user found that the engine scores exactly 35 card points as a loss and decided that 35 plus a card wins (D197). Spec 031 is drafted for it. Spec 024 is built: Q is off by about +58 for actions the network plays with π under 1%. From 1% up, Q gaps are 4 to 12 points larger than the playout loss. The rule bot's Q gap overstates its loss by 13.
 

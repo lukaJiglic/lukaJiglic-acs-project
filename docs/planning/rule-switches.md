@@ -77,7 +77,7 @@ Columns: ID, name, options (default first), affects, agent, tier, sources, playe
 
 | ID | Name | Options (default first) | Affects | Agent | Tier | Sources | Description |
 |---|---|---|---|---|---|---|---|
-| S24 | Winning threshold (#42) | (a) 36 card points; (b) 35 points plus one extra card | scoring | scoring | T1 | a: TZS10, PAG, TN ("more than 35"), HRW. b: PAG variation | How many points the declarer's side needs. |
+| S24 | Winning threshold (#42) | (a) 36 card points; (b) 35 points plus one extra card | scoring | scoring | T1 | a: TZS10, PAG, TN ("more than 35"), HRW. b: PAG variation | How many points the declarer's side needs. **Default b since D197** (2026-12-07; engine 0.5.0, spec 031): 106 thirds of a point, a count of 35 with one card left over. Solo brez the same. |
 | S25 | Rounding of the difference (#43, #46) | (a) nearest 5, also for klop entries; (b) exact | scoring | scoring | T0 | a: PAG 4p. b: TZS10, TN default, VAL (snippet) | Whether scores are rounded to fives. |
 | S26 | Partner's share (#44) | (a) same as declarer; (b) half of declarer's score | scoring | scoring | T0 | a: PAG, SLW. b: TN | What the partner writes. |
 | S27 | Scoring model (#45) | (a) paper: declarer's side writes, opponents nothing; (b) money: each loser pays a winner, a soloist collects from all three, mondfang paid to each player; (c) settle against the table average | scoring, session | scoring | T2 | a: PAG, TZS10. b, c: PAG money game | How results are written up. |
@@ -249,6 +249,7 @@ Preset "Default" = the user's table. The first model trains on it. Changes to th
 | S18 | a, four levels | |
 | S25 | a, nearest 5 | |
 | S26 | a, same as declarer | |
+| S24 | b, 35 points plus one card | D197 (2026-12-07). 106 thirds of a point; engine 0.5.0, spec 031. |
 | S28 | b, 35 or more | |
 | S29 | a, −20 | |
 | S33 | a, only on a win | |

@@ -32,6 +32,7 @@ The first released weights of Tarok trener: transformer 12 of spec 012 at update
 ## Training
 
 - Engine 0.4.0, the Default preset with odprti berač and barvni valat off, encoding version 1.
+- Since engine 0.5.0 (spec 031, D197) 35 points plus a card wins; this network was trained when 35 was always a loss. It is kept as the release (D200). In 20,000 rule-v0 deals at seed 31000, 157 (0.79%) change their result under the new rule. `tools/check_models.py` warns about the older engine.
 - 6,000 updates; 215,638,486 decisions played, 194,178,621 of them by the trained network's seats (about 90%) and 21,459,865 by past checkpoints' seats.
 - Updates 1 to 3,000: commit `6748bb8`. The three resumed parts to 6,000 (from updates 3,000, 4,400 and 5,700, after the stops of spec 012 stage (h)): commit `d2ef488`. Their `run-info-from-*.json` name no config file; the config is `src/train/configs/full-c-transformer.toml`.
 - Trained with the engine module `0b92f566a760ceef`. This release is run by the Rust forward pass of spec 020, which replaces that module for play (D130).
