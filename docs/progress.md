@@ -12,6 +12,21 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-07 — spec 024 built: the network's signals measured (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11u)
+
+**Done:** Batch 35 answered "All recommended" (D196). Spec 024 built from its criteria: `tarok_train/signals.py` and 23 tests, a run on `tarok-c1`, `models/tarok-c1/signals.json`, a section in `MODEL.md`, `report/generated/signals.tex`. Two separate Opus review passes found 10 and 7 points before any commit; all worked in (spec 024, "Review of the build"). The user found that the engine scores exactly 35 card points as a loss; D197 makes 35 plus a card a win, and spec 031 is drafted for it. The playout check now also plays the rule bot's action and records the network's probability of each action.
+**Measurements:** (all in spec 024 Results; relative points = reward x 50; 95% intervals over deals)
+- 5,000 held-out deals (seed base 24000), 316,079 decisions; 715 s on the GPU.
+- G8 met: declarer 76.8% (75.7 to 78.0) against chance 33.3%; opponent 89.4% (88.7 to 90.1) against 50%.
+- G9 not met: 6.3% (6.3 to 6.4) better than uniform; 10% needed.
+- G10: Q of the action taken, mean error +0.1, mean absolute error 25.9, correlation 0.61. Per phase up to +4.2.
+- Playouts, 1,000 decisions x 32 x 4 actions: Q is above the playouts by +58.4 for actions with π under 1%; from 1% up the interval contains 0.
+- Q gaps are 4.3 to 12.3 points larger than the playout loss for actions with π of 1% or more (paired intervals above 0). The rule bot's Q gap overstates its loss by 13.2 (10.0 to 16.4).
+- The f32 checkpoint against the f16 release: Q differs by at most 0.51 relative points; best by Q differs in 0.10% of decisions with a choice.
+- Planted faults: 6 of 6 caught.
+**Broken:** nothing. G9 is not met. Read by Claude: a coach on raw Q gaps would stop the learner more often than its playout losses justify.
+**Next:** the user answers Batch 36 (spec 031's criteria, and what the coach and the grades measure); on 12 Dec, the refresh of `docs/sprint-1.md` (D193).
+
 ## 2026-12-07 — spec 024 drafted: the network's signals measured (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11t)
 
 **Done:** The user checked spec 023 on the phone ("looks great. Continue"). CI green on `e991052`. Spec 024 drafted from D82 step 6: it measures the Q, value, partner and card-location heads of `tarok-c1` on held-out deals (G8 to G10), checks Q on actions not taken by playouts, and proposes the thresholds of D93 and D95. A separate Opus review pass over the draft found ten points; all worked in (spec 024, "Review of the draft"). The spec also proposes the order of specs 025 to 030.

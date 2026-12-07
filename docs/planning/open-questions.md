@@ -75,6 +75,18 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 36 — spec 031 (35 plus a card) and what the coach measures (asked 2026-12-07; open)
+
+The user found that the engine scores exactly 35 card points as a loss and decided that 35 plus a card wins (D197). Spec 031 is drafted for it. Spec 024 is built: Q is off by about +58 for actions the network plays with π under 1%. From 1% up, Q gaps are 4 to 12 points larger than the playout loss. The rule bot's Q gap overstates its loss by 13.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 031's criteria 1 to 12 and readings 1 to 3 | (a) approve; (b) correct by number | a |
+| B | Number and order of spec 031 | (a) 031, built next, before 025; (b) after 030 | a |
+| C | The released network after spec 031 | (a) keep `tarok-c1`; criterion 8 counts the deals that change; (b) retrain | a |
+| D | What the coach and the grades of spec 026 measure | (a) Q gap, and an action with π under 1% is always flagged; thresholds set in spec 026 with the 4 to 12 point overstatement in mind; (b) Q gap alone, the thresholds of spec 024's proposal; (c) playouts in the app | a |
+| E | G9 (card-location head) not met: 6.3%, 10% needed | (a) record it as not met in the report; (b) a training change for the head | a |
+
 ## Batch 35 — spec 024, the network's signals measured (asked 2026-12-07, answered the same day: "All recommended"; see D196)
 
 Spec 023 is done and the user checked it on the phone ("looks great. Continue"). Next in D82 is step 6, explanations. Spec 024 measures the released network's Q, value, partner and card-location heads on held-out deals (G8 to G10), checks Q on actions the network did not take by playing the deal out, and proposes the coach and grade thresholds of D93 and D95. Drafted with 25 criteria and reviewed once. Reasons in its section "Open points for the user".
