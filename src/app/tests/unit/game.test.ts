@@ -114,6 +114,7 @@ function result(partial: Partial<DealResult>): DealResult {
     declarerPoints: 0,
     opponentsPoints: 0,
     declarerWon: false,
+    wonOnACard: false,
     contract: 1,
     declarer: 0,
     partner: 2,

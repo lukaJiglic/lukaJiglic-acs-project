@@ -13,6 +13,8 @@ Built so far:
 
 - Spec 010 (flow C): klop, berač, solo brez and valat as a contract, kontra on the game in the high contracts, and radelci. See "Deal flow C" below. The crate version went to 0.4.0 with it.
 
+- Spec 031: 35 points plus a card wins (D197, S24 b). The declarer's side needs 106 thirds of a point on card points, in the normal contracts and in solo brez. The crate version went to 0.5.0 with it.
+
 Pinned off (D44): odprti berač and barvni valat. They are built behind one switch, `Rules::extra_contracts`, off by default (spec 010, criteria 46 to 60; D165, D168). With it off their slots stay masked and their features zero.
 
 ## Layout

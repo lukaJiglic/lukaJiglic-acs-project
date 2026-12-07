@@ -169,6 +169,7 @@ export const sl = {
   'result.pointsLine': 'igralec {d} · nasprotniki {o}',
   'result.won': 'dobljeno',
   'result.lost': 'izgubljeno',
+  'result.onACard': '35 točk in ena karta → dobljeno',
   'result.kontraLine': '{target}: {level} ×{factor}',
   'result.radelc': 'radelc ×2',
   'result.game': 'igra',

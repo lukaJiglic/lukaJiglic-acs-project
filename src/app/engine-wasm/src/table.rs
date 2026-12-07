@@ -134,6 +134,9 @@ pub struct DealResult {
     pub declarer_points: u8,
     pub opponents_points: u8,
     pub declarer_won: bool,
+    /// The declarer's side won on card points with 35 points plus a card,
+    /// 106 thirds (D197, spec 031). The result sheet names it.
+    pub won_on_a_card: bool,
     pub contract: Option<u8>,
     pub declarer: Option<u8>,
     /// The partner, from the whole deal: shown after the deal only.
@@ -445,6 +448,7 @@ pub fn result_of(game: &Game, seed: u64) -> Option<DealResult> {
         declarer_points: score.declarer_points(),
         opponents_points: score.opponents_points(),
         declarer_won: score.declarer_won(),
+        won_on_a_card: score.won_on_a_card(),
         contract: public.contract().map(|c| c.index() as u8),
         declarer: public.declarer().map(|s| s.index() as u8),
         partner: game.full().partner().map(|s| s.index() as u8),

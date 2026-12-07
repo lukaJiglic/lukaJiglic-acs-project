@@ -175,9 +175,14 @@ def test_c05_two_thousand_deals_with_the_kind_in_all_four_seats_end_and_stay_leg
 
 
 def arena_files(seed: int, b: str):
-    stem = RESULTS / f"rule-v0-vs-{b}-{seed}"
-    summary = json.loads(stem.with_suffix(".json").read_text(encoding="utf-8"))
-    deals = json.loads((RESULTS / f"rule-v0-vs-{b}-{seed}-deals.json").read_text(encoding="utf-8"))
+    # The arena's files written on engine 0.5.0 (spec 031: 35 points plus a card wins). The
+    # files without "-e050" are spec 011's, written on 0.4.0; a few deals score differently.
+    stem = f"rule-v0-vs-{b}-{seed}-e050"
+    summary = json.loads((RESULTS / f"{stem}.json").read_text(encoding="utf-8"))
+    deals = json.loads((RESULTS / f"{stem}-deals.json").read_text(encoding="utf-8"))
+    import tarok_env
+
+    assert summary["engine_version"] == tarok_env.ENGINE_VERSION, "write the arena files again on this engine"
     return summary, deals
 
 

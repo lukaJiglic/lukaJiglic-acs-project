@@ -64,6 +64,8 @@ export interface DealResult {
   declarerPoints: number
   opponentsPoints: number
   declarerWon: boolean
+  /** Won on card points with 35 points plus a card, 106 thirds (D197, spec 031). */
+  wonOnACard: boolean
   contract: number | null
   declarer: number | null
   partner: number | null

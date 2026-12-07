@@ -19,7 +19,7 @@ use tarok_engine::record::Record;
 use tarok_engine::vecenv::{DEALS_PER_RUN, VecEnv};
 use tarok_engine::{
     Action, Card, CardSet, Contract, Deal, EventKind, Game, Phase, Rank, Seat, Suit, Target,
-    points, trick,
+    points, score, trick,
 };
 
 fn seat(index: u8) -> Seat {
@@ -413,15 +413,15 @@ fn c07_c17_c20_c23_the_trick_rules_of_each_contract() {
 
 #[test]
 fn c20_to_c22_solo_brez() {
-    // Seed 3083: seat 2 wins with 36 or more: +80.
+    // Seed 3083: seat 2 wins with 35 points plus a card or more (106
+    // thirds, D197): +80. The talon is not in the declarer's tricks.
     let game = high(3083, Contract::SoloBrez);
     assert_eq!(game.public().declarer(), Some(C));
-    let score = game.score().unwrap();
-    assert!(score.declarer_points() >= 36);
+    assert!(points::thirds(game.public().tricks_won(C)) >= score::THIRDS_TO_WIN);
     flat(&game, [0, 0, 80, 0]);
-    // Seed 203: seat 3 loses: -80.
+    // Seed 203: seat 3 loses with fewer than 106 thirds: -80.
     let game = high(203, Contract::SoloBrez);
-    assert!(game.score().unwrap().declarer_points() < 36);
+    assert!(points::thirds(game.public().tricks_won(D)) < score::THIRDS_TO_WIN);
     flat(&game, [0, 0, 0, -80]);
     // Seed 368: the mond of seat 1 falls to the škis in play: -20 for it,
     // next to the declarer's -1,280 (mort, 16 x 80).
@@ -949,7 +949,7 @@ fn c38_a_record_holds_the_radelci_and_replays() {
         let game = seeded_game_c(seed, radelci);
         let record = Record::of_game(seed, &game).unwrap();
         assert_eq!(record.radelci, radelci);
-        assert_eq!(record.engine_version, "0.4.0");
+        assert_eq!(record.engine_version, "0.5.0");
         let parsed = Record::from_json(&record.to_json()).unwrap();
         let replayed = parsed.replay().unwrap();
         assert_eq!(replayed.score(), game.score());

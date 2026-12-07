@@ -9,6 +9,10 @@ that MODEL.md gives for the weight file must match the file. The file's header m
 MODEL.md: the format (tarok-weights, version 1), the network kind, its sizes and the encoding version.
 With no release folder the check passes and says so. Exit code 0 when everything holds,
 1 when something does not.
+
+A release trained with another engine version than the one in src/engine/Cargo.toml gets a
+warning, not a failure (spec 031, criterion 5): the rules may have changed since, as with
+35 points plus a card in engine 0.5.0 (D197). It still plays.
 """
 
 from __future__ import annotations
@@ -37,6 +41,27 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def engine_version(cargo: Path = ROOT / "src" / "engine" / "Cargo.toml") -> str:
+    """The engine version in the engine crate's Cargo.toml."""
+    match = re.search(r'^version = "([^"]+)"', cargo.read_text(encoding="utf-8"), re.MULTILINE)
+    return match.group(1) if match else "unknown"
+
+
+def engine_warning(folder: Path, engine: str) -> str:
+    """A warning when MODEL.md names another engine version than `engine`; empty if the same."""
+    card = folder / "MODEL.md"
+    if not card.is_file():
+        return ""
+    found = re.search(r"Engine version ([0-9]+(?:\.[0-9]+)*)", card.read_text(encoding="utf-8"))
+    trained = found.group(1) if found else "unknown"
+    if trained == engine:
+        return ""
+    return (
+        f"{folder.name}: trained with engine {trained}; the engine is now {engine}. "
+        "The rules may differ (see src/engine/README.md); it still plays."
+    )
 
 
 def check_release(folder: Path) -> list:
@@ -86,6 +111,9 @@ def main(argv=None) -> int:
         print(f"{models}: no release folder; nothing to check")
         return 0
     problems = [p for folder in folders for p in check_release(folder)]
+    engine = engine_version()
+    for warning in filter(None, (engine_warning(folder, engine) for folder in folders)):
+        print(f"WARN  {warning}")
     for problem in problems:
         print(f"FAIL  {problem}")
     if problems:

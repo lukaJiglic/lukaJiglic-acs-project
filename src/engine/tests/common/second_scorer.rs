@@ -42,6 +42,15 @@ impl Second {
     }
 }
 
+/// 35 points plus a card wins (D197, S24 b), found without thirds: a count
+/// of 36 or more, or a count of 35 with one card left over when the pile is
+/// counted in threes. With two cards left over the count is also 35, but
+/// the opponents hold the extra card.
+pub fn wins_on_points(pile: CardSet) -> bool {
+    let counted = points::count(pile);
+    counted >= 36 || (counted == 35 && pile.len() % 3 == 1)
+}
+
 fn game_value(contract: Contract) -> i32 {
     match contract {
         Contract::Tri => 10,
@@ -189,10 +198,14 @@ pub fn second_score(game: &Game) -> Second {
         // (spec 013, D125).
         side[6] = if our_tricks == 12 { 250 } else { -250 };
     } else {
-        // Game and difference: 36 wins, 35 loses. A kontra on the game
+        // Game and difference: 35 plus a card wins (D197). A kontra on the game
         // multiplies both and nothing else (criterion 26).
         let value = game_value(contract);
-        side[0] = (if declarer_points >= 36 { value } else { -value }) * times(Target::Game);
+        side[0] = (if wins_on_points(declarer_pile) {
+            value
+        } else {
+            -value
+        }) * times(Target::Game);
         side[1] = nearest_five(declarer_points) * times(Target::Game);
 
         // Trula: all three with one side. Kralji: all four with one side.

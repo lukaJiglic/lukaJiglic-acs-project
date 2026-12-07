@@ -104,6 +104,7 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
         <dd data-test="result-declarer">
           {{ t(`seat.${result.declarer}` as Key) }} · {{ result.declarerWon ? t('result.won') : t('result.lost') }}
         </dd>
+        <dd v-if="result.wonOnACard" data-test="result-on-a-card">{{ t('result.onACard') }}</dd>
         <dt>{{ t('result.partner') }}</dt>
         <dd data-test="result-partner">{{ result.partner !== null ? t(`seat.${result.partner}` as Key) : t('result.partnerNone') }}</dd>
         <template v-if="result.contract !== null && result.contract <= 6">

@@ -341,6 +341,38 @@ def test_c40_check_models_passes_on_no_folder_and_on_a_good_release(checkpoints,
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_spec031_c5_check_models_warns_on_another_engine_version(checkpoints, tmp_path):
+    """Spec 031, criterion 5: a release of another engine version is a warning, not a failure."""
+    import hashlib
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("check_models", CHECK_MODELS)
+    check_models = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_models)
+    engine = check_models.engine_version()
+
+    models = tmp_path / "models"
+    rel = models / "old-c1"
+    assert export("--checkpoint", checkpoints["mlp"], "--out", rel, "--no-golden") == 0
+    digest = hashlib.sha256((rel / "model.safetensors").read_bytes()).hexdigest()
+    hidden = W.read(rel / "model.safetensors")[1]["mlp_hidden"]
+
+    def card(version: str) -> None:
+        (rel / "MODEL.md").write_text(
+            f"# old-c1\n\n- Network: mlp (mlp_hidden {hidden}); 1 parameters.\n- File: `model.safetensors`, f16, 1 bytes, SHA-256 `{digest}`.\n"
+            f"- Engine version {version}, encoding version 1, module fingerprint `x`.\n",
+            encoding="utf-8",
+        )
+
+    card("0.0.1")
+    r = run_check(models)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "WARN  old-c1: trained with engine 0.0.1" in r.stdout and f"now {engine}" in r.stdout, r.stdout
+    card(engine)
+    r = run_check(models)
+    assert r.returncode == 0 and "WARN" not in r.stdout, r.stdout + r.stderr
+
+
 def test_c40_check_models_fails_on_a_missing_file_a_wrong_hash_and_a_wrong_header(checkpoints, tmp_path):
     models = tmp_path / "models"
     rel = models / "bad"

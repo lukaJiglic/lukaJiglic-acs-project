@@ -70,8 +70,18 @@ pub const ANNOUNCED_PAGAT_ULTIMO: i32 = 50;
 /// Announced valat.
 pub const ANNOUNCED_VALAT: i32 = 500;
 
-/// The points the declarer's side needs to win: more than half of 70.
-pub const POINTS_TO_WIN: u8 = 36;
+/// What the declarer's side needs to win on card points, in thirds of a
+/// point: 35 points plus a card (D197, S24 b). 106 thirds is 35 1/3, a
+/// count of 35 with one card left over after counting in threes. 105
+/// thirds (35, none left over) and 104 (34 2/3, two left over) lose; with
+/// 104 the opponents hold 35 1/3. Normal contracts, the radelc's "won"
+/// and solo brez all use it (spec 031). Klop keeps its own threshold.
+pub const THIRDS_TO_WIN: u16 = 106;
+
+/// True if a pile of `thirds` wins on card points (D197).
+pub const fn wins_on_card_points(thirds: u16) -> bool {
+    thirds >= THIRDS_TO_WIN
+}
 
 /// The parts of one seat's entry. All are 0 for an opponent, except the
 /// mondfang.
@@ -149,6 +159,9 @@ pub struct Score {
     opponents_points: u8,
     /// The declarer won the contract. False in klop.
     won: bool,
+    /// The declarer's side won on card points with exactly 106 thirds:
+    /// 35 points plus a card (D197).
+    won_on_a_card: bool,
     /// Each seat's radelci after the deal.
     radelci_after: [u8; 4],
 }
@@ -190,12 +203,19 @@ impl Score {
         self.opponents_points
     }
 
-    /// True if the declarer won the contract. A normal contract: 36
-    /// points or more, or, when a valat is scored, a valat for the
-    /// declarer's side (reading 9 of spec 010). A high contract: its aim.
+    /// True if the declarer won the contract. A normal contract: 106
+    /// thirds or more, 35 points plus a card (D197), or, when a valat is
+    /// scored, a valat for the declarer's side (reading 9 of spec 010).
+    /// Solo brez: 106 thirds or more. Another high contract: its aim.
     /// Klop: false.
     pub fn declarer_won(&self) -> bool {
         self.won
+    }
+
+    /// True if the declarer's side won on card points with exactly 35
+    /// points plus a card, 106 thirds (D197). The result sheet names it.
+    pub fn won_on_a_card(&self) -> bool {
+        self.won_on_a_card
     }
 }
 
@@ -209,22 +229,28 @@ pub const fn rounded_difference(points: u8) -> i32 {
 }
 
 /// The game part and the difference part for a normal contract and the
-/// card points of the declarer's side.
+/// pile of the declarer's side in thirds of a point (`points::thirds`).
 ///
-/// - 36 or more is a win: plus the game value, plus the rounded difference.
-/// - 35 or fewer is a loss: minus the game value, and the rounded
+/// - 106 thirds or more is a win (D197): plus the game value, plus the
+///   rounded difference. At 106 thirds the count is 35 and the
+///   difference 0.
+/// - 105 thirds or fewer is a loss: minus the game value, and the rounded
 ///   difference, which is then 0 or negative.
 ///
-/// `None` for a contract that is not normal.
-pub const fn game_and_difference(contract: Contract, points: u8) -> Option<(i32, i32)> {
+/// The difference is taken from the count, rounded once from the thirds
+/// as `points::count` does. `None` for a contract that is not normal.
+pub const fn game_and_difference(contract: Contract, thirds: u16) -> Option<(i32, i32)> {
     let Some(value) = contract.game_value() else {
         return None;
     };
-    let game = if points >= POINTS_TO_WIN {
+    let game = if wins_on_card_points(thirds) {
         value
     } else {
         -value
     };
+    // The count of `points::count`: at most 210 thirds, so it fits a u8.
+    debug_assert!(thirds <= 210, "a pile holds at most 210 thirds");
+    let points = ((thirds + 1) / 3) as u8;
     Some((game, rounded_difference(points)))
 }
 
@@ -262,6 +288,7 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     let opponents_pile = declarer_pile.complement();
     let declarer_points = points::count(declarer_pile);
     let opponents_points = points::count(opponents_pile);
+    let declarer_thirds = points::thirds(declarer_pile);
 
     // What the declarer's side writes. The partner writes the same (S26 a).
     let mut side = ScoreParts::default();
@@ -318,7 +345,7 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     } else {
         // A kontra on the game multiplies the game value and the rounded
         // difference, and nothing else (criterion 26).
-        if let Some((game, difference)) = game_and_difference(outcome.contract, declarer_points) {
+        if let Some((game, difference)) = game_and_difference(outcome.contract, declarer_thirds) {
             let times = announce::multiplier(round.level(Target::Game));
             side.game = game * times;
             side.difference = difference * times;
@@ -435,8 +462,9 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     let won = if side.valat != 0 {
         side.valat > 0
     } else {
-        declarer_points >= POINTS_TO_WIN
+        wins_on_card_points(declarer_thirds)
     };
+    let won_on_a_card = side.valat == 0 && declarer_thirds == THIRDS_TO_WIN;
     // Any valat, announced or silent, gives radelci (D164).
     let gives = side.valat != 0;
     apply_radelci(
@@ -445,6 +473,7 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
             declarer_points,
             opponents_points,
             won,
+            won_on_a_card,
             radelci_after: outcome.radelci,
         },
         Some(declarer),
@@ -544,6 +573,7 @@ pub(crate) fn score_klop(piles: [CardSet; 4], tricks_won: [usize; 4], radelci: [
             declarer_points: 0,
             opponents_points: 0,
             won: false,
+            won_on_a_card: false,
             radelci_after: radelci,
         },
         None,
@@ -584,9 +614,11 @@ pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
         Contract::Berac | Contract::OdprtiBerac => {
             declarer_tricks == 0 && outcome.tricks.len() == crate::play::TRICKS
         }
-        Contract::SoloBrez => declarer_points >= POINTS_TO_WIN,
+        Contract::SoloBrez => wins_on_card_points(points::thirds(outcome.declarer_pile)),
         _ => declarer_tricks == crate::play::TRICKS,
     };
+    let won_on_a_card =
+        contract == Contract::SoloBrez && points::thirds(outcome.declarer_pile) == THIRDS_TO_WIN;
     let value = contract.flat_value().unwrap_or(0);
     let times = announce::multiplier(outcome.round.level(Target::Game));
     let mut parts = [ScoreParts::default(); 4];
@@ -606,6 +638,7 @@ pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
             declarer_points,
             opponents_points,
             won,
+            won_on_a_card,
             radelci_after: outcome.radelci,
         },
         Some(declarer),

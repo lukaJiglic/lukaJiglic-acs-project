@@ -16,7 +16,7 @@
 use tarok_engine::{Card, CardSet, Contract, Game, Seat, Target, points};
 
 use super::reference_winner;
-use super::second_scorer::second_score;
+use super::second_scorer::{second_score, wins_on_points};
 
 /// The ten parts of one seat, in the order of `docs/encoding.md` section
 /// 4: game, difference, trula, kralji, kralj ultimo, pagat ultimo, valat,
@@ -192,7 +192,7 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
                     parts[seat_at(trick.leader, position).index()][7] = -20;
                 }
             }
-            (80, points::count(pile) >= 36)
+            (80, wins_on_points(pile))
         }
         // Criteria 24 and 25: all twelve tricks. The deal may stop at the
         // declarer's first lost trick.
@@ -243,12 +243,12 @@ fn normal(game: &Game, start: [u8; 4]) -> SecondC {
     }
     let d = declarer.index();
     let valat = parts[d][6];
-    // A win: 36 points or more, or, when a valat part is scored, a
+    // A win: 35 points plus a card (D197), or, when a valat part is scored, a
     // positive valat part (the engine's reading 9).
     let won = if valat != 0 {
         valat > 0
     } else {
-        second.declarer_points >= 36
+        wins_on_points(second.declarer_pile)
     };
     let mut radelci = start;
     if start[d] >= 1 {

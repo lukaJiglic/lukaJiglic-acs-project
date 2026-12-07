@@ -48,3 +48,8 @@ required-features = ["arena"]
 # minutes. Overflow checks and debug assertions stay on.
 [profile.dev]
 opt-level = 2
+
+# Spec 031, criterion 8: ignored; run by hand with --ignored.
+[[test]]
+name = "thirty_five_count"
+required-features = ["arena"]

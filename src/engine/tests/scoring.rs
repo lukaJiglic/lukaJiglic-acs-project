@@ -62,14 +62,16 @@ fn c29_each_side_counts_its_cards_and_the_counts_sum_to_70() {
 }
 
 #[test]
-fn c30_declarer_wins_with_36_or_more_and_35_is_a_loss() {
+fn c30_declarer_wins_with_35_plus_a_card() {
+    // D197 (spec 031): 106 thirds or more wins, 35 points plus a card. The
+    // argument is the pile in thirds of a point.
     for contract in NORMAL {
-        for points in 0..=70u8 {
-            let (game, _) = score::game_and_difference(contract, points).unwrap();
-            if points >= 36 {
-                assert!(game > 0, "{contract:?} with {points} is won");
+        for thirds in 0..=210u16 {
+            let (game, _) = score::game_and_difference(contract, thirds).unwrap();
+            if thirds >= 106 {
+                assert!(game > 0, "{contract:?} with {thirds} thirds is won");
             } else {
-                assert!(game < 0, "{contract:?} with {points} is lost");
+                assert!(game < 0, "{contract:?} with {thirds} thirds is lost");
             }
         }
     }
@@ -82,7 +84,8 @@ fn c30_declarer_wins_with_36_or_more_and_35_is_a_loss() {
     assert!(game.score().unwrap().declarer_won());
 
     // The edge in whole deals, by the entries written: 36 points win and
-    // 35 points lose.
+    // 35 points that are not 35 plus a card lose (D197): the second
+    // scorer's rule decides `declarer_won` in `whole_deal_case`.
     whole_deal_case(548, Tri, 36, [0, 10, 10, 0]);
     whole_deal_case(69, Tri, 35, [-10, 0, -10, 0]);
     whole_deal_case(1049, SoloTri, 36, [0, 0, 40, 0]);
@@ -107,7 +110,8 @@ fn whole_deal_case(seed: u64, contract: Contract, points: u8, entries: [i32; 4])
     }
     let score = game.score().unwrap();
     assert_eq!(score.declarer_points(), points, "seed {seed}");
-    assert_eq!(score.declarer_won(), points >= 36, "seed {seed}");
+    let won = common::second_scorer::wins_on_points(second.declarer_pile);
+    assert_eq!(score.declarer_won(), won, "seed {seed}");
     assert_eq!(score.entries(), entries, "seed {seed}");
 }
 
@@ -160,14 +164,14 @@ fn c32_game_values() {
     for (contract, value) in values {
         assert_eq!(contract.game_value(), Some(value));
         // A bare win and a bare loss (difference 0) are plus and minus it.
-        assert_eq!(score::game_and_difference(contract, 36), Some((value, 0)));
-        assert_eq!(score::game_and_difference(contract, 35), Some((-value, 0)));
+        assert_eq!(score::game_and_difference(contract, 108), Some((value, 0)));
+        assert_eq!(score::game_and_difference(contract, 105), Some((-value, 0)));
     }
     // The other contracts have no value in this slice.
     for contract in Contract::ALL {
         if !NORMAL.contains(&contract) {
             assert_eq!(contract.game_value(), None);
-            assert_eq!(score::game_and_difference(contract, 40), None);
+            assert_eq!(score::game_and_difference(contract, 120), None);
         }
     }
 }
@@ -175,13 +179,13 @@ fn c32_game_values() {
 #[test]
 fn c33_a_win_scores_game_value_plus_rounded_difference() {
     // The source example: ena won with 43 points scores 40.
-    let (game, difference) = score::game_and_difference(Ena, 43).unwrap();
+    let (game, difference) = score::game_and_difference(Ena, 129).unwrap();
     assert_eq!((game, difference), (30, 10));
     assert_eq!(game + difference, 40);
 
-    assert_eq!(score::game_and_difference(Tri, 36), Some((10, 0)));
-    assert_eq!(score::game_and_difference(Tri, 70), Some((10, 35)));
-    assert_eq!(score::game_and_difference(SoloEna, 48), Some((60, 15)));
+    assert_eq!(score::game_and_difference(Tri, 108), Some((10, 0)));
+    assert_eq!(score::game_and_difference(Tri, 210), Some((10, 35)));
+    assert_eq!(score::game_and_difference(SoloEna, 144), Some((60, 15)));
 
     // Whole deals. Deal 1: tri won with 52 points, 10 + 15, plus a trula.
     let (game, _) = deal_1_partner();
@@ -204,14 +208,14 @@ fn c33_a_win_scores_game_value_plus_rounded_difference() {
 fn c34_a_loss_scores_minus_game_value_and_difference() {
     // The source examples: dve lost with 21 points scores -35; tri with
     // exactly 35 points scores -10.
-    let (game, difference) = score::game_and_difference(Dve, 21).unwrap();
+    let (game, difference) = score::game_and_difference(Dve, 63).unwrap();
     assert_eq!((game, difference), (-20, -15));
     assert_eq!(game + difference, -35);
-    let (game, difference) = score::game_and_difference(Tri, 35).unwrap();
+    let (game, difference) = score::game_and_difference(Tri, 105).unwrap();
     assert_eq!(game + difference, -10);
 
     assert_eq!(score::game_and_difference(SoloEna, 0), Some((-60, -35)));
-    assert_eq!(score::game_and_difference(Ena, 33), Some((-30, 0)));
+    assert_eq!(score::game_and_difference(Ena, 99), Some((-30, 0)));
 
     // A whole deal. Deal 2: solo tri lost with 31 points: -(40 + 5).
     let (game, _) = deal_2_solo();
