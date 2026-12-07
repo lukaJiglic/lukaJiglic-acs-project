@@ -75,6 +75,18 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 35 — spec 024, the network's signals measured (asked 2026-12-07)
+
+Spec 023 is done and the user checked it on the phone ("looks great. Continue"). Next in D82 is step 6, explanations. Spec 024 measures the released network's Q, value, partner and card-location heads on held-out deals (G8 to G10), checks Q on actions the network did not take by playing the deal out, and proposes the coach and grade thresholds of D93 and D95. Drafted with 25 criteria and reviewed once. Reasons in its section "Open points for the user".
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 024's criteria 1 to 25 and five readings | (a) approve; (b) correct by number | a |
+| B | Size of the playout check | (a) 1,000 decisions, 32 playouts per action; (b) 300, 16; (c) 2,000, 64 | a |
+| C | Stand-in learner for the thresholds | (a) rule bot; (b) random legal play; (c) both, rule bot first | c |
+| D | Where the numbers go | (a) `models/tarok-c1/signals.json` and `MODEL.md`; (b) the run folder only | a |
+| E | Order of the next specs 024 to 030 | (a) as in the spec's table; (b) adviser before attribution; (c) correct by number | a |
+
 ## Batch 34 — spec 023, the deal record at the end of a deal (asked 2026-12-06, answered the same day: "All recommended"; see D195)
 
 The user asked for every trick, its winner, the exact score before rounding and similar facts at the end of a deal. They also reported a kralji line that looked wrong. The engine scores that case correctly in its tests; the sheet does not say who announced a bonus. Spec 023 is drafted with 18 criteria. Reasons in its section "Open points for the user".

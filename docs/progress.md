@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-07 — spec 024 drafted: the network's signals measured (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11t)
+
+**Done:** The user checked spec 023 on the phone ("looks great. Continue"). CI green on `e991052`. Spec 024 drafted from D82 step 6: it measures the Q, value, partner and card-location heads of `tarok-c1` on held-out deals (G8 to G10), checks Q on actions not taken by playouts, and proposes the thresholds of D93 and D95. A separate Opus review pass over the draft found ten points; all worked in (spec 024, "Review of the draft"). The spec also proposes the order of specs 025 to 030.
+**Measurements:** none.
+**Broken:** nothing new.
+**Next:** the user answers Batch 35; then spec 024 is built, before the sprint-1 refresh on 12 Dec (D193).
+
 ## 2026-12-06 — spec 023 built: the deal record at the end of a deal (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11s)
 
 **Done:** Batch 34 answered "All recommended" (D195). Spec 023 built. The binding replays a deal's record and returns its review: starting hands, talon packets, discards, every event and trick, card points. The result sheet shows the difference before and after rounding to 5, names the announcer on each bonus line, and has folded sections for announcements, bidding, talon, tricks and hands. A row number in the session table opens that deal's review. A new engine test plays the reported kralji case: the engine's +40 is correct. An Opus review pass found a radelc bug in the difference line and a duplicate record store; both fixed (spec Results, "Review pass").
