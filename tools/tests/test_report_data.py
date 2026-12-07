@@ -323,6 +323,59 @@ class Goals(unittest.TestCase):
         self.assertIn("(T1)", tex)
 
 
+class Signals(unittest.TestCase):
+    """Spec 024, criterion 20: the signals file gives macros; without it, none."""
+
+    def test_c20_no_file_no_macros(self):
+        with tempfile.TemporaryDirectory() as t:
+            tex = rd.render_signals(Path(t), UNTIL)
+            self.assertIn("does not exist yet", tex)
+            self.assertNotIn("newcommand", tex)
+
+    def test_c20_macros_from_the_file(self):
+        def ci(v, lo, hi):
+            return {"value": v, "low": lo, "high": hi}
+
+        data = {
+            "data": {"deals": 5000},
+            "g8": {"declarer": {"accuracy": ci(0.779, 0.746, 0.811)}, "opponent": {"accuracy": ci(0.9, 0.88, 0.92)}},
+            "g9": {"skill": ci(0.065, 0.063, 0.067)},
+            "g10": {"q_taken": {"overall": {"mae": ci(27.18, 26.0, 28.0), "bias": ci(0.5, -0.2, 1.2),
+                                            "correlation": ci(0.572, 0.55, 0.59)}}},
+            "playouts": {"kinds": {"best": {"bias": ci(0.6, -10.0, 10.0)}, "other": {"bias": ci(63.2, 14.9, 107.7)}}},
+        }
+        with tempfile.TemporaryDirectory() as t:
+            path = Path(t) / rd.SIGNALS
+            path.parent.mkdir(parents=True)
+            path.write_text(__import__("json").dumps(data), encoding="utf-8")
+            tex = rd.render_signals(Path(t), UNTIL)
+        self.assertIn(r"\newcommand{\signalsDeals}{5000}", tex)
+        self.assertIn(r"\newcommand{\signalsGEightDeclarer}{77.9\% (74.6 to 81.1)}", tex)
+        self.assertIn(r"\newcommand{\signalsGTenBias}{+0.5 (-0.2 to +1.2)}", tex)
+        self.assertIn(r"\newcommand{\signalsPlayoutOtherBias}{+63.2 (+14.9 to +107.7)}", tex)
+        self.assertIn(r"\newcommand{\signalsGTenCorrelation}{0.57 (0.55 to 0.59)}", tex)
+
+    def test_c20_missing_values_write_na(self):
+        def ci(v, lo, hi):
+            return {"value": v, "low": lo, "high": hi}
+
+        data = {
+            "data": {"deals": 8},
+            "g8": {"declarer": {"n": 0}, "opponent": {"accuracy": ci(None, None, None)}},
+            "g9": {"skill": ci(0.065, 0.063, 0.067)},
+            "g10": {"q_taken": {"overall": {"mae": ci(27.18, 26.0, 28.0), "bias": ci(None, None, None),
+                                            "correlation": ci(None, None, None)}}},
+            "playouts": {"kinds": {"best": {"bias": ci(0.6, -10.0, 10.0)}, "other": {"bias": None}}},
+        }
+        with tempfile.TemporaryDirectory() as t:
+            path = Path(t) / rd.SIGNALS
+            path.parent.mkdir(parents=True)
+            path.write_text(__import__("json").dumps(data), encoding="utf-8")
+            tex = rd.render_signals(Path(t), UNTIL)
+        for name in ("GEightDeclarer", "GEightOpponent", "GTenBias", "GTenCorrelation", "PlayoutOtherBias"):
+            self.assertIn(r"\newcommand{\signals" + name + "}{n/a}", tex)
+
+
 class Determinism(unittest.TestCase):
     """Criterion 9: two runs on the same sources give the same bytes."""
 
@@ -331,7 +384,7 @@ class Determinism(unittest.TestCase):
             root = make_repo(Path(t))
             a = rd.render_all(root, COMMITS, UNTIL)
             b = rd.render_all(root, list(COMMITS), UNTIL)
-            self.assertEqual(sorted(a), ["counts.tex", "goals.tex", "models.tex"])
+            self.assertEqual(sorted(a), ["counts.tex", "goals.tex", "models.tex", "signals.tex"])
             self.assertEqual(a, b)
             out1, out2 = Path(t) / "o1", Path(t) / "o2"
             rd.write_all(a, out1)

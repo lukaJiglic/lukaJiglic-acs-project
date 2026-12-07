@@ -72,7 +72,7 @@ ERK_STY_SHA256 = "682951353e66ae9954193fe958e8399f5451e0e422bc458d87b6d791daf48b
 STACK_HEADER = re.compile(
     r"\\textbf\{Tool\}\s*&\s*\\textbf\{Model \(pinned tag\)\}\s*&\s*\\textbf\{What it did\}")
 TEXT_SUFFIXES = {".tex", ".sty", ".cls", ".bib", ".md", ".txt"}
-GENERATED = ["counts.tex", "goals.tex", "models.tex"]
+GENERATED = ["counts.tex", "goals.tex", "models.tex", "signals.tex"]
 
 # Criterion 17: placeholder text of the template.
 PLACEHOLDERS = [

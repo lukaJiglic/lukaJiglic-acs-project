@@ -7,6 +7,7 @@ report/generated/:
   models.tex  one row per model tag of the AI log: tool, dates, rows, commits
   counts.tex  LaTeX macros with counts (decisions, specs, AI-log rows, commits)
   goals.tex   G1-G19 from README.md, grouped as there (open point D)
+  signals.tex LaTeX macros from models/tarok-c1/signals.json (spec 024, criterion 20)
 
 The commits are counted up to one commit, HEAD by default. Its hash is written
 into each file, so tools/check_report.py can run the generator again on the same
@@ -18,6 +19,7 @@ Standard library only. Output is the same byte for byte on the same sources.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -367,6 +369,58 @@ def render_goals(goals: list[Goal], until: str | None = None) -> str:
     return "\n".join(out) + "\n"
 
 
+SIGNALS = "models/tarok-c1/signals.json"
+
+
+def _missing(entry) -> bool:
+    return not isinstance(entry, dict) or any(entry.get(k) is None for k in ("value", "low", "high"))
+
+
+def _pct(entry: dict) -> str:
+    if _missing(entry):
+        return "n/a"
+    return f"{100 * entry['value']:.1f}\\% ({100 * entry['low']:.1f} to {100 * entry['high']:.1f})"
+
+
+def _pts(entry: dict, sign: bool = False) -> str:
+    f = "{:+.1f}" if sign else "{:.1f}"
+    if _missing(entry):
+        return "n/a"
+    return f"{f.format(entry['value'])} ({f.format(entry['low'])} to {f.format(entry['high'])})"
+
+
+def _corr(entry: dict) -> str:
+    if _missing(entry):
+        return "n/a"
+    return f"{entry['value']:.2f} ({entry['low']:.2f} to {entry['high']:.2f})"
+
+
+def render_signals(root: Path, until: str) -> str:
+    """Macros with the main numbers of spec 024's signals file, as \\signalsGEightDeclarer etc."""
+    out = [header(until), f"% The signals of the release, from {SIGNALS} (spec 024). Relative points; 95% intervals."]
+    path = root / SIGNALS
+    if not path.is_file():
+        out.append(f"% {SIGNALS} does not exist yet: no macros.")
+        return "\n".join(out) + "\n"
+    d = json.loads(path.read_text(encoding="utf-8"))
+    q = d["g10"]["q_taken"]["overall"]
+    kinds = d["playouts"]["kinds"]
+    macros = [
+        ("Deals", str(d["data"]["deals"]), "held-out self-play deals"),
+        ("GEightDeclarer", _pct(d["g8"]["declarer"].get("accuracy")), "G8, the declarer"),
+        ("GEightOpponent", _pct(d["g8"]["opponent"].get("accuracy")), "G8, an opponent"),
+        ("GNineSkill", _pct(d["g9"]["skill"]), "G9, 1 - Brier(head) / Brier(uniform)"),
+        ("GTenMAE", _pts(q["mae"]), "G10, mean absolute error of Q on the action taken"),
+        ("GTenBias", _pts(q["bias"], sign=True), "G10, mean error of Q on the action taken"),
+        ("GTenCorrelation", _corr(q["correlation"]), "G10, correlation"),
+        ("PlayoutBestBias", _pts(kinds["best"]["bias"], sign=True), "Q minus the playouts, best action"),
+        ("PlayoutOtherBias", _pts(kinds["other"]["bias"], sign=True), "Q minus the playouts, another legal action"),
+    ]
+    for name, value, note in macros:
+        out.append(f"\\newcommand{{\\signals{name}}}{{{value}}}% {note}")
+    return "\n".join(out) + "\n"
+
+
 def render_all(root: Path, commits: list[str], until: str) -> dict[str, str]:
     rows = parse_ai_log((root / "docs/planning/ai-log.md").read_text(encoding="utf-8"))
     classes = classify_commits(commits)
@@ -375,6 +429,7 @@ def render_all(root: Path, commits: list[str], until: str) -> dict[str, str]:
         "counts.tex": render_counts(compute_counts(root, classes), until),
         "goals.tex": render_goals(goals, until),
         "models.tex": render_models(model_summary(rows, classes), until),
+        "signals.tex": render_signals(root, until),
     }
 
 
