@@ -47,6 +47,18 @@ Each line names its file in `src/train/runs/full-c-transformer-20261201-160545/`
 - Against transformer 13 at update 6,000, 10,000 deals, seed 12800: h +0.014 (+0.008 to +0.021). File `match-006000-vs-full-c-s2-transformer-20261201-234911-006000-s12800-d10000.json`.
 - G4 is met in both readings: h is above zero against the rule bot (D184 B fixes h as the reading), and one network seat among three rule bots scores a +0.054, its interval above zero (spec 012, Results of stage (h)).
 
+## Signals (spec 024)
+
+Measured on 2026-12-07 by `python -m tarok_train.signals` on this file (f16 weights in PyTorch f32), 5,000 held-out self-play deals at seed base 24000, the network sampling at all four seats. All numbers are in `signals.json` next to this file. Relative points = reward x 50 (a seat's entry minus the mean of the other three). Intervals 95%, bootstrap over deals.
+
+- G8, the partner head before the called king falls: declarer 76.8% (75.7 to 78.0), chance 33.3%; opponent 89.4% (88.7 to 90.1), chance 50%. Met for both roles.
+- G9, the card-location head: 1 - Brier(head) / Brier(uniform over the possible places) = 6.3% (6.3 to 6.4). Not met (needs 10%). Calibration error 0.014.
+- G10, Q of the action taken against the deal's result: mean error +0.1 (-0.2 to +0.3), mean absolute error 25.9 (25.1 to 26.7), correlation 0.61 (0.56 to 0.66), over 249,261 decisions with a choice. Per phase the mean error is not zero: about +4 in contract choice and king call.
+- Q of actions not taken, against 32 playouts of the true deal for each of 1,000 decisions. Q is above the playouts by +3.3 (+1.1 to +5.6) for the best action by Q, +9.6 (+6.4 to +13.2) for the second, +75.0 (+62.6 to +87.8) for a random other legal action and -2.6 (-4.6 to -0.5) for the rule bot's action.
+- By the network's own probability π of the action: Q is above the playouts by +58.4 (+49.4 to +68.1) where π is under 1%. In the four bins from 1% up the interval contains 0.
+- Q gaps against the playout loss: where π is under 1%, Q gap 87 and playout loss 145. From 1% up, the Q gap is 4.3 to 12.3 points larger than the playout loss; each paired interval lies above 0. The rule bot's Q gap overstates its loss by 13.2 (10.0 to 16.4).
+- The f32 checkpoint against this file, on 31,582 decisions of 500 deals: Q differs by at most 0.51 relative points over legal actions; the best action by Q differs in 0.10% of the 24,920 decisions with a choice.
+
 ## Licence
 
 - CC BY 4.0 (D185), as the cards and the texts of the app.
