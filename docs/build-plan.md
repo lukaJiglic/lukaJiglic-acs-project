@@ -89,3 +89,10 @@ Parallel sessions (D109) share one checkout. Each touches only its own spec's fi
 ## 8. After the first full run (order, not dates)
 
 Long runs and monitors · Rust forward pass and golden test · WASM build and parity · app shell with Play against the rule bot · explanations · Learn · Adviser · evaluation · report (D82).
+
+## 9. Order from 2026-12-07 (D207, D216)
+
+1. Spec 032: the agent's choices before the first card (choice rule, failed-claim penalty, fine-tune; D204 to D212).
+2. Spec 033: the evaluation suite, six parts (D215).
+3. Trials, each run asked first (D208): two bigger transformers, 6 × 256 and 6 × 384 with feed-forward 1,536 (D213); search in play for the early decisions, suit symmetry, `rule-v0` in the opponent pool, learning-rate decay, longer training (D214).
+4. Specs 025 to 030 as numbered in D196.

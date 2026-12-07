@@ -75,7 +75,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 39 — spec 032, bigger networks, other improvements, evaluation (asked 2026-12-07)
+## Batch 39 — spec 032, bigger networks, other improvements, evaluation (asked 2026-12-07, answered the same day: A a, B b, C a, D a, E b and c, F 1 to 5, G a, H a; see D209 to D216)
 
 Spec 032 is drafted from D204 to D207: `docs/specs/032-choices-before-the-first-card.md`. Items A to D are its open points. Items E to H answer the user's request: "Think about bigger networks, and other improvements that could be made, soon we need thorough evaluation." No training run starts without a separate yes (D208).
 

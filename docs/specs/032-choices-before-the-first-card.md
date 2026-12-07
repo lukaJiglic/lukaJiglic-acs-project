@@ -1,6 +1,6 @@
 # 032 — the agent's choices before the first card
 
-Status: **draft** (2026-12-07). Waits for the user's approval of the criteria (Batch 39 A to D). The training run of part 3 waits for a separate yes (D208).
+Status: **approved** (2026-12-07, D209 to D212); in execution, part 1 first. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -99,9 +99,9 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 - A change to the paper scoring of claims (D203).
 - A bigger network, other training changes, the evaluation suite: Batch 39 E to H.
 
-## Open points for the user (Batch 39 A to D)
+## Open points (Batch 39 A to D, answered)
 
-See `docs/planning/open-questions.md`, Batch 39.
+A a, B b, C a, D a (D209 to D212).
 
 ## Review of the draft (2026-12-07)
 
