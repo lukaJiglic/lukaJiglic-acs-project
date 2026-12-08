@@ -1,6 +1,6 @@
 # 032 — the agent's choices before the first card
 
-Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08; criterion 6 waits for the user (Batch 40). Parts 2 and 3 next. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
+Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08. Batch 40 answered (D217 to D220): part 1b, temperature steps in card play, is added; its criteria 23 to 32 wait for the user's approval (Batch 41). Then parts 2 and 3. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -10,6 +10,7 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 
 1. **Choice rule** (D204, D207). The agent takes its most likely action before the first card. In card play it still draws from its policy. Measured against `rule-v0` and against the agent as it is now.
 2. **Failed-claim penalty in training** (D206). The announcer of a failed claim pays once more, in training only. Paper scoring stays (D203).
+1b. **Temperature steps in card play** (D217 to D220). Before the first card the agent stays on its most likely action. In card play a temperature sets how it picks, offered as a few fixed difficulty steps, each with its own measured line. The default is the strongest step.
 3. **Fine-tune** (D205). Lower entropy targets for the early phases, then more training of `tarok-c1` with the penalty of part 2. The run itself needs the user's explicit yes (D208).
 
 ## Why
@@ -38,6 +39,9 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 2. "Most likely" is the legal slot with the highest probability; a tie goes to the lowest slot. The bot still counts the decision, so the card-play draws use the same uniform numbers as before for a given decision index.
 3. "Drop actions under 10%" (variant c): legal actions with probability under 0.10 are removed and the rest drawn in proportion. If none reaches 0.10, the most likely action is played.
 4. The penalty of part 2 is the value one seat of the declarer's side writes for the failed bonus, kontra and radelc included. It is a new training-only field of `ScoreParts`, like `radelc`: `entry()` leaves it out, `training_entry()` adds it. `reward.rs` adds it to the reward part of its bonus (trula, kralji, …), so the value head keeps its ten parts, the network's shape does not change, and the fine-tune starts from `tarok-c1` as it is. The paper parts in records do not change. Its size and scope are open point B.
+5. The temperature T acts in Play only. T is held as a whole number of hundredths (0 to 1,000, so T = 0 to 10), which keeps it exact in snapshots and names. The weight of a legal slot is `exp_neg((logit − max) / T)` in f64, with T = hundredths / 100; the value is never above 0, so no T gives NaN. `powf` is not used, because native code and WASM need not give it the same bits. The draw uses `draw`'s own loop (`u < sum` over weight / total). So T = 1 gives exactly the slots of `LikelyBeforePlay`. T = 0 is `most_likely`. Before Play the agent always takes the most likely action (D217).
+6. A session keeps the step it started with: every deal of the session, "Nadaljuj" and a reload take T from the session's snapshot, not from the step kept in local storage. A new step applies to the next new session.
+7. A snapshot of the level "net" of version 2 is read as T = 1. Version 2 has been written since spec 022. Snapshots written before part 1 were played with `Draw`; they may fail replay already since part 1, and they still may.
 
 ## Acceptance criteria
 
@@ -58,6 +62,29 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 6. Decision by the numbers. If another rule's h against `rule-v0` is above that of `LikelyBeforePlay`, the two play a direct match of 10,000 deals. `LikelyBeforePlay` stays unless that match's interval excludes zero in the other rule's favour. If it does, the choice goes to the user.
 7. `claims_measure.rs` gets a third mode, `LikelyBeforePlay`, and its counts go to the Results next to the two of Batch 38. Its claim counts must equal the "most likely" column of Batch 38, because every decision before play is the same; a difference is a fault. Only the failures may differ.
 8. `tools/write_strength.py` also reads the Rust arena's summary, with a test. `models/tarok-c1/strength.json` is written again from the new match against `rule-v0`. The Settings line shows it. `MODEL.md` names the choice rule.
+
+### Part 1b: temperature steps in card play (D217 to D220; criteria 23 to 32, waiting for approval, Batch 41)
+
+23. `ChoiceRule` gains `Tempered(u16)`, T in hundredths: most likely before Play, temperature T in Play (reading 5). A value above 1,000 is refused where it is parsed. `Tempered` is not in `ChoiceRule::ALL`; `name()` returns a `String`, `tempered-0.5` for 50 (no trailing zeros), so one T has one name. The four rules of part 1 stay as they are.
+24. Unit tests in `src/bots`, written before the code:
+    - `Tempered(0)` returns the same slot as `LikelyEverywhere`, and `Tempered(100)` the same slot as `LikelyBeforePlay`, at every decision of the stored deals of criterion 2, same stream.
+    - For T = 0.5 and T = 2 on a fixed logit vector, the probabilities equal the softmax of logits / T, within 1e-12; a draw with a known uniform number returns the expected slot.
+    - On a fixed logit vector the entropy rises with T over 0.25, 0.5, 1, 2, 3.
+    - At T = 0 a tie goes to the lowest slot. At T = 0.01 a vector with a large logit spread gives no NaN.
+    - Names: `tempered:0.5` and `tempered:0.50` parse to the same rule; `tempered:-1`, `tempered:nan`, `tempered:10.01` and `tempered:0.005` are refused.
+25. The arena takes `--a-choice tempered:T` and `--b-choice tempered:T`, T with at most two decimals. The bot's name in the match file ends in `:tempered-T`.
+26. Measurement: `Tempered(T)` against `rule-v0` for T = 0.5, 1.5, 2 and 3, each 10,000 deals in eight seatings, seed 32100. T = 0 and T = 1 use the existing `likely-everywhere` and `likely-before-play` matches; criterion 24 shows they play the same moves. The Results get a table with h, its 95% interval, points per deal and run time for all six values of T.
+27. Choosing the steps. From the table Claude proposes two to four steps, each with a temperature and a Slovenian name. Every step's interval against `rule-v0` lies above zero (D218). Neighbouring steps must differ measurably: the per-deal difference of h between their two matches (same seed, so the same deals in the same seatings) has a 95% interval that excludes zero. Separate intervals against `rule-v0` are not used for this; they overlap even for T = 0 and T = 1, whose direct match is +0.011 to +0.017. The proposal goes to the user as a batch before the app code of criterion 29.
+28. `models/tarok-c1/strength.json` keeps `model` and `date` at the top and gets `steps`: for each its T in hundredths, its name key, h with interval, points per deal with interval, seed, source file and the source's sha256. `tools/write_strength.py` writes it from one match file per step, `--match T=PATH`, also in `--check` mode. It maps `likely-everywhere` to T = 0, `likely-before-play` to T = 1 and `tempered-X` to T = X, and refuses a file whose rule does not give the step's T. Tests in `tools/tests` cover the mapping and the refusal. The readers of the file are updated: `src/app/src/engine/model.ts`, `src/app/src/game/strength.ts`, `src/app/src/views/PlayView.vue`, `src/app/tests/unit/net-level.test.ts` (it pins the line and matches `MODEL.md` against the file). `MODEL.md` lists the steps and their lines.
+29. The app. The setup sheet shows the steps under the level "Agent", where the level is chosen. The default is the strongest step (D219). The choice is kept in local storage. Each step shows its own line in the form of `level.net.line`. T goes from the sheet to the session: `game.ts` `start`, the `start` message of `protocol.ts`, `host.ts`, `startWithModel` in `wasm.rs`, a field of `Session` so that every later deal of the session uses it, and `Table::try_new_with` and `replay_with` in `table.rs`, which build the net bot with `Tempered(T)` in place of the fixed `NET_RULE`. `restoreWithModel` takes T from the snapshot (reading 6).
+30. The snapshot of the level "net" goes to version 3 and stores T in hundredths. Version 2 is still read, as T = 1 (reading 7). The restore check accepts version 3 for "net". A test covers each version.
+31. Tests:
+    - a binding test: a session at a given T plays the same moves as the bots crate's `Tempered(T)`, and a restored session keeps its T;
+    - the test `s032_c04_the_level_net_uses_likely_before_play` is replaced by one for the step list; the callers of `startWithModel` (`net_level.rs`, `binding.rs`, the Node test) pass T;
+    - app unit tests: the step list, the default, the kept choice, the line of each step, and that each step's name key exists in `sl.ts`;
+    - the parity golden `net-parity.json` is written for the default T = 0 and for one step with T above 0, so the draw path keeps its native-to-WASM check; the commit names it.
+    Planted faults, each caught by a named test: T applied before Play; T inverted (logits × T in place of logits / T); the worker ignoring the chosen step; a restore taking T from local storage.
+32. A separate Opus review pass over part 1b's diff before its commit.
 
 ### Part 2: the failed-claim penalty
 
@@ -98,6 +125,7 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 
 - A change to the paper scoring of claims (D203).
 - A bigger network, other training changes, the evaluation suite: Batch 39 E to H.
+- A realistic human-like beginner. A high temperature makes random blunders, not a beginner's plan (D218). Parked in the open questions.
 
 ## Open points (Batch 39 A to D, answered)
 
@@ -106,6 +134,17 @@ A a, B b, C a, D a (D209 to D212).
 ## Review of the draft (2026-12-07)
 
 A separate Opus pass checked the draft against the code. It found three faults (the penalty in a paper part would change `entry()` and the records; the golden record must change its engine version; `write_strength.py` cannot read the arena's summary), five gaps (the crate default, one choice flag for both bots, the radelc and silent-valat cases, the memory of a 6-layer net, the zero-sum effect of the penalty) and some small points. All are worked into the criteria, the readings and Batch 39.
+
+## Review of the part 1b draft (2026-12-08)
+
+A separate Opus pass checked readings 5 to 7 and criteria 23 to 32 against the code. Worked in:
+- T in hundredths (u16), so `ChoiceRule` and the snapshot keep `Eq`, names are canonical and replay is exact. The weight formula avoids NaN at small T; `powf` is not used.
+- Neighbouring steps are judged by the paired per-deal difference, since separate intervals against `rule-v0` overlap for T = 0 and T = 1.
+- The mapping of the existing match files to T = 0 and T = 1.
+- The readers of `strength.json`, and the full path of T from the setup sheet to the table.
+- A session keeps its step; restore takes T from the snapshot. Reading 7 corrected: version 2 dates from spec 022.
+- The parity golden covers one step with T above 0, so the draw path keeps its native-to-WASM check.
+- D218 corrected: the lines are on the setup sheet, not in Settings.
 
 ## Results
 

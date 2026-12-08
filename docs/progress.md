@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-08 — Batch 40 answered, part 1b of spec 032 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11y)
+
+**Done:** The user proposed a temperature in card play, usable as difficulty, with the most likely action kept before the first card. Claude gave its view: one knob covers both options of the old Batch 40, but a high temperature makes random blunders, not a realistic beginner, and a free slider cannot show a measured line. The user agreed to fixed steps, the strongest as default, built now (D217 to D220). The realistic beginner is parked as C17. Part 1b drafted in spec 032: readings 5 to 7, criteria 23 to 32. Batch 41 asks for its approval.
+**Measurements:** none.
+**Broken:** nothing new.
+**Next:** the user answers Batch 41. Then part 1b is built, tests first, and the four temperature matches are run.
+
 ## 2026-12-08 — spec 032 part 1 built: the agent's choice rule (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11x)
 
 **Done:** Batch 39 recorded (D209 to D216). Part 1 of spec 032 built from its criteria, tests first. The bots crate has four choice rules; the arena takes `--a-choice` and `--b-choice`; the app's level "Agent" takes its most likely action before the first card and draws in card play. `strength.json` written again from the new match. Batch 40 put: criterion 6 sends the choice of rule to the user.

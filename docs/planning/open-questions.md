@@ -73,9 +73,26 @@ Open:
 
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
+- **C17. A realistic beginner** (parked, D218). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 40 — spec 032 criterion 6, the choice rule of the app (asked 2026-12-08)
+## Batch 41 — spec 032 part 1b, the temperature steps (asked 2026-12-08)
+
+Batch 40 is answered (D217 to D220). Part 1b is drafted in spec 032: readings 5 to 7 and criteria 23 to 32. In short:
+
+- `Tempered(T)`: most likely before the first card, temperature T in card play. T = 0 and T = 1 must play exactly like `likely-everywhere` and `likely-before-play`, so the two existing matches count for them.
+- Four new matches against `rule-v0`, T = 0.5, 1.5, 2 and 3, 10,000 deals each, about 27 minutes of CPU each (from part 1's run times). No GPU, no training.
+- Claude then proposes two to four steps with Slovenian names. A step must beat Pravila. Neighbouring steps must differ measurably, judged by the paired per-deal difference of their matches; separate intervals against `rule-v0` already overlap for T = 0 and T = 1. The steps go to the user before the app code.
+- The setup sheet shows the steps under "Agent", the strongest preselected, each with its own line. The choice is kept. A session keeps its step; snapshots of the level "net" go to version 3 and store T in hundredths.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 032 part 1b: readings 5 to 7, criteria 23 to 32 | (a) approve; (b) correct by number | **(a).** It follows Batch 40 as answered; the steps themselves come back to the user after the numbers. |
+
+## Batch 40 — spec 032 criterion 6, the choice rule of the app (asked 2026-12-08; answered the same day: A to D as recommended, after the user proposed a temperature in card play; see D217 to D220)
+
+The table below is the first form of Batch 40. The user proposed instead: most likely before the first card, a temperature in card play, usable as difficulty. Claude's second form had four items: A most likely before the first card; B a few fixed steps, each measured, steps weaker than Pravila dropped; C the strongest step as default; D built now in spec 032. The user agreed to all four.
+
 
 Part 1 of spec 032 is built. Measured on `tarok-c1`, 10,000 deals in eight seatings each (spec 032, Results). Points per deal are h × 50.
 
