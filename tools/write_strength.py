@@ -1,8 +1,10 @@
-"""Writes a release's strength file from its match file (spec 022, criterion 18).
+"""Writes a release's strength file from its match files (spec 022, criterion 18; spec 032, criterion 28).
 
-The app's setup sheet shows one line per trained level: points per deal
-against the rule bot, the 95% interval, the number of deals, the model's name
-and date. Those numbers come from this file, not typed by hand.
+The app's setup sheet shows one line per step of the trained level: points
+per deal against the rule bot, the 95% interval, the number of deals, the
+model's name and date. Those numbers come from this file, not typed by hand.
+A step is a temperature T of card play (spec 032 part 1b, D218); each step
+has its own match file and its own line.
 
 h in the match file is half the difference of the two one-against-three
 directions (D158), in reward units of (own entry - mean of the other three)
@@ -13,9 +15,13 @@ The match file is the Python evaluator's (`b_name`) or the Rust arena's
 summary (`a`, `b`; spec 032, criterion 8). From the arena the trained
 model must be bot A, and the choice rule in A's name is written out.
 
-Usage (cmd, from the repo root):
+The steps come from the Rust arena's summaries. A file's choice rule must
+give the step's T: `likely-everywhere` is T = 0, `likely-before-play` is
+T = 1, `tempered-X` is T = X.
 
-    python tools\\write_strength.py --match src\\train\\runs\\full-c-transformer-20261201-160545\\match-006000-vs-rule-v0-s12100-d10000.json --model models\\tarok-c1
+Usage (cmd, from the repo root), one --step T NAME FILE per step:
+
+    python tools\\write_strength.py --model models\\tarok-c1 --step 0 level.net.step.hard src\\bots\\results\\s032-likely-everywhere-vs-rule-v0-32100.json --step 1.5 level.net.step.medium src\\bots\\results\\s032-tempered-1.5-vs-rule-v0-32100.json --step 3 level.net.step.easier src\\bots\\results\\s032-tempered-3-vs-rule-v0-32100.json
 
 With --check it writes nothing and exits 1 if the committed file differs.
 """
@@ -35,8 +41,49 @@ ROOT = Path(__file__).resolve().parent.parent
 REWARD_SCALE = 50
 
 # The net bot's choice rules (src/bots/src/net.rs, spec 032). The arena
-# adds the rule to the bot's name, except the default `draw`.
+# adds the rule to the bot's name, except the default `draw`. A tempered
+# rule is `tempered-T` (spec 032, criterion 23).
 CHOICE_RULES = ("draw", "likely-before-play", "likely-everywhere", "drop-under-10")
+TEMPERED = re.compile(r"tempered-(.*)")
+
+# The largest T in hundredths, as MAX_TEMPERATURE_HUNDREDTHS in net.rs.
+MAX_HUNDREDTHS = 1000
+
+
+def parse_hundredths(text: str) -> int | None:
+    """T in hundredths from 0 to 10 with at most two decimals, as the bots
+    crate parses it; anything else is None."""
+    m = re.fullmatch(r"([0-9]{1,2})(?:\.([0-9]{1,2}))?", text)
+    if not m:
+        return None
+    value = int(m.group(1)) * 100 + int((m.group(2) or "0").ljust(2, "0"))
+    return value if value <= MAX_HUNDREDTHS else None
+
+
+def format_hundredths(hundredths: int) -> str:
+    """T in hundredths as the bots crate names it: 50 is 0.5, 205 is 2.05."""
+    whole, frac = divmod(hundredths, 100)
+    if frac == 0:
+        return str(whole)
+    if frac % 10 == 0:
+        return f"{whole}.{frac // 10}"
+    return f"{whole}.{frac:02d}"
+
+
+def hundredths_of_choice(choice: str | None) -> int | None:
+    """The temperature a choice rule plays in card play, in hundredths;
+    None for a rule without one (draw, drop-under-10, the Python file)."""
+    if choice == "likely-everywhere":
+        return 0
+    if choice == "likely-before-play":
+        return 100
+    m = TEMPERED.fullmatch(choice or "")
+    if m:
+        t = parse_hundredths(m.group(1))
+        if t is None or format_hundredths(t) != m.group(1):
+            raise SystemExit(f"choice rule {choice!r}: not a temperature of the bots crate")
+        return t
+    return None
 
 
 def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[str, str | None]:
@@ -55,8 +102,9 @@ def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[
         raise SystemExit(f"{match_path}: bot B is a net too; the strength line is against a rule bot")
     weights, choice = a[len("net:") :], "draw"
     head, _, last = weights.rpartition(":")
-    if last in CHOICE_RULES:
+    if last in CHOICE_RULES or TEMPERED.fullmatch(last):
         weights, choice = head, last
+        hundredths_of_choice(choice)
     elif not last.endswith(".safetensors"):
         raise SystemExit(f"{match_path}: bot A {a!r} is neither a weight file nor a file and a choice rule")
     w = PureWindowsPath(weights)
@@ -97,20 +145,66 @@ def strength(match_path: Path, model_dir: Path) -> dict:
     return out
 
 
+def steps(items: list[tuple[int, str, Path]], model_dir: Path) -> dict:
+    """The strength file of a level with steps (spec 032, criterion 28):
+    `model` and `date` at the top, then one entry per step, strongest
+    (lowest T) first. Each file's choice rule must give its step's T."""
+    if not items:
+        raise SystemExit("no step")
+    entries = []
+    for hundredths, name, path in items:
+        s = strength(path, model_dir)
+        found = hundredths_of_choice(s.get("choice"))
+        if found != hundredths:
+            raise SystemExit(
+                f"{path}: its rule {s.get('choice')!r} does not play T = {format_hundredths(hundredths)}"
+            )
+        entry = {"temperature_hundredths": hundredths, "name": name}
+        entry.update({k: v for k, v in s.items() if k not in ("model", "date")})
+        entries.append((s["model"], s["date"], entry))
+    ts = [e["temperature_hundredths"] for _, _, e in entries]
+    names = [e["name"] for _, _, e in entries]
+    if len(set(ts)) != len(ts):
+        raise SystemExit(f"two steps with one temperature: {sorted(ts)}")
+    if len(set(names)) != len(names):
+        raise SystemExit(f"two steps with one name: {names}")
+    model, date, _ = entries[0]
+    return {
+        "model": model,
+        "date": date,
+        "steps": [e for _, _, e in sorted(entries, key=lambda x: x[2]["temperature_hundredths"])],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--match", type=Path, required=True)
     p.add_argument("--model", type=Path, required=True)
+    p.add_argument(
+        "--step",
+        nargs=3,
+        action="append",
+        required=True,
+        metavar=("T", "NAME", "FILE"),
+        help="a step: its temperature, its name key and its match file",
+    )
     p.add_argument("--check", action="store_true")
     args = p.parse_args(argv)
-    if not args.match.exists():
-        print(f"{args.match} does not exist", file=sys.stderr)
-        return 2
-    text = json.dumps(strength(args.match, args.model), indent=2) + "\n"
+    items = []
+    for t, name, file in args.step:
+        hundredths = parse_hundredths(t)
+        if hundredths is None:
+            print(f"T {t!r} is not 0 to 10 with at most two decimals", file=sys.stderr)
+            return 2
+        path = Path(file)
+        if not path.exists():
+            print(f"{path} does not exist", file=sys.stderr)
+            return 2
+        items.append((hundredths, name, path))
+    text = json.dumps(steps(items, args.model), indent=2) + "\n"
     out = args.model / "strength.json"
     if args.check:
         same = out.exists() and out.read_text(encoding="utf-8") == text
-        print(f"{out}: {'agrees with' if same else 'differs from'} {args.match}")
+        print(f"{out}: {'agrees with' if same else 'differs from'} the match files")
         return 0 if same else 1
     out.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {out}")

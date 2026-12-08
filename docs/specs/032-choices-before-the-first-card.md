@@ -1,6 +1,6 @@
 # 032 — the agent's choices before the first card
 
-Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08. Batch 40 answered (D217 to D220): part 1b, temperature steps in card play, is added; its criteria 23 to 32 wait for the user's approval (Batch 41). Then parts 2 and 3. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
+Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08. Batch 40 answered (D217 to D220): part 1b, temperature steps in card play, is added; its criteria 23 to 32 are approved (D221). Part 1b built 2026-12-08: steps T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1 (D222 to D224). Then parts 2 and 3. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -63,7 +63,7 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 7. `claims_measure.rs` gets a third mode, `LikelyBeforePlay`, and its counts go to the Results next to the two of Batch 38. Its claim counts must equal the "most likely" column of Batch 38, because every decision before play is the same; a difference is a fault. Only the failures may differ.
 8. `tools/write_strength.py` also reads the Rust arena's summary, with a test. `models/tarok-c1/strength.json` is written again from the new match against `rule-v0`. The Settings line shows it. `MODEL.md` names the choice rule.
 
-### Part 1b: temperature steps in card play (D217 to D220; criteria 23 to 32, waiting for approval, Batch 41)
+### Part 1b: temperature steps in card play (D217 to D221)
 
 23. `ChoiceRule` gains `Tempered(u16)`, T in hundredths: most likely before Play, temperature T in Play (reading 5). A value above 1,000 is refused where it is parsed. `Tempered` is not in `ChoiceRule::ALL`; `name()` returns a `String`, `tempered-0.5` for 50 (no trailing zeros), so one T has one name. The four rules of part 1 stay as they are.
 24. Unit tests in `src/bots`, written before the code:
@@ -75,13 +75,13 @@ The agent plays its early decisions better: bidding, contract choice, king call,
 25. The arena takes `--a-choice tempered:T` and `--b-choice tempered:T`, T with at most two decimals. The bot's name in the match file ends in `:tempered-T`.
 26. Measurement: `Tempered(T)` against `rule-v0` for T = 0.5, 1.5, 2 and 3, each 10,000 deals in eight seatings, seed 32100. T = 0 and T = 1 use the existing `likely-everywhere` and `likely-before-play` matches; criterion 24 shows they play the same moves. The Results get a table with h, its 95% interval, points per deal and run time for all six values of T.
 27. Choosing the steps. From the table Claude proposes two to four steps, each with a temperature and a Slovenian name. Every step's interval against `rule-v0` lies above zero (D218). Neighbouring steps must differ measurably: the per-deal difference of h between their two matches (same seed, so the same deals in the same seatings) has a 95% interval that excludes zero. Separate intervals against `rule-v0` are not used for this; they overlap even for T = 0 and T = 1, whose direct match is +0.011 to +0.017. The proposal goes to the user as a batch before the app code of criterion 29.
-28. `models/tarok-c1/strength.json` keeps `model` and `date` at the top and gets `steps`: for each its T in hundredths, its name key, h with interval, points per deal with interval, seed, source file and the source's sha256. `tools/write_strength.py` writes it from one match file per step, `--match T=PATH`, also in `--check` mode. It maps `likely-everywhere` to T = 0, `likely-before-play` to T = 1 and `tempered-X` to T = X, and refuses a file whose rule does not give the step's T. Tests in `tools/tests` cover the mapping and the refusal. The readers of the file are updated: `src/app/src/engine/model.ts`, `src/app/src/game/strength.ts`, `src/app/src/views/PlayView.vue`, `src/app/tests/unit/net-level.test.ts` (it pins the line and matches `MODEL.md` against the file). `MODEL.md` lists the steps and their lines.
-29. The app. The setup sheet shows the steps under the level "Agent", where the level is chosen. The default is the strongest step (D219). The choice is kept in local storage. Each step shows its own line in the form of `level.net.line`. T goes from the sheet to the session: `game.ts` `start`, the `start` message of `protocol.ts`, `host.ts`, `startWithModel` in `wasm.rs`, a field of `Session` so that every later deal of the session uses it, and `Table::try_new_with` and `replay_with` in `table.rs`, which build the net bot with `Tempered(T)` in place of the fixed `NET_RULE`. `restoreWithModel` takes T from the snapshot (reading 6).
+28. `models/tarok-c1/strength.json` keeps `model` and `date` at the top and gets `steps`: for each its T in hundredths, its name key, h with interval, points per deal with interval, seed, source file and the source's sha256. `tools/write_strength.py` writes it from one match file per step, `--step T NAME FILE`, also in `--check` mode. It maps `likely-everywhere` to T = 0, `likely-before-play` to T = 1 and `tempered-X` to T = X, and refuses a file whose rule does not give the step's T. Tests in `tools/tests` cover the mapping and the refusal. The readers of the file are updated: `src/app/src/engine/model.ts`, `src/app/src/game/strength.ts`, `src/app/src/views/PlayView.vue`, `src/app/tests/unit/net-level.test.ts` (it pins the line and matches `MODEL.md` against the file). `MODEL.md` lists the steps and their lines.
+29. The app. The setup sheet shows the steps under the level "Agent", where the level is chosen. The default is the strongest step (D219). The choice is kept in local storage. Each step shows its name, its shown temperature and its own line in the form of `level.net.line`. The shown temperature is the step's T divided by the weakest step's T, so the steps read 0, 0.5 and 1 (D222). T goes from the sheet to the session: `game.ts` `start`, the `start` message of `protocol.ts`, `host.ts`, `startWithModel` in `wasm.rs`, a field of `Session` so that every later deal of the session uses it, and `Table::try_new_with` and `replay_with` in `table.rs`, which build the net bot with `Tempered(T)` in place of the fixed `NET_RULE`. `restoreWithModel` takes T from the snapshot (reading 6).
 30. The snapshot of the level "net" goes to version 3 and stores T in hundredths. Version 2 is still read, as T = 1 (reading 7). The restore check accepts version 3 for "net". A test covers each version.
 31. Tests:
     - a binding test: a session at a given T plays the same moves as the bots crate's `Tempered(T)`, and a restored session keeps its T;
     - the test `s032_c04_the_level_net_uses_likely_before_play` is replaced by one for the step list; the callers of `startWithModel` (`net_level.rs`, `binding.rs`, the Node test) pass T;
-    - app unit tests: the step list, the default, the kept choice, the line of each step, and that each step's name key exists in `sl.ts`;
+    - app unit tests: the step list, the default, the kept choice, the line of each step, the shown temperature of each step, and that each step's name key exists in `sl.ts`;
     - the parity golden `net-parity.json` is written for the default T = 0 and for one step with T above 0, so the draw path keeps its native-to-WASM check; the commit names it.
     Planted faults, each caught by a named test: T applied before Play; T inverted (logits × T in place of logits / T); the worker ignoring the chosen step; a restore taking T from local storage.
 32. A separate Opus review pass over part 1b's diff before its commit.
@@ -147,6 +147,63 @@ A separate Opus pass checked readings 5 to 7 and criteria 23 to 32 against the c
 - D218 corrected: the lines are on the setup sheet, not in Settings.
 
 ## Results
+
+### Part 1b, built 2026-12-08
+
+Criteria 23 to 31 are met; criterion 32 is the review below. The code was written while the PC was paused (D221), then built, tested and measured when it was free.
+
+**Code.**
+- `src/bots/src/net.rs`: `ChoiceRule::Tempered(u16)`, `tempered_probabilities`, `draw_tempered`, `MAX_TEMPERATURE_HUNDREDTHS`; `name()` returns a `String`; `from_name` reads `tempered:T` and `tempered-T` (criterion 23). The weight is `exp_neg((logit − max) / T)` in f64, so native and WASM give the same bits (criterion 24). The arena takes `--a-choice tempered:T` (criterion 25).
+- `tools/write_strength.py`: `steps()`, `hundredths_of_choice`, `--step T NAME FILE`, also with `--check`. `models/tarok-c1/strength.json` has three steps; `MODEL.md` lists them (criterion 28).
+- `src/app/engine-wasm`: `table::Net` (model and T) in place of `NET_RULE`, `DEFAULT_TEMPERATURE = 0`; `Session::new_with` takes T and every deal of the session uses it; snapshot version 3 with `temperature`, version 2 read as T = 1; `startWithModel` takes T; `restoreWithModel` takes T from the snapshot (criteria 29 and 30).
+- The app: `strength.ts` reads the steps; the setup sheet lists them under "Agent", each with its name, shown T and line; the choice is kept in local storage (`tarok.settings`, `netTemperature`); `start` carries T through the protocol, the host and the game store (criterion 29).
+
+**Tests (criterion 31).** Written from the criteria before the code. `src/bots/tests/temperature.rs`, 11 tests: T = 0 and T = 1 equal `likely-everywhere` and `likely-before-play` over 15 stored deals; the probabilities against a reference softmax; the draw; names; the arena flag. `src/app/engine-wasm/tests/net_level.rs`, 5 new tests: the default, a session at T plays as the crate's tempered bots, the restore keeps T, version 2 reads as T = 1, out-of-range T is refused. The parity golden `net-parity.json` was written again: 200 deals at T = 0, 50 at T = 1.5. App: `net-store.test.ts` (the step list, the default, the kept choice, each line and shown T, the T sent by "Začni", "Nadaljuj" ignoring a changed choice) and `net-level.test.ts` (each step's line, its match file and `MODEL.md`). `tools/tests/test_write_strength.py`: the mapping and the refusal.
+
+**Planted faults (criterion 31).** Each was planted alone and caught:
+
+| Fault | Caught by |
+|---|---|
+| T applied before Play | `c24_before_play_every_temperature_takes_the_most_likely`, `c24_t0_is_likely_everywhere_and_t1_is_likely_before_play` |
+| T inverted (logits × T) | `c24_the_probabilities_are_the_softmax_of_logits_over_t` and three more |
+| The worker ignoring the chosen step | `the chosen T goes to the worker, the session and its snapshot`; `"Začni" sends the chosen step to the worker` |
+| A restore taking T from local storage | `"Nadaljuj" takes T from the snapshot, not from a new choice (reading 6)` |
+| "Začni" ignoring the chosen step | `"Začni" sends the chosen step to the worker` |
+| The shown T divided by 100 | `three steps, strongest first, shown as 0, 0,5 and 1`; the `MODEL.md` test |
+
+**Review (criterion 32).** A separate Opus pass over the diff found no serious bug. Fixed from it: the host refuses a T that is not a whole number from 0 to 1000 before WASM cuts it to a `u16` (1.5 would become 1, 65536 would become 0); the draw's rounding fallback skips a slot of probability 0; `write_strength.py` reads ASCII digits only; `models/README.md`, `src/app/README.md` and `docs/architecture.md` describe the steps and snapshot version 3. Each fix has a test. Kept: the step buttons use `aria-pressed`, as the level buttons do.
+
+**Builds and tests.** fmt and clippy clean in the bots and WASM crates. Bots crate: all tests pass (11 in `temperature.rs`, 1 new unit test). WASM crate: 43. App: 191 unit tests, 2 skipped (they need `TAROK_GOLDEN_DIR`); typecheck, lint and the style check clean; Playwright 86 passed, 2 skipped. Tools: 108. Python `not slow`: 468 of 469; the failure is spec 012 c14 (see below). `check_skeleton` 10 of 10. One fix while building: a `u16` slot compared with a `usize` in `s032_c31`.
+
+**Found, not changed.** `net-store.test.ts`, "Nadaljuj on a net session shows nalaganje modela …" (spec 022) fails about one run in three, also at the commit before part 1b (4 of 12 runs). The shared WASM module's memory is overwritten during that test: a state's JSON reads as garbage and a live session reports "the session has ended". It needs its own investigation. `test_spec012.py` c14, a `machine` test, still fails since engine 0.5.0 (its reference names 0.4.0).
+
+**Matches (criterion 26).** `tarok-c1` with `Tempered(T)` against `rule-v0`, 10,000 deals in eight seatings, seed 32100, 12 CPU threads. T = 0 and T = 1 are the `likely-everywhere` and `likely-before-play` matches of part 1; their run times are not comparable, because those matches shared the CPU. Script: `src/bots/results/s032-tempered-matches.sh`.
+
+| T | h (95% interval) | Points per deal | Seconds |
+|---|---|---|---|
+| 0 | +0.106 (+0.100 to +0.111) | +5.3 | 1,582 |
+| 0.5 | +0.102 (+0.096 to +0.108) | +5.1 | 1,348 |
+| 1 | +0.094 (+0.089 to +0.100) | +4.7 | 1,610 |
+| 1.5 | +0.084 (+0.078 to +0.089) | +4.2 | 1,388 |
+| 2 | +0.072 (+0.066 to +0.077) | +3.6 | 1,275 |
+| 3 | +0.049 (+0.043 to +0.054) | +2.4 | 1,429 |
+
+**Paired differences (criterion 27).** Per deal, h at the lower T minus h at the higher T, over the same 10,000 deals. Script: `src/bots/results/s032-paired.py`, which also checks each h against the arena's summary.
+
+| Pair | Difference of h (95% interval) |
+|---|---|
+| 0 − 0.5 | +0.0034 (+0.0009 to +0.0060) |
+| 0.5 − 1 | +0.0078 (+0.0053 to +0.0104) |
+| 1 − 1.5 | +0.0105 (+0.0080 to +0.0130) |
+| 1.5 − 2 | +0.0121 (+0.0096 to +0.0146) |
+| 2 − 3 | +0.0231 (+0.0202 to +0.0259) |
+| 0 − 1.5 | +0.0218 (+0.0185 to +0.0250) |
+| 1.5 − 3 | +0.0352 (+0.0320 to +0.0383) |
+| 0 − 3 | +0.0569 (+0.0533 to +0.0605) |
+
+Every pair of the six values excludes zero; the full list is the script's output. Strength falls steadily with T. Even T = 3 is ahead of `rule-v0` by 2.4 points per deal.
+
+**The steps (criterion 27, D222 to D224).** T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1. Neighbours differ: 0 − 1.5 by +0.022 and 1.5 − 3 by +0.035 in h per deal, both intervals above zero.
 
 ### Part 1, built 2026-12-08
 

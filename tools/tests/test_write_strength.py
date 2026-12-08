@@ -1,4 +1,5 @@
-"""Tests for tools/write_strength.py (spec 022, criteria 18 and 19).
+"""Tests for tools/write_strength.py (spec 022, criteria 18 and 19; spec 032,
+criteria 8 and 28).
 
 Run from the repository root:  python -m unittest discover -s tools/tests -v
 Standard library only. The real match file lives with its training run,
@@ -58,8 +59,14 @@ class Criterion18Strength(unittest.TestCase):
                 ws.strength(match_file(Path(d), unit="points"), MODEL)
 
     def test_the_committed_file_is_consistent(self):
-        for k in ("mean", "low", "high"):
-            self.assertAlmostEqual(STRENGTH["points_per_deal"][k], STRENGTH["h"][k] * 50, places=12)
+        self.assertEqual(STRENGTH["model"], "tarok-c1")
+        self.assertTrue(STRENGTH["steps"])
+        temperatures = [step["temperature_hundredths"] for step in STRENGTH["steps"]]
+        self.assertEqual(temperatures, sorted(set(temperatures)), "strongest first, each T once")
+        for step in STRENGTH["steps"]:
+            for k in ("mean", "low", "high"):
+                self.assertAlmostEqual(step["points_per_deal"][k], step["h"][k] * 50, places=12)
+            self.assertEqual(ws.hundredths_of_choice(step["choice"]), step["temperature_hundredths"])
 
     def test_an_arena_summary_is_read_with_its_choice_rule(self):
         arena = {
@@ -103,10 +110,130 @@ class Criterion18Strength(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertNotIn("choice", ws.strength(match_file(Path(d)), MODEL))
 
-    @unittest.skipUnless((ROOT / STRENGTH["source"]).exists(), "the match file is not in this checkout")
-    def test_check_agrees_with_the_match_file(self):
-        code = ws.main(["--match", str(ROOT / STRENGTH["source"]), "--model", str(MODEL), "--check"])
-        self.assertEqual(code, 0)
+    @unittest.skipUnless(
+        all((ROOT / step["source"]).exists() for step in STRENGTH.get("steps", [])),
+        "a match file is not in this checkout",
+    )
+    def test_check_agrees_with_the_match_files(self):
+        argv = ["--model", str(MODEL), "--check"]
+        for step in STRENGTH["steps"]:
+            argv += ["--step", ws.format_hundredths(step["temperature_hundredths"]), step["name"], str(ROOT / step["source"])]
+        self.assertEqual(ws.main(argv), 0)
+
+
+def arena_file(folder: Path, name: str, a: str, h: float = 0.08) -> Path:
+    path = folder / name
+    path.write_text(
+        json.dumps(
+            {
+                "a": a,
+                "b": "rule-v0",
+                "deals": 10000,
+                "seatings": 8,
+                "seed": 32100,
+                "unit": "reward of training: (own entry - mean of the other three) / 50",
+                "statistics": {"h": {"mean": h, "low": h - 0.006, "high": h + 0.006, "sd": 0.3}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+NET = "net:../../models/tarok-c1/model.safetensors"
+
+
+class Spec032Criterion28Steps(unittest.TestCase):
+    def test_the_rule_names_map_to_temperatures(self):
+        self.assertEqual(ws.hundredths_of_choice("likely-everywhere"), 0)
+        self.assertEqual(ws.hundredths_of_choice("likely-before-play"), 100)
+        self.assertEqual(ws.hundredths_of_choice("tempered-0"), 0)
+        self.assertEqual(ws.hundredths_of_choice("tempered-0.5"), 50)
+        self.assertEqual(ws.hundredths_of_choice("tempered-2.05"), 205)
+        self.assertEqual(ws.hundredths_of_choice("tempered-10"), 1000)
+        for no_t in ("draw", "drop-under-10", None):
+            self.assertIsNone(ws.hundredths_of_choice(no_t))
+        for bad in ("tempered-11", "tempered-0.005", "tempered--1", "tempered-nan", "tempered-"):
+            with self.assertRaises(SystemExit):
+                ws.hundredths_of_choice(bad)
+
+    def test_temperatures_parse_and_format_as_the_bots_crate(self):
+        for text, hundredths in (("0", 0), ("0.5", 50), ("0.50", 50), ("1", 100), ("2.05", 205), ("10", 1000)):
+            self.assertEqual(ws.parse_hundredths(text), hundredths, text)
+        for hundredths, text in ((0, "0"), (1, "0.01"), (50, "0.5"), (150, "1.5"), (205, "2.05"), (1000, "10")):
+            self.assertEqual(ws.format_hundredths(hundredths), text)
+        for bad in ("-1", "nan", "10.01", "0.005", ".5", "1.", "1e1", "+1", ""):
+            self.assertIsNone(ws.parse_hundredths(bad), bad)
+
+    def test_an_arena_file_of_a_tempered_rule_is_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            s = ws.strength(arena_file(Path(d), "t.json", f"{NET}:tempered-1.5"), MODEL)
+        self.assertEqual(s["choice"], "tempered-1.5")
+
+    def test_the_steps_are_written_strongest_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            out = ws.steps(
+                [
+                    (150, "level.net.step.c", arena_file(d, "c.json", f"{NET}:tempered-1.5", 0.06)),
+                    (0, "level.net.step.a", arena_file(d, "a.json", f"{NET}:likely-everywhere", 0.106)),
+                    (100, "level.net.step.b", arena_file(d, "b.json", f"{NET}:likely-before-play", 0.094)),
+                ],
+                MODEL,
+            )
+        self.assertEqual(out["model"], "tarok-c1")
+        self.assertEqual(out["date"], STRENGTH["date"])
+        self.assertEqual([s["temperature_hundredths"] for s in out["steps"]], [0, 100, 150])
+        self.assertEqual([s["name"] for s in out["steps"]], ["level.net.step.a", "level.net.step.b", "level.net.step.c"])
+        first = out["steps"][0]
+        self.assertEqual(first["choice"], "likely-everywhere")
+        self.assertAlmostEqual(first["points_per_deal"]["mean"], 5.3)
+        for key in ("h", "points_per_deal", "seed", "deals", "seatings", "opponent", "source", "source_sha256"):
+            self.assertIn(key, first)
+        self.assertNotIn("model", first)
+        self.assertNotIn("date", first)
+
+    def test_a_file_whose_rule_does_not_give_the_step_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            wrong = arena_file(d, "w.json", f"{NET}:likely-before-play")
+            with self.assertRaises(SystemExit):
+                ws.steps([(0, "level.net.step.a", wrong)], MODEL)
+            drawn = arena_file(d, "x.json", NET)
+            with self.assertRaises(SystemExit):
+                ws.steps([(100, "level.net.step.b", drawn)], MODEL)
+            with self.assertRaises(SystemExit):
+                ws.steps([(100, "level.net.step.b", match_file(d))], MODEL)
+
+    def test_two_steps_of_one_temperature_or_one_name_are_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            a = arena_file(d, "a.json", f"{NET}:likely-everywhere")
+            t = arena_file(d, "t.json", f"{NET}:tempered-0")
+            b = arena_file(d, "b.json", f"{NET}:likely-before-play")
+            with self.assertRaises(SystemExit):
+                ws.steps([(0, "level.net.step.a", a), (0, "level.net.step.b", t)], MODEL)
+            with self.assertRaises(SystemExit):
+                ws.steps([(0, "level.net.step.a", a), (100, "level.net.step.a", b)], MODEL)
+            with self.assertRaises(SystemExit):
+                ws.steps([], MODEL)
+
+    def test_main_writes_and_checks_the_steps(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            model = d / "tarok-c1"
+            model.mkdir()
+            (model / "MODEL.md").write_text("Exported on 2026-12-05.\n", encoding="utf-8")
+            a = arena_file(d, "a.json", f"{NET}:likely-everywhere")
+            c = arena_file(d, "c.json", f"{NET}:tempered-2", 0.05)
+            argv = ["--model", str(model), "--step", "0", "level.net.step.a", str(a), "--step", "2", "level.net.step.c", str(c)]
+            self.assertEqual(ws.main(argv), 0)
+            written = json.loads((model / "strength.json").read_text(encoding="utf-8"))
+            self.assertEqual([s["temperature_hundredths"] for s in written["steps"]], [0, 200])
+            self.assertEqual(ws.main(argv + ["--check"]), 0)
+            c.write_text(c.read_text(encoding="utf-8").replace("0.05", "0.04"), encoding="utf-8")
+            self.assertEqual(ws.main(argv + ["--check"]), 1)
+            self.assertEqual(ws.main(["--model", str(model), "--step", "0.005", "level.net.step.a", str(a)]), 2)
 
 
 if __name__ == "__main__":

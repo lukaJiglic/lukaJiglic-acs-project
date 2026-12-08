@@ -20,7 +20,7 @@ async function tap(page: Page, selector: string) {
 async function startSession(page: Page, level: Level) {
   await page.goto(BASE + '#/igra')
   // The agent can be picked once the worker has loaded the model (spec 022, criterion 20).
-  if (level === 'net') await page.locator('[data-test=level-net-line]').waitFor({ timeout: 30_000 })
+  if (level === 'net') await page.locator('[data-test=net-steps]').waitFor({ timeout: 30_000 })
   await tap(page, `[data-test=level-${level}]`)
   await tap(page, '[data-test=start]')
   await page.locator('[data-test=table]').waitFor()

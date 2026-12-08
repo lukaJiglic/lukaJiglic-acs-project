@@ -8,7 +8,10 @@ import { setSessionStore, setSleep, useGameStore } from '../../src/stores/game'
 import { useTableStore } from '../../src/stores/table'
 import { idbStore, type SessionStore } from '../../src/lib/storage'
 import PlayView from '../../src/views/PlayView.vue'
-import { strengthLine } from '../../src/game/strength'
+import { shownTemperature, stepLine, stepOf, STEPS } from '../../src/game/strength'
+import { DEFAULT_TEMPERATURE } from '../../src/engine/protocol'
+import { useSettings } from '../../src/lib/settings'
+import { sl } from '../../src/i18n/sl'
 import { t } from '../../src/i18n'
 import { disposeWorkers, inProcessClient, modelFile, Picker, type InProcessWorker } from './engine-helper'
 
@@ -46,11 +49,11 @@ async function settle(game: ReturnType<typeof useGameStore>) {
 }
 
 /** A few user actions of a net session, then a fresh page on the same storage. */
-async function storedNetSession(store: SessionStore) {
+async function storedNetSession(store: SessionStore, temperature?: number) {
   setSessionStore(store)
   const { game } = await ready()
   await game.loadModel()
-  await game.start('net')
+  await game.start('net', temperature)
   await settle(game)
   const pick = new Picker(22n)
   for (let k = 0; k < 4 && !game.live!.isOver; k++) {
@@ -86,7 +89,7 @@ describe('spec 022, criterion 17: the worker loads the model once', () => {
 })
 
 describe('spec 022, criteria 11 and 32: a net session in the store', () => {
-  it('plays at the level net, stores version 2 with the model, and times the bot steps', async () => {
+  it('plays at the level net, stores version 3 with the model and T, and times the bot steps', async () => {
     const store = idbStore(`net-${++db}`)
     setSessionStore(store)
     const { game } = await ready()
@@ -96,8 +99,11 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     expect(game.live!.info.level).toBe('net')
     expect(game.live!.info.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
     const snap = JSON.parse((await store.loadCurrent())!.snapshot)
-    expect(snap.snapshot_version).toBe(2)
+    expect(snap.snapshot_version).toBe(3)
     expect(snap.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
+    // Spec 032, criterion 29: without a step the strongest, T = 0 (D219).
+    expect(snap.temperature).toBe(0)
+    expect(game.live!.info.temperature).toBe(0)
     // The bots before the user's first turn were timed.
     const bots = snap.current.actions.length
     expect(game.moveTimes.length).toBe(bots)
@@ -113,7 +119,52 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     const snap = JSON.parse((await store.loadCurrent())!.snapshot)
     expect(snap.snapshot_version).toBe(1)
     expect(snap.model).toBeUndefined()
+    expect(snap.temperature).toBeUndefined()
+    expect(game.live!.info.temperature).toBeNull()
     expect(game.moveTimes).toEqual([])
+  })
+})
+
+describe('spec 032, criteria 29 and 30: the temperature of the level net', () => {
+  it('the chosen T goes to the worker, the session and its snapshot', async () => {
+    const store = idbStore(`net-${++db}`)
+    setSessionStore(store)
+    const { game, worker } = await ready()
+    await game.loadModel()
+    await game.start('net', 150)
+    await settle(game)
+    const sent = worker.sent.filter((r) => r.kind === 'start')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ kind: 'start', level: 'net', temperature: 150 })
+    expect(game.live!.info.temperature).toBe(150)
+    expect(JSON.parse((await store.loadCurrent())!.snapshot).temperature).toBe(150)
+  })
+
+  it('"Nadaljuj" takes T from the snapshot, not from a new choice (reading 6)', async () => {
+    const store = idbStore(`net-${++db}`)
+    const { before } = await storedNetSession(store, 150)
+    // The step chosen on the sheet since then does not change the stored session.
+    useSettings().netTemperature.value = 300
+    const { game } = await ready()
+    await game.loadModel()
+    expect(await game.resume()).toBe(true)
+    expect(game.live!.info.temperature).toBe(150)
+    expect(game.live!.view).toEqual(before.view)
+  })
+
+  it('a T above 10 is refused', async () => {
+    const { game } = await ready()
+    await game.loadModel()
+    await expect(game.start('net', 1001)).rejects.toThrow()
+  })
+
+  it('the host refuses a T that is not a whole number of hundredths from 0 to 1000 (review of part 1b)', async () => {
+    const { game } = await ready()
+    await game.loadModel()
+    // A JS number would be cut to a u16 on the way into WASM: 1.5 to 1, 65536 to 0.
+    for (const bad of [1.5, 65536, -1, Number.NaN]) await expect(game.start('net', bad)).rejects.toThrow(/temperature/)
+    await game.start('net', 1000)
+    expect(game.live!.info.temperature).toBe(1000)
   })
 })
 
@@ -255,6 +306,7 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     const net = w.find('[data-test=level-net]')
     expect(net.attributes('disabled')).toBeDefined()
     expect(w.find('[data-test=level-net-state]').text()).toBe('nalaganje modela')
+    expect(w.find('[data-test=net-steps]').exists()).toBe(false)
     expect(w.find('[data-test=level-rules]').attributes('aria-pressed')).toBe('true')
     // "Začni" does not wait for the model (D64).
     expect(w.find('[data-test=start]').attributes('disabled')).toBeUndefined()
@@ -264,7 +316,7 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     await game.loadModel()
     await flushPromises()
     expect(net.attributes('disabled')).toBeUndefined()
-    expect(w.find('[data-test=level-net-line]').text()).toBe(strengthLine())
+    expect(w.find('[data-test=net-steps]').exists()).toBe(true)
     expect(net.attributes('aria-pressed')).toBe('true')
     expect(net.text()).toContain('Agent')
   })
@@ -303,5 +355,82 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     expect(await resumed).toBe(true)
     await flushPromises()
     expect(w.find('[data-test=model-wait]').exists()).toBe(false)
+  })
+})
+
+describe('spec 032, criteria 28 and 29: the temperature steps', () => {
+  function mountPlay() {
+    return mount(PlayView, { attachTo: document.body })
+  }
+
+  async function sheet() {
+    const { game, worker } = await ready()
+    const w = mountPlay()
+    await game.loadModel()
+    await flushPromises()
+    return { game, worker, w }
+  }
+
+  it('three steps, strongest first, shown as 0, 0,5 and 1; each name key is in sl.ts (D222, D223)', () => {
+    expect(STEPS.map((s) => s.temperature_hundredths)).toEqual([0, 150, 300])
+    expect(STEPS.map((s) => shownTemperature(s))).toEqual(['0', '0,5', '1'])
+    for (const s of STEPS) expect(s.name in sl).toBe(true)
+    expect(STEPS.map((s) => sl[s.name as keyof typeof sl])).toEqual(['Težko', 'Srednje', 'Lažje'])
+  })
+
+  it('the default step is the strongest, T = 0 (D219); an unknown stored T falls back to it', () => {
+    expect(DEFAULT_TEMPERATURE).toBe(0)
+    expect(stepOf(DEFAULT_TEMPERATURE)).toBe(STEPS[0])
+    expect(stepOf(150)).toBe(STEPS[1])
+    expect(stepOf(100)).toBe(STEPS[0])
+    expect(stepOf(Number.NaN)).toBe(STEPS[0])
+  })
+
+  it('the sheet lists the steps under Agent, each with its shown T and its own line; Težko is preselected', async () => {
+    const { w } = await sheet()
+    const buttons = w.findAll('[data-test^=step-]').filter((x) => x.element.tagName === 'BUTTON')
+    expect(buttons.map((b) => b.attributes('data-test'))).toEqual(['step-0', 'step-150', 'step-300'])
+    STEPS.forEach((s, i) => {
+      const b = buttons[i]
+      expect(b.find('[data-test=step-name]').text()).toBe(sl[s.name as keyof typeof sl])
+      expect(b.find('[data-test=step-shown]').text()).toBe(`T = ${shownTemperature(s)}`)
+      expect(b.find('[data-test=step-line]').text()).toBe(stepLine(s))
+    })
+    expect(buttons.map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false', 'false'])
+    // The steps follow the Agent button in the list of levels.
+    const order = [...w.find('.levels').element.children].map((e) => e.getAttribute('data-test'))
+    expect(order.indexOf('net-steps')).toBe(order.indexOf('level-net') + 1)
+  })
+
+  it('a step picked is kept in local storage and picks the level Agent', async () => {
+    const first = await sheet()
+    await first.w.find('[data-test=level-rules]').trigger('click')
+    await first.w.find('[data-test=step-300]').trigger('click')
+    expect(useTableStore().level).toBe('net')
+    expect(JSON.parse(localStorage.getItem('tarok.settings') ?? '{}').netTemperature).toBe(300)
+    first.w.unmount()
+    setActivePinia(createPinia())
+    const { w } = await sheet()
+    const pressed = w.findAll('[data-test^=step-]').filter((x) => x.element.tagName === 'BUTTON').map((b) => b.attributes('aria-pressed'))
+    expect(pressed).toEqual(['false', 'false', 'true'])
+  })
+
+  it('"Začni" sends the chosen step to the worker', async () => {
+    const { game, worker, w } = await sheet()
+    await w.find('[data-test=step-150]').trigger('click')
+    await w.find('[data-test=start]').trigger('click')
+    await flushPromises()
+    await settle(game)
+    const sent = worker.sent.filter((r) => r.kind === 'start')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ kind: 'start', level: 'net', temperature: 150 })
+    expect(game.live!.info.temperature).toBe(150)
+  })
+
+  it('a step is not shown as chosen while another level is', async () => {
+    const { w } = await sheet()
+    await w.find('[data-test=level-rules]').trigger('click')
+    const pressed = w.findAll('[data-test^=step-]').filter((x) => x.element.tagName === 'BUTTON').map((b) => b.attributes('aria-pressed'))
+    expect(pressed).toEqual(['false', 'false', 'false'])
   })
 })

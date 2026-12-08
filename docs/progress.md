@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-08 — spec 032 part 1b built: temperature steps (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11z)
+
+**Done:** The user approved part 1b and paused the PC (D221); its code and tests were written during the pause. When the PC was free, it was built and tested, and four temperature matches ran. Batch 42 answered (D222 to D224): three steps T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1. `strength.json`, `MODEL.md` and the setup sheet show the steps; the choice is kept; a session keeps its T. A separate Opus review found no serious bug; its five smaller points were fixed with tests.
+**Measurements:**
+- `tarok-c1` with `Tempered(T)` against `rule-v0`, 10,000 deals in eight seatings, seed 32100, 12 CPU threads, 1,275 to 1,429 s each. h: T = 0.5 +0.102, T = 1.5 +0.084, T = 2 +0.072, T = 3 +0.049 (T = 0 +0.106 and T = 1 +0.094 from part 1). Paired per-deal differences: every pair excludes zero; 0 − 1.5 +0.022, 1.5 − 3 +0.035.
+- Tests: bots crate all pass (12 new); WASM crate 43; app 191 unit tests, 2 skipped, Playwright 86, 2 skipped; tools 108; Python `not slow` 468 of 469 (spec 012 c14); `check_skeleton` 10 of 10; fmt, clippy, typecheck, lint and style clean.
+- Planted faults: six, each caught (spec 032 Results).
+**Broken:** `net-store.test.ts`, "Nadaljuj on a net session shows nalaganje modela …", fails about one run in three, also at the commit before (4 of 12). The shared WASM module's memory is overwritten in that test. Not changed. `test_spec012.py` c14 (machine) still fails since engine 0.5.0.
+**Next:** the user tries the steps in the app. Then part 2 of spec 032 (the failed-claim penalty).
+
 ## 2026-12-08 — Batch 40 answered, part 1b of spec 032 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11y)
 
 **Done:** The user proposed a temperature in card play, usable as difficulty, with the most likely action kept before the first card. Claude gave its view: one knob covers both options of the old Batch 40, but a high temperature makes random blunders, not a realistic beginner, and a free slider cannot show a measured line. The user agreed to fixed steps, the strongest as default, built now (D217 to D220). The realistic beginner is parked as C17. Part 1b drafted in spec 032: readings 5 to 7, criteria 23 to 32. Batch 41 asks for its approval.

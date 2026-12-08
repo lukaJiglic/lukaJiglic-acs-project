@@ -11,10 +11,28 @@ use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, record::Recor
 
 use crate::seeds::deal_seed;
 
-/// The choice rule of the level "net" (spec 032, D204): the most likely
-/// action before the first card, drawn in card play.
-pub const NET_RULE: ChoiceRule = ChoiceRule::LikelyBeforePlay;
 use crate::view::UserView;
+
+/// The default temperature of the level "net" in card play, in hundredths:
+/// the strongest step, T = 0 (spec 032, D219).
+pub const DEFAULT_TEMPERATURE: u16 = 0;
+
+/// The network of the level "net" and its temperature in card play, in
+/// hundredths (spec 032 part 1b). Its bots take the most likely action
+/// before the first card and draw at temperature T in card play:
+/// `ChoiceRule::Tempered(temperature)`.
+#[derive(Clone)]
+pub struct Net {
+    pub model: Arc<Model>,
+    pub temperature: u16,
+}
+
+impl Net {
+    /// The choice rule of the level's bots.
+    pub fn rule(&self) -> ChoiceRule {
+        ChoiceRule::Tempered(self.temperature)
+    }
+}
 
 /// The user's seat. On screen: the user at the bottom, then seat 1 left,
 /// seat 2 top, seat 3 right: clockwise in order of play (D91).
@@ -163,7 +181,7 @@ pub struct Table {
     dealer: Seat,
     radelci: [u8; 4],
     levels: [Option<Level>; 4],
-    model: Option<Arc<Model>>,
+    net: Option<Net>,
     game: Game,
     bots: [Option<Box<dyn Bot>>; 4],
     actions: Vec<u16>,
@@ -194,16 +212,17 @@ impl Table {
         Table::try_new_with(session_seed, deal, dealer, radelci, levels, None)
     }
 
-    /// [`Table::try_new`] with the model the level "net" plays with. Its
-    /// key is (session seed, deal, seat, letter A); the net bot draws on
-    /// letter index 2 ("NA"), so its stream is apart from the random bots'.
+    /// [`Table::try_new`] with the model the level "net" plays with and its
+    /// temperature. Its key is (session seed, deal, seat, letter A); the net
+    /// bot draws on letter index 2 ("NA"), so its stream is apart from the
+    /// random bots'.
     pub fn try_new_with(
         session_seed: u64,
         deal: u64,
         dealer: Seat,
         radelci: [u8; 4],
         levels: [Option<Level>; 4],
-        model: Option<Arc<Model>>,
+        net: Option<Net>,
     ) -> Result<Table, TableError> {
         if levels[USER.index()].is_some()
             || Seat::ALL
@@ -217,7 +236,7 @@ impl Table {
             dealer,
             radelci,
         );
-        if levels.contains(&Some(Level::Net)) && model.is_none() {
+        if levels.contains(&Some(Level::Net)) && net.is_none() {
             return Err(TableError::NoModel);
         }
         let bots = Seat::ALL.map(|s| {
@@ -228,10 +247,11 @@ impl Table {
                     seat: s.index() as u8,
                     letter: Letter::A,
                 };
-                match (level.bot_kind(), &model) {
+                match (level.bot_kind(), &net) {
                     (Some(kind), _) => kind.make(key),
-                    (None, Some(m)) => {
-                        Box::new(NetBot::with_rule(Arc::clone(m), key, NET_RULE)) as Box<dyn Bot>
+                    (None, Some(n)) => {
+                        Box::new(NetBot::with_rule(Arc::clone(&n.model), key, n.rule()))
+                            as Box<dyn Bot>
                     }
                     (None, None) => unreachable!("checked above"),
                 }
@@ -243,7 +263,7 @@ impl Table {
             dealer,
             radelci,
             levels,
-            model,
+            net,
             game,
             bots,
             actions: Vec::new(),
@@ -264,17 +284,18 @@ impl Table {
         Table::replay_with(session_seed, deal, dealer, radelci, levels, None, actions)
     }
 
-    /// [`Table::replay`] with the model of the level "net".
+    /// [`Table::replay`] with the model of the level "net" and its
+    /// temperature.
     pub fn replay_with(
         session_seed: u64,
         deal: u64,
         dealer: Seat,
         radelci: [u8; 4],
         levels: [Option<Level>; 4],
-        model: Option<Arc<Model>>,
+        net: Option<Net>,
         actions: &[u16],
     ) -> Result<Table, TableError> {
-        let mut table = Table::try_new_with(session_seed, deal, dealer, radelci, levels, model)?;
+        let mut table = Table::try_new_with(session_seed, deal, dealer, radelci, levels, net)?;
         for (index, &slot) in actions.iter().enumerate() {
             match table.to_act() {
                 None => return Err(TableError::ReplayIllegal { index, slot }),
@@ -319,7 +340,13 @@ impl Table {
 
     /// The model of the level "net", if the table has one.
     pub fn model(&self) -> Option<&Arc<Model>> {
-        self.model.as_ref()
+        self.net.as_ref().map(|n| &n.model)
+    }
+
+    /// The temperature of the level "net" in hundredths, if the table has
+    /// the level (spec 032).
+    pub fn temperature(&self) -> Option<u16> {
+        self.net.as_ref().map(|n| n.temperature)
     }
 
     /// The engine's game. For the native tests; the page never gets it.

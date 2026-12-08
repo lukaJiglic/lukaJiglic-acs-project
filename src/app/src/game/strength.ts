@@ -1,14 +1,55 @@
-// The measured strength of the trained level (spec 022, criterion 18). The
-// numbers come from models/<model>/strength.json, which
-// tools/write_strength.py writes from the match file; none is typed here.
+// The measured strength of the trained level, one line per temperature step
+// (spec 022, criterion 18; spec 032, criteria 28 and 29). The numbers come
+// from models/<model>/strength.json, which tools/write_strength.py writes
+// from the match files; none is typed here.
 import strength from '../../../../models/tarok-c1/strength.json'
-import { t } from '../i18n'
+import { DEFAULT_TEMPERATURE } from '../engine/protocol'
+import { t, type Key } from '../i18n'
+
+export interface Step {
+  /** T of card play in hundredths (D218). */
+  temperature_hundredths: number
+  /** The i18n key of the step's name. */
+  name: string
+  deals: number
+  seed: number
+  h: { mean: number; low: number; high: number }
+  points_per_deal: { mean: number; low: number; high: number }
+}
 
 export interface Strength {
   model: string
   date: string
-  deals: number
-  points_per_deal: { mean: number; low: number; high: number }
+  steps: Step[]
+}
+
+export const STRENGTH: Strength = strength
+
+/** The steps, strongest (lowest T) first. */
+export const STEPS: readonly Step[] = [...strength.steps].sort((a, b) => a.temperature_hundredths - b.temperature_hundredths)
+
+/** The step with this T; any other value gives the default step (D219). */
+export function stepOf(hundredths: number, steps: readonly Step[] = STEPS): Step {
+  return (
+    steps.find((s) => s.temperature_hundredths === hundredths) ??
+    steps.find((s) => s.temperature_hundredths === DEFAULT_TEMPERATURE) ??
+    steps[0]
+  )
+}
+
+/** The step's name, in Slovenian. */
+export function stepName(step: Step): string {
+  return t(step.name as Key)
+}
+
+/**
+ * The shown temperature (D222): T divided by the weakest step's T, so the
+ * steps read 0, 0,5 and 1. At most two decimals, a decimal comma.
+ */
+export function shownTemperature(step: Step, steps: readonly Step[] = STEPS): string {
+  const weakest = Math.max(...steps.map((s) => s.temperature_hundredths))
+  const shown = weakest === 0 ? 0 : Math.round((step.temperature_hundredths / weakest) * 100) / 100
+  return String(shown).replace('.', ',')
 }
 
 /** One decimal with a decimal comma: 3,5; a sign when asked: +3,5, −0,2. */
@@ -30,14 +71,14 @@ export function slovenianDate(iso: string): string {
   return `${d}. ${m}. ${y}`
 }
 
-/** "+3,5 točke na igro proti Pravilom (3,2 do 3,8), 10.000 iger · tarok-c1, 5. 12. 2026". */
-export function strengthLine(s: Strength = strength): string {
-  const p = s.points_per_deal
+/** "+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · tarok-c1, 5. 12. 2026". */
+export function stepLine(step: Step, s: Strength = STRENGTH): string {
+  const p = step.points_per_deal
   return t('level.net.line', {
     points: decimal(p.mean, true),
     low: decimal(p.low),
     high: decimal(p.high),
-    deals: thousands(s.deals),
+    deals: thousands(step.deals),
     model: s.model,
     date: slovenianDate(s.date),
   })

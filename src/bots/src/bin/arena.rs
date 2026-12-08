@@ -8,7 +8,9 @@
 //! `--model PATH` (a weight file of spec 020; spec 022). Options:
 //! `--threads N` (default: all cores), `--overwrite`, and for a net bot
 //! `--a-choice RULE` / `--b-choice RULE` (spec 032; default `draw`):
-//! draw, likely-before-play, likely-everywhere, drop-under-10.
+//! draw, likely-before-play, likely-everywhere, drop-under-10, or
+//! tempered:T (most likely before the first card, temperature T in card
+//! play; T from 0 to 10 with at most two decimals; spec 032 part 1b).
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -20,7 +22,7 @@ use tarok_bots::{Model, NetMaker};
 
 const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--overwrite]\n\
 bots: random, silent-random, rule-v0, net (needs --model)\n\
-rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10";
+rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals)";
 
 struct Args {
     a: String,

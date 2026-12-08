@@ -4,8 +4,12 @@ import type { Level } from '../stores/table'
 
 export type RequestBody =
   | { kind: 'hello' }
-  /** A new session; the seed is a decimal string of 64 bits. */
-  | { kind: 'start'; seed: string; level: Level }
+  /**
+   * A new session; the seed is a decimal string of 64 bits. `temperature` is
+   * the level net's T in card play, in hundredths (spec 032 part 1b);
+   * without it the strongest step, T = 0 (D219). Other levels ignore it.
+   */
+  | { kind: 'start'; seed: string; level: Level; temperature?: number }
   | { kind: 'restore'; snapshot: string }
   | { kind: 'state' }
   | { kind: 'apply'; slots: number[] }
@@ -18,6 +22,12 @@ export type RequestBody =
   | { kind: 'review'; record: string }
 
 export type Request = RequestBody & { id: number }
+
+/** The level net's default temperature in hundredths: the strongest step (D219). */
+export const DEFAULT_TEMPERATURE = 0
+
+/** The largest temperature in hundredths, T = 10, as MAX_TEMPERATURE_HUNDREDTHS in the bots crate. */
+export const MAX_TEMPERATURE = 1000
 
 export interface Hello {
   engineVersion: string

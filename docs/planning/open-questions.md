@@ -76,7 +76,17 @@ Open:
 - **C17. A realistic beginner** (parked, D218). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
-## Batch 41 — spec 032 part 1b, the temperature steps (asked 2026-12-08)
+## Batch 42 — spec 032 criterion 27, the temperature steps (asked 2026-12-08, answered the same day: A a shown as 0, 0.5 and 1, B b, C a; see D222 to D224)
+
+The four matches ran (criterion 26; table and paired differences in spec 032, Results, part 1b). Against `rule-v0`, in points per deal: T = 0: +5.3, T = 0.5: +5.1, T = 1: +4.7, T = 1.5: +4.2, T = 2: +3.6, T = 3: +2.4. Every T beats Pravila. Every pair of temperatures differs in the paired per-deal comparison.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Which steps | (a) three: T = 0, 1.5, 3 (+5.3, +4.2, +2.4); (b) four: T = 0, 1, 2, 3 (+5.3, +4.7, +3.6, +2.4); (c) two: T = 0, 3 | **(a).** The gaps are even and clear: h falls 0.022 and then 0.035 per deal. With four steps, neighbours are 0.6 to 1.2 points apart, which a player will hardly feel. |
+| B | Slovenian names, strongest first | (a) Ostro, Zmerno, Sproščeno; (b) Težko, Srednje, Lažje; (c) Mojster, Izkušen, Rekreativec | **(a).** They say how the agent plays, not how easy it is. Even the weakest step beats Pravila by 2.4 points, so "lažje" would promise too much. |
+| C | A weaker step past T = 3 | (a) no, stop at T = 3; (b) one more match at T = 5 (about 25 minutes of CPU), then decide on a fourth step | **(a).** A higher T moves card play toward random moves, not toward a human beginner. The real beginner stays C17. |
+
+## Batch 41 — spec 032 part 1b, the temperature steps (asked 2026-12-08, answered the same day: A a; see D221)
 
 Batch 40 is answered (D217 to D220). Part 1b is drafted in spec 032: readings 5 to 7 and criteria 23 to 32. In short:
 

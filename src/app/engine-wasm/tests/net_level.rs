@@ -1,5 +1,6 @@
 //! Spec 022, criteria 10 to 14 (native half): the level "net" in the
-//! session, its snapshot and its restore. The model is the release
+//! session, its snapshot and its restore. Spec 032 part 1b, criteria 29 to
+//! 31: the temperature of the level "net" in card play (D218). The model is the release
 //! `models/tarok-c1`. The Node test (`src/app/tests/unit/net-level.test.ts`)
 //! plays the sessions of `golden/net-parity.json` in the WASM build.
 //!
@@ -11,16 +12,23 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
-use tarok_bots::Model;
+use tarok_bots::net::{ChoiceRule, MAX_TEMPERATURE_HUNDREDTHS};
+use tarok_bots::{Bot, BotView, Key, Letter, Model, NetBot};
 use tarok_wasm::parity::{Digest, Picker};
+use tarok_wasm::table::DEFAULT_TEMPERATURE;
 use tarok_wasm::{Level, LoadedModel, ModelRef, Session, SessionError, Snapshot, USER};
 
 /// The SHA-256 of `models/tarok-c1/model.safetensors` (its MODEL.md). The
 /// Node test checks it against the file's bytes.
 const SHA: &str = "bbeabe40945001e0593516659c923ad98a950592a7dbc5044d92d74d1e8bebd6";
 
-/// Sessions of the parity file.
+/// Sessions of the parity file at the default step, T = 0 (D219).
 const NET_SESSIONS: u64 = 200;
+/// Sessions of the parity file at T = 1.5, so the draw of card play keeps
+/// its native-to-WASM check (spec 032, criterion 31). 1.5 is a coverage
+/// value, not a step.
+const NET_SESSIONS_DRAWN: u64 = 50;
+const T_DRAWN: u16 = 150;
 
 fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
@@ -70,26 +78,28 @@ fn c10_the_level_net_needs_a_model() {
     assert_eq!(Level::from_name("net"), Some(Level::Net));
     assert_eq!(Level::Net.name(), "net");
     assert!(matches!(
-        Session::new_with(1, Level::Net, None),
+        Session::new_with(1, Level::Net, None, DEFAULT_TEMPERATURE),
         Err(SessionError::NoModel)
     ));
-    let s = Session::new_with(1, Level::Net, Some(loaded())).unwrap();
+    let s = Session::new_with(1, Level::Net, Some(loaded()), DEFAULT_TEMPERATURE).unwrap();
     assert_eq!(s.model().unwrap().sha256, SHA);
     for level in [Level::Random, Level::Rules] {
-        let s = Session::new_with(1, level, Some(loaded())).unwrap();
+        let s = Session::new_with(1, level, Some(loaded()), DEFAULT_TEMPERATURE).unwrap();
         assert!(s.model().is_none(), "{level:?} keeps no model");
     }
 }
 
-/// Criterion 11: version 2 with the model for "net"; version 1, with no
-/// model field, for the other levels; both restore.
+/// Criterion 11: version 3 (spec 032, criterion 30) with the model and the
+/// temperature for "net"; version 1, with neither field, for the other
+/// levels; both restore.
 #[test]
 fn c11_snapshot_versions() {
     let mut pick = Picker::new(11);
-    let mut net = Session::new_with(11, Level::Net, Some(loaded())).unwrap();
+    let mut net = Session::new_with(11, Level::Net, Some(loaded()), T_DRAWN).unwrap();
     play_some(&mut net, &mut pick, 20);
     let snap = net.snapshot();
-    assert_eq!(snap.snapshot_version, 2);
+    assert_eq!(snap.snapshot_version, 3);
+    assert_eq!(snap.temperature, Some(T_DRAWN));
     assert_eq!(
         snap.model,
         Some(ModelRef {
@@ -109,6 +119,7 @@ fn c11_snapshot_versions() {
     let json = rules.snapshot().to_json();
     assert!(json.contains("\"snapshot_version\":1"), "{json}");
     assert!(!json.contains("model"), "{json}");
+    assert!(!json.contains("temperature"), "{json}");
     let back = Session::restore(&Snapshot::from_json(&json).unwrap()).unwrap();
     assert_eq!(back.table().actions(), rules.table().actions());
     // A version-1 snapshot also restores when a model is loaded.
@@ -135,13 +146,39 @@ fn c11_snapshot_versions() {
         Session::restore_with(&wrong, Some(&loaded())),
         Err(SessionError::Snapshot(_))
     ));
+    // Spec 032, criterion 30: version 3 needs its temperature, version 2
+    // has none, version 1 has none, and T is at most 10.
+    let mut wrong = snap.clone();
+    wrong.temperature = None;
+    assert!(matches!(
+        Session::restore_with(&wrong, Some(&loaded())),
+        Err(SessionError::Snapshot(_))
+    ));
+    let mut wrong = snap.clone();
+    wrong.snapshot_version = 2;
+    assert!(matches!(
+        Session::restore_with(&wrong, Some(&loaded())),
+        Err(SessionError::Snapshot(_))
+    ));
+    let mut wrong = snap.clone();
+    wrong.temperature = Some(MAX_TEMPERATURE_HUNDREDTHS + 1);
+    assert!(matches!(
+        Session::restore_with(&wrong, Some(&loaded())),
+        Err(SessionError::Snapshot(_))
+    ));
+    let mut wrong = rules.snapshot();
+    wrong.temperature = Some(0);
+    assert!(matches!(
+        Session::restore(&wrong),
+        Err(SessionError::Snapshot(_))
+    ));
 }
 
 /// Criteria 12 and 13: another model is refused as such; no model makes
 /// the session wait, it is not refused as unreadable.
 #[test]
 fn c12_c13_restore_needs_the_same_model() {
-    let mut s = Session::new_with(13, Level::Net, Some(loaded())).unwrap();
+    let mut s = Session::new_with(13, Level::Net, Some(loaded()), DEFAULT_TEMPERATURE).unwrap();
     play_some(&mut s, &mut Picker::new(13), 30);
     let snap = s.snapshot();
     assert!(matches!(
@@ -173,15 +210,17 @@ fn c12_c13_restore_needs_the_same_model() {
 }
 
 /// Criteria 5 and 12: a restored session goes on as the session that was
-/// not restored: the replay rebuilds the net bots' caches and streams.
+/// not restored: the replay rebuilds the net bots' caches and streams. At
+/// T = 1.5, so card play draws (spec 032, reading 6: T comes from the
+/// snapshot).
 #[test]
 fn c12_a_restored_session_goes_on_as_without_the_reload() {
     for seed in 0..4u64 {
-        let mut whole = Session::new_with(100 + seed, Level::Net, Some(loaded())).unwrap();
+        let mut whole = Session::new_with(100 + seed, Level::Net, Some(loaded()), T_DRAWN).unwrap();
         let mut pick = Picker::new(seed);
         play_out(&mut whole, &mut pick);
 
-        let mut part = Session::new_with(100 + seed, Level::Net, Some(loaded())).unwrap();
+        let mut part = Session::new_with(100 + seed, Level::Net, Some(loaded()), T_DRAWN).unwrap();
         let mut pick2 = Picker::new(seed);
         play_some(&mut part, &mut pick2, 25);
         let snap = part.snapshot().to_json();
@@ -200,6 +239,8 @@ fn c12_a_restored_session_goes_on_as_without_the_reload() {
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct NetDeal {
     seed: u64,
+    /// The temperature of the session, in hundredths (spec 032).
+    temperature: u16,
     /// Digest of every action of deal 1, bots and user.
     actions: String,
     n_actions: u32,
@@ -213,15 +254,16 @@ struct NetGolden {
     deals: Vec<NetDeal>,
 }
 
-fn net_deal(i: u64) -> NetDeal {
+fn net_deal(i: u64, temperature: u16) -> NetDeal {
     let seed = 22_014_000 + i;
-    let mut s = Session::new_with(seed, Level::Net, Some(loaded())).unwrap();
+    let mut s = Session::new_with(seed, Level::Net, Some(loaded()), temperature).unwrap();
     play_out(&mut s, &mut Picker::new(seed));
     let actions = s.table().actions();
     let mut d = Digest::default();
     d.extend(&actions);
     NetDeal {
         seed,
+        temperature,
         actions: d.hex(),
         n_actions: actions.len() as u32,
         entries: s.table().result().unwrap().entries,
@@ -240,7 +282,10 @@ fn c14_native_net_sessions_match_the_parity_file() {
     let now = NetGolden {
         engine_version: tarok_engine::VERSION.to_string(),
         model_sha256: SHA.to_string(),
-        deals: (0..NET_SESSIONS).map(net_deal).collect(),
+        deals: (0..NET_SESSIONS)
+            .map(|i| net_deal(i, DEFAULT_TEMPERATURE))
+            .chain((0..NET_SESSIONS_DRAWN).map(|i| net_deal(NET_SESSIONS + i, T_DRAWN)))
+            .collect(),
     };
     if std::env::var_os("TAROK_WRITE_GOLDEN").is_some() {
         let mut text = serde_json::to_string(&now).unwrap();
@@ -258,12 +303,125 @@ fn c14_native_net_sessions_match_the_parity_file() {
     assert_eq!(stored, now);
 }
 
-/// Spec 032, criterion 4: the level "net" takes the most likely action
-/// before the first card and draws in card play (D204).
+/// Spec 032, criterion 29 (D219): the default step is the strongest,
+/// T = 0.
 #[test]
-fn s032_c04_the_level_net_uses_likely_before_play() {
-    assert_eq!(
-        tarok_wasm::table::NET_RULE,
-        tarok_bots::net::ChoiceRule::LikelyBeforePlay
-    );
+fn s032_c29_the_default_temperature_is_zero() {
+    assert_eq!(DEFAULT_TEMPERATURE, 0);
+}
+
+/// The net bots of a table, built as the bots crate builds them: key
+/// (session seed, deal, seat, letter A), rule `Tempered(T)`.
+fn shadows(seed: u64, deal: u64, t: u16) -> Vec<NetBot> {
+    (0..4u8)
+        .map(|seat| {
+            NetBot::with_rule(
+                model(),
+                Key {
+                    seed,
+                    deal,
+                    seat,
+                    letter: Letter::A,
+                },
+                ChoiceRule::Tempered(t),
+            )
+        })
+        .collect()
+}
+
+/// Spec 032, criterion 31, first item: a session at T plays the moves of
+/// the bots crate's `Tempered(T)`, in deal 1 and, after "next deal", in
+/// deal 2 with the same T. T = 0 and T = 1.5 play differently. A planted
+/// fault where the table ignores the session's T fails here.
+#[test]
+fn s032_c31_a_session_at_t_plays_as_the_tempered_bots() {
+    let mut differ = false;
+    for seed in 0..3u64 {
+        let seed = 32_310 + seed;
+        let mut played = Vec::new();
+        for t in [0u16, T_DRAWN] {
+            let mut s = Session::new_with(seed, Level::Net, Some(loaded()), t).unwrap();
+            assert_eq!(s.temperature(), Some(t));
+            let mut pick = Picker::new(seed);
+            for deal in 1..=2u64 {
+                if deal == 2 {
+                    s.next_deal().unwrap();
+                }
+                assert_eq!(s.table().temperature(), Some(t), "deal {deal}");
+                let mut bots = shadows(seed, deal, t);
+                while !s.table().is_over() {
+                    let seat = s.table().to_act().unwrap();
+                    let game = s.table().game();
+                    let view =
+                        BotView::new(game.public(), game.private(seat), game.legal_actions());
+                    if seat == USER {
+                        // The user's seat has no bot; the shadow is not asked.
+                        let legal = s.table().legal();
+                        s.apply_user(legal[pick.index(legal.len())]).unwrap();
+                    } else {
+                        let want = bots[seat.index()].act(&view).action.slot();
+                        let got = usize::from(s.bot_step().unwrap().slot);
+                        assert_eq!(got, want, "seed {seed}, T {t}, deal {deal}");
+                    }
+                }
+            }
+            played.push(s.table().actions());
+        }
+        differ |= played[0] != played[1];
+    }
+    assert!(differ, "T = 0 and T = 1.5 play differently in some deal");
+}
+
+/// Spec 032, criterion 30 and reading 6: the snapshot keeps the session's
+/// T and the restore takes it from there.
+#[test]
+fn s032_c30_the_restore_takes_t_from_the_snapshot() {
+    let mut s = Session::new_with(32_320, Level::Net, Some(loaded()), T_DRAWN).unwrap();
+    play_some(&mut s, &mut Picker::new(32_320), 30);
+    let snap = Snapshot::from_json(&s.snapshot().to_json()).unwrap();
+    let back = Session::restore_with(&snap, Some(&loaded())).unwrap();
+    assert_eq!(back.temperature(), Some(T_DRAWN));
+    assert_eq!(back.table().temperature(), Some(T_DRAWN));
+    assert_eq!(back.snapshot(), s.snapshot());
+}
+
+/// Spec 032, criterion 30 and reading 7: a version-2 snapshot of the level
+/// "net" is read as T = 1, and is written again as version 3 with T = 1.
+#[test]
+fn s032_c30_a_version_2_snapshot_is_read_as_t1() {
+    let mut s = Session::new_with(32_330, Level::Net, Some(loaded()), 100).unwrap();
+    play_some(&mut s, &mut Picker::new(32_330), 40);
+    let mut old = s.snapshot();
+    old.snapshot_version = 2;
+    old.temperature = None;
+    let json = old.to_json();
+    assert!(!json.contains("temperature"), "{json}");
+    let back =
+        Session::restore_with(&Snapshot::from_json(&json).unwrap(), Some(&loaded())).unwrap();
+    assert_eq!(back.temperature(), Some(100));
+    assert_eq!(back.table().actions(), s.table().actions());
+    let again = back.snapshot();
+    assert_eq!(again.snapshot_version, 3);
+    assert_eq!(again.temperature, Some(100));
+}
+
+/// Spec 032, criterion 23: a session refuses a T above 10; the other
+/// levels keep no T.
+#[test]
+fn s032_c29_a_temperature_out_of_range_is_refused() {
+    assert!(matches!(
+        Session::new_with(
+            1,
+            Level::Net,
+            Some(loaded()),
+            MAX_TEMPERATURE_HUNDREDTHS + 1
+        ),
+        Err(SessionError::Temperature(_))
+    ));
+    assert!(Session::new_with(1, Level::Net, Some(loaded()), MAX_TEMPERATURE_HUNDREDTHS).is_ok());
+    for level in [Level::Random, Level::Rules] {
+        let s = Session::new_with(1, level, Some(loaded()), T_DRAWN).unwrap();
+        assert_eq!(s.temperature(), None, "{level:?}");
+        assert_eq!(s.snapshot().temperature, None);
+    }
 }

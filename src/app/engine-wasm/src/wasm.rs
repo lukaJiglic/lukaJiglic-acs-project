@@ -11,7 +11,7 @@ use wasm_bindgen::prelude::*;
 
 use crate::agent::{self, OUTPUT_LEN};
 use crate::session::{LoadedModel, Session, Snapshot};
-use crate::table::{Level, Table};
+use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table};
 
 fn err(e: impl std::fmt::Display) -> JsError {
     JsError::new(&e.to_string())
@@ -96,6 +96,8 @@ struct SessionInfo<'a> {
     ended: Option<crate::session::Settlement>,
     /// The model of the level "net": its name and SHA-256.
     model: Option<crate::session::ModelRef>,
+    /// The level "net"'s temperature in card play, in hundredths (spec 032).
+    temperature: Option<u16>,
 }
 
 #[derive(Serialize)]
@@ -116,7 +118,8 @@ impl WasmSession {
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u64, level_name: &str) -> Result<WasmSession, JsError> {
         Ok(WasmSession {
-            inner: Session::new_with(seed, level(level_name)?, None).map_err(err)?,
+            inner: Session::new_with(seed, level(level_name)?, None, DEFAULT_TEMPERATURE)
+                .map_err(err)?,
         })
     }
 
@@ -129,8 +132,9 @@ impl WasmSession {
     }
 
     /// A new session whose level may be "net", played by `model` (spec
-    /// 022). `name` and `sha256` name the weight file; the page computes
-    /// the hash from the bytes it loaded.
+    /// 022) at `temperature` hundredths in card play (spec 032 part 1b).
+    /// `name` and `sha256` name the weight file; the page computes the hash
+    /// from the bytes it loaded. A temperature above 10 is refused.
     #[wasm_bindgen(js_name = startWithModel)]
     pub fn start_with_model(
         seed: u64,
@@ -138,10 +142,16 @@ impl WasmSession {
         model: &WasmModel,
         name: &str,
         sha256: &str,
+        temperature: u16,
     ) -> Result<WasmSession, JsError> {
         Ok(WasmSession {
-            inner: Session::new_with(seed, level(level_name)?, Some(loaded(model, name, sha256)))
-                .map_err(err)?,
+            inner: Session::new_with(
+                seed,
+                level(level_name)?,
+                Some(loaded(model, name, sha256)),
+                temperature,
+            )
+            .map_err(err)?,
         })
     }
 
@@ -222,6 +232,7 @@ impl WasmSession {
                 .collect(),
             ended: s.settlement(),
             model: s.model().map(LoadedModel::reference),
+            temperature: s.temperature(),
         })
     }
 
@@ -295,7 +306,10 @@ impl WasmTable {
             seat(dealer)?,
             radelci(radelci_in)?,
             l,
-            Some(Arc::clone(&model.inner)),
+            Some(Net {
+                model: Arc::clone(&model.inner),
+                temperature: DEFAULT_TEMPERATURE,
+            }),
         )
         .map_err(err)?;
         Ok(WasmTable { inner })

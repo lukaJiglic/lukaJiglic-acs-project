@@ -10,7 +10,7 @@ Built: spec 019 (Home, Settings with About, the setup sheet, the table, the craf
 - `src/components/`: the noise overlay, the page bar.
 - `src/stores/`: two Pinia stores. `game` holds the game and session data and talks to the engine worker. `table` holds the table's UI state.
 - `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26) and the weights (`model.ts`; spec 022).
-- `src/game/strength.ts`: the line of the level "Agent", from `models/tarok-c1/strength.json`.
+- `src/game/strength.ts`: the temperature steps of the level "Agent" and their lines, from `models/tarok-c1/strength.json`.
 - `src/game/review.ts` and `components/table/DealReviewSections.vue`: the review of a finished deal (spec 023). The engine rebuilds it from the deal's record (`review` in the binding); the page only lays it out.
 - `src/lib/`: hash router, settings (localStorage through VueUse), speeds, motion rules, install hint, service worker registration.
 - `src/i18n/`: `t(key)` and the Slovenian texts. Every visible string has a key.
@@ -67,6 +67,6 @@ node scripts\check-precache.mjs
 - Hash routes (`#/igra`, `#/nastavitve`): Pages has no fallback for deep links.
 - A row number in the session table opens that deal's review. The record comes from the session's snapshot, which keeps every booked deal's record and is what IndexedDB stores. A record that no longer replays shows the deal's entries and says the review is not available.
 - The level "Agent" needs the weights. Until the worker has loaded them the level shows "nalaganje modela" and Pravila is preselected; "Začni" never waits.
-- After a new release, write its line file: `python tools\write_strength.py --match <match file> --model models\<name>` from the repository root.
+- After a new release, write its line file: `python tools\write_strength.py --model models\<name> --step T NAME FILE` from the repository root, one `--step` per step.
 - The service worker never reloads an open page. A new version waits and takes over at the next start of the app.
 - Licences: code MIT (`LICENSE`), cards CC BY 4.0 (`LICENSE-assets`), fonts OFL 1.1 (`src/fonts/OFL.txt`).

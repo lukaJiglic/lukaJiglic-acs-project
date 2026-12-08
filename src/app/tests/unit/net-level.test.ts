@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { engineVersion, initSync, NetModel, Session } from '../../src/engine/pkg/tarok_wasm.js'
-import { decimal, strengthLine, thousands } from '../../src/game/strength'
+import { decimal, shownTemperature, stepLine, stepOf, STEPS, thousands } from '../../src/game/strength'
+import { t, type Key } from '../../src/i18n'
 import { MODEL_PATH, Picker } from './engine-helper'
 
 const APP = join(__dirname, '..', '..')
@@ -58,22 +59,30 @@ describe('spec 022, criterion 14: WASM equals native at the level "net"', () => 
   it('the parity file names this model and this engine', () => {
     expect(golden.model_sha256).toBe(sha)
     expect(golden.engine_version).toBe(engineVersion())
-    expect(golden.deals).toHaveLength(200)
+    // Spec 032, criterion 31: 200 deals at the default T = 0 and 50 at
+    // T = 1.5, so the draw of card play is checked too.
+    expect(golden.deals).toHaveLength(250)
+    expect(golden.deals.filter((d: { temperature: number }) => d.temperature === 0)).toHaveLength(200)
+    expect(golden.deals.filter((d: { temperature: number }) => d.temperature === 150)).toHaveLength(50)
   })
 
-  it('200 seeded deals with three net bots give the same actions and entries', () => {
+  it('250 seeded deals with three net bots give the same actions and entries', () => {
     const t0 = performance.now()
     for (const want of golden.deals) {
-      const s = Session.startWithModel(BigInt(want.seed), 'net', model, 'tarok-c1', sha)
+      const s = Session.startWithModel(BigInt(want.seed), 'net', model, 'tarok-c1', sha, want.temperature)
       const pick = new Picker(BigInt(want.seed))
       while (!s.isOver()) step(s, pick)
       const got = actions(s)
-      expect({ seed: want.seed, actions: digest(got), n_actions: got.length, entries: JSON.parse(s.result()!).entries }).toEqual(
-        want,
-      )
+      expect({
+        seed: want.seed,
+        temperature: want.temperature,
+        actions: digest(got),
+        n_actions: got.length,
+        entries: JSON.parse(s.result()!).entries,
+      }).toEqual(want)
       s.free()
     }
-    console.log(`criterion 14: 200 net deals in Node, ${((performance.now() - t0) / 1000).toFixed(1)} s`)
+    console.log(`criterion 14: ${golden.deals.length} net deals in Node, ${((performance.now() - t0) / 1000).toFixed(1)} s`)
   }, 300_000)
 })
 
@@ -81,7 +90,7 @@ describe('spec 022, criterion 15: a restore at the last trick', () => {
   it('replays the deal with the net bots in at most 2 s', () => {
     const times: number[] = []
     for (const seed of [22_015_001n, 22_015_002n, 22_015_003n]) {
-      const s = Session.startWithModel(seed, 'net', model, 'tarok-c1', sha)
+      const s = Session.startWithModel(seed, 'net', model, 'tarok-c1', sha, 150)
       const pick = new Picker(seed)
       // The last snapshot before the deal ends is taken in its last trick.
       let last = s.snapshot()
@@ -101,38 +110,57 @@ describe('spec 022, criterion 15: a restore at the last trick', () => {
   }, 60_000)
 })
 
-describe('spec 022, criterion 19: the strength line agrees with its files', () => {
+describe('spec 022, criterion 19, and spec 032, criterion 28: the step lines agree with their files', () => {
+  it('the steps are T = 0, 1.5 and 3, strongest first (D222)', () => {
+    expect(strength.steps.map((s: { temperature_hundredths: number }) => s.temperature_hundredths)).toEqual([0, 150, 300])
+    expect(STEPS.map((s) => s.temperature_hundredths)).toEqual([0, 150, 300])
+  })
+
   it('points per deal are h × 50 of the strength file, rounded to one decimal', () => {
-    for (const k of ['mean', 'low', 'high'] as const) {
-      expect(strength.points_per_deal[k]).toBeCloseTo(strength.h[k] * 50, 9)
+    for (const step of strength.steps) {
+      for (const k of ['mean', 'low', 'high'] as const) {
+        expect(step.points_per_deal[k]).toBeCloseTo(step.h[k] * 50, 9)
+      }
+      const p = step.points_per_deal
+      const line = stepLine(stepOf(step.temperature_hundredths))
+      expect(line).toContain(`${decimal(p.mean, true)} točke na igro proti Pravilom`)
+      expect(line).toContain(`(${decimal(p.low)} do ${decimal(p.high)})`)
+      expect(line).toContain(`${thousands(step.deals)} iger`)
     }
-    const p = strength.points_per_deal
-    const line = strengthLine()
-    expect(line).toContain(`${decimal(p.mean, true)} točke na igro proti Pravilom`)
-    expect(line).toContain(`(${decimal(p.low)} do ${decimal(p.high)})`)
-    expect(line).toContain(`${thousands(strength.deals)} iger`)
-    expect(line).toBe('+4,7 točke na igro proti Pravilom (4,4 do 5,0), 10.000 iger · tarok-c1, 5. 12. 2026')
+    expect(STEPS.map((s) => stepLine(s))).toEqual([
+      '+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · tarok-c1, 5. 12. 2026',
+      '+4,2 točke na igro proti Pravilom (3,9 do 4,5), 10.000 iger · tarok-c1, 5. 12. 2026',
+      '+2,4 točke na igro proti Pravilom (2,2 do 2,7), 10.000 iger · tarok-c1, 5. 12. 2026',
+    ])
   })
 
-  it('h agrees with the release notes of the model (MODEL.md)', () => {
+  it('h of each step agrees with the release notes of the model (MODEL.md)', () => {
     const notes = readFileSync(join(ROOT, 'models', 'tarok-c1', 'MODEL.md'), 'utf8')
-    const m = notes.match(/Against `rule-v0`, ([\d,]+) deals, seed (\d+): h \+([\d.]+) \(\+([\d.]+) to \+([\d.]+)\)/)
-    expect(m).not.toBeNull()
-    expect(Number(m![1].replace(/,/g, ''))).toBe(strength.deals)
-    expect(Number(m![2])).toBe(strength.seed)
-    expect(strength.h.mean).toBeCloseTo(Number(m![3]), 3)
-    expect(strength.h.low).toBeCloseTo(Number(m![4]), 3)
-    expect(strength.h.high).toBeCloseTo(Number(m![5]), 3)
+    const head = notes.match(/Steps of the app[^\n]*against `rule-v0`, ([\d,]+) deals, seed (\d+)/)
+    expect(head).not.toBeNull()
+    const rows = [...notes.matchAll(/^ {2}- (\S+), T = ([\d.]+) \(shown ([\d.]+)\): h \+([\d.]+) \(\+([\d.]+) to \+([\d.]+)\)/gm)]
+    expect(rows).toHaveLength(strength.steps.length)
+    strength.steps.forEach((step: (typeof STEPS)[number], i: number) => {
+      const m = rows[i]
+      expect(Number(head![1].replace(/,/g, ''))).toBe(step.deals)
+      expect(Number(head![2])).toBe(step.seed)
+      expect(m[1]).toBe(t(step.name as Key))
+      expect(Math.round(Number(m[2]) * 100)).toBe(step.temperature_hundredths)
+      expect(m[3].replace('.', ',')).toBe(shownTemperature(stepOf(step.temperature_hundredths)))
+      expect(step.h.mean).toBeCloseTo(Number(m[4]), 3)
+      expect(step.h.low).toBeCloseTo(Number(m[5]), 3)
+      expect(step.h.high).toBeCloseTo(Number(m[6]), 3)
+    })
   })
 
-  // The match file is checked where it exists. Since spec 032 it is an
-  // arena summary in src/bots/results, which is tracked; older sources
-  // lived with a training run in src/train/runs, which is ignored.
-  const match = join(ROOT, strength.source)
-  it.skipIf(!existsSync(match))('the match file gives the same h and hash', () => {
-    const text = readFileSync(match)
-    expect(createHash('sha256').update(text).digest('hex')).toBe(strength.source_sha256)
-    const h = JSON.parse(text.toString('utf8')).statistics.h
-    for (const k of ['mean', 'low', 'high'] as const) expect(strength.h[k]).toBe(h[k])
-  })
+  // The match files are arena summaries in src/bots/results, which is tracked.
+  for (const step of strength.steps) {
+    const match = join(ROOT, step.source)
+    it.skipIf(!existsSync(match))(`the match file of T = ${step.temperature_hundredths / 100} gives the same h and hash`, () => {
+      const text = readFileSync(match)
+      expect(createHash('sha256').update(text).digest('hex')).toBe(step.source_sha256)
+      const h = JSON.parse(text.toString('utf8')).statistics.h
+      for (const k of ['mean', 'low', 'high'] as const) expect(step.h[k]).toBe(h[k])
+    })
+  }
 })

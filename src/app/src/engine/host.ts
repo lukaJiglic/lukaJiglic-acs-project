@@ -1,6 +1,6 @@
 // The engine side of the protocol, apart from the worker so the tests can
 // run it in Node. It holds the one live session.
-import type { ErrorCode, Hello, ModelInfo, Request } from './protocol'
+import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { DealReview, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
@@ -11,7 +11,14 @@ export interface EngineModule {
   Session: {
     new (seed: bigint, level: string): SessionHandle
     restore(snapshot: string): SessionHandle
-    startWithModel(seed: bigint, level: string, model: ModelHandle, name: string, sha256: string): SessionHandle
+    startWithModel(
+      seed: bigint,
+      level: string,
+      model: ModelHandle,
+      name: string,
+      sha256: string,
+      temperature: number,
+    ): SessionHandle
     restoreWithModel(snapshot: string, model: ModelHandle, name: string, sha256: string): SessionHandle
   }
   NetModel: new (bytes: Uint8Array) => ModelHandle
@@ -116,9 +123,21 @@ export class EngineHost {
         case 'start': {
           const m = this.model
           if (req.level === 'net' && !m) throw new HostError('the level net needs a loaded model', 'noModel')
+          // WASM takes T as a u16: a JS number would be cut, 1.5 to 1 and 65536 to 0 (review of spec 032 part 1b).
+          const temperature = req.temperature ?? DEFAULT_TEMPERATURE
+          if (req.level === 'net' && !(Number.isInteger(temperature) && temperature >= 0 && temperature <= MAX_TEMPERATURE)) {
+            throw new HostError(`temperature ${temperature} is not a whole number of hundredths from 0 to ${MAX_TEMPERATURE}`, 'other')
+          }
           this.replace(
             m && req.level === 'net'
-              ? this.mod.Session.startWithModel(BigInt(req.seed), req.level, m.handle, m.info.name, m.info.sha256)
+              ? this.mod.Session.startWithModel(
+                  BigInt(req.seed),
+                  req.level,
+                  m.handle,
+                  m.info.name,
+                  m.info.sha256,
+                  temperature,
+                )
               : new this.mod.Session(BigInt(req.seed), req.level),
           )
           return this.state(this.live())

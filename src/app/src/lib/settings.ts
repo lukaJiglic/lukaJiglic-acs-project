@@ -1,6 +1,7 @@
 // Settings in localStorage through VueUse (D58, criterion 52).
 import { useStorage } from '@vueuse/core'
 import { computed, type WritableComputedRef } from 'vue'
+import { DEFAULT_TEMPERATURE } from '../engine/protocol'
 import { SPEED_ORDER, type Speed } from './speed'
 
 export interface Settings {
@@ -9,10 +10,12 @@ export interface Settings {
   installHintDismissed: boolean
   /** Set when the first session starts; the intro sentence then hides. */
   everStarted: boolean
+  /** The temperature step of the level Agent, T in hundredths (spec 032, criterion 29). */
+  netTemperature: number
 }
 
 export const SETTINGS_KEY = 'tarok.settings'
-const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false }
+const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE }
 
 /** A stored value of an older version falls back to the default. */
 function valid<K extends keyof Settings>(k: K, v: Settings[K]): Settings[K] {
@@ -37,5 +40,6 @@ export function useSettings(): SettingRefs {
     confirmPlay: field('confirmPlay'),
     installHintDismissed: field('installHintDismissed'),
     everStarted: field('everStarted'),
+    netTemperature: field('netTemperature'),
   }
 }

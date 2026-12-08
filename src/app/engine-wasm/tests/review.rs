@@ -9,6 +9,7 @@ use tarok_bots::Model;
 use tarok_engine::record::Record;
 use tarok_engine::score::klop_rounded;
 use tarok_engine::{Card, CardSet, points};
+use tarok_wasm::table::Net;
 use tarok_wasm::{Level, Table, TalonTo, USER, first_dealer, parity::Picker, review};
 
 /// Deals per level (criterion 2).
@@ -31,14 +32,18 @@ fn radelci(seed: u64) -> [u8; 4] {
 }
 
 fn table(seed: u64, level: Level) -> Table {
-    let model = (level == Level::Net).then(model);
+    // T = 1, so card play draws (spec 032 part 1b).
+    let net = (level == Level::Net).then(|| Net {
+        model: model(),
+        temperature: 100,
+    });
     let mut t = Table::try_new_with(
         seed,
         1,
         first_dealer(seed),
         radelci(seed),
         [None, Some(level), Some(level), Some(level)],
-        model,
+        net,
     )
     .unwrap();
     let mut pick = Picker::new(seed ^ 0x23);

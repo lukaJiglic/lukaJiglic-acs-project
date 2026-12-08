@@ -212,16 +212,104 @@ pub fn probabilities(logits: &[f32], legal: ActionSet) -> Vec<(usize, f64)> {
 /// The slot drawn with the uniform number `u`: the first legal slot, in
 /// rising order, where the running sum of the weights passes u × total.
 pub fn draw(logits: &[f32], legal: ActionSet, u: f64) -> usize {
-    let p = probabilities(logits, legal);
+    draw_from(&probabilities(logits, legal), u)
+}
+
+/// The draw's loop over probabilities in rising slot order.
+fn draw_from(p: &[(usize, f64)], u: f64) -> usize {
     let mut sum = 0.0;
-    for &(slot, prob) in &p {
+    for &(slot, prob) in p {
         sum += prob;
         if u < sum {
             return slot;
         }
     }
-    // u is below 1 and the sum is 1 up to rounding: the last slot.
-    p.last().expect("a legal action").0
+    // u is below 1 and the sum is 1 up to rounding: the last slot that can
+    // be drawn. At a small T a slot's weight can be 0 (review of part 1b).
+    p.iter()
+        .rev()
+        .find(|&&(_, prob)| prob > 0.0)
+        .or(p.last())
+        .expect("a legal action")
+        .0
+}
+
+/// The largest temperature, in hundredths: T = 10 (spec 032, criterion 23).
+pub const MAX_TEMPERATURE_HUNDREDTHS: u16 = 1_000;
+
+/// The probabilities of the legal slots at temperature T = `hundredths` /
+/// 100, in rising slot order: the softmax of logits / T (spec 032, reading
+/// 5). The weight is `exp_neg((logit − max) / T)`, never above 0, so no T
+/// gives NaN; `powf` is not used, so native code and WASM give the same
+/// bits. At T = 1 the division is exact and the result is [`probabilities`].
+/// T = 0 has no softmax; it is [`most_likely`].
+pub fn tempered_probabilities(
+    logits: &[f32],
+    legal: ActionSet,
+    hundredths: u16,
+) -> Vec<(usize, f64)> {
+    assert!(hundredths > 0, "T = 0 is the most likely slot");
+    let t = f64::from(hundredths) / 100.0;
+    let slots: Vec<usize> = legal.iter().map(Action::slot).collect();
+    let max = slots
+        .iter()
+        .map(|&s| f64::from(logits[s]))
+        .fold(f64::NEG_INFINITY, f64::max);
+    let weights: Vec<f64> = slots
+        .iter()
+        .map(|&s| exp_neg((f64::from(logits[s]) - max) / t))
+        .collect();
+    let total: f64 = weights.iter().sum();
+    slots
+        .into_iter()
+        .zip(weights)
+        .map(|(s, w)| (s, w / total))
+        .collect()
+}
+
+/// The slot drawn with `u` at temperature `hundredths` / 100, by the loop
+/// of [`draw`]. T = 0 takes the most likely slot.
+pub fn draw_tempered(logits: &[f32], legal: ActionSet, u: f64, hundredths: u16) -> usize {
+    if hundredths == 0 {
+        return most_likely(logits, legal);
+    }
+    draw_from(&tempered_probabilities(logits, legal, hundredths), u)
+}
+
+/// T in hundredths from `0` to `10`, with at most two decimals and no sign
+/// or exponent: `0.5`, `0.50`, `2.05`. Anything else is `None`.
+fn parse_hundredths(text: &str) -> Option<u16> {
+    let (whole, frac) = match text.split_once('.') {
+        Some((w, f)) => (w, Some(f)),
+        None => (text, None),
+    };
+    let digits = |x: &str| !x.is_empty() && x.bytes().all(|b| b.is_ascii_digit());
+    if !digits(whole) || whole.len() > 2 {
+        return None;
+    }
+    let mut value = whole.parse::<u16>().ok()? * 100;
+    if let Some(f) = frac {
+        if !digits(f) || f.len() > 2 {
+            return None;
+        }
+        let f = if f.len() == 1 {
+            f.parse::<u16>().ok()? * 10
+        } else {
+            f.parse::<u16>().ok()?
+        };
+        value += f;
+    }
+    (value <= MAX_TEMPERATURE_HUNDREDTHS).then_some(value)
+}
+
+/// T in hundredths as the shortest decimal: 50 is `0.5`, 205 is `2.05`.
+fn format_hundredths(hundredths: u16) -> String {
+    let (whole, frac) = (hundredths / 100, hundredths % 100);
+    match frac {
+        0 => format!("{whole}"),
+        f if f % 10 == 0 => format!("{whole}.{}", f / 10),
+        f => format!("{whole}.{f:02}"),
+    }
 }
 
 /// The most likely legal slot; a tie goes to the lowest slot (spec 032,
@@ -273,6 +361,11 @@ pub enum ChoiceRule {
     LikelyEverywhere,
     /// Drawn after the actions under 10% are dropped.
     DropUnder10,
+    /// The most likely action before the first card; in card play drawn at
+    /// temperature T, held in hundredths (spec 032 part 1b, D218). T = 0
+    /// plays as `LikelyEverywhere`, T = 1 as `LikelyBeforePlay`. Not in
+    /// [`ChoiceRule::ALL`].
+    Tempered(u16),
 }
 
 impl ChoiceRule {
@@ -283,17 +376,28 @@ impl ChoiceRule {
         ChoiceRule::DropUnder10,
     ];
 
-    /// The name on the command line and in the arena's files.
-    pub const fn name(self) -> &'static str {
+    /// The name in the arena's files: `tempered-0.5` for a temperature,
+    /// one name for one T.
+    pub fn name(self) -> String {
         match self {
-            ChoiceRule::Draw => "draw",
-            ChoiceRule::LikelyBeforePlay => "likely-before-play",
-            ChoiceRule::LikelyEverywhere => "likely-everywhere",
-            ChoiceRule::DropUnder10 => "drop-under-10",
+            ChoiceRule::Draw => "draw".into(),
+            ChoiceRule::LikelyBeforePlay => "likely-before-play".into(),
+            ChoiceRule::LikelyEverywhere => "likely-everywhere".into(),
+            ChoiceRule::DropUnder10 => "drop-under-10".into(),
+            ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
         }
     }
 
+    /// A rule from its name. A temperature is `tempered:T` (the command
+    /// line) or `tempered-T` (the files), T from 0 to 10 with at most two
+    /// decimals.
     pub fn from_name(name: &str) -> Option<ChoiceRule> {
+        if let Some(t) = name
+            .strip_prefix("tempered:")
+            .or_else(|| name.strip_prefix("tempered-"))
+        {
+            return parse_hundredths(t).map(ChoiceRule::Tempered);
+        }
         ChoiceRule::ALL.into_iter().find(|r| r.name() == name)
     }
 }
@@ -305,6 +409,8 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         ChoiceRule::LikelyBeforePlay if phase == Phase::Play => draw(logits, legal, u),
         ChoiceRule::LikelyBeforePlay | ChoiceRule::LikelyEverywhere => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
+        ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
+        ChoiceRule::Tempered(_) => most_likely(logits, legal),
     }
 }
 
@@ -396,5 +502,25 @@ pub struct NetMaker {
 impl NetMaker {
     pub fn make(&self, key: Key) -> Box<dyn Bot> {
         Box::new(NetBot::with_rule(Arc::clone(&self.model), key, self.rule))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::draw_from;
+
+    /// Review of spec 032 part 1b: when rounding leaves the running sum
+    /// below u, the draw falls back to the last slot that can be drawn,
+    /// never to a slot of probability 0.
+    #[test]
+    fn the_fallback_skips_a_slot_of_probability_zero() {
+        let p = [(3, 0.5), (7, 0.499_999_999), (9, 0.0)];
+        assert_eq!(draw_from(&p, 0.999_999_999_9), 7);
+        assert_eq!(draw_from(&p, 0.25), 3);
+        // Every slot drawable: the last one, as before.
+        assert_eq!(
+            draw_from(&[(1, 0.5), (2, 0.499_999_999)], 0.999_999_999_9),
+            2
+        );
     }
 }

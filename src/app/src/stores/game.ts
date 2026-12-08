@@ -4,7 +4,7 @@
 import { defineStore } from 'pinia'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
-import type { Hello, ModelInfo } from '../engine/protocol'
+import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
 import type { DealReview, TableState, TrickView } from '../engine/types'
 import type { Key } from '../i18n'
 import { useSettings } from '../lib/settings'
@@ -170,7 +170,12 @@ export const useGameStore = defineStore('game', {
       this.initialised = true
     },
 
-    async start(level: Level) {
+    /**
+     * A new session. `temperature` is the level net's step, T in hundredths
+     * (spec 032 part 1b); without it the strongest step, T = 0 (D219). The
+     * session keeps it; "Nadaljuj" takes it from the snapshot (reading 6).
+     */
+    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE) {
       this.stop()
       this.level = level
       this.notice = null
@@ -183,7 +188,7 @@ export const useGameStore = defineStore('game', {
           this.storage = 'off'
         }
       }
-      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level })
+      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature })
       // Settings' move times are those of this session (criterion 32).
       this.moveTimes = []
       this.setLive(st, false)

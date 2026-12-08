@@ -39,7 +39,7 @@ async function playNetDeal(page: Page): Promise<Run> {
   })
   await prepare(page, { seed: '27027' })
   await page.goto(BASE + '#/igra')
-  await page.locator('[data-test=level-net-line]').waitFor({ timeout: 60_000 })
+  await page.locator('[data-test=net-steps]').waitFor({ timeout: 60_000 })
   await page.locator('[data-test=level-net]').click()
   await page.locator('[data-test=start]').click()
   await page.locator('[data-test=table]').waitFor()

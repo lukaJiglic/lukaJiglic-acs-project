@@ -117,6 +117,8 @@ export interface SessionInfo {
   ended: Settlement | null
   /** The model of the level "net" (spec 022): its name and SHA-256. */
   model?: { name: string; sha256: string } | null
+  /** The level net's temperature in card play, in hundredths (spec 032); null for the other levels. */
+  temperature?: number | null
 }
 
 /** Everything the page needs after each step. */

@@ -61,7 +61,7 @@ const PHASES_BEFORE_PLAY: [Phase; 6] = [
 fn c01_the_rules_have_names_and_draw_is_the_default() {
     assert_eq!(ChoiceRule::default(), ChoiceRule::Draw);
     for rule in ChoiceRule::ALL {
-        assert_eq!(ChoiceRule::from_name(rule.name()), Some(rule));
+        assert_eq!(ChoiceRule::from_name(&rule.name()), Some(rule));
     }
     let names: Vec<_> = ChoiceRule::ALL.iter().map(|r| r.name()).collect();
     assert_eq!(

@@ -41,7 +41,11 @@ The first released weights of Tarok trener: transformer 12 of spec 012 at update
 
 Each line names its file in `src/train/runs/full-c-transformer-20261201-160545/`, unless it gives a full path. h is the half difference of D158; a is this network alone among three of the other.
 
-- Against `rule-v0`, 10,000 deals, seed 32100: h +0.094 (+0.089 to +0.100), a +0.082 (+0.074 to +0.089). Choice rule of the app (spec 032, D204): the most likely action before the first card, drawn in card play (`likely-before-play`). The Rust arena; file `src/bots/results/s032-likely-before-play-vs-rule-v0-32100.json`. `strength.json` is written from it.
+- Steps of the app (spec 032, D217 to D224), against `rule-v0`, 10,000 deals, seed 32100. Each step takes the most likely action before the first card and plays its cards at temperature T. The app shows T divided by the weakest step's T. The Rust arena; files in `src/bots/results/`. `strength.json` is written from them.
+  - Težko, T = 0 (shown 0): h +0.106 (+0.100 to +0.111), a +0.096 (+0.089 to +0.104). File `s032-likely-everywhere-vs-rule-v0-32100.json`.
+  - Srednje, T = 1.5 (shown 0.5): h +0.084 (+0.078 to +0.089), a +0.070 (+0.063 to +0.078). File `s032-tempered-1.5-vs-rule-v0-32100.json`.
+  - Lažje, T = 3 (shown 1): h +0.049 (+0.043 to +0.054), a +0.027 (+0.019 to +0.035). File `s032-tempered-3-vs-rule-v0-32100.json`.
+- Against `rule-v0`, drawn in card play only (`likely-before-play`, T = 1; the app's rule before part 1b of spec 032), 10,000 deals, seed 32100: h +0.094 (+0.089 to +0.100), a +0.082 (+0.074 to +0.089). File `src/bots/results/s032-likely-before-play-vs-rule-v0-32100.json`.
 - Against `rule-v0`, drawn in every phase (as in training), 10,000 deals, seed 12100: h +0.070 (+0.064 to +0.076), a +0.054 (+0.047 to +0.062). File `match-006000-vs-rule-v0-s12100-d10000.json`.
 - Against `random`, 2,000 deals, seed 12200: h +25.753 (+25.115 to +26.390). File `match-006000-vs-random-s12200-d2000.json`.
 - Against `silent-random`, 2,000 deals, seed 12300: h +6.106 (+5.998 to +6.213). File `match-006000-vs-silent-random-s12300-d2000.json`.

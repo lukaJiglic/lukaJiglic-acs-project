@@ -8,10 +8,11 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use tarok_bots::Model;
+use tarok_bots::net::MAX_TEMPERATURE_HUNDREDTHS;
 use tarok_engine::Seat;
 
 use crate::seeds::first_dealer;
-use crate::table::{BotMove, Level, Table, TableError};
+use crate::table::{BotMove, Level, Net, Table, TableError};
 
 /// −70 for each radelc left at the end of a session (D88).
 pub const RADELC_LEFT: i32 = -70;
@@ -20,9 +21,19 @@ pub const RADELC_LEFT: i32 = -70;
 pub const SNAPSHOT_VERSION: u32 = 1;
 
 /// The version of a snapshot of the level "net": version 1 with the model's
-/// name and SHA-256 (spec 022, reading 4). Version 1 is still written for
-/// the other levels, so an older app reads their sessions.
-pub const SNAPSHOT_VERSION_NET: u32 = 2;
+/// name and SHA-256 and the temperature of card play in hundredths (spec
+/// 032, criterion 30). Version 1 is still written for the other levels, so
+/// an older app reads their sessions.
+pub const SNAPSHOT_VERSION_NET: u32 = 3;
+
+/// The version of the level "net" before spec 032 part 1b: the model, no
+/// temperature (spec 022, reading 4). Still read, as T = 1 (spec 032,
+/// reading 7).
+pub const SNAPSHOT_VERSION_NET_2: u32 = 2;
+
+/// The temperature a version-2 snapshot is read with: T = 1, what the
+/// level played from spec 032 part 1 to part 1b.
+pub const VERSION_2_TEMPERATURE: u16 = 100;
 
 /// A loaded model and what names it: its name and the SHA-256 of its file,
 /// as the page computed it from the bytes it loaded.
@@ -100,6 +111,8 @@ pub enum SessionError {
         found: ModelRef,
         loaded: ModelRef,
     },
+    /// A temperature above 10 (spec 032, criterion 23).
+    Temperature(u16),
 }
 
 impl fmt::Display for SessionError {
@@ -125,6 +138,10 @@ impl fmt::Display for SessionError {
                 f,
                 "a session of model {} ({}) does not resume with model {} ({})",
                 found.name, found.sha256, loaded.name, loaded.sha256
+            ),
+            SessionError::Temperature(t) => write!(
+                f,
+                "temperature {t} hundredths is above {MAX_TEMPERATURE_HUNDREDTHS}"
             ),
         }
     }
@@ -155,9 +172,13 @@ pub struct Snapshot {
     pub rows: Vec<DealRow>,
     pub current: CurrentDeal,
     pub ended: Option<Settlement>,
-    /// Version 2 only: the model of the level "net".
+    /// Versions 2 and 3: the model of the level "net".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<ModelRef>,
+    /// Version 3 only: the temperature of the level "net" in card play, in
+    /// hundredths (spec 032, criterion 30).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<u16>,
 }
 
 impl Snapshot {
@@ -174,6 +195,10 @@ pub struct Session {
     seed: u64,
     level: Level,
     model: Option<LoadedModel>,
+    /// The level "net"'s temperature in card play, in hundredths; `None`
+    /// for the other levels. The session keeps it for all its deals (spec
+    /// 032, reading 6).
+    temperature: Option<u16>,
     rows: Vec<DealRow>,
     table: Table,
     ended: Option<Settlement>,
@@ -183,24 +208,37 @@ fn levels(level: Level) -> [Option<Level>; 4] {
     [None, Some(level), Some(level), Some(level)]
 }
 
+/// The table's net from the session's model and temperature.
+fn net_of(model: Option<&LoadedModel>, temperature: Option<u16>) -> Option<Net> {
+    model.map(|m| Net {
+        model: Arc::clone(&m.model),
+        temperature: temperature.expect("a session of the level net has a temperature"),
+    })
+}
+
 impl Session {
     /// A new session: deal 1, the first dealer from the seed, no radelci.
     pub fn new(seed: u64, level: Level) -> Session {
-        Session::new_with(seed, level, None).expect("the levels random and rules need no model")
+        Session::new_with(seed, level, None, 0).expect("the levels random and rules need no model")
     }
 
-    /// A new session with the model of the level "net" (spec 022). Without
-    /// a model the level "net" is refused (criterion 10); the other levels
-    /// do not keep the model.
+    /// A new session with the model of the level "net" (spec 022) and its
+    /// temperature in card play, in hundredths (spec 032 part 1b). Without
+    /// a model the level "net" is refused (criterion 10); a temperature
+    /// above 10 is refused. The other levels keep neither.
     pub fn new_with(
         seed: u64,
         level: Level,
         model: Option<LoadedModel>,
+        temperature: u16,
     ) -> Result<Session, SessionError> {
-        let model = if level == Level::Net {
-            Some(model.ok_or(SessionError::NoModel)?)
+        let (model, temperature) = if level == Level::Net {
+            if temperature > MAX_TEMPERATURE_HUNDREDTHS {
+                return Err(SessionError::Temperature(temperature));
+            }
+            (Some(model.ok_or(SessionError::NoModel)?), Some(temperature))
         } else {
-            None
+            (None, None)
         };
         let table = Table::try_new_with(
             seed,
@@ -208,17 +246,24 @@ impl Session {
             first_dealer(seed),
             [0; 4],
             levels(level),
-            model.as_ref().map(|m| Arc::clone(&m.model)),
+            net_of(model.as_ref(), temperature),
         )
         .map_err(SessionError::Table)?;
         Ok(Session {
             seed,
             level,
             model,
+            temperature,
             rows: Vec::new(),
             table,
             ended: None,
         })
+    }
+
+    /// The level "net"'s temperature in hundredths; `None` for the other
+    /// levels.
+    pub fn temperature(&self) -> Option<u16> {
+        self.temperature
     }
 
     /// The model of the level "net".
@@ -334,7 +379,7 @@ impl Session {
             dealer,
             self.radelci(),
             levels(self.level),
-            self.model.as_ref().map(|m| Arc::clone(&m.model)),
+            net_of(self.model.as_ref(), self.temperature),
         )
         .expect("the session holds the model its level needs");
         Ok(())
@@ -381,6 +426,7 @@ impl Session {
             },
             ended: self.ended,
             model: self.model.as_ref().map(LoadedModel::reference),
+            temperature: self.temperature,
         }
     }
 
@@ -406,15 +452,19 @@ impl Session {
         let level =
             Level::from_name(&s.level).ok_or_else(|| SessionError::Snapshot("level".into()))?;
         let net = level == Level::Net;
-        match (s.snapshot_version, net, &s.model) {
-            (SNAPSHOT_VERSION, false, None) | (SNAPSHOT_VERSION_NET, true, Some(_)) => {}
-            (version, _, _) => {
+        let temperature = match (s.snapshot_version, net, &s.model, s.temperature) {
+            (SNAPSHOT_VERSION, false, None, None) => None,
+            (SNAPSHOT_VERSION_NET_2, true, Some(_), None) => Some(VERSION_2_TEMPERATURE),
+            (SNAPSHOT_VERSION_NET, true, Some(_), Some(t)) if t <= MAX_TEMPERATURE_HUNDREDTHS => {
+                Some(t)
+            }
+            (version, _, _, t) => {
                 return Err(SessionError::Snapshot(format!(
-                    "snapshot version {version} with level {}",
+                    "snapshot version {version} with level {} and temperature {t:?}",
                     s.level
                 )));
             }
-        }
+        };
         let model = match (&s.model, loaded) {
             (None, _) => None,
             (Some(_), None) => return Err(SessionError::NoModel),
@@ -456,7 +506,7 @@ impl Session {
             dealer,
             s.current.radelci,
             levels(level),
-            model.as_ref().map(|m| Arc::clone(&m.model)),
+            net_of(model.as_ref(), temperature),
             &s.current.actions,
         )
         .map_err(|e| {
@@ -474,6 +524,7 @@ impl Session {
             seed,
             level,
             model,
+            temperature,
             rows: s.rows.clone(),
             table,
             ended: s.ended,

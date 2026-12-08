@@ -1,22 +1,72 @@
 {
   "model": "tarok-c1",
   "date": "2026-12-05",
-  "opponent": "rule-v0",
-  "deals": 10000,
-  "seatings": 8,
-  "seed": 32100,
-  "h": {
-    "mean": 0.09428541746400297,
-    "low": 0.08863401623735764,
-    "high": 0.0999368186906483
-  },
-  "points_per_deal": {
-    "mean": 4.714270873200149,
-    "low": 4.4317008118678825,
-    "high": 4.996840934532415
-  },
-  "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
-  "source": "src/bots/results/s032-likely-before-play-vs-rule-v0-32100.json",
-  "source_sha256": "35e12baef434fed81ed0cca3737f54b104e34f18ddf0ccea72433a715c8cb7f1",
-  "choice": "likely-before-play"
+  "steps": [
+    {
+      "temperature_hundredths": 0,
+      "name": "level.net.step.hard",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 32100,
+      "h": {
+        "mean": 0.10551166767003015,
+        "low": 0.09978404647631307,
+        "high": 0.11123928886374722
+      },
+      "points_per_deal": {
+        "mean": 5.275583383501507,
+        "low": 4.989202323815654,
+        "high": 5.561964443187361
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s032-likely-everywhere-vs-rule-v0-32100.json",
+      "source_sha256": "98104dda4c2af481c870477dec203243e91f28645456e573e769869703b284ce",
+      "choice": "likely-everywhere"
+    },
+    {
+      "temperature_hundredths": 150,
+      "name": "level.net.step.medium",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 32100,
+      "h": {
+        "mean": 0.08376500062281265,
+        "low": 0.07811713444591692,
+        "high": 0.08941286679970839
+      },
+      "points_per_deal": {
+        "mean": 4.188250031140632,
+        "low": 3.905856722295846,
+        "high": 4.470643339985419
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s032-tempered-1.5-vs-rule-v0-32100.json",
+      "source_sha256": "49a98b457430f47e2893ff41ff89f25be68592595edd5d1ae41e21e2c515396a",
+      "choice": "tempered-1.5"
+    },
+    {
+      "temperature_hundredths": 300,
+      "name": "level.net.step.easier",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 32100,
+      "h": {
+        "mean": 0.048611250227876004,
+        "low": 0.043010960628071075,
+        "high": 0.054211539827680934
+      },
+      "points_per_deal": {
+        "mean": 2.4305625113938003,
+        "low": 2.1505480314035537,
+        "high": 2.7105769913840465
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s032-tempered-3-vs-rule-v0-32100.json",
+      "source_sha256": "4baeccff67fedbdabb69ee18b5332bfbd7579e38b9363ec1dad5be650000d280",
+      "choice": "tempered-3"
+    }
+  ]
 }

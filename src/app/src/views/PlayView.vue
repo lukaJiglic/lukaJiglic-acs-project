@@ -1,11 +1,12 @@
-<!-- SC-03 in Play mode: the setup sheet (criterion 33; SC-08, spec 022), then the table. -->
+<!-- SC-03 in Play mode: the setup sheet (criterion 33; SC-08, spec 022; the steps of Agent, spec 032), then the table. -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import TableView from '../components/table/TableView.vue'
-import { strengthLine } from '../game/strength'
+import { shownTemperature, stepLine, stepName, stepOf, STEPS, type Step } from '../game/strength'
 import { t } from '../i18n'
 import { openedHere } from '../lib/router'
+import { useSettings } from '../lib/settings'
 import { useGameStore } from '../stores/game'
 import { useTableStore, type Level } from '../stores/table'
 
@@ -21,7 +22,11 @@ const levels: {
   { id: 'rules', title: 'level.rules', text: 'level.rules.text' },
   { id: 'net', title: 'level.net', text: 'level.net.text' },
 ]
-const line = strengthLine()
+const { netTemperature } = useSettings()
+
+/** The step of the level Agent, kept in local storage; the strongest by default (D219). */
+const chosen = computed(() => stepOf(netTemperature.value))
+const shown = (step: Step) => t('level.net.shown', { t: shownTemperature(step) })
 
 /** The trained level can be picked once its model is loaded (D64: "Začni" never waits). */
 const netReady = computed(() => game.model.state === 'ready')
@@ -45,6 +50,15 @@ function pick(id: Level) {
   table.levelPicked = true
 }
 
+/** A step also picks the level Agent. */
+function pickStep(step: Step) {
+  if (!netReady.value) return
+  netTemperature.value = step.temperature_hundredths
+  pick('net')
+}
+
+const stepPressed = (step: Step) => table.level === 'net' && chosen.value === step
+
 // The session goes on after a return from Settings, after "Nadaljuj" on
 // Home, and after a reload of the table (criteria 29, 49). The Igra tile
 // opens the setup sheet.
@@ -67,7 +81,7 @@ onBeforeUnmount(() => {
 async function start() {
   starting.value = true
   try {
-    await game.start(table.level)
+    await game.start(table.level, chosen.value.temperature_hundredths)
   } finally {
     starting.value = false
   }
@@ -85,23 +99,44 @@ async function start() {
       <section v-else class="sheet" data-test="setup">
         <h2>{{ t('setup.level') }}</h2>
         <div class="levels">
-          <button
-            v-for="level in levels"
-            :key="level.id"
-            type="button"
-            class="level"
-            :data-test="`level-${level.id}`"
-            :aria-pressed="table.level === level.id ? 'true' : 'false'"
-            :disabled="!available(level.id)"
-            @click="pick(level.id)"
-          >
-            <span class="level-title">{{ t(level.title) }}</span>
-            <span class="level-text">{{ t(level.text) }}</span>
-            <template v-if="level.id === 'net'">
-              <span v-if="netReady" class="level-line" data-test="level-net-line">{{ line }}</span>
-              <span v-else class="level-line" data-test="level-net-state">{{ netState }}</span>
-            </template>
-          </button>
+          <template v-for="level in levels" :key="level.id">
+            <button
+              type="button"
+              class="level"
+              :data-test="`level-${level.id}`"
+              :aria-pressed="table.level === level.id ? 'true' : 'false'"
+              :disabled="!available(level.id)"
+              @click="pick(level.id)"
+            >
+              <span class="level-title">{{ t(level.title) }}</span>
+              <span class="level-text">{{ t(level.text) }}</span>
+              <span v-if="level.id === 'net' && !netReady" class="level-line" data-test="level-net-state">{{ netState }}</span>
+            </button>
+            <!-- Spec 032, criterion 29: the steps of Agent, each with its measured line. -->
+            <div
+              v-if="level.id === 'net' && netReady"
+              class="steps"
+              role="group"
+              :aria-label="t('level.net.steps')"
+              data-test="net-steps"
+            >
+              <button
+                v-for="step in STEPS"
+                :key="step.temperature_hundredths"
+                type="button"
+                class="step"
+                :data-test="`step-${step.temperature_hundredths}`"
+                :aria-pressed="stepPressed(step) ? 'true' : 'false'"
+                @click="pickStep(step)"
+              >
+                <span class="step-head">
+                  <span class="step-name" data-test="step-name">{{ stepName(step) }}</span>
+                  <span class="step-shown" data-test="step-shown">{{ shown(step) }}</span>
+                </span>
+                <span class="level-line" data-test="step-line">{{ stepLine(step) }}</span>
+              </button>
+            </div>
+          </template>
         </div>
 
         <div class="rules">
@@ -184,6 +219,53 @@ h2 {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--stone);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ink-10);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid var(--ink-20);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.step[aria-pressed='true'] {
+  border: 2px solid var(--clay);
+  padding: 7px 11px;
+  background: var(--parchment);
+}
+
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.step-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--carbon);
+}
+
+.step-shown {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
 }
 
 .level:disabled {
