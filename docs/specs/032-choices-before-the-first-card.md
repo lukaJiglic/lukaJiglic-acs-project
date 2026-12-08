@@ -1,6 +1,6 @@
 # 032 — the agent's choices before the first card
 
-Status: **approved** (2026-12-07, D209 to D212); in execution, part 1 first. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
+Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08; criterion 6 waits for the user (Batch 40). Parts 2 and 3 next. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -109,4 +109,60 @@ A separate Opus pass checked the draft against the code. It found three faults (
 
 ## Results
 
-Not built yet.
+### Part 1, built 2026-12-08
+
+Criteria 1 to 5, 7 and 8 are met. Criterion 6: the direct match excludes zero in favour of `likely-everywhere`, so the choice goes to the user (Batch 40 A). The app plays `likely-before-play` until then, as D204 says.
+
+**Code.**
+- `src/bots/src/net.rs`: `ChoiceRule` (four values, default `Draw`), `most_likely`, `draw_above`, `choose`; `NetBot::with_rule`; `NetMaker` carries a rule. Every decision counts toward the stream, so decision n uses the same uniform number under every rule.
+- `src/bots/src/bin/arena.rs`: `--a-choice` and `--b-choice`. The rule is appended to the bot's name, except `draw`, so older files keep their names. A choice on a bot that is not `net` is refused with code 2.
+- `src/app/engine-wasm/src/table.rs`: `NET_RULE = LikelyBeforePlay` for the level "net".
+- `tools/write_strength.py` reads the arena summary too, and writes the `choice` key.
+
+**Tests (criterion 2).** `src/bots/tests/choice_rule.rs`, 10 tests, written before the code. The `Draw` golden is three deals at seed 32001, written from the code of commit 6d4ce3b. Planted faults caught: `>` instead of `>=` at the 10% floor; the maker ignoring its rule. `tools/tests/test_write_strength.py` gained two tests.
+
+**Golden changed (criterion 4).** `src/app/engine-wasm/tests/golden/net-parity.json` was written again, because the level "net" now takes its most likely action before the first card.
+
+**Matches (criterion 5 and 6).** `tarok-c1`, 10,000 deals in eight seatings, the Rust arena, 12 CPU threads. h is half the paired difference (D158); points per deal are h × 50. The first four ran while the claim count also used the CPU.
+
+| A | B | Seed | h (95% interval) | Points per deal | Seconds |
+|---|---|---|---|---|---|
+| draw | rule-v0 | 32100 | +0.070 (+0.064 to +0.076) | +3.5 | 1,563 |
+| likely-before-play | rule-v0 | 32100 | +0.094 (+0.089 to +0.100) | +4.7 | 1,610 |
+| likely-everywhere | rule-v0 | 32100 | +0.106 (+0.100 to +0.111) | +5.3 | 1,582 |
+| drop-under-10 | rule-v0 | 32100 | +0.086 (+0.080 to +0.092) | +4.3 | 1,583 |
+| likely-before-play | draw | 32200 | +0.030 (+0.025 to +0.035) | +1.5 | 2,759 |
+| likely-everywhere | draw | 32200 | +0.041 (+0.036 to +0.046) | +2.1 | 2,144 |
+| drop-under-10 | draw | 32200 | +0.026 (+0.021 to +0.031) | +1.3 | 2,335 |
+| likely-everywhere | likely-before-play | 32300 | +0.014 (+0.011 to +0.017) | +0.7 | 2,543 |
+
+- `draw` against `rule-v0` gives +0.070, the same as the release's match with the Python evaluator (seed 12100). The two paths agree.
+- Every new rule beats `draw` and `rule-v0`, each interval above zero.
+- `likely-everywhere` is above `likely-before-play` against `rule-v0`, so the two met directly (criterion 6). Its interval excludes zero.
+- Files: `src/bots/results/s032-*.json` (summaries tracked; deals files and records stay local). Script: `src/bots/results/s032-matches.sh`.
+
+**Claims (criterion 7).** `src/bots/tests/claims_measure.rs`, `tarok-c1` in all four seats, 3,000 deals, seed 37000, three modes, 6,885 s on the CPU.
+
+| Mode | Opponent trula (failed) | Opponent kralji (failed) | Declarer's side trula (failed) | Declarer's side kralji (failed) | Points to the declarer's side from failed opponent claims |
+|---|---|---|---|---|---|
+| draw | 198 (158) | 151 (144) | 384 (169) | 93 (75) | 12,100 |
+| likely-everywhere | 1 (0) | 0 (0) | 180 (22) | 0 (0) | 0 |
+| likely-before-play | 1 (0) | 0 (0) | 180 (24) | 0 (0) | 0 |
+
+- `draw` and `likely-everywhere` equal the two columns of Batch 38 exactly.
+- `likely-before-play` makes the same claims as the "most likely" column. Two more fail, because card play is drawn. This is what the criterion allows.
+- The old "most likely" mode of Batch 38 broke ties to the last slot; `most_likely` takes the first. The counts are equal, so no tie decided a claim.
+
+**Strength (criterion 8).** `models/tarok-c1/strength.json` is written from the `likely-before-play` match: +4.7 (4.4 to 5.0) points per deal, `"choice": "likely-before-play"`. The Settings line reads "+4,7 točke na igro proti Pravilom (4,4 do 5,0), 10.000 iger · tarok-c1, 5. 12. 2026". The date is the model's export date, as before. `MODEL.md` names the rule and the file.
+
+**Tests run.** engine 320; bots 70 (10 new); WASM crate 39 (1 new); app 178, 2 skipped; tools 101 (3 new); `check_skeleton` 10 of 10; fmt and clippy clean. Python `not slow`: 593 of 595. Spec 008 c10, a timing test, failed twice while another program loaded the CPU and passed on a rerun. Spec 012 c14, a `machine` test that CI leaves out, fails since spec 031: its reference file names engine 0.4.0. Not changed here.
+
+**Run it again.** From `src\bots`, in cmd:
+
+```
+cargo build --release --bin arena
+target\release\arena --a net --a-choice likely-before-play --b rule-v0 --model ..\..\models\tarok-c1\model.safetensors --deals 10000 --seed 32100 --out results\s032-likely-before-play-vs-rule-v0-32100 --overwrite
+cargo test --release --features arena --test claims_measure -- --ignored --nocapture
+```
+
+The other seven matches change `--a-choice`, `--b`, `--b-choice` and `--seed` as in the table.

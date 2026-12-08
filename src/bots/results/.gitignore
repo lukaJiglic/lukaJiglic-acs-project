@@ -4,3 +4,6 @@
 *-records/
 spread-*-deals.json
 net-*-deals.json
+# Spec 032: the summaries of the choice-rule matches are tracked; their
+# deals files stay local.
+s032-*-deals.json

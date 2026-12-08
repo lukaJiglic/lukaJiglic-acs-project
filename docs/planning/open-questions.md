@@ -75,6 +75,22 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 40 — spec 032 criterion 6, the choice rule of the app (asked 2026-12-08)
+
+Part 1 of spec 032 is built. Measured on `tarok-c1`, 10,000 deals in eight seatings each (spec 032, Results). Points per deal are h × 50.
+
+| A | B | h (95% interval) | Points per deal |
+|---|---|---|---|
+| likely-before-play | rule-v0 | +0.094 (+0.089 to +0.100) | +4.7 |
+| likely-everywhere | rule-v0 | +0.106 (+0.100 to +0.111) | +5.3 |
+| likely-everywhere | likely-before-play | +0.014 (+0.011 to +0.017) | +0.7 |
+
+Criterion 6: the direct match excludes zero in favour of `likely-everywhere`, so the choice goes to the user. D212: the user plays a few deals with part 1 first.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | The choice rule of the level "Agent" in the app | (a) keep `likely-before-play` (D204): most likely before the first card, drawn in card play; (b) `likely-everywhere`: most likely in card play too | **(b).** It is stronger in all three measurements, each interval above zero. The cost: the agent always plays the same card in the same situation, so there is less variety. |
+
 ## Batch 39 — spec 032, bigger networks, other improvements, evaluation (asked 2026-12-07, answered the same day: A a, B b, C a, D a, E b and c, F 1 to 5, G a, H a; see D209 to D216)
 
 Spec 032 is drafted from D204 to D207: `docs/specs/032-choices-before-the-first-card.md`. Items A to D are its open points. Items E to H answer the user's request: "Think about bigger networks, and other improvements that could be made, soon we need thorough evaluation." No training run starts without a separate yes (D208).

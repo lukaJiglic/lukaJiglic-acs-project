@@ -58,3 +58,7 @@ required-features = ["arena"]
 [[test]]
 name = "claims_measure"
 required-features = ["arena"]
+
+[[test]]
+name = "choice_rule"
+required-features = ["arena"]

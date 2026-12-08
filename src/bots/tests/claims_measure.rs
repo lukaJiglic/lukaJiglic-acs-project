@@ -1,8 +1,9 @@
 //! A measurement, not a check: how often `tarok-c1` announces trula or
 //! kralji, as declarer's side and as opponent, how often the claim fails,
 //! and the network's probability of the claim when it was made. Self-play,
-//! all four seats the network; once drawing from the policy as the app does
-//! (D188 A), once taking the most likely action.
+//! all four seats the network; drawing from the policy (D188 A), taking the
+//! most likely action everywhere, and taking the most likely action before
+//! the first card (spec 032, D204; the app's rule since spec 032).
 //!
 //! Run (cmd, from `src\bots`):
 //!
@@ -14,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use tarok_bots::arena::{Maker, play_seating};
-use tarok_bots::net::{Model, NetBot, draw, probabilities, uniform};
+use tarok_bots::net::{ChoiceRule, Model, NetBot, choose, probabilities, uniform};
 use tarok_bots::{Bot, BotView, Choice, Key};
 use tarok_engine::encode::N_ACTIONS;
 use tarok_engine::{Action, Bonus, Phase};
@@ -34,7 +35,7 @@ struct Claim {
 struct Logged {
     inner: NetBot,
     key: Key,
-    greedy: bool,
+    rule: ChoiceRule,
     decisions: u64,
     log: Arc<Mutex<Vec<Claim>>>,
 }
@@ -44,18 +45,8 @@ impl Bot for Logged {
         let out = self.inner.outputs(view).expect("the network runs");
         let logits = &out[..N_ACTIONS];
         let p = probabilities(logits, view.legal());
-        let slot = if self.greedy {
-            p.iter()
-                .max_by(|a, b| a.1.total_cmp(&b.1))
-                .expect("a legal slot")
-                .0
-        } else {
-            draw(
-                logits,
-                view.legal(),
-                uniform(self.inner.stream(), self.decisions),
-            )
-        };
+        let u = uniform(self.inner.stream(), self.decisions);
+        let slot = choose(self.rule, view.public().phase(), logits, view.legal(), u);
         self.decisions += 1;
         let action = Action::from_slot(slot).expect("a legal slot");
         if view.public().phase() == Phase::Announcements
@@ -75,7 +66,7 @@ impl Bot for Logged {
 
 struct LoggedMaker {
     model: Arc<Model>,
-    greedy: bool,
+    rule: ChoiceRule,
     log: Arc<Mutex<Vec<Claim>>>,
 }
 
@@ -87,18 +78,18 @@ impl Maker for LoggedMaker {
         Box::new(Logged {
             inner: NetBot::new(Arc::clone(&self.model), key),
             key,
-            greedy: self.greedy,
+            rule: self.rule,
             decisions: 0,
             log: Arc::clone(&self.log),
         })
     }
 }
 
-fn run(model: &Arc<Model>, greedy: bool) {
+fn run(model: &Arc<Model>, rule: ChoiceRule) {
     let log = Arc::new(Mutex::new(Vec::new()));
     let maker = LoggedMaker {
         model: Arc::clone(model),
-        greedy,
+        rule,
         log: Arc::clone(&log),
     };
     // [side][bonus]: claims, failed; side 0 = declarer's side, 1 = opponent.
@@ -147,11 +138,7 @@ fn run(model: &Arc<Model>, greedy: bool) {
             }
         }
     }
-    let mode = if greedy {
-        "most likely action"
-    } else {
-        "drawn from the policy (as the app)"
-    };
+    let mode = rule.name();
     println!("tarok-c1 self-play, {mode}, seed {SEED}, {DEALS} deals, {normal} normal contracts");
     for (side, name) in [(0, "declarer's side"), (1, "opponent")] {
         for (b, bonus) in [(0, "trula"), (1, "kralji")] {
@@ -184,6 +171,11 @@ fn measure_claims_of_tarok_c1() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/tarok-c1/model.safetensors");
     let bytes = std::fs::read(&path).expect("the release");
     let model = Arc::new(Model::from_bytes(&bytes).expect("loads"));
-    run(&model, false);
-    run(&model, true);
+    for rule in [
+        ChoiceRule::Draw,
+        ChoiceRule::LikelyEverywhere,
+        ChoiceRule::LikelyBeforePlay,
+    ] {
+        run(&model, rule);
+    }
 }

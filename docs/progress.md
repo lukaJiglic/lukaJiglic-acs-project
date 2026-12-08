@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-08 — spec 032 part 1 built: the agent's choice rule (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11x)
+
+**Done:** Batch 39 recorded (D209 to D216). Part 1 of spec 032 built from its criteria, tests first. The bots crate has four choice rules; the arena takes `--a-choice` and `--b-choice`; the app's level "Agent" takes its most likely action before the first card and draws in card play. `strength.json` written again from the new match. Batch 40 put: criterion 6 sends the choice of rule to the user.
+**Measurements:**
+- `tarok-c1`, 10,000 deals in eight seatings, the Rust arena, 12 CPU threads, 1,563 to 2,759 s each. h against `rule-v0` (seed 32100): draw +0.070, likely-before-play +0.094, likely-everywhere +0.106, drop-under-10 +0.086. Against draw (seed 32200): +0.030, +0.041, +0.026. Directly (seed 32300): likely-everywhere +0.014 (+0.011 to +0.017) over likely-before-play.
+- Claims, 3,000 deals, seed 37000, 6,885 s: draw and likely-everywhere equal Batch 38 exactly. Likely-before-play makes the same claims; 24 declarer trula claims fail instead of 22.
+- Tests: engine 320; bots 70 (10 new); WASM crate 39 (1 new); app 178, 2 skipped; tools 101 (3 new); `check_skeleton` 10 of 10; fmt and clippy clean. Python `not slow`: 593 of 595. Spec 008 c10, a timing test, failed twice while another program loaded the CPU and passed on a rerun. Spec 012 c14, a `machine` test that CI leaves out, fails since spec 031: its reference file names engine 0.4.0. Not changed here.
+**Broken:** `test_spec012.py::test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (a `machine` test) fails since engine 0.5.0; its reference names 0.4.0. Found now, not changed.
+**Next:** the user plays a few deals and answers Batch 40 (D212). Then part 2 (the failed-claim penalty).
+
 ## 2026-12-07 — the agent's early choices: claims measured, spec 032 drafted (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11w)
 
 **Done:** The user reported failed opponent claims and poor early play by the agents. Batch 37 (who writes an opponent's claim) was withdrawn: the paper scoring stays and the training signal is to be stronger (D203). The claims of `tarok-c1` were measured and Batch 38 answered (D204 to D208): the most likely action before the first card, a fine-tune with lower early entropy targets, a training-only penalty for the announcer of a failed claim, spec 032 next, and an explicit ask before any retraining. Spec 032 is drafted with 22 criteria. Batch 39 holds its open points and Claude's proposals on bigger networks, other improvements and an evaluation suite (spec 033).

@@ -4,18 +4,19 @@
   "opponent": "rule-v0",
   "deals": 10000,
   "seatings": 8,
-  "seed": 12100,
+  "seed": 32100,
   "h": {
-    "mean": 0.07024041702463292,
-    "low": 0.06448725230944558,
-    "high": 0.07599358173982027
+    "mean": 0.09428541746400297,
+    "low": 0.08863401623735764,
+    "high": 0.0999368186906483
   },
   "points_per_deal": {
-    "mean": 3.512020851231646,
-    "low": 3.2243626154722786,
-    "high": 3.7996790869910133
+    "mean": 4.714270873200149,
+    "low": 4.4317008118678825,
+    "high": 4.996840934532415
   },
   "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
-  "source": "src/train/runs/full-c-transformer-20261201-160545/match-006000-vs-rule-v0-s12100-d10000.json",
-  "source_sha256": "9eb399fadd77b7b22234904a30f7e8976dc36aa4a54b958830081b2a145a7145"
+  "source": "src/bots/results/s032-likely-before-play-vs-rule-v0-32100.json",
+  "source_sha256": "35e12baef434fed81ed0cca3737f54b104e34f18ddf0ccea72433a715c8cb7f1",
+  "choice": "likely-before-play"
 }

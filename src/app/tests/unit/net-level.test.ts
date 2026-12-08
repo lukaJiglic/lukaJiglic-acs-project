@@ -111,7 +111,7 @@ describe('spec 022, criterion 19: the strength line agrees with its files', () =
     expect(line).toContain(`${decimal(p.mean, true)} točke na igro proti Pravilom`)
     expect(line).toContain(`(${decimal(p.low)} do ${decimal(p.high)})`)
     expect(line).toContain(`${thousands(strength.deals)} iger`)
-    expect(line).toBe('+3,5 točke na igro proti Pravilom (3,2 do 3,8), 10.000 iger · tarok-c1, 5. 12. 2026')
+    expect(line).toBe('+4,7 točke na igro proti Pravilom (4,4 do 5,0), 10.000 iger · tarok-c1, 5. 12. 2026')
   })
 
   it('h agrees with the release notes of the model (MODEL.md)', () => {
@@ -125,8 +125,9 @@ describe('spec 022, criterion 19: the strength line agrees with its files', () =
     expect(strength.h.high).toBeCloseTo(Number(m![5]), 3)
   })
 
-  // The match file lives with the training run, which is not in the
-  // repository (src/train/runs is ignored); where it is, it is checked.
+  // The match file is checked where it exists. Since spec 032 it is an
+  // arena summary in src/bots/results, which is tracked; older sources
+  // lived with a training run in src/train/runs, which is ignored.
   const match = join(ROOT, strength.source)
   it.skipIf(!existsSync(match))('the match file gives the same h and hash', () => {
     const text = readFileSync(match)

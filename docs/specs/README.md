@@ -59,4 +59,4 @@ Tool and model: ...
 | 023 | [The deal record at the end of a deal](023-deal-record-at-the-end.md) | done 2026-12-06 |
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
-| 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | approved 2026-12-07 (D209 to D212); in execution |
+| 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | approved 2026-12-07 (D209 to D212); part 1 built 2026-12-08, Batch 40 open; parts 2 and 3 next |

@@ -257,3 +257,13 @@ fn c14_native_net_sessions_match_the_parity_file() {
     }
     assert_eq!(stored, now);
 }
+
+/// Spec 032, criterion 4: the level "net" takes the most likely action
+/// before the first card and draws in card play (D204).
+#[test]
+fn s032_c04_the_level_net_uses_likely_before_play() {
+    assert_eq!(
+        tarok_wasm::table::NET_RULE,
+        tarok_bots::net::ChoiceRule::LikelyBeforePlay
+    );
+}

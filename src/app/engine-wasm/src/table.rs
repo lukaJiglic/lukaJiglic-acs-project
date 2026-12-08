@@ -5,10 +5,15 @@ use std::fmt;
 use std::sync::Arc;
 
 use serde::Serialize;
+use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot};
 use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, record::Record};
 
 use crate::seeds::deal_seed;
+
+/// The choice rule of the level "net" (spec 032, D204): the most likely
+/// action before the first card, drawn in card play.
+pub const NET_RULE: ChoiceRule = ChoiceRule::LikelyBeforePlay;
 use crate::view::UserView;
 
 /// The user's seat. On screen: the user at the bottom, then seat 1 left,
@@ -225,7 +230,9 @@ impl Table {
                 };
                 match (level.bot_kind(), &model) {
                     (Some(kind), _) => kind.make(key),
-                    (None, Some(m)) => Box::new(NetBot::new(Arc::clone(m), key)) as Box<dyn Bot>,
+                    (None, Some(m)) => {
+                        Box::new(NetBot::with_rule(Arc::clone(m), key, NET_RULE)) as Box<dyn Bot>
+                    }
                     (None, None) => unreachable!("checked above"),
                 }
             })

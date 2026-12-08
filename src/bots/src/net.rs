@@ -20,7 +20,7 @@ use tarok_engine::encode::{
 };
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::{Cache, NetError, Network, Outputs};
-use tarok_engine::{Action, ActionSet};
+use tarok_engine::{Action, ActionSet, Phase};
 
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
@@ -224,6 +224,90 @@ pub fn draw(logits: &[f32], legal: ActionSet, u: f64) -> usize {
     p.last().expect("a legal action").0
 }
 
+/// The most likely legal slot; a tie goes to the lowest slot (spec 032,
+/// reading 2).
+pub fn most_likely(logits: &[f32], legal: ActionSet) -> usize {
+    let mut best: Option<(usize, f32)> = None;
+    for action in legal.iter() {
+        let s = action.slot();
+        debug_assert!(logits[s].is_finite(), "a legal logit is finite");
+        if best.is_none_or(|(_, l)| logits[s] > l) {
+            best = Some((s, logits[s]));
+        }
+    }
+    best.expect("a legal action").0
+}
+
+/// The slot drawn with `u` after the legal slots with probability under
+/// `floor` are dropped; the rest keep their proportions. With none left,
+/// the most likely slot (spec 032, reading 3).
+pub fn draw_above(logits: &[f32], legal: ActionSet, u: f64, floor: f64) -> usize {
+    let kept: Vec<(usize, f64)> = probabilities(logits, legal)
+        .into_iter()
+        .filter(|&(_, p)| p >= floor)
+        .collect();
+    if kept.is_empty() {
+        return most_likely(logits, legal);
+    }
+    let total: f64 = kept.iter().map(|x| x.1).sum();
+    let mut sum = 0.0;
+    for &(slot, p) in &kept {
+        sum += p;
+        if u * total < sum {
+            return slot;
+        }
+    }
+    kept.last().expect("a kept slot").0
+}
+
+/// How a net bot picks its action from the policy (spec 032, D204).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ChoiceRule {
+    /// Drawn from the policy in every phase (D188 A).
+    #[default]
+    Draw,
+    /// The most likely action before the first card, drawn in card play
+    /// (D204).
+    LikelyBeforePlay,
+    /// The most likely action in every phase.
+    LikelyEverywhere,
+    /// Drawn after the actions under 10% are dropped.
+    DropUnder10,
+}
+
+impl ChoiceRule {
+    pub const ALL: [ChoiceRule; 4] = [
+        ChoiceRule::Draw,
+        ChoiceRule::LikelyBeforePlay,
+        ChoiceRule::LikelyEverywhere,
+        ChoiceRule::DropUnder10,
+    ];
+
+    /// The name on the command line and in the arena's files.
+    pub const fn name(self) -> &'static str {
+        match self {
+            ChoiceRule::Draw => "draw",
+            ChoiceRule::LikelyBeforePlay => "likely-before-play",
+            ChoiceRule::LikelyEverywhere => "likely-everywhere",
+            ChoiceRule::DropUnder10 => "drop-under-10",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<ChoiceRule> {
+        ChoiceRule::ALL.into_iter().find(|r| r.name() == name)
+    }
+}
+
+/// The slot `rule` picks in `phase` with the uniform number `u`.
+pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, u: f64) -> usize {
+    match rule {
+        ChoiceRule::Draw => draw(logits, legal, u),
+        ChoiceRule::LikelyBeforePlay if phase == Phase::Play => draw(logits, legal, u),
+        ChoiceRule::LikelyBeforePlay | ChoiceRule::LikelyEverywhere => most_likely(logits, legal),
+        ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
+    }
+}
+
 /// The letter index of a net bot's stream: 2 ("NA") when it plays as A, 3
 /// ("NB") as B. Letters A and B (0 and 1) stay the random bots' streams.
 pub fn net_letter_index(key: Key) -> u64 {
@@ -236,17 +320,30 @@ pub struct NetBot {
     seat: SeatAgent,
     stream: u64,
     decisions: u64,
+    rule: ChoiceRule,
 }
 
 impl NetBot {
+    /// A bot that draws from its policy (`ChoiceRule::Draw`).
     pub fn new(model: Arc<Model>, key: Key) -> NetBot {
+        NetBot::with_rule(model, key, ChoiceRule::Draw)
+    }
+
+    /// A bot with the choice rule `rule` (spec 032).
+    pub fn with_rule(model: Arc<Model>, key: Key, rule: ChoiceRule) -> NetBot {
         let seat = model.new_seat();
         NetBot {
             model,
             seat,
             stream: key.stream_with_letter(net_letter_index(key)),
             decisions: 0,
+            rule,
         }
+    }
+
+    /// The bot's choice rule.
+    pub fn rule(&self) -> ChoiceRule {
+        self.rule
     }
 
     /// The bot's random stream: its key's stream at letter NA or NB.
@@ -272,9 +369,12 @@ impl Bot for NetBot {
         let out = self
             .outputs(view)
             .expect("the network reads the engine's own encoding");
+        // Every decision counts, so a draw in card play uses the same
+        // uniform number under every rule (spec 032, reading 2).
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
-        let slot = draw(&out[..N_ACTIONS], view.legal(), u);
+        let phase = view.public().phase();
+        let slot = choose(self.rule, phase, &out[..N_ACTIONS], view.legal(), u);
         Choice {
             action: Action::from_slot(slot).expect("a legal slot is an action"),
             line: None,
@@ -286,12 +386,15 @@ impl Bot for NetBot {
 #[derive(Clone)]
 pub struct NetMaker {
     pub model: Arc<Model>,
-    /// The name in the arena's files, e.g. `net:models/tarok-c1`.
+    /// The name in the arena's files, e.g.
+    /// `net:models/tarok-c1:likely-before-play`.
     pub name: String,
+    /// The bots' choice rule (spec 032).
+    pub rule: ChoiceRule,
 }
 
 impl NetMaker {
     pub fn make(&self, key: Key) -> Box<dyn Bot> {
-        Box::new(NetBot::new(Arc::clone(&self.model), key))
+        Box::new(NetBot::with_rule(Arc::clone(&self.model), key, self.rule))
     }
 }
