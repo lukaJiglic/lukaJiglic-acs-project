@@ -31,8 +31,10 @@ decision of a trained seat, and its price is the steps in which tables wait.
 Checkpoints hold the config, the encoding version, the step counts, the weights,
 the optimiser, the pool of past checkpoints, the random generators and the
 environment's state. `--resume` goes on from one; on the CPU the resumed run
-gives the same numbers as an unbroken one. TensorBoard files go next to the
-checkpoints.
+gives the same numbers as an unbroken one. `--init-from` starts a new run with its
+own config from a checkpoint's network and critic weights (spec 032, criterion 14):
+the optimiser, the entropy controller and the counters start fresh, and the pool
+starts with that checkpoint. TensorBoard files go next to the checkpoints.
 
 Every hyperparameter comes from the config file. `validate_config` refuses a
 config with a missing or an unknown key, so nothing falls back to a default.
@@ -47,6 +49,7 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime
+import hashlib
 import json
 import math
 import subprocess
@@ -206,6 +209,39 @@ class EncodingVersionError(RuntimeError):
 
 class EngineVersionError(RuntimeError):
     """A checkpoint of a run on the engine was made with another version of the engine."""
+
+
+class InitError(ValueError):
+    """`--init-from` got a checkpoint whose network does not fit the config."""
+
+
+# The [model] keys that fix the shapes and the meaning of each network's weights (spec 032, criterion 14).
+ARCHITECTURE_KEYS = {
+    "transformer": ("width", "layers", "heads", "feed_forward", "critic_hidden"),
+    "mlp": ("mlp_hidden", "critic_hidden"),
+}
+
+
+def check_init_source(data: dict, cfg: dict) -> None:
+    """Raise if a checkpoint cannot start a run of `cfg` with --init-from (spec 032, criterion 14).
+
+    The encoding version, the network kind and the network's architecture keys must be the
+    config's. The engine version may differ: a fine-tune on new rules is the point.
+    """
+    version = data.get("encoding_version")
+    if version != C.ENCODING_VERSION:
+        raise EncodingVersionError(
+            f"the checkpoint was made for encoding version {version}; this code reads "
+            f"encoding version {C.ENCODING_VERSION} (docs/encoding.md). It cannot be loaded."
+        )
+    kind = cfg["run"]["network"]
+    if data.get("network") != kind:
+        raise InitError(f"the checkpoint holds a {data.get('network')} network; the config trains a {kind}")
+    saved = with_later_keys(data["config"])["model"]
+    differ = [key for key in ARCHITECTURE_KEYS[kind] if saved.get(key) != cfg["model"].get(key)]
+    if differ:
+        pairs = ", ".join(f"{key} {saved.get(key)} in the checkpoint, {cfg['model'].get(key)} in the config" for key in differ)
+        raise InitError(f"the checkpoint's network is not the config's: {pairs}")
 
 
 def engine_version_of(cfg: dict):
@@ -465,6 +501,7 @@ class Trainer:
         self.stopped_by_time_limit = False
 
         self.updates = 0
+        self.init_from_info = None  # spec 032: the checkpoint a fine-tune started from
         self.decisions = 0  # decisions of trained seats (stored or not)
         self.frozen_decisions = 0  # decisions of seats played by the past checkpoint
         self.collected = 0  # finished seat-deals stored since the last update
@@ -809,6 +846,8 @@ class Trainer:
                 "optimizer": self.optimizer.state_dict(),
                 # What a resumed run needs to go on exactly as an unbroken one would.
                 "pool": self.pool.snapshots,
+                # Spec 032: the checkpoint the run's weights came from with --init-from; None if none.
+                "init_from": self.init_from_info,
                 "frozen_net": self.frozen_net.state_dict(),
                 "entropy_control": self.entropy.state(),
                 "frozen_active": self.frozen_active,
@@ -849,6 +888,7 @@ class Trainer:
         trainer.critic.load_state_dict(data["critic"])
         trainer.optimizer.load_state_dict(data["optimizer"])
         trainer.updates = data["updates"]
+        trainer.init_from_info = data.get("init_from")
         trainer.decisions = data["decisions"]
         trainer.frozen_decisions = data["frozen_decisions"]
         trainer.pool.snapshots = [{k: v.cpu() for k, v in snapshot.items()} for snapshot in data["pool"]]
@@ -868,6 +908,34 @@ class Trainer:
             }
         )
         return trainer
+
+    def init_from(self, path) -> dict:
+        """Start this new run from a checkpoint's network and critic weights (spec 032, criterion 14).
+
+        Call it on a fresh trainer, before the first update. The optimiser, the entropy
+        controller, the counters, the random generators and the environment stay as this
+        run's config made them. The pool starts with the checkpoint, and its frozen seats
+        play from the first deal. The checkpoint may come from another engine version: a
+        fine-tune on new rules is the point. Its network must be the config's.
+        """
+        if self.updates or self.pool.snapshots:
+            raise InitError("--init-from needs a fresh run: this one has updates or a pool already")
+        path = Path(path)
+        data = torch.load(path, map_location="cpu", weights_only=True)
+        check_init_source(data, self.cfg)
+        self.net.load_state_dict(data["model"])
+        self.critic.load_state_dict(data["critic"])
+        self.pool.add(self.net)
+        self.use_frozen_seats()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.init_from_info = {
+            "checkpoint": path.name,
+            "folder": path.resolve().parent.name,
+            "sha256": digest,
+            "updates": data["updates"],
+            "engine_version": data.get("engine_version"),
+        }
+        return self.init_from_info
 
     def close(self) -> None:
         if self.writer is not None:
@@ -935,6 +1003,11 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Train on the environment named in a run config (specs 007, 008).")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="run config (TOML)")
     parser.add_argument("--resume", default=None, help="a checkpoint to go on from; its config is used")
+    parser.add_argument(
+        "--init-from",
+        default=None,
+        help="spec 032: a checkpoint whose network and critic weights start a new run of --config; the rest starts fresh",
+    )
     parser.add_argument("--network", default=None, help="transformer or mlp; overrides [run] network")
     parser.add_argument("--updates", type=int, default=None, help="overrides [run] updates (the total, also on resume)")
     parser.add_argument("--tables", type=int, default=None, help="overrides [env] tables")
@@ -950,6 +1023,8 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.resume is not None and args.init_from is not None:
+        parser.error("--init-from starts a new run and --resume goes on with an old one: give one of them")
     resume = None
     if args.resume is not None:
         for name in ("network", "tables", "mode", "seat_deals", "name", "fault"):
@@ -984,6 +1059,15 @@ def main(argv=None) -> int:
                 parser.error(f"--{key.replace('_', '-')} does not apply: [{section}] of this config has no {key}")
             cfg[section][key] = value
     validate_config(cfg)
+    if args.init_from is not None:
+        # Before anything is printed, built or written, as for --resume.
+        try:
+            source = torch.load(args.init_from, map_location="cpu", weights_only=True)
+            check_init_source(source, cfg)
+        except (OSError, InitError, EncodingVersionError) as error:
+            print(f"{Path(args.init_from).name} cannot start this run: {error}")
+            return 2
+        del source
     total = args.updates if args.updates is not None else cfg["run"]["updates"]
     device = cfg["run"]["device"]
     if device == "auto":
@@ -1013,6 +1097,14 @@ def main(argv=None) -> int:
     else:
         cfg["run"]["updates"] = total
         trainer = Trainer(cfg, device, log_dir=out)
+        if args.init_from is not None:
+            source = trainer.init_from(args.init_from)
+            running = trainer.env.engine_version
+            print(
+                f"weights from {source['folder']}/{source['checkpoint']} (update {source['updates']}, engine "
+                f"{source['engine_version']}); this run plays on engine {running}. Optimiser, entropy controller "
+                "and pool start fresh; the pool holds that checkpoint."
+            )
     if device == "cuda":
         print(gpu_limit_line(trainer.cfg["run"]["gpu_memory_limit_mib"], trainer.gpu_memory_fraction))
 
@@ -1024,6 +1116,7 @@ def main(argv=None) -> int:
         "git_status_short": _git("status", "--short"),
         "config_file": Path(args.config).name if resume is None else None,
         "resumed_from": resume.name if resume is not None else None,
+        "init_from": trainer.init_from_info,
         "config": trainer.cfg,
         "device": device,
         "gpu_before": gpu_before,

@@ -148,6 +148,20 @@ A separate Opus pass checked readings 5 to 7 and criteria 23 to 32 against the c
 
 ## Results
 
+### Part 3, code built 2026-12-08 (the run follows)
+
+**Code.**
+- `src/train/tarok_train/train.py`: `--init-from <checkpoint>` and `Trainer.init_from`. A new run of `--config` takes the checkpoint's network and critic weights. The optimiser, the entropy controller (every phase at `[ppo] entropy_weight`), the counters, the generators and the environment start as the config makes them. The pool starts with the checkpoint, and its frozen seats play from the first deal. `check_init_source` refuses another encoding version, another network kind or other architecture keys, before the run folder is made. Another engine version is allowed: `tarok-c1` was trained on 0.4.0. The checkpoint's name, folder, SHA-256, updates and engine version go into `run-info.json` and every checkpoint (`init_from`); `--resume` keeps them. `--init-from` with `--resume` is refused.
+- `src/train/configs/finetune-c1-early.toml`: `full-c-transformer.toml` with the D211 values (early-phase targets halved, play 0.25, min weight 0.001, 1,000 updates). Name, seed 32 and a 240-minute time limit are Claude's choices, marked "spec 032".
+- `src/bots/src/bin/arena.rs`: `--b-model PATH` gives B its own weight file, for the fine-tune against `tarok-c1` (criterion 18). `tests/claims_measure.rs` reads `TAROK_CLAIMS_MODEL`.
+
+**Tests (criteria 14 to 16).** `test_spec032.py`, 8 tests (`test_spec016.py` now lists `finetune-*` as aligned): the config against `full-c-transformer.toml` key by key, with each changed key naming D211 or spec 032; the weights before the first update's step equal the checkpoint's, with a fresh Adam, fresh entropy weights and a pool of one; another network refused, another kind refused, another engine version taken; a bad source stops the run before its folder exists; a resumed fine-tune keeps its source; two updates of the config on the CPU with the mock environment from a saved checkpoint, through `main`; `--init-from` with `--resume` refused. `choice_rule.rs`: the arena's `--b-model`.
+
+**Review.** A separate Opus pass found no blocking bug. It dry-loaded `checkpoint-006000.pt` into the config: the architecture keys match, strict loading works, the SHA-256 is `tarok-c1`'s. Its minor points were fixed (the early check, per-network architecture keys, four tests). Three questions it raised, not changed, as D211 and D225 decided the config:
+- The fresh entropy controller starts every phase at 0.01; `tarok-c1` ended at 0.069 to 0.139 in bidding, king call, talon pick and announcements. Criterion 14 asks for the fresh start.
+- The learning rate stays 3e-4 with a fresh Adam.
+- With a pool of 10 and a snapshot every 20 updates, `tarok-c1` leaves the pool at update 200.
+
 ### Part 2, built 2026-12-08
 
 **Code.**

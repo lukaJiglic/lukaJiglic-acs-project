@@ -397,3 +397,45 @@ fn c03_the_maker_makes_bots_of_its_rule() {
         );
     }
 }
+
+/// Spec 032, criterion 18: `--b-model` gives B its own weight file; it is
+/// refused when B is not a net.
+#[test]
+fn the_arena_takes_a_second_model_for_b() {
+    let dir = std::env::temp_dir().join(format!("b-model-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a temp folder");
+    let model =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/tarok-c1/model.safetensors");
+    let other = dir.join("other.safetensors");
+    std::fs::copy(&model, &other).expect("a copy of the weights");
+    let run = |b: &str, out: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_arena"))
+            .args(["--a", "net", "--b", b, "--deals", "2", "--seed", "32006"])
+            .args(["--threads", "2", "--a-choice", "likely-before-play"])
+            .arg("--model")
+            .arg(&model)
+            .arg("--b-model")
+            .arg(&other)
+            .arg("--out")
+            .arg(dir.join(out))
+            .arg("--overwrite")
+            .status()
+            .expect("the arena runs")
+    };
+    assert!(run("net", "m").success());
+    let text = std::fs::read_to_string(dir.join("m.json")).expect("the summary");
+    let name = |field: &str| {
+        text.split(&format!("\"{field}\":"))
+            .nth(1)
+            .expect("the field")
+            .split('"')
+            .nth(1)
+            .expect("a name")
+            .to_string()
+    };
+    assert!(name("a").contains("tarok-c1"), "{}", name("a"));
+    assert!(name("a").ends_with(":likely-before-play"), "{}", name("a"));
+    assert!(name("b").contains("other.safetensors"), "{}", name("b"));
+    assert_eq!(run("rule-v0", "n").code(), Some(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}

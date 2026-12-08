@@ -167,8 +167,16 @@ fn run(model: &Arc<Model>, rule: ChoiceRule) {
 #[test]
 #[ignore]
 fn measure_claims_of_tarok_c1() {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../models/tarok-c1/model.safetensors");
+    // Spec 032, criterion 18: TAROK_CLAIMS_MODEL names another weight file
+    // (the fine-tune's); without it, tarok-c1.
+    let path = std::env::var_os("TAROK_CLAIMS_MODEL").map_or_else(
+        || {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../models/tarok-c1/model.safetensors")
+        },
+        PathBuf::from,
+    );
+    println!("model: {}", path.display());
     let bytes = std::fs::read(&path).expect("the release");
     let model = Arc::new(Model::from_bytes(&bytes).expect("loads"));
     for rule in [

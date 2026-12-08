@@ -5,7 +5,9 @@
 //! ```
 //!
 //! Bots: `random`, `silent-random`, `rule-v0`, and `net` with
-//! `--model PATH` (a weight file of spec 020; spec 022). Options:
+//! `--model PATH` (a weight file of spec 020; spec 022). `--b-model PATH`
+//! gives B its own weight file, for a network against another (spec 032,
+//! criterion 18); without it both nets use `--model`. Options:
 //! `--threads N` (default: all cores), `--overwrite`, and for a net bot
 //! `--a-choice RULE` / `--b-choice RULE` (spec 032; default `draw`):
 //! draw, likely-before-play, likely-everywhere, drop-under-10, or
@@ -20,8 +22,8 @@ use tarok_bots::arena::{self, Maker, maker};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Model, NetMaker};
 
-const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--overwrite]\n\
-bots: random, silent-random, rule-v0, net (needs --model)\n\
+const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--overwrite]\n\
+bots: random, silent-random, rule-v0, net (needs --model; --b-model gives B its own)\n\
 rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals)";
 
 struct Args {
@@ -31,6 +33,7 @@ struct Args {
     seed: u64,
     out: PathBuf,
     model: Option<PathBuf>,
+    b_model: Option<PathBuf>,
     a_choice: ChoiceRule,
     b_choice: ChoiceRule,
     threads: usize,
@@ -44,6 +47,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut seed = None;
     let mut out = None;
     let mut model = None;
+    let mut b_model = None;
     let mut a_choice = ChoiceRule::Draw;
     let mut b_choice = ChoiceRule::Draw;
     let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -57,6 +61,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--seed" => seed = Some(value()?.parse().map_err(|e| format!("--seed: {e}"))?),
             "--out" => out = Some(PathBuf::from(value()?)),
             "--model" => model = Some(PathBuf::from(value()?)),
+            "--b-model" => b_model = Some(PathBuf::from(value()?)),
             "--a-choice" => a_choice = rule(&value()?)?,
             "--b-choice" => b_choice = rule(&value()?)?,
             "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
@@ -71,6 +76,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         seed: seed.ok_or("--seed is missing")?,
         out: out.ok_or("--out is missing")?,
         model,
+        b_model,
         a_choice,
         b_choice,
         threads,
@@ -99,26 +105,48 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    let net = match (&args.model, args.a == "net" || args.b == "net") {
+    if args.b_model.is_some() && args.b != "net" {
+        eprintln!("--b-model is for a net bot as B, not {}\n{USAGE}", args.b);
+        return ExitCode::from(2);
+    }
+    let load = |path: &PathBuf| -> Result<(Arc<Model>, String), String> {
+        std::fs::read(path)
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()))
+            .map(|model| (Arc::new(model), format!("net:{}", path.display())))
+            .map_err(|e| format!("{}: {e}", path.display()))
+    };
+    // A's net comes from --model; B's from --b-model, else from --model.
+    let a_net = args.a == "net";
+    let b_net_from_model = args.b == "net" && args.b_model.is_none();
+    let net = match (&args.model, a_net || b_net_from_model) {
         (None, true) => {
             eprintln!("net needs --model\n{USAGE}");
             return ExitCode::from(2);
         }
-        (Some(path), true) => {
-            let model = std::fs::read(path)
-                .map_err(|e| e.to_string())
-                .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()));
-            match model {
-                Ok(model) => Some((Arc::new(model), format!("net:{}", path.display()))),
-                Err(e) => {
-                    eprintln!("{}: {e}", path.display());
-                    return ExitCode::from(2);
-                }
+        (Some(path), true) => match load(path) {
+            Ok(net) => Some(net),
+            Err(e) => {
+                eprintln!("{e}");
+                return ExitCode::from(2);
             }
-        }
+        },
         (_, false) => None,
     };
-    let pick = |name: &str, rule: ChoiceRule| -> Option<Box<dyn Maker>> {
+    let b_net = match &args.b_model {
+        Some(path) => match load(path) {
+            Ok(net) => Some(net),
+            Err(e) => {
+                eprintln!("{e}");
+                return ExitCode::from(2);
+            }
+        },
+        None => net.clone(),
+    };
+    let pick = |name: &str,
+                rule: ChoiceRule,
+                net: &Option<(Arc<Model>, String)>|
+     -> Option<Box<dyn Maker>> {
         if name == "net" {
             net.clone().map(|(model, path)| {
                 // The rule is part of the name, except the default `draw`,
@@ -133,7 +161,10 @@ fn main() -> ExitCode {
             maker(name).map(|k| Box::new(k) as Box<dyn Maker>)
         }
     };
-    let (Some(a), Some(b)) = (pick(&args.a, args.a_choice), pick(&args.b, args.b_choice)) else {
+    let (Some(a), Some(b)) = (
+        pick(&args.a, args.a_choice, &net),
+        pick(&args.b, args.b_choice, &b_net),
+    ) else {
         eprintln!("unknown bot\n{USAGE}");
         return ExitCode::from(2);
     };
