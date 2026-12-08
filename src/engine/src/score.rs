@@ -39,6 +39,13 @@
 //! separately (D15, D121). A multiplied part holds the multiplied amount.
 //! A tenth part, `radelc`, is not on paper: in training a cancelled radelc
 //! adds 70 (D117 B).
+//!
+//! The failed-claim penalty (spec 032, D206, D210) is not on paper either.
+//! In training the seat that announced a trula, kralji, kralj ultimo or
+//! pagat ultimo and failed pays once more the value one seat of the
+//! declarer's side writes for it, kontra and radelc included. It is kept by
+//! bonus in [`FailedClaims`], so the reward can put it in the part of its
+//! bonus.
 
 use crate::announce::{self, Bonus, Round, Target};
 use crate::card::Card;
@@ -114,6 +121,27 @@ pub struct ScoreParts {
     /// Training only: +70 when this deal cancels one of the seat's radelci
     /// (D117 B). Not part of the paper entry.
     pub radelc: i32,
+    /// Training only: what the seat pays for its own failed claims (spec
+    /// 032, D210). Zero or negative. Not part of the paper entry.
+    pub failed_claims: FailedClaims,
+}
+
+/// The failed-claim penalty of one seat, by bonus (spec 032, D206, D210):
+/// minus the value one seat of the declarer's side writes for a bonus this
+/// seat announced and failed, kontra and radelc included. Training only.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct FailedClaims {
+    pub trula: i32,
+    pub kralji: i32,
+    pub kralj_ultimo: i32,
+    pub pagat_ultimo: i32,
+}
+
+impl FailedClaims {
+    /// The whole penalty of the seat.
+    pub const fn total(&self) -> i32 {
+        self.trula + self.kralji + self.kralj_ultimo + self.pagat_ultimo
+    }
 }
 
 impl ScoreParts {
@@ -131,9 +159,10 @@ impl ScoreParts {
     }
 
     /// The entry the reward is made from: the paper entry plus the +70 of
-    /// a cancelled radelc (D117 B).
+    /// a cancelled radelc (D117 B) and minus the failed-claim penalty
+    /// (D210).
     pub const fn training_entry(&self) -> i32 {
-        self.entry() + self.radelc
+        self.entry() + self.radelc + self.failed_claims.total()
     }
 
     /// The parts a radelc doubles: all but the mondfang, klop and radelc.
@@ -183,7 +212,8 @@ impl Score {
     }
 
     /// The four training entries by seat index: the paper entries plus the
-    /// +70 of a cancelled radelc (D117 B).
+    /// +70 of a cancelled radelc (D117 B) and minus the failed-claim
+    /// penalty (D210).
     pub fn training_entries(&self) -> [i32; 4] {
         self.parts.map(|parts| parts.training_entry())
     }
@@ -467,7 +497,7 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     let won_on_a_card = side.valat == 0 && declarer_thirds == THIRDS_TO_WIN;
     // Any valat, announced or silent, gives radelci (D164).
     let gives = side.valat != 0;
-    apply_radelci(
+    let mut score = apply_radelci(
         Score {
             parts,
             declarer_points,
@@ -479,7 +509,53 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
         Some(declarer),
         outcome.partner,
         gives,
-    )
+    );
+    charge_failed_claims(&mut score, round, declarer, on_declarer_side);
+    score
+}
+
+/// The failed-claim penalty (spec 032, D206, D210), after the radelci, so
+/// a doubled bonus costs double. For each of the four bonuses an announcer
+/// failed, the announcer alone pays what one seat of the declarer's side
+/// writes for it. A failed claim is one the declarer's side writes against
+/// its announcer: minus for its own, plus for an opponent's. A bonus a
+/// valat cancels is written as 0 and costs nothing; the valat itself is
+/// not one of the four (D141 5 a).
+fn charge_failed_claims(
+    score: &mut Score,
+    round: &Round,
+    declarer: Seat,
+    on_declarer_side: impl Fn(Seat) -> bool,
+) {
+    let side = score.parts[declarer.index()];
+    let claims = [
+        (Bonus::Trula, side.trula),
+        (Bonus::Kralji, side.kralji),
+        (Bonus::KraljUltimo, side.kralj_ultimo),
+        (Bonus::PagatUltimo, side.pagat_ultimo),
+    ];
+    for (bonus, written) in claims {
+        let Some(announcer) = round.announced(bonus) else {
+            continue;
+        };
+        let against_the_announcer = if on_declarer_side(announcer) {
+            written < 0
+        } else {
+            written > 0
+        };
+        if !against_the_announcer {
+            continue;
+        }
+        let paid = &mut score.parts[announcer.index()].failed_claims;
+        let cost = -written.abs();
+        match bonus {
+            Bonus::Trula => paid.trula = cost,
+            Bonus::Kralji => paid.kralji = cost,
+            Bonus::KraljUltimo => paid.kralj_ultimo = cost,
+            Bonus::PagatUltimo => paid.pagat_ultimo = cost,
+            Bonus::Valat => {}
+        }
+    }
 }
 
 /// The radelci of a deal (spec 010, criteria 26 to 30). `score` holds the

@@ -649,7 +649,8 @@ fn first_dealer(table: u64, run: u64) -> usize {
 ///
 /// `radelci` are the seats' radelci at the start (spec 010; zero if not
 /// given). With `training` the entries are the training entries: the
-/// paper entries plus the +70 of a cancelled radelc (D117 B).
+/// paper entries plus the +70 of a cancelled radelc (D117 B), minus the
+/// failed-claim penalty (spec 032, D210).
 #[pyfunction]
 #[pyo3(signature = (seed, dealer, choices, radelci=None, training=false))]
 fn play_deal(

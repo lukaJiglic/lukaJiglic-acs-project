@@ -168,7 +168,7 @@ Deal flow C fills A8, G3 and the klop talon tokens. No size and no id changes.
 - **The klop talon (D160).** A talon card is turned after the fourth card of its trick. It writes one token `KLOP_TALON_card` with no seat and the trick's number, and sets its bit in A8. A given card counts as seen: F4 is 0 for it and no seat can hold it (F2). It is in the pile of the trick's winner, so E3 counts it. The critic's "talon cards not yet public" holds the cards not given yet.
 - **The high contracts.** In berač, solo brez and valat the talon is never shown: A4 and A5 stay zero and the talon cards stay unseen (F4) to every seat. The critic sees all six. B4 is declarer or opponent; B6 is zero; the partner target is "none". The round of announcements has one target, the game (slot 82, D162); D1 stays zero.
 - **G3.** Each seat's radelci at the start of the deal, divided by 3 and capped at 1, in relative seat order. They are public.
-- **Reward (D117 B).** Part 9 holds the +70 of a cancelled radelc. The reward is made from the training entries: the paper entry plus part 9. The ten parts add up to the reward; the first nine add up to the paper entry.
+- **Reward (D117 B).** Part 9 holds the +70 of a cancelled radelc. The reward is made from the training entries: the paper entry plus part 9, minus the failed-claim penalty of spec 032 (D210) in parts 2 to 5. The ten parts add up to the reward. The first nine paper parts (`entry_parts`) add up to the paper entry; the reward parts come from the training parts (`training_parts`).
 
 ## 4d. Odprti berač and barvni valat (spec 010, criteria 46 to 60, D165, D168)
 
@@ -245,6 +245,8 @@ Why not the raw paper score: opponents always write 0, so they would get no sign
 | 7 | mondfang | the individual −20 |
 | 8 | klop | the entries of a klop deal: −70, +70, +140 with a radelc (D161), or minus the rounded points |
 | 9 | radelc | the +70 of a cancelled radelc in training (D117 B); not on paper |
+
+In training, parts 2 to 5 of the seat that announced the bonus and failed it also hold the failed-claim penalty: minus the value one declarer-side seat writes for it, kontra and radelc included (spec 032, D210, engine 0.5.1). The paper parts and the records do not hold it.
 
 Kontra and radelc doubling multiply the parts they apply to. The engine emits `reward_parts`: for each seat and part, ( own part − mean of the other three seats' part ) / 50. The ten numbers of a seat add up to its reward. The decomposed value head (D15) and the critic predict these ten numbers.
 

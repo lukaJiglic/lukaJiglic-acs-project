@@ -43,6 +43,6 @@ The feature `arena` is on by default. Without it (`--no-default-features`) the b
 
 ## The unit
 
-The reward of training: (own entry − mean of the other three) / 50. The four rewards of a game add up to zero. a_d is A's mean reward alone in seatings 0 to 3, b_d is B's in seatings 4 to 7. h_d = (a_d − b_d) / 2 decides; A is ahead when the 95% interval of h is wholly above zero.
+The reward on paper: (own paper entry − mean of the other three) / 50 (`Rewards::paper_reward`). It holds no failed-claim penalty (spec 032); with no radelci in a match it equals the training reward of engine 0.5.0 and older. Files written before 0.5.1 call it "reward of training". The four rewards of a game add up to zero. a_d is A's mean reward alone in seatings 0 to 3, b_d is B's in seatings 4 to 7. h_d = (a_d − b_d) / 2 decides; A is ahead when the 95% interval of h is wholly above zero.
 
 Do not run the arena during a timed GPU run: it uses every CPU core unless `--threads` says otherwise.

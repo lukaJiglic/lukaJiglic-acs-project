@@ -406,7 +406,7 @@ fn c39_a_record_with_announcements_and_kontras_replays_to_the_same_entries() {
     for seed in 0..300u64 {
         let game = seeded_game_b(seed);
         let record = Record::of_game(seed, &game).expect("a finished deal");
-        assert_eq!(record.engine_version, "0.5.0");
+        assert_eq!(record.engine_version, "0.5.1");
         assert_eq!(record.engine_version, tarok_engine::VERSION);
 
         // One decision per action, the round included.
@@ -508,7 +508,7 @@ fn c40_a_record_of_another_engine_version_keeps_going_and_names_both_versions() 
     let seed = 7;
     let game = seeded_game_b(seed);
     let record = Record::of_game(seed, &game).unwrap();
-    assert_eq!(record.engine_version, "0.5.0");
+    assert_eq!(record.engine_version, "0.5.1");
     let other_version = |record: &Record| {
         let mut other = record.clone();
         other.engine_version = "0.2.0".to_string();
@@ -517,7 +517,7 @@ fn c40_a_record_of_another_engine_version_keeps_going_and_names_both_versions() 
     let names_both = |error: &RecordError| {
         let text = error.to_string();
         assert!(text.contains("0.2.0"), "{text}");
-        assert!(text.contains("0.5.0"), "{text}");
+        assert!(text.contains("0.5.1"), "{text}");
     };
 
     // 1. Its decisions are still legal and give the same entries: the
@@ -563,7 +563,7 @@ fn c40_a_record_of_another_engine_version_keeps_going_and_names_both_versions() 
     else {
         panic!("{error:?}");
     };
-    assert_eq!((recorded.as_str(), running.as_str()), ("0.2.0", "0.5.0"));
+    assert_eq!((recorded.as_str(), running.as_str()), ("0.2.0", "0.5.1"));
     assert!(matches!(**inner, RecordError::Entries { .. }), "{inner:?}");
     // The parts differ, the entries do not: also named.
     let mut parts = other_version(&record);

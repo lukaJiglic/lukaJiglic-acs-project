@@ -154,7 +154,7 @@ pub fn play_seating(
     let r = rewards(&score);
     Ok(Played {
         hands,
-        rewards: r.reward,
+        rewards: r.paper_reward,
         entries: score.entries(),
         lines,
         game,
@@ -592,7 +592,7 @@ impl Tournament {
             "threads": self.threads,
             "seconds": self.seconds,
             "games_per_second": games / self.seconds.max(1e-9),
-            "unit": "reward of training: (own entry - mean of the other three) / 50",
+            "unit": "reward on paper: (own entry - mean of the other three) / 50",
             "statistics": {
                 "a": interval_json(st.a),
                 "b": interval_json(st.b),

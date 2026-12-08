@@ -148,6 +148,40 @@ A separate Opus pass checked readings 5 to 7 and criteria 23 to 32 against the c
 
 ## Results
 
+### Part 2, built 2026-12-08
+
+**Code.**
+- `src/engine/src/score.rs`: `FailedClaims` (trula, kralji, kralj ultimo, pagat ultimo) in `ScoreParts::failed_claims`. `charge_failed_claims` runs after `apply_radelci`, so a doubled bonus costs double. For each of the four bonuses with an announcer it reads the part the declarer writes: an announcer on the declarer's side failed if that part is below 0, an opponent if it is above 0. The announcer alone pays minus its absolute value. A bonus a valat cancels is written as 0 and costs nothing. `training_entry()` adds the penalty; `entry()` does not.
+- `src/engine/src/encode/reward.rs`: `Rewards::training_parts` is `entry_parts` with the penalty added to parts 2 to 5. The reward parts come from it, so there are still ten. `entry_parts` is unchanged and the records use it. `Rewards::paper_reward` is the reward from the paper entries alone.
+- Engine 0.5.1: `Cargo.toml`, the four lock files, the record doc, `record.rs` and `flow_c.rs` tests, `golden/record_seed_42.json`, the app goldens `parity.json` and `net-parity.json`. Each golden differs from the old one only in the version string.
+- Matches score by `paper_reward` (P6, to be confirmed): `src/bots/src/arena.rs` and `evaluate.py` (`paper_reward`, used by `play_seating` and `play_letters`). The summary's unit reads "reward on paper". A match plays first deals with no radelci, so the unit equals the old one.
+
+**Tests (criteria 9 to 11).** Written from the criteria before the code.
+- `src/engine/tests/failed_claim.rs`, 13 tests: kralji failed by an opponent (20), under kontra (40), a made trula (0), the declarer's own failed trula and pagat ultimo (20 and 50), the declarer's failed pagat ultimo under kontra (100), an opponent's failed pagat ultimo (50), only the announcer pays and not its partner, a failed kralj ultimo, an opponent under the declarer's radelc (40), a silent valat, an announced valat, 3,000 seeded deals at two radelci settings (only announcers of failed claims pay, paper parts untouched), and the reward with the penalty in the kralji part.
+- `src/train/tests/test_spec032.py`, 2 tests: over 3,112 deals of the rule bot in the training environment, a seat's ten parts add up to its reward and each part sums to zero over the seats; 74 deals carry the penalty. `evaluate.paper_reward` equals the arena's stored rewards bit for bit over 8,000 seatings.
+- `flow_c.rs` c40_c42: the identity "the parts add up to the training entry" now reads the training parts. This is a reward test, not a record test; criterion 10 named the file for its record test only.
+
+**Criterion 12.** `check_models.py` prints "tarok-c1: trained with engine 0.4.0; the engine is now 0.5.1". The Python and WASM modules were rebuilt.
+
+**Planted faults (criterion 13).** Each caught by a named test:
+- the penalty in the paper entry: 8 of 11 tests in `failed_claim.rs` fail;
+- the penalty moved from the declarer to its partner: `c09_only_the_announcer_pays_not_its_partner` and the 3,000-deal test fail;
+- the penalty on a made claim: `c09_an_opponent_who_makes_the_trula_pays_nothing` and the 3,000-deal test fail.
+
+**Found while building.**
+- The arena and `evaluate.py` scored matches by the training reward. With the penalty, strength numbers would shift and stop being comparable with earlier files. They now use the paper reward (P6).
+- The two spec 012 tests that compare a Python match with arena files check the engine version. The arena was run again on 0.5.1 into `rule-v0-vs-random-1101-e051` and `rule-v0-vs-silent-random-1102-e051`. Every deal and every summary number equals the `-e050` files; each record differs only in the version string.
+- Random legal play bids a high contract nearly every deal, where no bonus is announced: 7,829 random deals held no penalty. The Python test uses the rule bot instead.
+
+**Review.** A separate Opus pass over the diff found no serious problem. It checked the sign of a failed claim at every kontra level and under the radelc, valat, klop and the high contracts, and the leaks of the penalty (none: only the training environment and `play_deal(training=True)` read it). Its minor points, all handled:
+- `docs/encoding.md` said the first nine parts add up to the paper entry and did not name the penalty: both fixed.
+- No hand-built case for kontra on a failed declarer-side claim or for an opponent's failed pagat ultimo: two tests added.
+- A comment in `test_spec006.py` named only the +70: fixed.
+- `signals.py` (`play_out` and the outcome numbers) reads the training reward, so its point numbers include the penalty. That matches the value head. A `tarok-c2` `MODEL.md` must say so (criterion 19).
+- The Python test's check that a penalised deal has a claim part is weak; the Rust test c10 checks where the penalty lands.
+
+**Test runs.** Engine 333; bots 82; WASM crate 43; app 191 (2 skipped); tools 108; Python `not slow` 470 of 471 (spec 012 c14, a `machine` test whose reference was written on 0.4.0, fails since 0.5.0); `check_skeleton` 10 of 10; fmt and clippy clean.
+
 ### Part 1b, built 2026-12-08
 
 Criteria 23 to 31 are met; criterion 32 is the review below. The code was written while the PC was paused (D221), then built, tested and measured when it was free.

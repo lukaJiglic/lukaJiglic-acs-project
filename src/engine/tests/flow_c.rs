@@ -949,7 +949,7 @@ fn c38_a_record_holds_the_radelci_and_replays() {
         let game = seeded_game_c(seed, radelci);
         let record = Record::of_game(seed, &game).unwrap();
         assert_eq!(record.radelci, radelci);
-        assert_eq!(record.engine_version, "0.5.0");
+        assert_eq!(record.engine_version, "0.5.1");
         let parsed = Record::from_json(&record.to_json()).unwrap();
         let replayed = parsed.replay().unwrap();
         assert_eq!(replayed.score(), game.score());
@@ -995,9 +995,12 @@ fn c40_c42_every_deal_ends_and_the_rewards_are_zero_sum() {
                 reward.reward[seat],
                 reward.parts[seat]
             );
-            let parts: i32 = reward.entry_parts[seat].iter().sum();
+            // Spec 032: the training parts hold the failed-claim penalty,
+            // the written parts do not.
+            let parts: i32 = reward.training_parts[seat].iter().sum();
             assert_eq!(parts, reward.training_entries[seat]);
-            assert_eq!(parts - reward.entry_parts[seat][9], reward.entries[seat]);
+            let written: i32 = reward.entry_parts[seat].iter().sum();
+            assert_eq!(written - reward.entry_parts[seat][9], reward.entries[seat]);
         }
     }
     println!("deals per contract (ladder order): {counts:?}");

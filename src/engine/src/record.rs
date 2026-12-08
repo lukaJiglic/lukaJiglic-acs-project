@@ -10,7 +10,7 @@
 //! {
 //!   "record_version": 1,
 //!   "encoding_version": 1,
-//!   "engine_version": "0.5.0",
+//!   "engine_version": "0.5.1",
 //!   "seed": "42",
 //!   "dealer": 3,
 //!   "radelci": [0, 0, 0, 0],

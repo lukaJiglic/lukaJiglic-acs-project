@@ -169,6 +169,20 @@ class Seating:
     decisions: int  # decisions the agent took
 
 
+def paper_reward(entries: np.ndarray) -> np.ndarray:
+    """The reward on paper of each seat, (own entry - mean of the other three) / 50.
+
+    A match scores by the paper entries (spec 032): the training reward also holds the
+    failed-claim penalty (D210). The arithmetic is the engine's (`encode::rewards`,
+    `paper_reward`): 64 bits, rounded once to 32. On the first deal of a table, with no
+    radelci, it equals the training reward of engine 0.5.0 and older.
+    """
+    entries = np.asarray(entries, dtype=np.int64)
+    total = entries.sum(axis=-1, keepdims=True)
+    own = entries.astype(np.float64)
+    return ((own - (total - entries).astype(np.float64) / 3.0) / 50.0).astype(np.float32)
+
+
 def play_seating(env, agent_seat: int, agent, others, n_record: int = 0, others_skip_agent: bool = False) -> Seating:
     """Play the first deal of every table of a fresh `env`.
 
@@ -206,11 +220,11 @@ def play_seating(env, agent_seat: int, agent, others, n_record: int = 0, others_
         for table in range(n_record):
             if open_tables[table]:
                 slots[table].append(int(action[table]))
-        done, step_reward, _ = env.step(action)
+        done, _, _ = env.step(action)
         ended = done & open_tables
         if ended.any():
-            reward[ended] = step_reward[ended, agent_seat]
             entries[ended] = env.entries[ended]
+            reward[ended] = paper_reward(entries[ended])[:, agent_seat]
         open_tables &= ~done
     return Seating(reward, entries, slots, decisions)
 
@@ -358,7 +372,7 @@ def play_letters(env, seat_letters: list, agents: dict):
     """The first deal of every table of a fresh `env`, each seat played by its letter's agent.
 
     A table whose deal has ended is held until all have ended (spec 009's hold flag), so no
-    later deal is played and no agent is asked for it. Returns the 32-bit rewards (n, 4), the
+    later deal is played and no agent is asked for it. Returns the paper rewards (n, 4), the
     paper entries (n, 4) and the slots of each table's deal."""
     n = env.n
     rewards = np.zeros((n, SEATS), dtype=np.float32)
@@ -375,11 +389,11 @@ def play_letters(env, seat_letters: list, agents: dict):
                 action[rows] = agents[letter](rows, obs)
         taken.append(action)
         opened.append(open_tables.copy())
-        done, step_reward, _ = env.step(action, hold=~open_tables)
+        done, _, _ = env.step(action, hold=~open_tables)
         ended = done & open_tables
         if ended.any():
-            rewards[ended] = step_reward[ended]
             entries[ended] = env.entries[ended]
+            rewards[ended] = paper_reward(entries[ended])
         open_tables &= ~done
     taken, opened = np.array(taken), np.array(opened)
     slots = [taken[opened[:, table], table].tolist() for table in range(n)]
@@ -866,7 +880,7 @@ def main_match(args, path: Path, data: dict) -> int:
                 "folder": opponent_path.resolve().parent.name,
             },
             "networks": "sample from their policies; A's generator is seeded with the seed, B's with the seed + 1",
-            "unit": "reward of training: (own entry - mean of the other three) / 50",
+            "unit": "reward on paper: (own entry - mean of the other three) / 50",
             "seed": args.seed,
             "tables": args.tables,
             "threads": args.threads,

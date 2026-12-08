@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-08 — spec 032 part 2 built: the failed-claim penalty (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12a)
+
+**Done:** The user said yes to the fine-tune and asked for part 2 first (D225). In training only, the announcer of a failed trula, kralji, kralj ultimo or pagat ultimo now pays the value one declarer-side seat writes for it, kontra and radelc included. The penalty sits in the reward part of its bonus. Paper entries, `entry_parts` and records are unchanged. Engine 0.5.1. Matches (the Rust arena, `evaluate.py`) now score by the paper reward, so earlier strength numbers stay comparable (P6, to be confirmed). A separate Opus review found no serious bug; its minor points were fixed.
+**Measurements:**
+- The rule bot in the training environment: 74 of 3,112 deals carry the penalty. Random legal play: 0 of 7,829 (it bids high contracts, where nothing is announced).
+- The spec 012 arena files written again on 0.5.1 equal the 0.5.0 files in every deal; records differ only in the version.
+- Tests: engine 333; bots 82; WASM crate 43; app 191, 2 skipped; tools 108; Python `not slow` 470 of 471 (spec 012 c14, as before); `check_skeleton` 10 of 10; fmt and clippy clean. Planted faults: three, each caught.
+**Broken:** nothing new. `test_spec012.py` c14 (machine) still fails since engine 0.5.0.
+**Next:** part 3 of spec 032: `--init-from`, the config of D211, the CPU test; then the smoke run and the fine-tune when the GPU is free.
+
 ## 2026-12-08 — spec 032 part 1b built: temperature steps (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 11z)
 
 **Done:** The user approved part 1b and paused the PC (D221); its code and tests were written during the pause. When the PC was free, it was built and tested, and four temperature matches ran. Batch 42 answered (D222 to D224): three steps T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1. `strength.json`, `MODEL.md` and the setup sheet show the steps; the choice is kept; a session keeps its T. A separate Opus review found no serious bug; its five smaller points were fixed with tests.

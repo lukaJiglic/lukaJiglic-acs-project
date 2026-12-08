@@ -22,6 +22,11 @@ fn zero_sum(played: &Played, seed: u64, d: u64) -> Result<(), String> {
     if sum.abs() > 1e-6 * largest {
         return Err(format!("rewards {:?} sum to {sum}", r.reward));
     }
+    // The arena scores by the paper reward (spec 032): zero-sum too.
+    let paper: f64 = r.paper_reward.iter().map(|&x| f64::from(x)).sum();
+    if paper.abs() > 1e-6 * largest {
+        return Err(format!("paper rewards {:?} sum to {paper}", r.paper_reward));
+    }
     // The arena's entries and rewards against a game replayed apart from
     // the arena: the same deal, dealer and actions on a fresh game.
     let (_, deal, dealer) = deal_of(seed, d);
@@ -31,7 +36,7 @@ fn zero_sum(played: &Played, seed: u64, d: u64) -> Result<(), String> {
         again.apply(action).map_err(|e| format!("{e:?}"))?;
     }
     let replayed = again.score().ok_or("the replay did not end")?;
-    if played.entries != replayed.entries() || played.rewards != rewards(&replayed).reward {
+    if played.entries != replayed.entries() || played.rewards != rewards(&replayed).paper_reward {
         return Err("entries or rewards differ from the replayed game's score".into());
     }
     Ok(())

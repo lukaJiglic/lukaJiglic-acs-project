@@ -98,4 +98,4 @@ pub use game::{
 };
 pub use play::{PlayError, PlayState, Trick};
 pub use rules::Rules;
-pub use score::{Score, ScoreParts};
+pub use score::{FailedClaims, Score, ScoreParts};

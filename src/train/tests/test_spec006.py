@@ -317,7 +317,7 @@ def test_c21_parity_of_1000_deals_driven_from_python_with_a_pure_rust_run():
             assert decisions == len(choices[t]) == len(slots)
             assert list(entries[t]) == rust_entries, f"table {t}, run {run}, deal {deal}"
             # The reward follows from the training entries: the paper entries plus the +70 of a
-            # cancelled radelc (D117 B).
+            # cancelled radelc (D117 B), minus the failed-claim penalty (spec 032, D210).
             training, _, _ = tarok_env.play_deal(seed, dealer, choices[t], radelci[t], training=True)
             e = np.array(training, dtype=np.float64)
             expected = (e - (e.sum() - e) / 3.0) / C.REWARD_SCALE

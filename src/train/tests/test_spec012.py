@@ -175,9 +175,10 @@ def test_c05_two_thousand_deals_with_the_kind_in_all_four_seats_end_and_stay_leg
 
 
 def arena_files(seed: int, b: str):
-    # The arena's files written on engine 0.5.0 (spec 031: 35 points plus a card wins). The
-    # files without "-e050" are spec 011's, written on 0.4.0; a few deals score differently.
-    stem = f"rule-v0-vs-{b}-{seed}-e050"
+    # The arena's files written on engine 0.5.1 (spec 032). They equal the "-e050" files of
+    # spec 031 (35 points plus a card wins) in every deal; only the engine version differs.
+    # The files without a suffix are spec 011's, written on 0.4.0; a few deals score differently.
+    stem = f"rule-v0-vs-{b}-{seed}-e051"
     summary = json.loads((RESULTS / f"{stem}.json").read_text(encoding="utf-8"))
     deals = json.loads((RESULTS / f"{stem}-deals.json").read_text(encoding="utf-8"))
     import tarok_env
