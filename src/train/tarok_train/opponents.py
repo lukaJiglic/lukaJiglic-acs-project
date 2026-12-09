@@ -27,6 +27,36 @@ def assign_frozen_seats(rng: np.random.Generator, n_tables: int, share: float, m
     return frozen
 
 
+def assign_seats(
+    rng: np.random.Generator,
+    n_tables: int,
+    past_share: float,
+    max_frozen_seats: int,
+    rule_share: float,
+    max_rule_seats: int,
+    frozen_active: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Frozen seats and rule-v0 seats of the next deal of each table (spec 034, D234).
+
+    One draw per table decides its kind: below `past_share` frozen seats (only once the pool
+    has a checkpoint; before that none), then `rule_share` rule seats, else neither. So no
+    deal has both. Each kind takes 1 to its maximum seats, each count equally likely, at
+    random seats. Returns (frozen, rule), each (n_tables, 4) bool.
+    """
+    draw = rng.random(n_tables)
+    order = rng.random((n_tables, 4)).argsort(axis=1)  # a random order of the seats
+    frozen = np.zeros((n_tables, 4), dtype=bool)
+    rule = np.zeros((n_tables, 4), dtype=bool)
+    for out, chosen, most in (
+        (frozen, (draw < past_share) & frozen_active, max_frozen_seats),
+        (rule, (draw >= past_share) & (draw < past_share + rule_share), max_rule_seats),
+    ):
+        tables = np.flatnonzero(chosen)
+        how_many = rng.integers(1, most + 1, len(tables))
+        out[tables[:, None], order[tables]] = np.arange(4)[None, :] < how_many[:, None]
+    return frozen, rule
+
+
 class OpponentPool:
     """The last `size` snapshots of the network's weights, kept on the CPU."""
 

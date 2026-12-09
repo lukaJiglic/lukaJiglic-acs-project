@@ -92,7 +92,7 @@ Long runs and monitors · Rust forward pass and golden test · WASM build and pa
 
 ## 9. Order from 2026-12-07 (D207, D216)
 
-1. Spec 032: the agent's choices before the first card (choice rule, temperature steps in card play, failed-claim penalty, fine-tune; D204 to D212, D217 to D224). Part 1b, the temperature steps, is built. Parts 2 and 3 are built; the fine-tune ran and is evaluated. The release as `tarok-c2` waits for the user (criterion 19).
+1. Spec 032: the agent's choices before the first card (choice rule, temperature steps in card play, failed-claim penalty, fine-tune; D204 to D212, D217 to D224). Part 1b, the temperature steps, is built. Parts 2 and 3 are built; the fine-tune ran and is evaluated. Released as `tarok-c2` in `models/` only (D226, D227).
 2. Spec 033: the evaluation suite, six parts (D215).
-3. Trials, each run asked first (D208): two bigger transformers, 6 × 256 and 6 × 384 with feed-forward 1,536 (D213); search in play for the early decisions, suit symmetry, `rule-v0` in the opponent pool, learning-rate decay, longer training (D214).
+3. Trials, each run asked first (D208): two bigger transformers, 6 × 256 and 6 × 384 with feed-forward 1,536 (D213); search in play for the early decisions, suit symmetry, `rule-v0` in the opponent pool, learning-rate decay, longer training (D214). Spec 034 built the three training improvements (D229); the 6 × 256 run (D230) uses them. Spec 033 is built during that run (D232).
 4. Specs 025 to 030 as numbered in D196.

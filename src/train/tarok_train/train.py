@@ -62,6 +62,7 @@ import numpy as np
 import torch
 
 from . import contract as C
+from . import suits
 from . import mock_env, opponents, ppo
 from .bench_model import gpu_snapshot
 from .model import Actor, build_critic, build_network, count_parameters
@@ -95,6 +96,7 @@ SCHEMA = {
         "policy_init_scale": float,
         "cache_initial_tokens": int,
         "act_bucket_tokens": int,
+        "encoding_version": int,
     },
     "ppo": {
         "seat_deals_per_update": int,
@@ -118,10 +120,14 @@ SCHEMA = {
         "gradient_clip": float,
         "normalise_advantage": bool,
         "collection": str,
+        "lr_decay_share": float,
+        "lr_final_factor": float,
     },
     "opponents": {
         "past_share": float,
         "max_frozen_seats": int,
+        "rule_share": float,
+        "max_rule_seats": int,
         "pool_size": int,
         "snapshot_every": int,
     },
@@ -188,6 +194,11 @@ MEMORY_TAGS = (
 LATER_KEYS = {
     ("run", "gpu_memory_limit_mib"): 0,  # spec 015: the runs before it had no limit on the allocator
     ("ppo", "collection"): "rolling",  # spec 016: the runs before it collected that way
+    ("ppo", "lr_decay_share"): 0.0,  # spec 034: the runs before it had a fixed learning rate
+    ("ppo", "lr_final_factor"): 1.0,
+    ("opponents", "rule_share"): 0.0,  # spec 034: the runs before it had no rule-v0 seats
+    ("opponents", "max_rule_seats"): 3,
+    ("model", "encoding_version"): 1,  # spec 034: the runs before it read encoding version 1
 }
 
 # The cards (by number) on which this process has set a limit on PyTorch's allocator. A limit
@@ -229,10 +240,10 @@ def check_init_source(data: dict, cfg: dict) -> None:
     config's. The engine version may differ: a fine-tune on new rules is the point.
     """
     version = data.get("encoding_version")
-    if version != C.ENCODING_VERSION:
+    if version != cfg["model"]["encoding_version"]:
         raise EncodingVersionError(
-            f"the checkpoint was made for encoding version {version}; this code reads "
-            f"encoding version {C.ENCODING_VERSION} (docs/encoding.md). It cannot be loaded."
+            f"the checkpoint was made for encoding version {version}; the config trains "
+            f"encoding version {cfg['model']['encoding_version']} (docs/encoding.md). It cannot start this run."
         )
     kind = cfg["run"]["network"]
     if data.get("network") != kind:
@@ -331,6 +342,19 @@ def validate_config(cfg: dict) -> None:
         raise ConfigError("value_loss in [ppo] must be 'huber' or 'mse'")
     if cfg["ppo"]["collection"] not in COLLECTIONS:
         raise ConfigError(f"collection in [ppo] must be one of {COLLECTIONS}, got {cfg['ppo']['collection']!r}")
+    if cfg["model"]["encoding_version"] not in C.ENCODING_VERSIONS:
+        raise ConfigError(
+            f"model.encoding_version is {cfg['model']['encoding_version']}: the versions are {C.ENCODING_VERSIONS}"
+        )
+    if not 0.0 <= cfg["ppo"]["lr_decay_share"] <= 1.0:
+        raise ConfigError("lr_decay_share in [ppo] must be between 0 and 1")
+    if not 0.0 < cfg["ppo"]["lr_final_factor"] <= 1.0:
+        raise ConfigError("lr_final_factor in [ppo] must be above 0 and at most 1")
+    opp = cfg["opponents"]
+    if not 0.0 <= opp["rule_share"] <= 1.0 - opp["past_share"]:
+        raise ConfigError("rule_share in [opponents] must be between 0 and 1 - past_share: a deal has rule seats or frozen seats, not both")
+    if not 1 <= opp["max_rule_seats"] <= 3:
+        raise ConfigError("max_rule_seats in [opponents] must be 1 to 3: one seat of a deal is always trained")
     if cfg["ppo"]["seat_deals_per_update"] < 1:
         raise ConfigError("seat_deals_per_update in [ppo] must be at least 1")
     run = cfg["run"]
@@ -359,6 +383,21 @@ def validate_config(cfg: dict) -> None:
         raise ConfigError("[entropy_control] needs 0 < min_weight < max_weight")
     if control["gain"] <= 0 or control["proportional"] < 0 or not 0 < control["band"] < 1:
         raise ConfigError("[entropy_control] needs gain above 0, proportional 0 or more and band between 0 and 1")
+
+
+def learning_rate_at(update: int, updates: int, base: float, decay_share: float, final_factor: float) -> float:
+    """The learning rate of update number `update` (1 to `updates`) of a run (spec 034, D235).
+
+    Fixed at `base` until the last `decay_share` of the run, then linear down to
+    `base * final_factor` at the last update. A run extended with --resume passes its new
+    total, so the decay moves to the end of the longer run.
+    """
+    decaying = round(decay_share * updates)
+    start = updates - decaying  # the last update at the full rate
+    if decaying == 0 or update <= start:
+        return base
+    done = min(update - start, decaying) / decaying
+    return base * (1.0 - (1.0 - final_factor) * done)
 
 
 def load_config(path) -> dict:
@@ -490,6 +529,11 @@ class Trainer:
         self.pool = opponents.OpponentPool(cfg_opp["pool_size"])
         self.frozen = np.zeros((self.n, 4), dtype=bool)  # seats played by the past checkpoint, per table
         self.frozen_active = False  # True once a past checkpoint is loaded
+        # Spec 034 (D234): seats played by rule-v0, per table. Never in the same deal as frozen seats.
+        self.rule = np.zeros((self.n, 4), dtype=bool)
+        self.rule_bots = self.env.make_bots("rule-v0", seed) if cfg_opp["rule_share"] > 0 else None
+        # Spec 034 (D238): a network of encoding version 2 reads each seat's canonical suit order.
+        self.suit_map = suits.for_version(cfg_model["encoding_version"])
         self.deal_started = np.ones(self.n, dtype=bool)  # no decision taken yet in the table's deal
         # A table is fresh when its current deal began under the current weights. Only fresh
         # tables are stored. After an update every table that is inside a deal is stale.
@@ -504,6 +548,7 @@ class Trainer:
         self.init_from_info = None  # spec 032: the checkpoint a fine-tune started from
         self.decisions = 0  # decisions of trained seats (stored or not)
         self.frozen_decisions = 0  # decisions of seats played by the past checkpoint
+        self.rule_decisions = 0  # decisions of seats played by rule-v0 (spec 034)
         self.collected = 0  # finished seat-deals stored since the last update
         self.env_steps = 0  # environment steps since the last update
         self.rounds = 0  # rounds of the aligned collection since the last update
@@ -511,6 +556,7 @@ class Trainer:
         # it as its version: a deal that began under older weights shows as an age above 0.
         self.deal_version = np.zeros(self.n, dtype=np.int64)
         self.history = []
+        self._assign_frozen(np.arange(self.n))  # rule seats from the first deal; frozen seats wait for the pool
         self.parameter_counts = {self.kind: count_parameters(self.net), "critic": count_parameters(self.critic)}
         print(
             f"parameters: {self.kind} {self.parameter_counts[self.kind]:,}, "
@@ -534,12 +580,20 @@ class Trainer:
         self._assign_frozen(np.flatnonzero(self.deal_started))
 
     def _assign_frozen(self, tables: np.ndarray) -> None:
-        """Draw the frozen seats of the deals that start now. A deal keeps them to its end."""
-        if not self.frozen_active or len(tables) == 0:
-            return
+        """Draw the frozen and the rule seats of the deals that start now. A deal keeps them to its end."""
         cfg_opp = self.cfg["opponents"]
-        self.frozen[tables] = opponents.assign_frozen_seats(
-            self.rng, len(tables), cfg_opp["past_share"], cfg_opp["max_frozen_seats"]
+        if len(tables) == 0:
+            return
+        if cfg_opp["rule_share"] == 0:  # as before spec 034: the same draws from the same generator
+            if not self.frozen_active:
+                return
+            self.frozen[tables] = opponents.assign_frozen_seats(
+                self.rng, len(tables), cfg_opp["past_share"], cfg_opp["max_frozen_seats"]
+            )
+            return
+        self.frozen[tables], self.rule[tables] = opponents.assign_seats(
+            self.rng, len(tables), cfg_opp["past_share"], cfg_opp["max_frozen_seats"],
+            cfg_opp["rule_share"], cfg_opp["max_rule_seats"], frozen_active=self.frozen_active,
         )
 
     def _lap(self, name: str, since: float) -> float:
@@ -557,6 +611,8 @@ class Trainer:
         """
         lap = time.perf_counter()
         obs = self.env.observe()
+        if self.suit_map is not None:  # spec 034: the rows in each seat's canonical suit order
+            obs = self.suit_map.canonical(obs)
         lap = self._lap("environment", lap)
         if active is None:
             rows = np.arange(self.n)
@@ -582,8 +638,14 @@ class Trainer:
             torch.from_numpy(obs_rows["mask"]).to(device),
             self.generator,
         )
-        action = action.cpu().numpy()
-        keep = ~frozen_rows & self.fresh[rows]
+        action = action.cpu().numpy()  # in the network's suit order: the stored rows hold this
+        # The slots the environment gets: mapped back to the real suits (spec 034).
+        env_action = action if self.suit_map is None else self.suit_map.real_slots(obs_rows["suit_order"], action)
+        rule_rows = self.rule[rows, seat]
+        if rule_rows.any():  # spec 034: rule-v0 plays these seats; the network's choice there is dropped
+            env_action = env_action.copy()
+            env_action[rule_rows] = self.env.bot_actions(self.rule_bots, rows[rule_rows])
+        keep = ~frozen_rows & ~rule_rows & self.fresh[rows]
         if keep.any():
             with torch.inference_mode():
                 value = self.critic(torch.from_numpy(obs_rows["critic"][keep]).to(device)).cpu().numpy()
@@ -605,17 +667,18 @@ class Trainer:
                 value=value,
                 version=self.deal_version[rows[keep]],
             )
-        self.decisions += int((~frozen_rows).sum())
+        self.decisions += int((~frozen_rows & ~rule_rows).sum())
         self.frozen_decisions += int(frozen_rows.sum())
+        self.rule_decisions += int(rule_rows.sum())
         # Without stored rows this lap is acting time; with them it is the storing.
         lap = self._lap("bookkeeping" if keep.any() else "acting", lap)
 
         if active is None:
-            done, reward, parts = self.env.step(action)
+            done, reward, parts = self.env.step(env_action)
             deal_of = deal  # by table: every table acted
         else:
             actions = np.zeros(self.n, dtype=np.int64)  # a held table's action is ignored
-            actions[rows] = action
+            actions[rows] = env_action
             done, reward, parts = self.env.step(actions, ~active)
             if done[~active].any():  # a held table does not move, so its deal cannot end
                 raise RuntimeError(
@@ -634,8 +697,9 @@ class Trainer:
             stored = ended[self.fresh[ended]]
             if len(stored):
                 self.rollout.finish(stored, deal_of[stored], reward[stored], parts[stored], true_parts[stored])
-                self.collected += int((~self.frozen[stored]).sum())
+                self.collected += int((~(self.frozen[stored] | self.rule[stored])).sum())
             self.frozen[ended] = False
+            self.rule[ended] = False
             self.fresh[ended] = True  # the next deal of these tables begins under the current weights
             self.deal_version[ended] = self.updates
             self._assign_frozen(ended)
@@ -660,7 +724,7 @@ class Trainer:
             raise RuntimeError("the aligned collection must start with every table at a deal's first decision")
         while self.collected < target:
             # The lowest-numbered tables whose trained seats reach what is still missing.
-            trained = 4 - self.frozen.sum(axis=1)
+            trained = 4 - self.frozen.sum(axis=1) - self.rule.sum(axis=1)
             reach = np.flatnonzero(np.cumsum(trained) >= target - self.collected)
             playing = np.arange(self.n) < (int(reach[0]) + 1 if len(reach) else self.n)
             self.play_round(playing)
@@ -712,6 +776,14 @@ class Trainer:
         # D155: free the acting cache before the update step. Its keys and values become stale
         # in the update anyway; on deal flow B the full cache does not fit beside the update.
         self.actor.release()
+        # Spec 034 (D235): the learning rate of this update.
+        rate = learning_rate_at(
+            self.updates + 1, self.cfg["run"]["updates"], cfg_ppo["learning_rate"],
+            cfg_ppo["lr_decay_share"], cfg_ppo["lr_final_factor"],
+        )
+        for group in self.optimizer.param_groups:
+            group["lr"] = rate
+        stats["ppo/learning_rate"] = float(rate)
         lap = self._lap("bookkeeping", lap)
         stats.update(
             ppo.update(
@@ -758,7 +830,7 @@ class Trainer:
         done = []
         for index in range(updates):
             started = time.perf_counter()
-            before_own, before_frozen = self.decisions, self.frozen_decisions
+            before_own, before_frozen, before_rule = self.decisions, self.frozen_decisions, self.rule_decisions
             self.clock = dict.fromkeys(CLOCKS, 0.0)
             stats = None
             while stats is None:
@@ -769,7 +841,7 @@ class Trainer:
             # Decisions played since the last update: by the seats of the current network, and by all
             # seats (those of a past checkpoint too). "rollout/decisions" are the ones trained on.
             own = self.decisions - before_own
-            played = own + self.frozen_decisions - before_frozen
+            played = own + self.frozen_decisions - before_frozen + self.rule_decisions - before_rule
             stats["rollout/played"] = float(played)
             stats["rollout/played_own_seats"] = float(own)
             stats["rollout/trained_share"] = stats["rollout/decisions"] / max(played, 1)
@@ -780,7 +852,9 @@ class Trainer:
                 stats[f"time/{name}_share"] = self.clock[name] / seconds
                 self.clock_total[name] += self.clock[name]
             stats["speed/acting_share"] = 1.0 - stats["time/update_share"]  # all but the update (spec 007's tag)
-            stats["opponents/frozen_share"] = self.frozen_decisions / max(self.decisions + self.frozen_decisions, 1)
+            every = self.decisions + self.frozen_decisions + self.rule_decisions
+            stats["opponents/frozen_share"] = self.frozen_decisions / max(every, 1)
+            stats["opponents/rule_share"] = self.rule_decisions / max(every, 1)
             if self.device.type == "cuda":
                 # Allocated: the tensors. Reserved: what PyTorch's allocator holds from the card.
                 stats["gpu/peak_memory_mib"] = float(torch.cuda.max_memory_allocated() // 2**20)
@@ -831,7 +905,7 @@ class Trainer:
         }
         torch.save(
             {
-                "encoding_version": C.ENCODING_VERSION,
+                "encoding_version": self.cfg["model"]["encoding_version"],
                 # The version of the engine's rules; None for a run on the mock environment.
                 "engine_version": self.env.engine_version,
                 # The hash of the engine sources the module was built from (None on the mock).
@@ -852,6 +926,8 @@ class Trainer:
                 "entropy_control": self.entropy.state(),
                 "frozen_active": self.frozen_active,
                 "frozen": torch.from_numpy(self.frozen),
+                "rule": torch.from_numpy(self.rule),  # spec 034
+                "rule_decisions": self.rule_decisions,
                 "deal_started": torch.from_numpy(self.deal_started),
                 "deal_version": torch.from_numpy(self.deal_version),
                 "fresh": torch.from_numpy(self.fresh),
@@ -873,14 +949,18 @@ class Trainer:
         # then nothing may be put on the card. `load_state_dict` moves the weights over afterwards.
         data = torch.load(path, map_location="cpu", weights_only=True)
         version = data.get("encoding_version")
-        if version != C.ENCODING_VERSION:
+        if version not in C.ENCODING_VERSIONS:
             raise EncodingVersionError(
                 f"the checkpoint was made for encoding version {version}; this code reads "
-                f"encoding version {C.ENCODING_VERSION} (docs/encoding.md). It cannot be loaded."
+                f"encoding versions {C.ENCODING_VERSIONS} (docs/encoding.md). It cannot be loaded."
             )
         check_engine_version(data)
         warn_if_other_sources(data)
         cfg = with_later_keys(data["config"])
+        if version != cfg["model"]["encoding_version"]:
+            raise EncodingVersionError(
+                f"the checkpoint says encoding version {version}, its config {cfg['model']['encoding_version']}"
+            )
         if gpu_memory_limit_mib is not None:
             cfg["run"]["gpu_memory_limit_mib"] = gpu_memory_limit_mib
         trainer = cls(cfg, device, log_dir)
@@ -896,6 +976,9 @@ class Trainer:
         trainer.entropy.load_state(data["entropy_control"])
         trainer.frozen_active = data["frozen_active"]
         trainer.frozen = data["frozen"].cpu().numpy().copy()
+        if "rule" in data:  # spec 034; a checkpoint from before has no rule seats
+            trainer.rule = data["rule"].cpu().numpy().copy()
+            trainer.rule_decisions = data["rule_decisions"]
         trainer.deal_started = data["deal_started"].cpu().numpy().copy()
         trainer.deal_version = data["deal_version"].cpu().numpy().copy()
         trainer.fresh = data["fresh"].cpu().numpy().copy()
@@ -1094,6 +1177,7 @@ def main(argv=None) -> int:
     if resume is not None:
         trainer = Trainer.load(resume, device, log_dir=out, gpu_memory_limit_mib=args.gpu_memory_limit_mib)
         print(f"resumed from {resume.name} at update {trainer.updates}")
+        trainer.cfg["run"]["updates"] = total  # spec 034: the learning-rate schedule follows the new total
     else:
         cfg["run"]["updates"] = total
         trainer = Trainer(cfg, device, log_dir=out)

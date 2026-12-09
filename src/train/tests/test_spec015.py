@@ -961,7 +961,7 @@ def test_c14_an_opponent_of_another_encoding_version_is_refused(tmp_path, capsys
     a = trained_checkpoint(tmp_path, "a", seed=8)
     b = trained_checkpoint(tmp_path, "b", seed=9)
     data = torch.load(b, map_location="cpu", weights_only=True)
-    data["encoding_version"] += 1
+    data["encoding_version"] = 3  # spec 034: 1 and 2 are read; 3 is no version
     torch.save(data, b)
     assert run_evaluation("--checkpoint", a, "--opponent", b, "--deals", 24, "--tables", 12, "--seed", 5) == 2
     out = capsys.readouterr().out

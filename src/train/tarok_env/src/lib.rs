@@ -187,6 +187,13 @@ impl Tables {
         self.inner.finished_contracts().into_pyarray(py)
     }
 
+    /// The suit order of the seat to act at each table, the seat of the
+    /// observation rows: an index of the 24 orders of `suit_tables()`
+    /// (spec 034). It stays the same through a deal.
+    fn suit_orders<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
+        self.inner.suit_orders().into_pyarray(py)
+    }
+
     /// `(run, deal in the run, deals finished)` of a table.
     fn position(&self, table: usize) -> PyResult<(u64, u32, u64)> {
         self.inner
@@ -722,6 +729,30 @@ fn replay_record(text: &str) -> PyResult<Vec<i32>> {
     Ok(score.entries().to_vec())
 }
 
+/// The tables that turn version 1 arrays into encoding version 2, one row
+/// per suit order (spec 034): `state` (24, 1382) and `critic` (24, 1656)
+/// the version 1 feature at each canonical feature, `cards` (24, 54) the
+/// real card at each canonical card, `slots` (24, 160) the real slot of
+/// each canonical slot, `events` (24, 288) the canonical id of each event.
+#[pyfunction]
+fn suit_tables<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    let t = encode::gather_tables();
+    let n = encode::suits::N_ORDERS;
+    let out = PyDict::new(py);
+    for (name, values) in [
+        ("state", t.state),
+        ("critic", t.critic),
+        ("cards", t.cards),
+        ("slots", t.slots),
+        ("events", t.events),
+    ] {
+        let width = values.len() / n;
+        let array = values.into_pyarray(py).reshape([n, width])?;
+        out.set_item(name, array)?;
+    }
+    Ok(out)
+}
+
 #[pymodule]
 fn tarok_env(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Tables>()?;
@@ -732,6 +763,8 @@ fn tarok_env(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(play_deal, m)?)?;
     m.add_function(wrap_pyfunction!(record_json, m)?)?;
     m.add_function(wrap_pyfunction!(replay_record, m)?)?;
+    m.add_function(wrap_pyfunction!(suit_tables, m)?)?;
+    m.add("CANONICAL_VERSION", encode::CANONICAL_VERSION)?;
     m.add("ENCODING_VERSION", encode::ENCODING_VERSION)?;
     m.add("N_EVENTS", encode::N_EVENTS)?;
     m.add("STATE_FEATURES", encode::STATE_FEATURES)?;

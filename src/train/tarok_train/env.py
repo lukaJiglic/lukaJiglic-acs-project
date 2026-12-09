@@ -175,6 +175,7 @@ def _check_contract() -> None:
     """The engine and tarok_train/contract.py must describe the same encoding."""
     pairs = {
         "ENCODING_VERSION": C.ENCODING_VERSION,
+        "CANONICAL_VERSION": C.CANONICAL_VERSION,
         "N_EVENTS": C.N_EVENTS,
         "STATE_FEATURES": C.STATE_FEATURES,
         "N_ACTIONS": C.N_ACTIONS,
@@ -214,11 +215,20 @@ class EngineEnv:
         self._observation_arrays = [self._buffers[name] for name in OBSERVATION_ARRAYS]
         self._all_arrays = [self._buffers[name] for name in (*OBSERVATION_ARRAYS, *RESULT_ARRAYS)]
         self._tables.observe_into(*self._observation_arrays)
+        self._read_suit_orders()
+
+    def _read_suit_orders(self) -> None:
+        """obs["suit_order"]: the suit order (0 to 23) of each row's seat (spec 034, tarok_train/suits.py)."""
+        self._obs["suit_order"] = np.asarray(self._tables.suit_orders(), dtype=np.int64)
 
     def observe(self) -> dict:
         """The arrays of the acting seat of every table. The next step overwrites them."""
         with self._lock:
             return self._obs
+
+    def make_bots(self, kind: str, seed: int):
+        """Bots of `kind` for every seat of this environment's tables (spec 034: rule-v0 in the pool)."""
+        return tarok_env.Bots(kind, self.n, seed, "B")
 
     def bot_actions(self, bots, rows) -> np.ndarray:
         """The slots that `bots` (a `tarok_env.Bots` for this environment) choose at the tables `rows` (spec 012)."""
@@ -261,6 +271,7 @@ class EngineEnv:
             except ValueError as error:
                 self.illegal_actions += 1
                 raise ValueError(f"an illegal action reached the environment: {error}") from error
+            self._read_suit_orders()
             buffers = self._buffers
             return buffers["done"].copy(), buffers["reward"].copy(), buffers["parts"].copy()
 
@@ -289,7 +300,9 @@ class EngineEnv:
         enough (the benchmark uses 50 per call).
         """
         with self._lock:
-            return self._tables.run_random(steps, seed, *self._all_arrays)
+            result = self._tables.run_random(steps, seed, *self._all_arrays)
+            self._read_suit_orders()
+            return result
 
     # ---- checkpoints ----
 
@@ -327,6 +340,7 @@ class EngineEnv:
             for name in RESULT_ARRAYS:
                 self._buffers[name][...] = 0
             self._tables.observe_into(*self._observation_arrays)
+            self._read_suit_orders()
 
 
 def make(cfg_env: dict, seed: int):

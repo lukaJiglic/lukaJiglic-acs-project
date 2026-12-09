@@ -357,6 +357,8 @@ enum Body {
 pub struct Network {
     sizes: Sizes,
     metadata: BTreeMap<String, String>,
+    /// 1, or 2 for a network that reads the canonical suit order (spec 034).
+    encoding_version: u32,
     body: Body,
     heads: Heads,
 }
@@ -438,7 +440,15 @@ impl Network {
         let m = &file.metadata;
         expect_meta(m, "format", FORMAT)?;
         expect_meta(m, "format_version", FORMAT_VERSION)?;
-        expect_meta(m, "encoding_version", &ENCODING_VERSION.to_string())?;
+        let encoding_version = meta(m, "encoding_version")?;
+        let encoding_version = crate::encode::ENCODING_VERSIONS
+            .into_iter()
+            .find(|v| v.to_string() == encoding_version)
+            .ok_or_else(|| {
+                NetError::Format(format!(
+                    "metadata encoding_version is {encoding_version}, this engine reads 1 and 2"
+                ))
+            })?;
         expect_meta(m, "token_field_sizes", &joined(&TOKEN_FIELD_SIZES))?;
         expect_meta(m, "state_features", &STATE_FEATURES.to_string())?;
         expect_meta(m, "actions", &N_ACTIONS.to_string())?;
@@ -580,6 +590,7 @@ impl Network {
         Ok(Network {
             sizes,
             metadata: file.metadata,
+            encoding_version,
             body,
             heads,
         })
@@ -587,6 +598,13 @@ impl Network {
 
     pub fn kind(&self) -> Kind {
         self.sizes.kind()
+    }
+
+    /// The encoding the network reads: 1, or 2 for the canonical suit order
+    /// of the seat (spec 034). The caller maps the observation and the
+    /// outputs; see [`crate::encode::suits`].
+    pub fn encoding_version(&self) -> u32 {
+        self.encoding_version
     }
 
     pub fn sizes(&self) -> &Sizes {

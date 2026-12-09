@@ -77,12 +77,24 @@ def sizes_of(cfg_model: dict, kind: str) -> dict:
     raise ValueError(f"unknown network kind '{kind}': use 'transformer' or 'mlp'")
 
 
-def metadata_for(kind: str, sizes: dict, engine_version: str, updates: int, checkpoint_sha256: str) -> dict:
-    """The header metadata of criterion 2, with the same keys and texts as the Rust side."""
+def metadata_for(
+    kind: str,
+    sizes: dict,
+    engine_version: str,
+    updates: int,
+    checkpoint_sha256: str,
+    encoding_version: int = C.ENCODING_VERSION,
+) -> dict:
+    """The header metadata of criterion 2, with the same keys and texts as the Rust side.
+
+    encoding_version: the version the network reads, 1 or 2 (spec 034).
+    """
+    if encoding_version not in C.ENCODING_VERSIONS:
+        raise ValueError(f"no encoding version {encoding_version}: the versions are {C.ENCODING_VERSIONS}")
     meta = {
         "format": FORMAT,
         "format_version": FORMAT_VERSION,
-        "encoding_version": str(C.ENCODING_VERSION),
+        "encoding_version": str(encoding_version),
         "token_field_sizes": ",".join(str(s) for s in C.TOKEN_FIELD_SIZES),
         "state_features": str(C.STATE_FEATURES),
         "actions": str(C.N_ACTIONS),

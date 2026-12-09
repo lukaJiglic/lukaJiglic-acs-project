@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-09 — spec 034 built; `tarok-c2` released (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12d)
+
+**Done:** `tarok-c2` exported into `models/` with MODEL.md (D226; the app keeps `tarok-c1`, D227). The king-call bias of `tarok-c1` measured; suit symmetry chosen as a canonical suit order (D238) and built as encoding version 2 through the engine, the bots, the binding and the trainer. `rule-v0` seats in the opponent pool (D234) and learning-rate decay (D235). Config `full-c-6x256.toml`. One Opus review pass: no bug; its points taken.
+**Measurements:**
+- King calls, 4,000 deals, seed 34000: `tarok-c1` calls pik in 86.5%, `tarok-c2` in 98.8%. On the suit-permuted deal `tarok-c1` calls the permuted king in 38.5%.
+- A suit-fair king call patched onto `tarok-c1` at play time lost to plain `tarok-c1`: −0.99 points per deal (−1.36 to −0.63), 4,000 deals × 8 seatings, seed 34100.
+- `tarok-c2` export: golden check passed; play check h −0.0031 (−0.0094 to +0.0031).
+- Tests: Python `not slow` 498 of 499 (spec 012 c14, as before); engine `suit_order` 11; bots `suit_order` 2; four planted faults caught.
+**Broken:** the first `tarok-c2` export failed its play check: the new engine file made the Python module look stale. Rebuilt and exported again. `signals.py` does not read version 2 yet.
+**Next:** the memory trial of D231 (20 updates of `full-c-6x256.toml`), then the 3,000-update run (D230, yes given). Spec 033 during the run (D232).
+
 ## 2026-12-09 — spec 032 part 3: the fine-tune run and its evaluation (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12c)
 
 **Done:** The smoke run of 20 updates and the 1,000-update fine-tune of `finetune-c1-early.toml` from `tarok-c1` ran on the GPU (D225). The final checkpoint was exported (f16, not released) and evaluated as criterion 18 asks: against `tarok-c1`, against `rule-v0`, the claim count and the entropies at the end. Results in spec 032.

@@ -176,6 +176,9 @@ def test_c02_rolling_gives_the_statistics_of_the_code_before_this_spec(kind):
     before = ROLLING_BEFORE[kind]
     assert len(now) == len(before) == 3
     for update, (new, old) in enumerate(zip(now, before), start=1):
+        # Spec 034 added two tags; off, they read no rule seats and the fixed rate. Every other number stays.
+        assert new.pop("opponents/rule_share") == 0.0
+        assert new.pop("ppo/learning_rate") == pytest.approx(cfg["ppo"]["learning_rate"])
         assert sorted(new) == sorted(old), f"update {update}: other tags"
         for key, value in old.items():
             assert new[key] == pytest.approx(value, rel=1e-5, abs=1e-7), f"update {update}, {key}"

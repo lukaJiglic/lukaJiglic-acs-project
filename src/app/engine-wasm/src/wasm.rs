@@ -488,8 +488,16 @@ pub struct WasmModel {
 impl WasmModel {
     #[wasm_bindgen(constructor)]
     pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
+        let model = agent::Model::from_bytes(bytes).map_err(err)?;
+        // Spec 034: the app maps no suit order yet; it plays tarok-c1 (D227).
+        if model.encoding_version() != 1 {
+            return Err(JsError::new(&format!(
+                "this network reads encoding version {}; the app reads version 1",
+                model.encoding_version()
+            )));
+        }
         Ok(WasmModel {
-            inner: Arc::new(agent::Model::from_bytes(bytes).map_err(err)?),
+            inner: Arc::new(model),
         })
     }
 

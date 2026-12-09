@@ -5,6 +5,10 @@ number here differs (spec 007, criterion 1). Change the document first.
 """
 
 ENCODING_VERSION = 1
+# Spec 034 (D238): version 2 is version 1 in the seat's canonical suit order. The engine writes
+# version 1 and the suit order of each row; tarok_train/suits.py maps the rows for a version 2 network.
+CANONICAL_VERSION = 2
+ENCODING_VERSIONS = (ENCODING_VERSION, CANONICAL_VERSION)
 
 N_CARDS = 54
 

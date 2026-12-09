@@ -136,7 +136,7 @@ def test_c04_the_export_refuses_with_one_line_and_exit_code_2(checkpoints, tmp_p
     assert export("--checkpoint", mock_path, "--out", tmp_path / "m", "--no-golden") == 2
     assert "mock" in capsys.readouterr().out
     data = torch.load(checkpoints["mlp"], map_location="cpu", weights_only=True)
-    for key, value, word in (("encoding_version", 2, "encoding version"), ("network", "lstm", "unknown network")):
+    for key, value, word in (("encoding_version", 3, "encoding version"), ("network", "lstm", "unknown network")):
         bad = dict(data)
         bad[key] = value
         path = tmp_path / f"bad-{key}.pt"

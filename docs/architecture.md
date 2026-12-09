@@ -73,6 +73,14 @@ aligned collection, one update
   PPO on every stored seat-deal; nothing dropped
 ```
 
+### Training improvements — built (spec 034)
+
+Three changes before the bigger networks, each a config key that is off in the older configs:
+
+- The suit order (`[model] encoding_version = 2`, D238): each seat reads its suits in a canonical order from its dealt hand (`docs/encoding.md` section 9a). The trainer maps the rows after `observe` with `tarok_train/suits.py` and stores them mapped; the slot it sends to the engine is mapped back. Evaluation and export read the version from the checkpoint; the bots from the weight file.
+- `rule-v0` in the opponent pool (`[opponents] rule_share`, `max_rule_seats`, D234): a share of the deals gets 1 to 3 seats played by `rule-v0` through `tarok_env.Bots`. Those deals have no frozen seats. Rule seats are not stored and not trained.
+- Learning-rate decay (`[ppo] lr_decay_share`, `lr_final_factor`, D235): the rate is fixed, then falls linearly over the last share of the run's updates. A resume with more updates recomputes it.
+
 ## App (`src/app`) — built (spec 019), with the network in its module (spec 020) and as a level (spec 022)
 
 Vue 3, Pinia, Vite, TypeScript, custom CSS variables, PWA (D52). The engine and the model run in the browser inside the WASM module. Weights are a versioned f16 file cached by the service worker (D53, D64). Hosted on GitHub Pages (D57). Storage in IndexedDB and localStorage (D58). Built by spec 019: the app on GitHub Pages plays against the bots with the engine as WASM (`src/app/engine-wasm`). Spec 020 added the network to that module (`NetModel`, `SeatAgent`). Spec 022 made it the level "Agent": the build copies `models/tarok-c1/model.safetensors` under a hashed name and the service worker precaches it (a build check enforces it and the 15 MB total). The worker fetches the bytes once, hashes them (SHA-256) and loads them; the page gets only the name and hash, and nothing waits for the load (D64). A session at "net" stores snapshot version 3 with the model's name, its hash and the temperature T of card play (spec 032; version 2 is read as T = 1). It resumes only with the same hash; with no model it waits, and with another it is closed and kept. The setup sheet shows the level's temperature steps (Težko, Srednje, Lažje: T = 0, 1.5 and 3, shown as 0, 0.5 and 1), each with its measured line from `models/tarok-c1/strength.json`, which `tools/write_strength.py` writes from one match file per step. The chosen step is kept in local storage; a session keeps its T. Spec 023 added the review of a finished deal: the binding's `review(record)` replays the D59 record and returns the starting hands, the talon packets, the discards, every event and trick, and the card points. Each row of the session table opens its deal: the record is read from the session's snapshot, which has kept every booked deal's record since spec 019.

@@ -26,6 +26,7 @@ pub mod critic;
 pub mod inference;
 pub mod reward;
 pub mod state;
+pub mod suits;
 pub mod tokens;
 
 use crate::deal::Seat;
@@ -34,10 +35,15 @@ use crate::game::Game;
 pub use critic::{targets, write_critic_extra};
 pub use reward::{Rewards, rewards};
 pub use state::{write_state, write_state_views};
+pub use suits::{CANONICAL_VERSION, GatherTables, SuitOrder, dealt_hand, gather_tables};
 pub use tokens::{event_id, write_tokens, write_tokens_views};
 
 /// The version of `docs/encoding.md` this module implements.
 pub const ENCODING_VERSION: u32 = 1;
+/// The encoding versions a network may be trained for: version 1, and
+/// version 2, which is version 1 in the seat's canonical suit order (spec
+/// 034, [`suits`]).
+pub const ENCODING_VERSIONS: [u32; 2] = [ENCODING_VERSION, suits::CANONICAL_VERSION];
 
 /// Event ids of the token vocabulary.
 pub const N_EVENTS: usize = 288;
@@ -237,6 +243,29 @@ pub fn observe(game: &Game, observer: Seat) -> Observation {
         partner_target,
         card_target,
     }
+}
+
+/// [`observe`] in the canonical suit order of encoding version 2 (spec 034):
+/// the seat's order comes from the hand it was dealt.
+pub fn observe_canonical(game: &Game, observer: Seat) -> Observation {
+    let order = SuitOrder::from_hand(dealt_hand(game.public(), game.private(observer)));
+    observe_in(game, observer, order)
+}
+
+/// [`observe`] mapped by `order` (spec 034). [`SuitOrder::IDENTITY`] gives
+/// [`observe`] itself.
+pub fn observe_in(game: &Game, observer: Seat, order: SuitOrder) -> Observation {
+    let mut o = observe(game, observer);
+    let mut flat: Vec<i16> = o.tokens.iter().flatten().copied().collect();
+    suits::canonical_tokens(order, &mut flat, o.tokens.len());
+    for (row, chunk) in o.tokens.iter_mut().zip(flat.chunks_exact(TOKEN_FIELDS)) {
+        row.copy_from_slice(chunk);
+    }
+    suits::canonical_state(order, &mut o.state);
+    suits::canonical_critic(order, &mut o.critic);
+    suits::canonical_mask(order, &mut o.mask);
+    suits::canonical_card_targets(order, &mut o.card_target);
+    o
 }
 
 /// Writes the 160 mask bits: true for every slot that is a legal action of

@@ -66,6 +66,7 @@ import torch
 import tarok_env
 
 from . import contract as C
+from . import suits
 from .env import EngineEnv
 from .train import warn_if_other_sources
 from .model import Actor, build_network
@@ -136,23 +137,31 @@ def network_agent(net, cfg_model: dict, device, seed: int):
     """
     device = torch.device(device)
     generator = torch.Generator(device=device).manual_seed(seed)
+    # Spec 034: a network of version 2 reads its rows in the seat's canonical suit order. A config
+    # from before the spec has no key: version 1.
+    suit_map = suits.for_version(cfg_model.get("encoding_version", C.ENCODING_VERSION))
+    names = ("seat", "deal", "n_tokens", "tokens", "state", "mask") + (("suit_order",) if suit_map else ())
 
     def make_agent(n_tables: int):
         actor = Actor(net, None, n_tables, device, cfg_model)
 
         def agent(rows, obs) -> np.ndarray:
+            view = {name: obs[name][rows] for name in names}
+            if suit_map is not None:
+                view = suit_map.canonical(view)
             action, _, _ = actor.act(
                 rows,
-                obs["seat"][rows],
-                obs["deal"][rows],
-                obs["n_tokens"][rows],
+                view["seat"],
+                view["deal"],
+                view["n_tokens"],
                 np.zeros(len(rows), dtype=bool),
-                torch.from_numpy(obs["tokens"][rows]).to(device).long(),
-                torch.from_numpy(obs["state"][rows]).to(device),
-                torch.from_numpy(obs["mask"][rows]).to(device),
+                torch.from_numpy(view["tokens"]).to(device).long(),
+                torch.from_numpy(view["state"]).to(device),
+                torch.from_numpy(view["mask"]).to(device),
                 generator,
             )
-            return action.cpu().numpy()
+            action = action.cpu().numpy()
+            return action if suit_map is None else suit_map.real_slots(view["suit_order"], action)
 
         return agent
 
@@ -569,8 +578,16 @@ def load_checkpoint(path: Path, who: str, other_engine: bool = False):
     if not isinstance(data, dict) or any(key not in data for key in CHECKPOINT_KEYS):
         print(f"{who} cannot be read: {path} is not a checkpoint of tarok_train.train")
         return None
-    if data["encoding_version"] != C.ENCODING_VERSION:
-        print(f"{who} was made for encoding version {data['encoding_version']}, this code reads {C.ENCODING_VERSION}")
+    if data["encoding_version"] not in C.ENCODING_VERSIONS:
+        print(f"{who} was made for encoding version {data['encoding_version']}, this code reads {C.ENCODING_VERSIONS}")
+        return None
+    # A checkpoint from before spec 034 has no key in its config: it reads version 1.
+    data["config"]["model"].setdefault("encoding_version", data["encoding_version"])
+    if data["config"]["model"]["encoding_version"] != data["encoding_version"]:
+        print(
+            f"{who} says encoding version {data['encoding_version']}, its config "
+            f"{data['config']['model']['encoding_version']}: it cannot be read"
+        )
         return None
     kind = data["config"].get("env", {}).get("kind")
     if kind != "engine":

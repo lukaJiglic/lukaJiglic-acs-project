@@ -36,6 +36,7 @@ critic_hidden = [512, 512, 256]   # Claude's proposal: the critic is an MLP (D11
 policy_init_scale = 1.0   # PyTorch default; what spec 007 was measured with. D127 sets 0.3 for the first real runs (configs/smoke-a-*.toml)
 cache_initial_tokens = 32 # speed only: first size of the acting cache per seat; it grows when needed
 act_bucket_tokens = 8     # speed only: seats with more new tokens than this are computed in a second pass
+encoding_version = 1      # spec 034: the real suit order (version 2 is the canonical one)
 
 [ppo]
 seat_deals_per_update = 2048   # Claude's proposal: an update waits for this many finished seat-deals (8 update batches)
@@ -59,12 +60,16 @@ huber_delta = 1.0         # Claude's proposal: errors above this count linearly 
 gradient_clip = 0.5       # spec 007 table (proposal); actor and critic are clipped apart
 normalise_advantage = true   # spec 007, In scope
 collection = "rolling"   # spec 016 (D146): "rolling" collects as specs 007 and 008 did; "aligned" plays one deal per table and trains on all of them
+lr_decay_share = 0.0      # spec 034: no decay; the learning rate stays fixed
+lr_final_factor = 1.0     # spec 034: unused while lr_decay_share is 0
 
 [opponents]
 past_share = 0.2          # D14: share of deals with one or more seats played by a past checkpoint
 max_frozen_seats = 3      # Claude's proposal: such a deal has 1 to 3 frozen seats
 pool_size = 10            # Claude's proposal: the last N snapshots (research/05 C5)
 snapshot_every = 20       # Claude's proposal: updates between snapshots
+rule_share = 0.0          # spec 034: no rule-v0 seats
+max_rule_seats = 3        # spec 034: unused while rule_share is 0
 
 [entropy_control]
 # The entropy controller of D127 (spec 008, criteria 16 and 17). After every update, for each phase:

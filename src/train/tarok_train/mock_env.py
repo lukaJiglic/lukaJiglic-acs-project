@@ -356,7 +356,17 @@ class MockEnv:
             "critic": np.concatenate([state, hidden], axis=1),
             "partner_target": partner.copy(),
             "card_target": location.copy(),
+            "suit_order": np.zeros(n, dtype=np.int64),  # spec 034: the mock's suits stay as they are
         }
+
+    def make_bots(self, kind: str, seed: int):
+        """The mock's stand-in for a rule bot (spec 034): it takes the lowest legal slot."""
+        return kind
+
+    def bot_actions(self, bots, rows) -> np.ndarray:
+        """The lowest legal slot at each of the tables `rows`."""
+        mask = self.observe()["mask"][np.asarray(rows)]
+        return mask.argmax(axis=1).astype(np.int64)
 
     def observe(self) -> dict:
         """The arrays of the acting seat of every table (section 2 of the contract).

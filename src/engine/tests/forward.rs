@@ -202,6 +202,20 @@ fn c05_a_wrong_type_is_named() {
     );
 }
 
+/// Spec 034, criterion 3: a weight file of encoding version 1 or 2 loads
+/// and says which it reads.
+#[test]
+fn s034_encoding_versions_1_and_2_load() {
+    let sizes = small_transformer();
+    let tensors = random_tensors(&sizes, 1, false);
+    for version in [1u32, 2] {
+        let mut meta = metadata(&sizes);
+        meta.insert("encoding_version".into(), version.to_string());
+        let net = Network::from_bytes(&weights::write(&tensors, &meta)).expect("loads");
+        assert_eq!(net.encoding_version(), version);
+    }
+}
+
 #[test]
 fn c05_another_format_version_or_encoding_version_or_sizes_are_refused() {
     let sizes = small_transformer();
@@ -209,7 +223,7 @@ fn c05_another_format_version_or_encoding_version_or_sizes_are_refused() {
     let cases: [(&str, &str); 6] = [
         ("format", "other-weights"),
         ("format_version", "2"),
-        ("encoding_version", "2"),
+        ("encoding_version", "3"),
         ("state_features", "1381"),
         ("token_field_sizes", "288,5,13,5,127"),
         ("actions", "161"),

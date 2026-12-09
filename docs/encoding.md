@@ -1,6 +1,6 @@
 # Encoding contract
 
-Status: **approved by the user on 2026-11-10 (D117).** Encoding version: **1**. Changes follow section 9.
+Status: **approved by the user on 2026-11-10 (D117).** Encoding version: **1**, and **2** since spec 034 (section 9a). Changes follow section 9.
 
 This document fixes what the network sees and what it can do. The Rust engine produces these arrays; the Python learner consumes them. Both tracks build against this file (D109). It covers **every phase and every Default-preset contract from the start** (D107). Slots for things not built yet are reserved and masked, so a checkpoint stays loadable when they arrive.
 
@@ -252,7 +252,7 @@ Kontra and radelc doubling multiply the parts they apply to. The engine emits `r
 
 ## 9. Versioning
 
-- `ENCODING_VERSION = 1` is stored in every checkpoint, weight file and game record.
+- The encoding version is stored in every checkpoint, weight file and game record: 1, or 2 for a network of section 9a (checkpoints and weight files only).
 - Adding a meaning to a reserved slot keeps the version. Moving or resizing anything raises it.
 - Amended on 2026-11-11, before any model was trained on it: ten score parts and the `reward_parts` array (D121). The version stays 1.
 - Amended on 2026-11-12, before any model was trained on it: the readings of section 4a (D130) and the valat row of section 8 (D125). The version stays 1.
@@ -260,6 +260,18 @@ Kontra and radelc doubling multiply the parts they apply to. The engine emits `r
 - Amended on 2026-11-29 with deal flow C (spec 010): the readings of section 4c, and the rounding bound of section 4 names the largest part too. Tokens 213 to 266, blocks A8 and G3, and score parts 8 and 9 are in use. The version stays 1.
 - Amended on 2026-11-30 with odprti berač and barvni valat (spec 010, criteria 46 to 60): section 4d. Token 158 and 267, slot 89 and block D3 get a meaning, used only with the switch on. The version stays 1.
 - The Rust engine exports the sizes (288, 1382, 160, 128, and 10 score parts) as constants; a test on each side checks them against this file.
+- Version 2 (spec 034, D238): section 9a. The arrays of this document are version 1. A checkpoint and a weight file say which version their network reads. Game records stay version 1: they hold actions, not observations.
+
+## 9a. Version 2: the seat's canonical suit order (spec 034, D238)
+
+The rules treat the four suits alike. Within a suit a higher card index is a stronger card, red and black alike, and every suit has the same card points. Version 2 is version 1 with the suits of each seat renamed by a fixed order. A network of version 2 never sees which real suit is which. What it learns for one suit holds for all four.
+
+- The order of a seat comes from the twelve cards it was dealt. It is the same at every decision of the deal, so the token cache stays valid. The engine finds the dealt hand from the views: the hand, the own discards and the own played cards, less the talon cards the declarer took (`encode::dealt_hand`).
+- The key of a suit, highest first: the number of the seat's cards in it; then the bit pattern of those cards, strongest first; then a hash of the whole hand and the suit. The longest suit gets place 0. The hash decides only between two suits the seat holds the same way (two voids, say). A suit index there would bring back a preference for a real suit. Over random hands each of two tied suits comes first half the time (engine test `c01_a_tie_prefers_no_real_suit`).
+- Every card id and suit is mapped: tokens 28–31 (king call), 32–85, 92–145, 159–212 and 213–266 (cards); blocks A1–A8, F2–F5 by card; B5, F1 (the four suits of each seat; taroks stay) and F6 entries 1–8 by suit; the critic's hidden cards; the card-location targets; the mask's slots 13–16 (king call), 23–76 (discard) and 90–143 (play). Taroks, seats and everything else stay.
+- The chosen slot is mapped back to the real slot before the engine steps. The outputs of a version 2 network (logits, Q, card location) are mapped back to real slots and cards before anyone reads them. The bot chooses in the network's own order, so a deal and its suit-permuted twin get the same choices, draws and ties included, as long as no seat holds two suits the same way (then the hash may break the tie the other way).
+- The engine writes version 1 and gives each row's order as `suit_order`, an index of the 24 orders (`encode::suits::all_orders`, index 0 the identity). The training code maps the rows with the engine's tables (`tarok_env.suit_tables()`, `tarok_train/suits.py`). A test in the engine holds the tables equal to the mapping.
+- Version 1 networks (`tarok-c1`, `tarok-c2`) play as before, bit for bit. The app reads version 1 only for now (D227 keeps it on `tarok-c1`); it refuses a version 2 file with a message.
 
 ## 10. Answers to the open points (D117)
 

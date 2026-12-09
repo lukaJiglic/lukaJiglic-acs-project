@@ -719,6 +719,22 @@ impl Tables {
         });
     }
 
+    /// The suit order (an index of [`encode::suits::all_orders`]) of the
+    /// seat to act at each table, the seat of the observation rows (spec
+    /// 034). It comes from the hand that seat was dealt, so it stays the
+    /// same through a deal.
+    pub fn suit_orders(&self) -> Vec<i64> {
+        self.tables
+            .iter()
+            .map(|table| {
+                let game = &table.game;
+                let seat = game.to_act().unwrap_or(table.dealer());
+                let hand = encode::dealt_hand(game.public(), game.private(seat));
+                encode::SuitOrder::from_hand(hand).index() as i64
+            })
+            .collect()
+    }
+
     /// Where every table stands, to go on from here later.
     pub fn state(&self) -> EnvState {
         let n = self.tables.len();
@@ -969,6 +985,11 @@ impl VecEnv {
             self.observations.buffers(),
             self.result.buffers(),
         )
+    }
+
+    /// See [`Tables::suit_orders`].
+    pub fn suit_orders(&self) -> Vec<i64> {
+        self.tables.suit_orders()
     }
 
     /// Where every table stands, to go on from here later.

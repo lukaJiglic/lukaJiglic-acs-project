@@ -84,6 +84,7 @@ def test_c20_arrays_have_the_documented_shapes_and_types():
         "critic": ((n, 1656), np.float32),
         "partner_target": ((n,), np.int64),
         "card_target": ((n, 54), np.int64),
+        "suit_order": ((n,), np.int64),  # spec 034: the suit order of each row's seat, 0 to 23
     }
     assert set(obs) == set(expected)
     for name, (shape, dtype) in expected.items():
@@ -369,6 +370,7 @@ def test_c22_observation_keys_shapes_types_and_ranges(kind):
         obs = env.observe()
         assert set(obs) == {
             "seat", "deal", "tokens", "n_tokens", "state", "mask", "critic", "partner_target", "card_target",
+            "suit_order",  # spec 034
         }
         assert obs["seat"].shape == (n,) and obs["seat"].dtype == np.int64
         assert obs["deal"].shape == (n,) and obs["deal"].dtype == np.int64

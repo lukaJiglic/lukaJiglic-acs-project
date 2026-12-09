@@ -16,7 +16,8 @@
 use std::sync::Arc;
 
 use tarok_engine::encode::{
-    self, MAX_TOKENS, N_ACTIONS, STATE_FEATURES, TOKEN_FIELDS, write_mask_legal,
+    self, CANONICAL_VERSION, MAX_TOKENS, N_ACTIONS, STATE_FEATURES, SuitOrder, TOKEN_FIELDS, suits,
+    write_mask_legal,
 };
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::{Cache, NetError, Network, Outputs};
@@ -78,6 +79,45 @@ pub fn observe(view: &BotView<'_>) -> Observation {
     observe_views(view.public(), view.own(), view.legal())
 }
 
+/// The suit order a network of encoding `version` reads for the seat of
+/// `own`: the seat's canonical order for version 2 (spec 034), the
+/// identity for version 1.
+pub fn order_for(version: u32, public: PublicView<'_>, own: PrivateView<'_>) -> SuitOrder {
+    if version == CANONICAL_VERSION {
+        SuitOrder::from_hand(encode::dealt_hand(public, own))
+    } else {
+        SuitOrder::IDENTITY
+    }
+}
+
+/// [`observe_views`] in the suit order `order` (spec 034).
+pub fn observe_views_in(
+    public: PublicView<'_>,
+    own: PrivateView<'_>,
+    legal: ActionSet,
+    order: SuitOrder,
+) -> Observation {
+    let mut o = observe_views(public, own, legal);
+    if order != SuitOrder::IDENTITY {
+        suits::canonical_tokens(order, &mut o.tokens, o.n_tokens);
+        suits::canonical_state(order, &mut o.state);
+        suits::canonical_mask(order, &mut o.mask);
+    }
+    o
+}
+
+/// Packed outputs of a network that read the order `order`, put back by
+/// real slot and real card: logits and q by slot, cards by card. Value and
+/// partner do not depend on the suits.
+pub fn real_outputs(order: SuitOrder, out: &mut [f32]) {
+    if order == SuitOrder::IDENTITY {
+        return;
+    }
+    suits::real_slot_values(order, &mut out[..N_ACTIONS]);
+    suits::real_slot_values(order, &mut out[N_ACTIONS..2 * N_ACTIONS]);
+    suits::real_card_rows(order, &mut out[OUTPUT_LEN - 216..], 4);
+}
+
 /// A loaded network.
 pub struct Model {
     net: Network,
@@ -92,6 +132,11 @@ impl Model {
 
     pub fn network(&self) -> &Network {
         &self.net
+    }
+
+    /// The encoding the network reads: 1, or 2 (spec 034).
+    pub fn encoding_version(&self) -> u32 {
+        self.net.encoding_version()
     }
 
     /// One decision from its whole prefix.
@@ -462,27 +507,44 @@ impl NetBot {
         self.seat.len()
     }
 
-    /// The outputs of the decision of `view`, by the cached path.
+    /// The outputs of the decision of `view`, by the cached path, by real
+    /// slot and card. A version 2 network reads the seat's canonical suit
+    /// order, and its outputs are put back (spec 034).
     pub fn outputs(&mut self, view: &BotView<'_>) -> Result<Vec<f32>, NetError> {
-        let o = observe(view);
-        self.seat
-            .step(&self.model, &o.tokens, o.n_tokens, &o.state, &o.mask)
+        let (order, mut out) = self.canonical_outputs(view)?;
+        real_outputs(order, &mut out);
+        Ok(out)
+    }
+
+    /// The outputs in the order the network reads, and that order.
+    fn canonical_outputs(&mut self, view: &BotView<'_>) -> Result<(SuitOrder, Vec<f32>), NetError> {
+        let order = order_for(self.model.encoding_version(), view.public(), view.own());
+        let o = observe_views_in(view.public(), view.own(), view.legal(), order);
+        let out = self
+            .seat
+            .step(&self.model, &o.tokens, o.n_tokens, &o.state, &o.mask)?;
+        Ok((order, out))
     }
 }
 
 impl Bot for NetBot {
     fn act(&mut self, view: &BotView<'_>) -> Choice {
-        let out = self
-            .outputs(view)
+        let (order, out) = self
+            .canonical_outputs(view)
             .expect("the network reads the engine's own encoding");
         // Every decision counts, so a draw in card play uses the same
         // uniform number under every rule (spec 032, reading 2).
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
-        let slot = choose(self.rule, phase, &out[..N_ACTIONS], view.legal(), u);
+        // The choice is made in the network's order, so a version 2 bot
+        // chooses the same in a suit-permuted deal, draws and ties included
+        // (spec 034). For version 1 the order is the identity.
+        let legal: ActionSet = view.legal().iter().map(|a| order.action(a)).collect();
+        let slot = choose(self.rule, phase, &out[..N_ACTIONS], legal, u);
+        let action = Action::from_slot(slot).expect("a legal slot is an action");
         Choice {
-            action: Action::from_slot(slot).expect("a legal slot is an action"),
+            action: order.real_action(action),
             line: None,
         }
     }

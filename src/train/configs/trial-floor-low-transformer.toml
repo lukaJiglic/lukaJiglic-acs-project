@@ -37,6 +37,7 @@ critic_hidden = [512, 512, 256]   # as mock.toml: the critic is an MLP (D119 B) 
 policy_init_scale = 0.3   # D127: first scale of the policy head, then measured on the smoke run
 cache_initial_tokens = 32 # as mock.toml (speed only)
 act_bucket_tokens = 8     # as mock.toml (speed only)
+encoding_version = 1      # spec 034: the real suit order (version 2 is the canonical one)
 
 [ppo]
 seat_deals_per_update = 2048   # D124 B: one deal of every table
@@ -60,12 +61,16 @@ huber_delta = 1.0         # as mock.toml
 gradient_clip = 0.5       # as mock.toml; actor and critic are clipped apart
 normalise_advantage = true   # as mock.toml (spec 007)
 collection = "rolling"   # spec 016 (D146): the collection this run was made with, as in specs 007 and 008
+lr_decay_share = 0.0      # spec 034: no decay; the learning rate stays fixed
+lr_final_factor = 1.0     # spec 034: unused while lr_decay_share is 0
 
 [opponents]
 past_share = 0.2          # as mock.toml (D14)
 max_frozen_seats = 3      # as mock.toml
 pool_size = 10            # as mock.toml
 snapshot_every = 20       # as mock.toml
+rule_share = 0.0          # spec 034: no rule-v0 seats
+max_rule_seats = 3        # spec 034: unused while rule_share is 0
 
 [entropy_control]
 # The entropy controller (D127; spec 008, criteria 16 and 17). After every update, for each phase:
