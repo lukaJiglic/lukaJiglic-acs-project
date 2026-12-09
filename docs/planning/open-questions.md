@@ -76,6 +76,36 @@ Open:
 - **C17. A realistic beginner** (parked, D218). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 44 — spec 034, the training improvements (asked 2026-12-09, answered the same day: A, C, D, E, F as recommended; B left to Claude; see D233 to D238)
+
+D229: the improvements of D214 are built before the next run. Spec 034 is drafted: `docs/specs/034-training-improvements.md`. The GPU waits until it is built; the yes for the memory trial and the 3,000-update 6 × 256 run (D230, D231) stands.
+
+Found while drafting: suit symmetry as Batch 39 F2 put it ("each training deal gets its suits permuted at random") adds nothing. Training deals are already random, and a permuted random deal is just another random deal. Claude's error. Item B gives the two forms that work.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 034: criteria 1 to 19 and readings 1 to 5 | (a) approve; (b) correct by number | **(a).** |
+| B | The form of suit symmetry | (a) a canonical suit order per seat and deal, from its dealt hand (encoding version 2). The network never sees which real suit is which, so what it learns for one suit holds for all four. Touches the engine encoding, the bots, the WASM crate and the app; `tarok-c1` and `tarok-c2` keep version 1. About a day of code (estimate); (b) augmentation: each trained decision is also trained as a suit-permuted copy. About 60% more update time per run, and the copy's old probability is not known exactly, which bends the PPO ratio; (c) leave suit symmetry out; C and D take a few hours, so the run starts sooner | **(a).** It is the form that works with fresh random deals and costs nothing at play time. The gain is inferred, not measured: the run shows it only mixed with the other changes. |
+| C | `rule-v0` in the pool | (a) 10% of deals get 1 to 3 rule seats, as Batch 39 put it; (b) 20% | **(a).** The agent meets another style of play without losing much of its self-play data. |
+| D | The learning-rate schedule | (a) fixed for the first two thirds, then linear down to a tenth (3e-4 to 3e-5); (b) cosine from the first update down to a tenth | **(a).** The first two thirds train as `tarok-c1` did, so its checkpoint at the same update compares. |
+| E | The entropy targets of the run | (a) `tarok-c1`'s targets (D136, announcements 0.25); (b) the halved early targets of D211 | **(a).** The fine-tune with the halved targets scored lower against `rule-v0`; a run from scratch needs more exploration than a fine-tune. |
+| F | Search in play (D214 item 1) | (a) its own spec after 033: it changes play, not training; (b) in spec 034 | **(a).** It needs a Rust playout and a check of the 500 ms limit on the phone; the runs do not need it. |
+
+## Batch 43 — the app's model and the bigger-network runs (asked 2026-12-09, answered the same day: A a, B c, C the user's own: build the improvements first, D a, E a, F a; see D227 to D232)
+
+The user, 2026-12-09: "We can release it. The pc is now free, can we train the other networks we discussed, with the improvements already?" The networks are the two trials of D213 (6 × 256; 6 × 384 with feed-forward 1,536). D216 had spec 033 (the evaluation suite) before them. No run starts without the user's yes on its config, length and GPU time (D208).
+
+Facts (checked 2026-12-09): `tarok-c1` (4 × 256) took 7.1 to 7.3 s per update with 512 tables, peak 4,570 MiB under a limit of 5,000 MiB; the acting cache took 2,080 MiB. Built and on in every new run: the failed-claim penalty (engine 0.5.1). Built as a config choice: the halved early targets of D211. Not built: suit symmetry, `rule-v0` in the pool, learning-rate decay (D214 items 2 to 4). The bigger networks start from scratch: `--init-from` needs the same architecture.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | The app's model | (a) keep `tarok-c1` in the app; `tarok-c2` is a release in `models/` only; (b) switch the app to `tarok-c2`: three temperature matches first (about 1 hour of CPU), `strength.json`, `model.ts` and the app tests | **(a).** The app shows one line, against Pravila, and `tarok-c2` is 0.37 points per deal lower there. Switch later if the suite (spec 033) shows it better against people's play. |
+| B | Which network first | (a) 6 × 256 (about 5.3 M parameters); (b) 6 × 384, ff 1,536 (about 11.5 M); (c) both, 6 × 256 first | **(c).** 6 × 256 is cheaper and fits the phone limit with margin; its result tells whether 6 × 384's cost is worth it. Each run is asked again before it starts. |
+| C | The recipe | (a) `tarok-c1`'s recipe (D136 targets) with the penalty, which is now always on; (b) as (a) with the halved early targets of D211; (c) first build learning-rate decay (D214 item 4; about 1 to 2 hours of code, tests first), then (a) with it | **(a).** The comparison with `tarok-c1` then shows the size alone, plus the penalty. The halved targets came with a lower line against `rule-v0` in the fine-tune, so they are not proven. |
+| D | Length of the 6 × 256 run | (a) 3,000 updates, about 9 hours (estimate: 1.5 × the compute per update); (b) 6,000 updates, about 18 hours | **(a).** `tarok-c1`'s checkpoint at 3,000 exists, so the comparison at equal updates is ready. Continue with `--resume` if it is still gaining. |
+| E | Memory | (a) a memory trial of 20 updates first (about 5 minutes); 512 tables if the peak stays under 5,000 MiB, otherwise 384; (b) 384 tables without a trial | **(a).** The acting cache grows with the layers (estimate about 3,100 MiB at 6 layers); the trial measures it. |
+| F | Order against spec 033 (D216) | (a) the run now; spec 033 is drafted and built while the GPU trains; (b) spec 033 first | **(a).** The GPU is free now, and the suite needs no GPU. |
+
 ## Batch 42 — spec 032 criterion 27, the temperature steps (asked 2026-12-08, answered the same day: A a shown as 0, 0.5 and 1, B b, C a; see D222 to D224)
 
 The four matches ran (criterion 26; table and paired differences in spec 032, Results, part 1b). Against `rule-v0`, in points per deal: T = 0: +5.3, T = 0.5: +5.1, T = 1: +4.7, T = 1.5: +4.2, T = 2: +3.6, T = 3: +2.4. Every T beats Pravila. Every pair of temperatures differs in the paired per-deal comparison.
