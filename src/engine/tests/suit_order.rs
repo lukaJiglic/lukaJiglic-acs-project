@@ -12,6 +12,7 @@ use tarok_engine::encode::{
     dealt_hand, gather_tables, observe, observe_canonical, observe_in,
 };
 use tarok_engine::game::Game;
+#[cfg(feature = "vecenv")]
 use tarok_engine::vecenv::{VecEnv, deal_seed};
 use tarok_engine::{Action, Deal, Phase, Seat};
 
@@ -343,6 +344,7 @@ fn c02_the_identity_order_is_version_1() {
 
 /// Criterion 2: the environment's order of each row is the order of the
 /// hand the seat to act was dealt.
+#[cfg(feature = "vecenv")]
 #[test]
 fn c02_the_env_gives_the_order_of_the_seat_to_act() {
     let base = 34_800;

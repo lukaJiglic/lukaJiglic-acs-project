@@ -66,3 +66,7 @@ required-features = ["arena"]
 [[test]]
 name = "temperature"
 required-features = ["arena"]
+
+[[test]]
+name = "king_calls"
+required-features = ["arena"]
