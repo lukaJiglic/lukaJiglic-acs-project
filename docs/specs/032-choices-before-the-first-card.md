@@ -1,6 +1,6 @@
 # 032 — the agent's choices before the first card
 
-Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08. Batch 40 answered (D217 to D220): part 1b, temperature steps in card play, is added; its criteria 23 to 32 are approved (D221). Part 1b built 2026-12-08: steps T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1 (D222 to D224). Then parts 2 and 3. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208).
+Status: **approved** (2026-12-07, D209 to D212); in execution. Part 1 built 2026-12-08. Batch 40 answered (D217 to D220): part 1b, temperature steps in card play, is added; its criteria 23 to 32 are approved (D221). Part 1b built 2026-12-08: steps T = 0, 1.5 and 3, named Težko, Srednje and Lažje, shown as 0, 0.5 and 1 (D222 to D224). Then parts 2 and 3. Penalty: open point B (b), D210. Fine-tune config: C (a), D211. The user plays a few deals with part 1 before the run ask (D212). The training run of part 3 waits for a separate yes (D208). Parts 2 and 3 built 2026-12-08 (D225); the fine-tune ran 2026-12-08 to 2026-12-09 and is evaluated (criterion 18). The release as `tarok-c2` waits for the user (criterion 19).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -147,6 +147,84 @@ A separate Opus pass checked readings 5 to 7 and criteria 23 to 32 against the c
 - D218 corrected: the lines are on the setup sheet, not in Settings.
 
 ## Results
+
+### Part 3, the run, 2026-12-08 to 2026-12-09
+
+The user said yes on 2026-12-08 (D225): a smoke run of 20 updates, then 1,000 updates of `finetune-c1-early.toml` from `tarok-c1` (`full-c-transformer-20261201-160545/checkpoint-006000.pt`). Both ran on commit `d2015a3`, clean tree, GTX 1660 SUPER, engine 0.5.1.
+
+**Smoke run (criterion 17).** `runs/smoke-finetune-c1-early-transformer-20261208-234716`: 20 updates in 137.5 s, 708,622 decisions, 0 illegal actions, peak tensor memory 2,324 MiB. KL 0.0117 at the first update, then 0.003 to 0.010.
+
+**Full run (criterion 17).** `runs/finetune-c1-early-transformer-20261208-234949`: 1,000 updates in 7,211 s (2 h 0 min), 35,433,520 decisions, 4,914 played per second, 90% trained (100% of the current network's seats). 0 illegal actions. Peak tensor memory 2,325 MiB. KL 0.002 to 0.010 after update 50 (median 0.0045). Time: update 62%, acting 31%. `checkpoint-001000.pt` SHA-256 `a6b2119d…77c0`; its f16 export (`export/model.safetensors`, not released) `c9bfc9a1…f7f0`.
+
+**Entropies at the end (criterion 18).** Means over updates 901 to 1,000, from the TensorBoard file. The band is 75% of the target either side.
+
+| Phase | Target | Fine-tune, updates 1–20 | Fine-tune, 901–1,000 | Weight, 901–1,000 | `tarok-c1`, 5,901–6,000 |
+|---|---|---|---|---|---|
+| bidding | 0.100 | 0.160 | 0.105 | 0.020 | 0.199 |
+| contract choice | 0.015 | 0.049 | 0.025 | 0.001 | 0.056 |
+| king call | 0.175 | 0.175 | 0.188 | 0.066 | 0.349 |
+| talon pick | 0.225 | 0.275 | 0.220 | 0.033 | 0.444 |
+| discard | 0.300 | 0.556 | 0.434 | 0.001 | 0.595 |
+| announcements | 0.125 | 0.122 | 0.125 | 0.151 | 0.249 |
+| play | 0.250 | 0.501 | 0.373 | 0.001 | 0.526 |
+
+- Every phase ends inside its band. Over the last 100 updates, 0.51 phases per update were outside it (mostly contract choice); `tarok-c1` ended at 1.66.
+- Discard and play stay above target with the weight at its floor of 0.001: the policy loss alone keeps them there.
+- Announcements needed a weight of 0.15 to hold 0.125, as `tarok-c1` needed 0.14 to hold 0.25.
+
+**Claims in training.** Share of deals with the announcement, means over the same updates:
+
+| Announcement | `tarok-c1`, 5,901–6,000 | Fine-tune, 1–20 | Fine-tune, 901–1,000 |
+|---|---|---|---|
+| trula | 0.200 | 0.071 | 0.069 |
+| kralji | 0.071 | 0.028 | 0.003 |
+| kralj ultimo | 0.005 | 0.003 | 0.000 |
+| pagat ultimo | 0.081 | 0.085 | 0.059 |
+| kontra on a bonus | 0.117 | 0.047 | 0.022 |
+
+- Most of the drop in trula came in the first 20 updates: 0.209 at update 1, 0.05 at update 5. In those updates the announcement weight was low (0.004 to 0.018, against `tarok-c1`'s 0.14) and the announcement entropy fell from 0.225 to 0.067. The penalty also acted from update 1. The run cannot tell which caused the drop.
+- By updates 13 to 20 trula was at 0.03 to 0.06. That is below `tarok-c1`'s own most-likely rate (181 of 3,000 deals under `likely-before-play`), so the most likely choice itself changed.
+- Kralji kept falling to update 1,000.
+- Declarer wins: 0.69 in `tarok-c1`'s last 100 updates, 0.68 here.
+
+**Matches (criterion 18).** The f16 export of `checkpoint-001000.pt`, both sides `likely-before-play`, 10,000 deals in eight seatings, the Rust arena, 12 CPU threads. Script: `src/bots/results/s032-finetune-matches.sh`. The `tarok-c1` line against `rule-v0` is the part 1 match on the same seed.
+
+| A | B | Seed | h (95% interval) | Points per deal | Run s |
+|---|---|---|---|---|---|
+| fine-tune | `tarok-c1` | 32400 | +0.018 (+0.013 to +0.024) | +0.9 | 2,084 |
+| fine-tune | rule-v0 | 32100 | +0.087 (+0.081 to +0.093) | +4.3 | 950 |
+| `tarok-c1` | rule-v0 | 32100 | +0.094 (+0.089 to +0.100) | +4.7 | 1,610 |
+
+- Paired per deal on seed 32100 (`results/s032-finetune-paired.py`): fine-tune minus `tarok-c1` is −0.0074 (−0.0119 to −0.0029), −0.37 points per deal. The interval excludes zero.
+- So the fine-tune beats `tarok-c1` directly, and scores less than `tarok-c1` against `rule-v0`.
+- The `tarok-c1` match against `rule-v0` ran on engine 0.5.0. Matches score the paper reward, which 0.5.1 did not change, and the spec 012 files are equal on both versions (part 2).
+
+Behaviour of A in the two `rule-v0` matches:
+
+| | Fine-tune | `tarok-c1` |
+|---|---|---|
+| announcements per game | 0.064 | 0.086 |
+| kontras per game | 0.071 | 0.050 |
+| ena: share of deals as declarer, win rate | 0.575, 0.613 | 0.498, 0.624 |
+| solo tri: share, win rate | 0.228, 0.719 | 0.240, 0.750 |
+| dve: share, win rate | 0.005, 0.706 | 0.033, 0.655 |
+
+Against `tarok-c1` the fine-tune declares ena in 0.363 of deals (win rate 0.655); `tarok-c1` in 0.250 (0.690). It plays more ena and wins a smaller share of them.
+
+**Claims (criterion 18).** `claims_measure.rs` with `TAROK_CLAIMS_MODEL` set to the export, in all four seats, 3,000 deals, seed 37000, 1,261 s. It uses 3,000 deals as in criterion 7, so the counts compare with `tarok-c1`'s. The test prints "tarok-c1 self-play" as a fixed label; the model line above it names the export.
+
+| Model, mode | Opponent trula (failed) | Opponent kralji (failed) | Declarer's side trula (failed) | Declarer's side kralji (failed) | Points to the declarer's side from failed opponent claims |
+|---|---|---|---|---|---|
+| `tarok-c1`, draw | 198 (158) | 151 (144) | 384 (169) | 93 (75) | 12,100 |
+| fine-tune, draw | 20 (12) | 2 (2) | 193 (34) | 12 (8) | 780 |
+| `tarok-c1`, likely-before-play | 1 (0) | 0 (0) | 180 (24) | 0 (0) | 0 |
+| fine-tune, likely-before-play | 1 (0) | 0 (0) | 155 (12) | 0 (0) | 0 |
+| fine-tune, likely-everywhere | 1 (0) | 0 (0) | 155 (9) | 0 (0) | 0 |
+
+- Drawn from the policy, failed opponent claims fall from 302 to 14, and their points from 12,100 to 780. The median policy probability of a failed opponent trula is 1.4%.
+- Under `likely-before-play`, which the app plays, the opponents' claims were already few. The declarer's side announces trula 155 times instead of 180, and 12 fail instead of 24.
+
+**What the gain mixes (criterion 18).** The fine-tune differs from `tarok-c1` in three ways at once. They are the failed-claim penalty, the lower entropy targets (with a fresh, low entropy weight), and the rule of 35 plus a card (D197), since `tarok-c1` was trained on engine 0.4.0. The run does not separate them. The trula drop in the first 20 updates does not separate them either.
 
 ### Part 3, code built 2026-12-08 (the run follows)
 

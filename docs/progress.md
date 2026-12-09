@@ -12,6 +12,18 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-09 — spec 032 part 3: the fine-tune run and its evaluation (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12c)
+
+**Done:** The smoke run of 20 updates and the 1,000-update fine-tune of `finetune-c1-early.toml` from `tarok-c1` ran on the GPU (D225). The final checkpoint was exported (f16, not released) and evaluated as criterion 18 asks: against `tarok-c1`, against `rule-v0`, the claim count and the entropies at the end. Results in spec 032.
+**Measurements:**
+- Smoke run: `runs/smoke-finetune-c1-early-transformer-20261208-234716`, 20 updates in 137.5 s, 708,622 decisions, 0 illegal actions, peak tensor memory 2,324 MiB.
+- Full run: `runs/finetune-c1-early-transformer-20261208-234949`, commit `d2015a3`, clean tree, GTX 1660 SUPER. 1,000 updates in 7,211 s, 35,433,520 decisions, 4,914 played per second, 0 illegal actions, peak tensor memory 2,325 MiB, KL 0.002 to 0.010 after update 50 (median 0.0045). Every phase ended inside its entropy band.
+- Fine-tune against `tarok-c1`, both `likely-before-play`, 10,000 deals in eight seatings, seed 32400: h +0.018 (+0.013 to +0.024), +0.9 points per deal, 2,084 s.
+- Fine-tune against `rule-v0`, seed 32100: h +0.087 (+0.081 to +0.093), +4.3 points per deal, 950 s. `tarok-c1` on the same deals: +0.094. Paired difference −0.0074 (−0.0119 to −0.0029), −0.37 points per deal.
+- Claims, 3,000 deals, seed 37000, 1,261 s: drawn from the policy, failed opponent claims 14 (`tarok-c1`: 302). Under `likely-before-play` the declarer's side announces trula 155 times, 12 failed (`tarok-c1`: 180, 24).
+**Broken:** the first evaluation script stopped after its first match with exit code 4 and no message. The arena returns only 0, 1 or 2, so the 4 came from the shell; its cause is not known. The two remaining steps ran again on their own and finished.
+**Next:** the user decides on a release as `tarok-c2` (criterion 19), with the mixed result in view: ahead of `tarok-c1` directly, behind it against `rule-v0`.
+
 ## 2026-12-08 — spec 032 part 3 code built: --init-from and the fine-tune config (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12b)
 
 **Done:** `train.py --init-from <checkpoint>` starts a new run from a checkpoint's network and critic weights, with a fresh optimiser, entropy controller and pool (the pool holds the checkpoint). Config `finetune-c1-early.toml` holds the D211 values. The arena takes `--b-model`, for the fine-tune against `tarok-c1`. A separate Opus review found no blocking bug; its minor points were fixed. Its three questions (fresh entropy weights, the learning rate, `tarok-c1` leaving the pool at update 200) are in the spec Results.
