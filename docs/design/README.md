@@ -84,3 +84,15 @@ File: `templates/c2-variante.html`. The three variants share one layout and diff
 | C3 | Atkinson Hyperlegible (sans, made for legibility) | white | dark navy |
 
 Red is used only for the red suits.
+
+## 7. Third pass: C3 with more content (2026-12-09)
+
+The user: C3 is closest but too plain and empty. File: `templates/c3-bogatejsa.html`.
+
+The space is filled with content that helps the player, not with ornament:
+
+- Home: a fan of cards (pagat, kings, mond, škis) in the header; the waiting session with the four scores and radelci; the modes; your result against the agent over recent games.
+- Play: who your partner is; your team's points out of 70 with the mark at 36; the agent's two best moves as bars; the last trick.
+- Cards are larger. Taroks carry a navy band with the numeral; suit cards show a large suit sign.
+
+Two variants: C3-A with a light table and header, C3-B with a dark (navy) table and header.

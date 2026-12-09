@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predloga C3, tretji poskus: bogatejša</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Third pass: C3 kept (Atkinson Hyperlegible, white, navy). The empty space is filled
+   with content that helps the player, not with ornament: the last session's score,
+   who your partner is, the team's points to 36, the last trick, the agent's two best
+   moves. Cards are larger and carry the colour. Two variants: a light and a dark table. */
+:root {
+  --font: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  --white: #ffffff;
+  --navy: #1b2a41;
+  --navy-2: #2b3d5a;
+  --soft: #5b667a;
+  --line: #dfe4ec;
+  --tint: #eef2f7;
+  --red: #c23b30;
+  --gold: #e3a92b;
+}
+.light { --band: var(--tint); --band-ink: var(--navy); --band-soft: var(--soft);
+         --table: var(--tint); --table-ink: var(--navy); --table-soft: var(--soft); --slot: #c9d2df; }
+.dark  { --band: var(--navy); --band-ink: #ffffff; --band-soft: #b8c3d6;
+         --table: var(--navy); --table-ink: #ffffff; --table-soft: #b8c3d6; --slot: #51627f; }
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 16px 48px; background: #d4d3ce; font-family: var(--font); color: #222; }
+.variant { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; margin-bottom: 48px; }
+.variant > header { flex-basis: 100%; text-align: center; font-size: 17px; }
+.screen { width: 390px; height: 800px; position: relative; overflow: hidden; background: var(--white); color: var(--navy);
+  box-shadow: 0 10px 24px -14px rgba(0,0,0,.45); font-size: 16px; line-height: 1.35; }
+button { font-family: var(--font); cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+a { color: inherit; text-underline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+.neg { color: var(--red); }
+
+/* Cards: one component everywhere. Taroks have a navy band with the numeral;
+   suit cards show the index and a large suit sign. */
+.card { position: relative; width: 58px; height: 86px; border-radius: 7px; background: #fff; border: 1px solid #cfd6e1;
+  box-shadow: 0 1px 2px rgba(27,42,65,.12); color: var(--navy); overflow: hidden; flex: none; }
+.card .i { position: absolute; left: 6px; top: 5px; font-weight: 700; font-size: 18px; line-height: 1; }
+.card .i small { display: block; font-size: 15px; margin-top: 2px; }
+.card .big { position: absolute; right: 5px; bottom: 2px; font-size: 30px; line-height: 1; }
+.card.red { color: var(--red); }
+.card.t { background: #fff; }
+.card.t .band { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: var(--navy); color: #fff;
+  font-weight: 700; font-size: 15px; display: flex; align-items: center; padding-left: 6px; letter-spacing: -.01em; }
+.fan .card.t .band { justify-content: center; padding-left: 0; }
+.card.t .name { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: var(--soft); }
+.card.t .rule { position: absolute; left: 10px; right: 10px; top: 44px; height: 14px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); }
+
+/* Home */
+.head { background: var(--band); color: var(--band-ink); height: 250px; padding: 34px 24px 0; position: relative; overflow: hidden; }
+.head h1 { margin: 0; font-size: 34px; line-height: 1.05; }
+.head p { margin: 10px 0 0; width: 190px; font-size: 16px; color: var(--band-soft); }
+.fan { position: absolute; right: -6px; top: 34px; width: 190px; height: 170px; }
+.fan .card { position: absolute; bottom: 0; transform-origin: 50% 160%; }
+.session { margin: -34px 16px 0; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 6px 16px -10px rgba(27,42,65,.35); padding: 14px 16px 16px; }
+.session h2 { margin: 0; font-size: 18px; display: flex; justify-content: space-between; }
+.session h2 span { font-weight: 400; color: var(--soft); font-size: 15px; }
+.scores { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 10px; text-align: center; }
+.scores div { font-size: 14px; color: var(--soft); }
+.scores b { display: block; font-size: 20px; color: var(--navy); }
+.scores .me { background: var(--tint); border-radius: 6px; padding: 4px 0; }
+.rad { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: 1px; }
+.rad i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--navy); }
+.rad i.on { background: var(--navy); }
+.btn { display: block; width: 100%; height: 48px; border: 0; border-radius: 8px; background: var(--navy); color: #fff; font-size: 17px; font-weight: 700; }
+.session .btn { margin-top: 12px; }
+.modes { margin: 14px 16px 0; }
+.mode { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 11px 4px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--navy); }
+.mode:last-child { border-bottom: 0; }
+.mark { height: 44px; border-radius: 6px; background: var(--tint); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+.mode h3 { margin: 0; font-size: 18px; }
+.mode p { margin: 1px 0 0; font-size: 14px; color: var(--soft); }
+.mode .tag { font-size: 14px; color: var(--soft); }
+.mode.main .mark { background: var(--navy); color: #fff; }
+.stats { margin: 10px 16px 0; padding: 12px 14px; background: var(--tint); border-radius: 8px; font-size: 15px; }
+.stats b { font-weight: 700; }
+.foot { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; justify-content: space-between; font-size: 15px; color: var(--soft); }
+.foot nav { display: flex; gap: 18px; }
+.foot nav a { color: var(--navy); }
+
+/* Play */
+.bar { height: 52px; background: var(--navy); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 16px; }
+.bar a { color: #fff; }
+.who { padding: 12px 18px 10px; }
+.who p { margin: 0; font-size: 17px; }
+.who p + p { margin-top: 2px; font-size: 15px; color: var(--soft); }
+.who b { font-weight: 700; }
+.table { margin: 0 12px; height: 252px; border-radius: 14px; background: var(--table); color: var(--table-ink); position: relative; }
+.seat { position: absolute; display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.2; }
+.seat .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  background: #fff; color: var(--navy); border: 2px solid transparent; }
+.seat small { display: block; color: var(--table-soft); font-size: 13px; }
+.seat.partner .av { border-color: var(--gold); }
+.seat.n { top: 12px; left: 50%; transform: translateX(-50%); }
+.seat.w { top: 108px; left: 12px; flex-direction: column; align-items: flex-start; gap: 4px; }
+.seat.e { top: 108px; right: 12px; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.trick .card { position: absolute; }
+.trick .n { left: 154px; top: 56px; }
+.trick .w { left: 92px; top: 100px; }
+.trick .e { left: 216px; top: 100px; }
+.trick .me { left: 154px; top: 150px; background: none; border: 2px dashed var(--slot); box-shadow: none; }
+.lead-mark { position: absolute; left: 156px; top: 40px; font-size: 12px; color: var(--table-soft); }
+.team { margin: 10px 18px 0; font-size: 15px; }
+.team .line { display: flex; justify-content: space-between; }
+.team .meter { position: relative; height: 10px; border-radius: 5px; background: var(--tint); margin-top: 6px; overflow: hidden; }
+.team .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 32.9%; background: var(--navy); }
+.team .meter u { position: absolute; left: 51.4%; top: 0; bottom: 0; width: 2px; background: var(--red); }
+.hand { position: relative; height: 104px; margin: 8px 10px 0; }
+.hand .card { position: absolute; bottom: 0; }
+.hand .card.off { opacity: .5; }
+.hand .card.legal { bottom: 14px; border-color: var(--navy); box-shadow: 0 0 0 2px var(--gold); }
+.advice { margin: 4px 18px 0; font-size: 15px; }
+.advice .row { display: grid; grid-template-columns: 42px 1fr 40px; gap: 8px; align-items: center; margin-top: 5px; }
+.advice .row span:first-child { font-weight: 700; }
+.advice .row .red { color: var(--red); }
+.advice .bar2 { height: 8px; border-radius: 4px; background: var(--tint); overflow: hidden; }
+.advice .bar2 i { display: block; height: 100%; background: var(--navy); }
+.advice .row span:last-child { text-align: right; color: var(--soft); }
+.advice p { margin: 0; }
+.last { margin: 12px 18px 0; padding: 9px 12px; border-radius: 8px; background: var(--tint); font-size: 14px; display: flex; justify-content: space-between; }
+.last b { font-weight: 700; }
+.last a { color: var(--navy); }
+.play { position: absolute; left: 16px; right: 16px; bottom: 16px; }
+</style>
+</head>
+<body>
+
+<template id="screens">
+  <div class="screen">
+    <div class="head">
+      <h1>Tarok<br>trener</h1>
+      <p>Igraj proti trem botom. Agent ti pokaže boljšo potezo, ko jo želiš.</p>
+      <div class="fan" aria-hidden="true">
+        <div class="card t" style="left:10px; transform: rotate(-16deg)"><div class="band">I</div><div class="rule"></div><div class="name">pagat</div></div>
+        <div class="card red" style="left:42px; transform: rotate(-8deg)"><div class="i">K<small>♥</small></div><div class="big">♥</div></div>
+        <div class="card t" style="left:74px; transform: rotate(0deg)"><div class="band">XXI</div><div class="rule"></div><div class="name">mond</div></div>
+        <div class="card" style="left:106px; transform: rotate(8deg)"><div class="i">K<small>♠</small></div><div class="big">♠</div></div>
+        <div class="card t" style="left:138px; transform: rotate(16deg)"><div class="band">Š</div><div class="rule"></div><div class="name">škis</div></div>
+      </div>
+    </div>
+    <div class="session">
+      <h2>Seja čaka <span>igra 7 od 12</span></h2>
+      <div class="scores num">
+        <div class="me">Ti<span class="rad"><i class="on"></i><i></i></span><b>+35</b></div>
+        <div>Levi<b class="neg">−20</b></div>
+        <div>Zgornji<b>+10</b></div>
+        <div>Desni<b class="neg">−25</b></div>
+      </div>
+      <button class="btn">Nadaljuj sejo</button>
+    </div>
+    <div class="modes">
+      <button class="mode main"><span class="mark">XXI</span><span><h3>Nova igra</h3><p>Proti botom, stopnja Agent težko</p></span><span class="tag"></span></button>
+      <button class="mode"><span class="mark">I</span><span><h3>Učenje</h3><p>Nasvet po vsaki potezi</p></span><span class="tag">kmalu</span></button>
+      <button class="mode"><span class="mark">Š</span><span><h3>Svetovalec</h3><p>Karte z mize v živi igri</p></span><span class="tag">kmalu</span></button>
+    </div>
+    <div class="stats">V zadnjih 46 igrah si dobil <b>+4,2 točke na igro</b>. Agent bi v istih kartah dobil +6,1.</div>
+    <div class="foot"><nav><a href="#">Pravila</a><a href="#">Stopnje</a><a href="#">Nastavitve</a></nav><span>tarok-c1</span></div>
+  </div>
+
+  <div class="screen">
+    <div class="bar"><a href="#">Nazaj</a><span>Igra 7</span><a href="#">Rezultat</a></div>
+    <div class="who">
+      <p>Desni igra <b>tri</b> in je klical srčnega kralja.</p>
+      <p>Kralja imaš ti, zato igraš z Desnim. Drugi tega še ne vedo.</p>
+    </div>
+    <div class="table">
+      <div class="seat n"><span class="av">Z</span><span>Zgornji<small>8 kart</small></span></div>
+      <div class="seat w"><span class="av">L</span><span>Levi<small>8 kart</small></span></div>
+      <div class="seat e partner"><span class="av">D</span><span>Desni<small>partner</small></span></div>
+      <div class="trick">
+        <div class="card n"><div class="i">C<small>♣</small></div><div class="big">♣</div></div>
+        <div class="card w"><div class="i">K<small>♣</small></div><div class="big">♣</div></div>
+        <div class="card e"><div class="i">7<small>♣</small></div><div class="big">♣</div></div>
+        <div class="card me"></div>
+      </div>
+    </div>
+    <div class="team">
+      <div class="line"><span>Ti in Desni: <b class="num">23</b> od 70 točk</span><span>do zmage 36</span></div>
+      <div class="meter"><i></i><u></u></div>
+    </div>
+    <div class="hand">
+      <div class="card t off" style="left:0"><div class="band">Š</div><div class="name">škis</div></div>
+      <div class="card t off" style="left:37px"><div class="band">XIX</div></div>
+      <div class="card t off" style="left:74px"><div class="band">XIV</div></div>
+      <div class="card t off" style="left:111px"><div class="band">IX</div></div>
+      <div class="card t off" style="left:148px"><div class="band">IV</div></div>
+      <div class="card red off" style="left:185px"><div class="i">K<small>♥</small></div><div class="big">♥</div></div>
+      <div class="card red off" style="left:222px"><div class="i">D<small>♥</small></div><div class="big">♥</div></div>
+      <div class="card legal" style="left:262px"><div class="i">10<small>♣</small></div><div class="big">♣</div></div>
+      <div class="card legal" style="left:310px"><div class="i">8<small>♣</small></div><div class="big">♣</div></div>
+    </div>
+    <div class="advice">
+      <p><b>Agent:</b> kralja ne ujameš, zato vrzi nizko.</p>
+      <div class="row"><span>8 ♣</span><span class="bar2"><i style="width:71%"></i></span><span>71 %</span></div>
+      <div class="row"><span>10 ♣</span><span class="bar2"><i style="width:29%"></i></span><span>29 %</span></div>
+    </div>
+    <div class="last"><span>Prejšnji štih: <b>Levi</b> z K ♦, 2 ♦, XII, 4 ♦</span><a href="#">Vsi štihi</a></div>
+    <div class="play"><button class="btn">Igraj 8 ♣</button></div>
+  </div>
+</template>
+
+<section class="variant light"><header>C3-A: svetla miza</header></section>
+<section class="variant dark"><header>C3-B: temna miza in temna glava</header></section>
+
+<script>
+const tpl = document.getElementById('screens');
+document.querySelectorAll('.variant').forEach(v => v.appendChild(tpl.content.cloneNode(true)));
+</script>
+</body>
+</html>
