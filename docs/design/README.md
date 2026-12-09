@@ -96,3 +96,51 @@ The space is filled with content that helps the player, not with ornament:
 - Cards are larger. Taroks carry a navy band with the numeral; suit cards show a large suit sign.
 
 Two variants: C3-A with a light table and header, C3-B with a dark (navy) table and header.
+
+## 8. Principles for C3-B: buttons, panels, borders, type, colour (2026-12-09)
+
+The user chose C3-B (D239) and asked for research on good practice. Sources are listed per rule. "Checked" means the source says it; "inferred" means it is my reading.
+
+### Buttons
+
+| Rule | Source | In C3-B |
+|---|---|---|
+| One primary button per screen; secondary and tertiary support it, never compete. | Checked: [Toyota design system](https://dx-playbook.toyota-europe.com/cds/components/buttons/main-button-pages/design/), [Meta](https://developers.meta.com/horizon/design/buttons_bp/) | Home: "Nadaljuj sejo". Play: "Igraj 8 ♣". The rest are outlined or text buttons. |
+| Touch targets at least 44 × 44 px (WCAG), 48 is safer. | Checked: [uxdesign.cc](https://uxdesign.cc/85243b6736c7), [Meta](https://developers.meta.com/vr/design/buttons_bp/) | Buttons 48 px high. Text links get padding up to 44 px. |
+| Every button has enabled, hover, focus, pressed and disabled states. | Checked: [Clay](https://clay.global/blog/buttons-web-design) | Shown on the component sheet. |
+| The label says what happens. | Checked: [Smashing](https://smashingmagazine.com/2016/11/a-quick-guide-for-designing-better-buttons) | "Igraj 8 ♣", "Nadaljuj sejo". |
+
+### Panels and borders
+
+| Rule | Source | In C3-B |
+|---|---|---|
+| Separate with space first, then a background tint, then a light border. Borders are a last resort. | Checked: [Genesys](https://spark.genesys.com/latest/foundations/line-density/overview-ymryVg4I) | Stats and the last trick sit on a tint. The modes list keeps thin dividers only. |
+| Shadows only on things that float above the page. | Checked: [Siemens iX](https://ix.siemens.io/docs/styles/elevation), [Windmill](https://www.windmill.dev/brand-guidelines/visual_identity/elevation) | Only the session panel floats over the header and has a shadow. It has no border. Playing cards keep a small shadow, because they are objects. |
+| Avoid boxing every element and putting shadows on static elements. | Inferred from a [Refactoring UI summary](https://skillsmp.com/skills/gnurio-refactoring-ui-plugin-skills-06-eliminate-visual-clutter-skill-md) | Borders removed from the session panel and the list. |
+| Three corner radii by size: 4 (small), 8 (buttons, panels), 14 (the table). | Inferred | Applied throughout. |
+
+### Dark surfaces
+
+| Rule | Source | In C3-B |
+|---|---|---|
+| Use a dark grey or dark colour, not pure black. Raised surfaces get lighter, not more shadow. | Checked: [Material dark theme](https://m2.material.io/design/color/dark-theme) | Navy `#1b2a41`; raised parts on the table use `#2b3d5a`. |
+| Light text on dark: slightly off-white, not pure white. Accents less saturated. | Checked: [Material](https://m2.material.io/design/color/dark-theme), [uxplanet](https://uxplanet.org/8-tips-for-dark-theme-design-8dfc2f8f7ab6) | Text on navy is `#f4f6fa`. |
+
+### Type
+
+| Rule | Source | In C3-B |
+|---|---|---|
+| A fixed scale from a 16 px base with one ratio (1.2 to 1.25). Few sizes. | Checked: [uxdesign.cc](https://uxdesign.cc/10-principles-for-typography-usage-in-ui-design-a8f038f43ffd) | Five sizes: 14, 16, 19, 23, 34. Before: nine. |
+| Body line height 1.4 to 1.6, headings 1.1 to 1.25. Body weight 400 to 500, no light weights at small sizes. | Checked: [uxdesign.cc](https://uxdesign.cc/10-principles-for-typography-usage-in-ui-design-a8f038f43ffd), [Colorado](https://dcs.colorado.gov/ids/digital-guidelines/design-tokens/typography-fonts-spacing) | 1.45 and 1.15; weights 400 and 700. |
+| Atkinson Hyperlegible was made by the Braille Institute for legibility. | Checked: [Colorado](https://dcs.colorado.gov/ids/digital-guidelines/design-tokens/typography-fonts-spacing) | One family for everything. Scores use tabular figures. |
+
+### Colour
+
+| Rule | Source | In C3-B |
+|---|---|---|
+| Text at least 4.5 : 1 against its background. | Checked: [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) | Navy on white 14.4; grey text `#5b667a` on white 5.8, on tint 5.2; red 5.3. |
+| Controls, their edges and state marks at least 3 : 1. | Checked: [WCAG 1.4.11](https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast) | The bright gold `#e3a92b` is 2.1 on white and fails, so the playable-card ring sits on the navy table (6.9). Focus on white uses dark gold `#b7821a` (3.4). |
+| Colour is never the only signal. | Checked: [WCAG 1.4.1](https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast) | Playable cards are raised and ringed; negative scores have a minus sign; the partner has a ring and the word "partner". |
+| A small set with fixed roles: a dominant ground, a secondary, one accent. | Inferred (the 60-30-10 heuristic; no source found) | White ground, navy structure, gold only for "your turn, playable, partner, focus", red only for red suits and negative scores. |
+
+The result is `templates/c3b-dodelana.html`: Home, Play, and a component sheet with the colours, the type scale, the button states, the panels and the cards.

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predloga C3-B, dodelana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* C3-B refined with the principles in docs/design/README.md, section 8.
+   Tokens: five type sizes, three radii, a 4 px spacing step, colours with fixed roles. */
+:root {
+  --font: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  /* colour roles */
+  --ground: #ffffff;      /* 60: the page */
+  --navy: #1b2a41;        /* 30: structure, primary button, the table */
+  --navy-up: #2b3d5a;     /* raised surface on navy, hover */
+  --navy-down: #131f31;   /* pressed */
+  --tint: #eef2f7;        /* grouped content on white */
+  --line: #dfe4ec;        /* dividers only */
+  --text: #1b2a41;
+  --text-soft: #5b667a;   /* 5.8:1 on white */
+  --on-navy: #f4f6fa;
+  --on-navy-soft: #b8c3d6;/* 8.1:1 on navy */
+  --gold: #e3a92b;        /* 10: your turn, playable, partner; only on navy (6.9:1) */
+  --gold-dark: #b7821a;   /* focus on white (3.4:1) */
+  --red: #c23b30;         /* red suits and negative scores only */
+  --slot: #8d9ab0;        /* empty trick slot on navy (5.1:1) */
+  /* type: base 16, ratio about 1.2 */
+  --t-s: 14px; --t-m: 16px; --t-l: 19px; --t-xl: 23px; --t-xxl: 34px;
+  /* radii */
+  --r-s: 4px; --r-m: 8px; --r-l: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 16px 48px; background: #d4d3ce; font-family: var(--font); color: var(--text);
+  display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+figure { margin: 0; }
+figcaption { font-size: 15px; margin-top: 8px; color: #333; }
+.screen { width: 390px; height: 800px; position: relative; overflow: hidden; background: var(--ground);
+  box-shadow: 0 10px 24px -14px rgba(0,0,0,.45); font-size: var(--t-m); line-height: 1.45; }
+h1, h2, h3 { line-height: 1.15; margin: 0; }
+p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.neg { color: var(--red); }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+.on-navy :focus-visible { outline-color: var(--gold); }
+
+/* Buttons: primary, secondary, text. All 48 px; text links padded to 44 px. */
+.btn { font: 700 var(--t-m) var(--font); height: 48px; padding: 0 20px; border-radius: var(--r-m); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.primary { background: var(--navy); color: var(--on-navy); border: 0; }
+.btn.primary:hover, .btn.primary.is-hover { background: var(--navy-up); }
+.btn.primary:active, .btn.primary.is-press { background: var(--navy-down); transform: translateY(1px); }
+.btn.secondary { background: var(--ground); color: var(--navy); border: 1.5px solid var(--navy); }
+.btn.secondary:hover, .btn.secondary.is-hover { background: var(--tint); }
+.btn[disabled] { background: var(--tint); color: var(--text-soft); border: 0; cursor: default; transform: none; }
+.btn.wide { width: 100%; }
+.is-focus { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: var(--t-m); color: inherit; }
+
+/* Cards: physical objects, so they keep a small shadow. */
+.card { position: relative; width: 58px; height: 86px; border-radius: 7px; background: #fff; flex: none;
+  box-shadow: 0 1px 2px rgba(19,31,49,.25); color: var(--navy); overflow: hidden; }
+.card .i { position: absolute; left: 6px; top: 5px; font-weight: 700; font-size: var(--t-l); line-height: 1; }
+.card .i small { display: block; font-size: var(--t-m); margin-top: 2px; }
+.card .big { position: absolute; right: 5px; bottom: 3px; font-size: 30px; line-height: 1; }
+.card.red { color: var(--red); }
+.card.t .band { position: absolute; left: 0; right: 0; top: 0; height: 30px; background: var(--navy); color: var(--on-navy);
+  font-weight: 700; font-size: var(--t-s); display: flex; align-items: center; padding-left: 6px; }
+.card.t .name { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 13px; color: var(--text-soft); }
+.fan .card.t .band { justify-content: center; padding-left: 0; }
+
+/* Home */
+.head { background: var(--navy); color: var(--on-navy); height: 262px; padding: 36px 24px 0; position: relative; overflow: hidden; }
+.head h1 { font-size: var(--t-xxl); }
+.head p { margin-top: 12px; width: 180px; color: var(--on-navy-soft); }
+.fan { position: absolute; right: -4px; top: 40px; width: 190px; height: 170px; }
+.fan .card { position: absolute; bottom: 0; transform-origin: 50% 160%; }
+.session { position: relative; margin: -40px 16px 0; background: var(--ground); border-radius: var(--r-m); padding: 16px;
+  box-shadow: 0 8px 20px -8px rgba(19,31,49,.35); }
+.session h2 { font-size: var(--t-l); display: flex; justify-content: space-between; align-items: baseline; }
+.session h2 span { font-size: var(--t-s); font-weight: 400; color: var(--text-soft); }
+.scores { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 16px; text-align: center; font-size: var(--t-s); color: var(--text-soft); }
+.scores b { display: block; font-size: var(--t-xl); color: var(--text); line-height: 1.2; }
+.scores b.neg { color: var(--red); }
+.scores .me { background: var(--tint); border-radius: var(--r-s); padding: 4px 0; color: var(--text); }
+.rad { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: 1px; }
+.rad i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--navy); }
+.rad i.on { background: var(--navy); }
+.modes { margin: 16px 16px 0; }
+.mode { width: 100%; min-height: 64px; display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; align-items: center; padding: 8px 4px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; color: var(--text); font-family: var(--font); cursor: pointer; }
+.mode:last-child { border-bottom: 0; }
+.mode:hover { background: var(--tint); }
+.mark { height: 44px; border-radius: var(--r-s); background: var(--tint); display: grid; place-items: center; font-weight: 700; font-size: var(--t-m); }
+.mode h3 { font-size: var(--t-l); }
+.mode p { font-size: var(--t-s); color: var(--text-soft); }
+.mode .soon { font-size: var(--t-s); color: var(--text-soft); }
+.mode.main .mark { background: var(--navy); color: var(--on-navy); }
+.stats { margin: 12px 16px 0; padding: 12px 16px; background: var(--tint); border-radius: var(--r-m); font-size: var(--t-s); }
+.foot { position: absolute; left: 16px; right: 20px; bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: var(--t-s); color: var(--text-soft); }
+.foot nav { display: flex; gap: 12px; color: var(--text); }
+
+/* Play */
+.bar { height: 52px; background: var(--navy); color: var(--on-navy); display: flex; justify-content: space-between; align-items: center; padding: 0 12px; }
+.bar span { font-weight: 700; }
+.who { padding: 12px 20px; }
+.who h2 { font-size: var(--t-l); font-weight: 400; }
+.who h2 b { font-weight: 700; }
+.who p { font-size: var(--t-s); color: var(--text-soft); margin-top: 2px; }
+.table { margin: 0 12px; height: 378px; border-radius: var(--r-l); background: var(--navy); color: var(--on-navy); position: relative; }
+.seat { position: absolute; display: flex; align-items: center; gap: 8px; font-size: var(--t-s); line-height: 1.2; }
+.seat .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+  background: var(--navy-up); color: var(--on-navy); border: 2px solid transparent; }
+.seat small { display: block; color: var(--on-navy-soft); font-size: var(--t-s); }
+.seat.partner .av { border-color: var(--gold); }
+.seat.n { top: 12px; left: 50%; transform: translateX(-50%); }
+.seat.w { top: 104px; left: 12px; flex-direction: column; align-items: flex-start; gap: 4px; }
+.seat.e { top: 104px; right: 12px; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.trick .card { position: absolute; }
+.trick .n { left: 154px; top: 54px; } .trick .w { left: 92px; top: 98px; } .trick .e { left: 216px; top: 98px; }
+.trick .me { left: 154px; top: 148px; background: none; border: 2px dashed var(--slot); box-shadow: none; }
+.shelf { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; border-top: 1px solid var(--navy-up); }
+.turn { position: absolute; left: 14px; top: 8px; font-size: var(--t-s); color: var(--gold); font-weight: 700; }
+.hand { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 100px; }
+.hand .card { position: absolute; bottom: 0; }
+.hand .card.off { opacity: .45; }
+.hand .card.legal { bottom: 12px; box-shadow: 0 0 0 3px var(--gold), 0 4px 10px rgba(0,0,0,.35); cursor: pointer; }
+.team { margin: 12px 20px 0; font-size: var(--t-s); }
+.team .line { display: flex; justify-content: space-between; }
+.meter { position: relative; height: 8px; border-radius: 4px; background: var(--tint); margin-top: 4px; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 32.9%; border-radius: 4px; background: var(--navy); }
+.meter u { position: absolute; left: 51.4%; top: -3px; bottom: -3px; width: 2px; background: var(--text-soft); }
+.advice { margin: 12px 20px 0; font-size: var(--t-s); }
+.advice .row { display: grid; grid-template-columns: 40px 1fr 36px; gap: 8px; align-items: center; margin-top: 4px; }
+.advice .row b { font-size: var(--t-m); }
+.advice .bar2 { height: 8px; border-radius: 4px; background: var(--tint); }
+.advice .bar2 i { display: block; height: 100%; border-radius: 4px; background: var(--navy); }
+.advice .row span:last-child { text-align: right; color: var(--text-soft); }
+.play { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+
+/* Component sheet */
+.sheet { padding: 24px 20px; overflow-y: auto; }
+.sheet h2 { font-size: var(--t-l); margin: 24px 0 10px; }
+.sheet h2:first-child { margin-top: 0; }
+.sw { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; font-size: var(--t-s); margin-bottom: 6px; }
+.sw i { height: 28px; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px var(--line); }
+.sw span:last-child { color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.scale div { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.scale small { width: 30px; font-size: var(--t-s); color: var(--text-soft); }
+.states { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.states .btn { width: 100%; }
+.states em { font-style: normal; font-size: var(--t-s); color: var(--text-soft); display: block; margin-bottom: 2px; }
+.panels { display: grid; gap: 10px; font-size: var(--t-s); }
+.panels div { padding: 12px; border-radius: var(--r-m); }
+.cards-row { display: flex; gap: 10px; padding: 14px; background: var(--navy); border-radius: var(--r-l); }
+.cards-row .card.legal { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--gold); }
+.cards-row .card.off { opacity: .45; }
+</style>
+</head>
+<body>
+
+<figure>
+<div class="screen">
+  <div class="head on-navy">
+    <h1>Tarok<br>trener</h1>
+    <p>Igraj proti trem botom. Agent ti pokaže boljšo potezo, ko jo želiš.</p>
+    <div class="fan" aria-hidden="true">
+      <div class="card t" style="left:10px; transform: rotate(-16deg)"><div class="band">I</div><div class="name">pagat</div></div>
+      <div class="card red" style="left:42px; transform: rotate(-8deg)"><div class="i">K<small>♥</small></div><div class="big">♥</div></div>
+      <div class="card t" style="left:74px; transform: rotate(0deg)"><div class="band">XXI</div><div class="name">mond</div></div>
+      <div class="card" style="left:106px; transform: rotate(8deg)"><div class="i">K<small>♠</small></div><div class="big">♠</div></div>
+      <div class="card t" style="left:138px; transform: rotate(16deg)"><div class="band">Š</div><div class="name">škis</div></div>
+    </div>
+  </div>
+  <div class="session">
+    <h2>Seja čaka <span>igra 7 od 12</span></h2>
+    <div class="scores num">
+      <div class="me">Ti<span class="rad" aria-label="radelci: 1 porabljen od 2"><i class="on"></i><i></i></span><b>+35</b></div>
+      <div>Levi<b class="neg">−20</b></div>
+      <div>Zgornji<b>+10</b></div>
+      <div>Desni<b class="neg">−25</b></div>
+    </div>
+    <button class="btn primary wide">Nadaljuj sejo</button>
+  </div>
+  <div class="modes">
+    <button class="mode main"><span class="mark">XXI</span><span><h3>Nova igra</h3><p>Proti botom, stopnja Agent težko</p></span><span></span></button>
+    <button class="mode"><span class="mark">I</span><span><h3>Učenje</h3><p>Nasvet po vsaki potezi</p></span><span class="soon">kmalu</span></button>
+    <button class="mode"><span class="mark">Š</span><span><h3>Svetovalec</h3><p>Karte z mize v živi igri</p></span><span class="soon">kmalu</span></button>
+  </div>
+  <p class="stats">V zadnjih 46 igrah si dobil <b>+4,2 točke na igro</b>. Agent bi v istih kartah dobil +6,1.</p>
+  <div class="foot"><nav><a class="link" href="#">Pravila</a><a class="link" href="#">Stopnje</a><a class="link" href="#">Nastavitve</a></nav><span>tarok-c1</span></div>
+</div>
+<figcaption>C3-B dodelana: domov</figcaption>
+</figure>
+
+<figure>
+<div class="screen">
+  <div class="bar on-navy"><a class="link" href="#">Nazaj</a><span>Igra 7</span><a class="link" href="#">Rezultat</a></div>
+  <div class="who">
+    <h2>Desni igra <b>tri</b> in je klical srčnega kralja.</h2>
+    <p>Kralja imaš ti, zato igraš z Desnim. Drugi tega še ne vedo.</p>
+  </div>
+  <div class="table on-navy">
+    <div class="seat n"><span class="av">Z</span><span>Zgornji<small>8 kart</small></span></div>
+    <div class="seat w"><span class="av">L</span><span>Levi<small>8 kart</small></span></div>
+    <div class="seat e partner"><span class="av">D</span><span>Desni<small>partner</small></span></div>
+    <div class="trick">
+      <div class="card n"><div class="i">C<small>♣</small></div><div class="big">♣</div></div>
+      <div class="card w"><div class="i">K<small>♣</small></div><div class="big">♣</div></div>
+      <div class="card e"><div class="i">7<small>♣</small></div><div class="big">♣</div></div>
+      <div class="card me" aria-label="tvoje mesto v štihu"></div>
+    </div>
+    <div class="shelf">
+      <span class="turn">Na vrsti si. Priznaj križ.</span>
+      <div class="hand">
+        <div class="card t off" style="left:0px"><div class="band">Š</div><div class="name">škis</div></div>
+        <div class="card t off" style="left:31px"><div class="band">XIX</div></div>
+        <div class="card t off" style="left:62px"><div class="band">XIV</div></div>
+        <div class="card t off" style="left:93px"><div class="band">IX</div></div>
+        <div class="card t off" style="left:124px"><div class="band">IV</div></div>
+        <div class="card red off" style="left:155px"><div class="i">K<small>♥</small></div><div class="big">♥</div></div>
+        <div class="card red off" style="left:186px"><div class="i">D<small>♥</small></div><div class="big">♥</div></div>
+        <div class="card legal" tabindex="0" style="left:234px"><div class="i">10<small>♣</small></div><div class="big">♣</div></div>
+        <div class="card legal" tabindex="0" style="left:284px"><div class="i">8<small>♣</small></div><div class="big">♣</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="team">
+    <div class="line"><span>Ti in Desni: <b class="num">23</b> od 70 točk</span><span>za zmago 36</span></div>
+    <div class="meter" aria-hidden="true"><i></i><u></u></div>
+  </div>
+  <div class="advice">
+    <p><b>Agent:</b> kralja ne ujameš, zato vrzi nizko.</p>
+    <div class="row"><b>8 ♣</b><span class="bar2"><i style="width:71%"></i></span><span>71 %</span></div>
+    <div class="row"><b>10 ♣</b><span class="bar2"><i style="width:29%"></i></span><span>29 %</span></div>
+  </div>
+  <div class="play"><button class="btn secondary">Štihi</button><button class="btn primary">Igraj 8 ♣</button></div>
+</div>
+<figcaption>C3-B dodelana: igra</figcaption>
+</figure>
+
+<figure>
+<div class="screen sheet">
+  <h2>Barve in vloge</h2>
+  <div class="sw"><i style="background:#ffffff"></i><span>Bela: podlaga</span><span>osnova</span></div>
+  <div class="sw"><i style="background:#1b2a41"></i><span>Mornarska: zgradba, glavni gumb, miza</span><span>14,4 : 1</span></div>
+  <div class="sw"><i style="background:#eef2f7"></i><span>Odtenek: skupine na beli</span><span>podlaga</span></div>
+  <div class="sw"><i style="background:#5b667a"></i><span>Siva: drugotno besedilo</span><span>5,8 : 1</span></div>
+  <div class="sw"><i style="background:#e3a92b"></i><span>Zlata: na vrsti, igralne karte, partner (le na mornarski)</span><span>6,9 : 1</span></div>
+  <div class="sw"><i style="background:#b7821a"></i><span>Temna zlata: fokus na beli</span><span>3,4 : 1</span></div>
+  <div class="sw"><i style="background:#c23b30"></i><span>Rdeča: rdeče barve, negativne točke</span><span>5,3 : 1</span></div>
+
+  <h2>Pisava: Atkinson Hyperlegible, pet velikosti</h2>
+  <div class="scale">
+    <div><small>34</small><span style="font-size:34px;font-weight:700;line-height:1.1">Tarok</span></div>
+    <div><small>23</small><span style="font-size:23px;font-weight:700">+35 točk</span></div>
+    <div><small>19</small><span style="font-size:19px;font-weight:700">Seja čaka</span></div>
+    <div><small>16</small><span>Igraj proti trem botom.</span></div>
+    <div><small>14</small><span style="font-size:14px;color:#5b667a">Nasvet po vsaki potezi</span></div>
+  </div>
+
+  <h2>Gumbi in stanja</h2>
+  <div class="states">
+    <div><em>glavni</em><button class="btn primary">Igraj</button></div>
+    <div><em>pod miško</em><button class="btn primary is-hover">Igraj</button></div>
+    <div><em>pritisnjen</em><button class="btn primary is-press">Igraj</button></div>
+    <div><em>fokus s tipkovnico</em><button class="btn primary is-focus">Igraj</button></div>
+    <div><em>drugotni</em><button class="btn secondary">Štihi</button></div>
+    <div><em>onemogočen</em><button class="btn" disabled>Kmalu</button></div>
+  </div>
+
+  <h2>Plošče</h2>
+  <div class="panels">
+    <div style="background:#fff; box-shadow:0 8px 20px -8px rgba(19,31,49,.35)">Lebdi nad drugim: senca, brez obrobe</div>
+    <div style="background:#eef2f7">Skupina na beli: odtenek, brez obrobe</div>
+  </div>
+
+  <h2>Karte na mizi</h2>
+  <div class="cards-row">
+    <div class="card t off"><div class="band">XIX</div></div>
+    <div class="card red off"><div class="i">K<small>♥</small></div><div class="big">♥</div></div>
+    <div class="card legal"><div class="i">8<small>♣</small></div><div class="big">♣</div></div>
+    <div class="card t"><div class="band">XXI</div><div class="name">mond</div></div>
+  </div>
+</div>
+<figcaption>Sestavni deli: barve, pisava, gumbi, plošče, karte</figcaption>
+</figure>
+
+</body>
+</html>
