@@ -1129,3 +1129,5 @@ None. Batch 8 was the last planned batch. New questions go to "Loose questions" 
 - Card index letters in the wireframe (K, D, C, P for kralj, dama, kaval, pob) are drafts. Decide with the card SVG spec.
 - Weight file size for the 4-layer, 256-wide transformer is not estimated; G14's 15 MB budget assumes it fits. Measure at the first export.
 - Git warns LF→CRLF on every commit (`.gitattributes` has `* text=auto`). Harmless; decide at step 0 whether to force LF.
+- **Team play (user, 2026-12-09).** The agents play solo contracts well but do not work together with a partner in team play. The user: this "will need serious attention later". Raise it as the first item once the 6 × 256 run, spec 033 and the redesign pick are done: measure cooperation first, then a batch of options.
+- **Redesign (user, 2026-12-09).** The design is "not as expected". Four templates and the research are in `docs/design/`. The user picks one; then a decision and a spec.

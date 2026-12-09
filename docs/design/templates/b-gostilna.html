@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predloga B: Gostilna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vollkorn:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* Direction B: the card table in a village gostilna. Green baize, a dark wood rail,
+   brass number plates, ivory cards. The table is the interface. One family: Vollkorn. */
+:root {
+  --baize: #2c5a43;
+  --baize-deep: #234a37;
+  --rail: #4a2e1c;
+  --rail-light: #6a4429;
+  --brass: #c9a55b;
+  --brass-dark: #8c6c2c;
+  --ivory: #f8f4ea;
+  --card-ink: #1e1d1a;
+  --card-red: #b3261e;
+  --slip: #fffdf6;
+  --font: 'Vollkorn', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px 48px; background: #bfb8aa; font-family: var(--font);
+  display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; }
+figure { margin: 0; }
+figcaption { font: italic 15px var(--font); color: #2f2b24; margin-top: 10px; }
+.screen {
+  width: 390px; height: 800px; position: relative; overflow: hidden;
+  /* The wood rail frames the felt. */
+  background: linear-gradient(180deg, var(--rail-light), var(--rail) 40%, #3d2516);
+  padding: 14px;
+  box-shadow: 0 18px 30px -16px rgba(30, 20, 10, .6);
+}
+.felt {
+  position: absolute; inset: 14px; border-radius: 28px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, var(--baize) 0%, var(--baize-deep) 100%);
+  box-shadow: inset 0 0 0 2px #1d3e2e, inset 0 8px 24px rgba(0,0,0,.35);
+}
+/* Baize fibre: the one place a texture is earned, because felt has one. */
+.felt::before {
+  content: ""; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+.plate {
+  display: inline-block; padding: 4px 12px 5px; border-radius: 3px;
+  background: linear-gradient(180deg, #e0c47f, var(--brass) 55%, #b18c41);
+  color: #2b2210; font-weight: 600; box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 2px 3px rgba(0,0,0,.4);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.title { position: absolute; top: 34px; left: 0; right: 0; text-align: center; }
+.title .plate { font-size: 24px; letter-spacing: .01em; padding: 6px 18px 8px; }
+.lead { position: absolute; top: 96px; left: 40px; right: 40px; text-align: center; color: #dce8de;
+  font-size: 17px; line-height: 1.45; margin: 0; }
+
+/* Home: the three modes are dealt on the felt as cards. */
+.deal { position: absolute; top: 190px; left: 0; right: 0; height: 330px; }
+.mode {
+  position: absolute; width: 150px; height: 220px; border-radius: 10px; padding: 14px 14px;
+  background: var(--ivory); color: var(--card-ink); text-align: left; border: 0; font-family: var(--font);
+  box-shadow: 0 1px 0 #fff inset, 0 6px 14px rgba(0,0,0,.35);
+  cursor: pointer; display: flex; flex-direction: column;
+}
+.mode h2 { margin: 0; font-size: 26px; font-weight: 800; line-height: 1; }
+.mode p { margin: 10px 0 0; font-size: 15px; line-height: 1.35; color: #3c3a34; }
+.mode .go { margin-top: auto; font-weight: 600; font-size: 16px; color: var(--card-red); }
+.mode.play { left: 108px; top: 0; transform: rotate(-1.5deg); z-index: 2; }
+.mode.back {
+  background: repeating-linear-gradient(45deg, #7a2f24 0 6px, #8d3a2d 6px 12px);
+  color: #f4e6d8; box-shadow: 0 0 0 6px var(--ivory) inset, 0 6px 14px rgba(0,0,0,.35); padding: 20px;
+}
+.mode.back h2 { font-size: 17px; }
+.mode.back p { color: #f0d9c8; }
+.mode.learn { z-index: 3; left: 2px; top: 120px; width: 118px; height: 180px; transform: rotate(-7deg); }
+.mode.adviser { z-index: 3; left: 240px; top: 128px; width: 118px; height: 180px; transform: rotate(7deg); text-align: right; align-items: flex-end; }
+.mode:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+.resume { position: absolute; left: 40px; right: 40px; bottom: 120px; text-align: center; color: #e8efe6; font-size: 17px; }
+.resume b { color: #fff; }
+.slate { position: absolute; left: 0; right: 0; bottom: 44px; display: flex; justify-content: center; gap: 22px; }
+.slate a { color: #e0c47f; font-size: 16px; text-underline-offset: 4px; }
+
+/* Play */
+.seat { position: absolute; text-align: center; color: #e8efe6; font-size: 15px; line-height: 1.3; }
+.seat .plate { font-size: 15px; }
+.seat small { display: block; margin-top: 4px; opacity: .85; font-style: italic; }
+.seat.top { top: 26px; left: 0; right: 0; }
+.seat.left { top: 230px; left: 10px; z-index: 2; }
+.seat.right { top: 230px; right: 10px; z-index: 2; }
+.seat.dealer .plate::after { content: " (deli)"; font-weight: 400; font-style: italic; }
+.contract { position: absolute; top: 108px; left: 30px; right: 30px; text-align: center; color: #dce8de; font-size: 16px; margin: 0; }
+.contract b { color: #fff; }
+.card {
+  width: 54px; height: 82px; border-radius: 6px; background: var(--ivory);
+  box-shadow: 0 1px 0 #fff inset, 0 3px 6px rgba(0,0,0,.35);
+  color: var(--card-ink); font-weight: 800; font-size: 21px; line-height: 1;
+  padding: 6px 7px; display: flex; flex-direction: column; gap: 2px; position: absolute;
+}
+.card .s { font-weight: 400; font-size: 20px; }
+.card.red { color: var(--card-red); }
+.card.tarok { font-size: 17px; }
+.card.tarok .s { font-size: 12px; font-style: italic; color: #5a564c; }
+.trick { position: absolute; top: 180px; left: 50%; width: 0; height: 0; }
+.trick .a { left: -28px; top: 0; transform: rotate(4deg); }
+.trick .b { left: -88px; top: 58px; transform: rotate(-11deg); }
+.trick .c { left: 22px; top: 56px; transform: rotate(11deg); }
+.taken { position: absolute; top: 340px; left: 0; right: 0; text-align: center; color: #cfe0d3; font-size: 15px; }
+.hand { position: absolute; left: 50%; bottom: 96px; width: 0; height: 0; }
+.hand .card { transform-origin: 50% 420px; left: -27px; top: -82px; }
+.hand .card.off { filter: brightness(.72) saturate(.6); }
+.hand .card.legal { top: -96px; box-shadow: 0 0 0 2px var(--brass), 0 6px 12px rgba(0,0,0,.45); }
+.slip {
+  position: absolute; right: 24px; top: 392px; width: 132px; padding: 10px 12px 12px;
+  background: var(--slip); color: #2c2a24; font-size: 14px; line-height: 1.35;
+  transform: rotate(3deg); box-shadow: 0 3px 8px rgba(0,0,0,.35);
+}
+.slip b { display: block; font-size: 16px; }
+.slip .bar { height: 6px; background: #e8e1cf; margin-top: 6px; }
+.slip .bar i { display: block; height: 100%; width: 71%; background: var(--card-red); }
+.play-btn {
+  position: absolute; left: 60px; right: 60px; bottom: 26px; height: 46px; border: 0; border-radius: 4px; cursor: pointer;
+  font: 600 18px var(--font); color: #2b2210;
+  background: linear-gradient(180deg, #e0c47f, var(--brass) 55%, #b18c41);
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 3px 5px rgba(0,0,0,.45);
+}
+.play-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.back-link { position: absolute; top: 30px; left: 22px; color: #e0c47f; font-size: 15px; z-index: 3; }
+.score-link { position: absolute; top: 30px; right: 22px; color: #e0c47f; font-size: 15px; z-index: 3; }
+</style>
+</head>
+<body>
+
+<figure>
+<div class="screen"><div class="felt">
+  <div class="title"><span class="plate">Tarok trener</span></div>
+  <p class="lead">Sedi k mizi s tremi boti. Agent ti pokaže boljšo potezo, ko jo želiš.</p>
+  <div class="deal">
+    <button class="mode back learn"><h2>Učenje</h2><p>Igraj z nasveti po vsaki potezi.</p><span class="go">kmalu</span></button>
+    <button class="mode back adviser"><h2>Svetovalec</h2><p>Vnesi karte z mize za pravo igro.</p><span class="go">kmalu</span></button>
+    <button class="mode play"><h2>Igra</h2><p>Štirje igralci, polna seja z radelci.</p><span class="go">Sedi k mizi</span></button>
+  </div>
+  <div class="resume">Seja čaka: igra 7, ti <b>+35</b>. <a href="#" style="color:#e0c47f">Nadaljuj</a></div>
+  <div class="slate"><a href="#">Pravila</a><a href="#">Stopnje</a><a href="#">Nastavitve</a></div>
+</div></div>
+<figcaption>B. Gostilna: domov, načini so razdeljeni kot karte</figcaption>
+</figure>
+
+<figure>
+<div class="screen"><div class="felt">
+  <a class="back-link" href="#">Vstani</a><a class="score-link" href="#">Rezultat</a>
+  <div class="seat top"><span class="plate">Zgornji +10</span><small>8 kart</small></div>
+  <p class="contract">Desni igra <b>tri</b> s srčnim kraljem.</p>
+  <div class="seat left"><span class="plate">Levi −20</span><small>8 kart</small></div>
+  <div class="seat right"><span class="plate">Desni −25</span><small>8 kart</small></div>
+  <div class="trick">
+    <div class="card a"><span>C</span><span class="s">♣</span></div>
+    <div class="card b"><span>K</span><span class="s">♣</span></div>
+    <div class="card c"><span>7</span><span class="s">♣</span></div>
+  </div>
+  <div class="taken">Tvoji štihi: 23 točk</div>
+  <div class="slip"><b>Agent: 8 ♣</b>Kralja ne moreš ujeti; obdrži desetko.<div class="bar"><i></i></div>71 %</div>
+  <div class="hand">
+    <div class="card tarok off" style="transform: rotate(-20deg)"><span>Š</span><span class="s">škis</span></div>
+    <div class="card tarok off" style="transform: rotate(-15deg)"><span>XIX</span></div>
+    <div class="card tarok off" style="transform: rotate(-10deg)"><span>XIV</span></div>
+    <div class="card tarok off" style="transform: rotate(-5deg)"><span>IX</span></div>
+    <div class="card tarok off" style="transform: rotate(0deg)"><span>IV</span></div>
+    <div class="card red off" style="transform: rotate(5deg)"><span>K</span><span class="s">♥</span></div>
+    <div class="card red off" style="transform: rotate(10deg)"><span>D</span><span class="s">♥</span></div>
+    <div class="card legal" style="transform: rotate(15deg)"><span>10</span><span class="s">♣</span></div>
+    <div class="card legal" style="transform: rotate(20deg)"><span>8</span><span class="s">♣</span></div>
+  </div>
+  <button class="play-btn">Igraj 8 ♣</button>
+</div></div>
+<figcaption>B. Gostilna: igra, karte v pahljači</figcaption>
+</figure>
+
+</body>
+</html>
