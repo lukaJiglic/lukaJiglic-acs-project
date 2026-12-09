@@ -67,3 +67,20 @@ C's tarok ladder works in any template. It can be carried over whatever the pick
 1. The pick goes into `decisions.md`.
 2. A spec for the redesign: tokens, the components that change (CardFace, SeatBox, TrickArea, HandView, ActionBar, PageBar, Home), the style checker rules, and the screens to check.
 3. Fonts are bundled with the app (as D181 did), not loaded from Google.
+
+## 6. Second pass: three calmer variants of C (2026-12-09)
+
+The user liked none of A to D; C came closest. The fonts, the colours and details that distract the eye were the likely problem.
+
+Kept from C: the title, the three modes marked by the trula (XXI, I, Š), the tarok ladder, one row of cards.
+Removed: the double frame and corner ornaments, the hatching, dotted borders, small italic grey text, struck-through numerals, the thin high-contrast typeface, the pale green paper.
+
+File: `templates/c2-variante.html`. The three variants share one layout and differ only in typeface and colour:
+
+| | Typeface | Ground | Accent (buttons, the agent, your taroks) |
+|---|---|---|---|
+| C1 | Literata (serif made for screen reading) | white | deep green |
+| C2 | Source Serif 4 | light grey | blue |
+| C3 | Atkinson Hyperlegible (sans, made for legibility) | white | dark navy |
+
+Red is used only for the red suits.
