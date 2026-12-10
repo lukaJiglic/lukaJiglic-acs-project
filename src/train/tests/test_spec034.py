@@ -249,12 +249,32 @@ def test_c14_the_big_config_is_tarok_c1s_with_six_layers_and_the_improvements():
 def test_c14_every_config_has_the_new_keys_and_old_ones_are_off():
     from tarok_train import train
 
+    # The configs that use the improvements: the 6 x 256 run and the check run of D249,
+    # which differs from it in name and layers only (see the next test).
+    improved = {BIG, CONFIGS / "check-c-4x256-improved.toml"}
     for path in sorted(CONFIGS.glob("*.toml")):
         cfg = train.load_config(path)
-        if path != BIG:
+        if path not in improved:
             assert cfg["ppo"]["lr_decay_share"] == 0.0, path.name
             assert cfg["opponents"]["rule_share"] == 0.0, path.name
             assert cfg["model"]["encoding_version"] == 1, path.name
+
+
+def test_d249_the_check_run_differs_from_6x256_in_name_and_layers_only():
+    from tarok_train import train
+
+    big = train.load_config(BIG)
+    check = train.load_config(CONFIGS / "check-c-4x256-improved.toml")
+    assert check["model"]["layers"] == 4
+    differ = {
+        (section, key)
+        for section in big
+        for key in big[section]
+        if big[section][key] != check[section][key]
+    }
+    assert differ == {("run", "name"), ("model", "layers")}
+    assert check.keys() == big.keys()
+    assert all(check[s].keys() == big[s].keys() for s in big)
 
 
 def test_c14_a_checkpoint_from_before_reads_the_keys_as_off():

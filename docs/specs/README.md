@@ -60,5 +60,6 @@ Tool and model: ...
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
+| 033 | [The evaluation suite](033-evaluation-suite.md) | draft 2026-12-10 (Batch 47) |
 | 034 | [The training improvements](034-training-improvements.md) | done 2026-12-10 (built 2026-12-09; the 6 × 256 run loses to `tarok-c2`, not released) |
 | 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |

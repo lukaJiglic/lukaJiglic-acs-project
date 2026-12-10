@@ -69,14 +69,31 @@ Answered 2026-11-10: C8 (D104: yes, the adviser contrasts every phase in T0), C9
 
 Answered 2026-11-12: C11 (D131: the user's table plays "the pagat wins only if it falls last"; a toggle, S40, with that as the Default); C12 (D132: the pagat wins when played after both the škis and the mond; a fourth card may follow); C15 (D135: replay keeps going on a record of another engine version and names both versions on a mismatch; built with spec 009).
 
+Answered 2026-12-10: C14 (D248: S40's other value, "in any order", selectable with the D98 note).
+
 Open:
 
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
-- **C17. A realistic beginner** (parked, D218). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
-- **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
+- **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 46 — the plan to 11 January (asked 2026-12-10)
+## Batch 47 — spec 033, the evaluation suite (asked 2026-12-10)
+
+Spec 033 is drafted from D215, D244, D245 and D251: `docs/specs/033-evaluation-suite.md`. It is built on the CPU while the check run of D249 trains (D232).
+
+Facts and estimates (2026-12-10): in the arena a network decision takes about 6 ms on one CPU thread (inferred from the 6 × 256 match against `tarok-c2`: 80,000 deal-plays of about 60 decisions in 2,434 s on 12 threads). A playout from a mid-deal position to the end is about 25 decisions, so about 0.15 s with the network and well under 1 ms with `rule-v0`. The GPU run uses 6 threads, so the suite shares the CPU with it.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The criteria of spec 033 | (a) approve 1 to 20 and readings 1 to 5; (b) correct some | (a) | They follow D215, D244, D245 and D251 part by part. |
+| B | Size of E2 (decision loss), six kinds of decision, at most 8 actions each, the same redraws for every action | (a) 500 positions per kind, 16 redraws per action: about 2 h on 12 threads; (b) 1,000 and 32: about 6 h; (c) 2,000 and 32 as Batch 39 said: about 12 h | (a) | Means over 500 positions are tight enough to rank the kinds. (b) can follow for the final report if a kind looks weak. |
+| C | Who writes the fixed test hands (E4) | (a) Claude, from the sources, each checked by playouts; the user reads the list; (b) the user; (c) Claude writes 20, the user adds more | (a) | The playouts check each answer, and the user's reading catches a wrong idea of the game. |
+| D | The record export (E5) | (a) "Izvozi zapise iger" in Settings: one JSON file of the records the app keeps; (b) no export now, E5 later | (a) | It is the only way to measure the user's own games, and it is a small change. |
+| E | Budget of the playout bot (G6) | (a) 32 redraws per action, about 50 ms per decision; (b) 128 redraws, about 200 ms; (c) both, two matches | (c) | G6 has no pass or fail; two budgets show how the agent compares as search gets stronger. Each match is about half an hour. |
+| F | Order of the parts | (a) the redraw, then E1, E3 and E8 (from arena matches), E7 team play, the playout bot and G6, E2, E4, E5, E6 last; (b) as numbered | (a) | E3, E7 and E8 answer D245 and D246 first and are cheap. E2 is the longest run and goes after its base is tested. |
+| G | Where specs 036 and 037 go among 025 to 030 (D242 fixed 033 first and 036 before 037, not the rest) | (a) 033, 036, 037, then 025 to 030; (b) 033, 025 to 030, then 036 and 037; (c) 033, 036, 025, 026, 037, 027 to 030 | (c) | 036's fine-tune trains on the GPU while 025 and 026 are built; 037 needs 036's rules screen; the T0 product still gets most of the time before 21 Dec. |
+
+## Batch 46 — the plan to 11 January (asked 2026-12-10, answered the same day: "Vsa priporočila"; see D242 to D254)
 
 The user, 2026-12-10: "Po spremembi designa in evalvaciji začni planirati vse kar sva govorila", and the other contracts and rule changes are to be included. Spec 035 is live and the 6 × 256 run is evaluated (spec 034 Results). A separate Opus pass checked the facts below against the repo before the batch was asked.
 
@@ -1181,4 +1198,4 @@ None. Batch 8 was the last planned batch. New questions go to "Loose questions" 
   - Separate networks would not fix team play, which happens inside the normal game.
   - Raise together with team play, after the 6 × 256 run is evaluated: a batch with options and the per-contract measurement.
 - **The other contracts and the rule switches (user, 2026-12-10).** The user: "Treba bo vključiti tudi druge igre kot so barvni valat, spremembe pravil in podobno." Odprti berač and barvni valat are in the engine behind a switch, off (spec 010); the rule switches of `rule-switches.md` are not in training or the app. Plan it with team play and the per-contract networks.
-- **Planning after the redesign and the evaluation (user, 2026-12-10).** Asked as Batch 46. The user: "Po spremembi designa in evalvaciji začni planirati vse kar sva govorila." Once spec 035 is live and the 6 × 256 run is evaluated, Claude drafts a plan with batches for: team play, separate networks per contract, the other contracts and rule switches, spec 033 (evaluation suite), the 6 × 384 run (asked first, D228), search in play (D214), a realistic beginner (C17).
+- **Planning after the redesign and the evaluation (user, 2026-12-10).** Asked as Batch 46, answered (D242 to D254). The user: "Po spremembi designa in evalvaciji začni planirati vse kar sva govorila." Once spec 035 is live and the 6 × 256 run is evaluated, Claude drafts a plan with batches for: team play, separate networks per contract, the other contracts and rule switches, spec 033 (evaluation suite), the 6 × 384 run (asked first, D228), search in play (D214), a realistic beginner (C17).
