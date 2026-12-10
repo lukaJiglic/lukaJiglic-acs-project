@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260). E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10, their full runs pending. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -98,3 +98,58 @@ One set of scripts that says how strong a model is and where it is weak, and wri
 - F. Order of the parts.
 
 ## Results
+
+### The redraw (criteria 1 to 3), built 2026-12-10
+
+`src/bots/src/redraw.rs`. Tests in `src/bots/tests/redraw.rs`, 9 tests, about 50 s in release.
+
+| Criterion | Test | Result |
+|---|---|---|
+| 1 | `c01_a_redrawn_game_looks_the_same_to_the_seat_and_replays`: 10,000+ positions at every phase, from `rule-v0`, random play, and random play with the switch for odprti berač and barvni valat on. Every redraw replays as legal, has the same public events and legal actions, and gives the seat the same encoded view (`encode::observe`: tokens, state, mask). | pass |
+| 1 | `c01_the_split_of_the_taken_packet_is_not_kept`: an opponent does not know which taken talon cards the declarer put down. Each such card is kept and put down in its redraws. | pass |
+| 2 | `c02_the_redraw_is_fair_before_the_first_trick`: 40,000 redraws in the bidding; each hidden card within 1 point of 12/42 per seat and 6/42 in the talon. | pass |
+| 2 | `c02_ten_thousand_early_positions_share_by_counting`: 10,000 positions before the talon, 4 redraws each; per card and seat within 1 point of the share by counting. | pass |
+| 2, 3 | `c02_…_after_the_talon` and `c03_…_late_in_the_play`: the draw against a reference that applies no rule and keeps a shuffle only if the engine replays the game. Each card's share per place within 5 standard errors, 1,500 draws each, 7 positions. | pass |
+| 3 | `c03_a_seat_known_void_in_a_suit_never_gets_it`: 1,000+ redraws with a shown void. | pass |
+| 1, 3 | `c01_every_seat_redraws_along_whole_deals_of_every_contract`: 1,500 random deals, every seat; 29,512 redraws, 4,128 of them in klop or berač play. No failed redraw; at most 15 tries. | pass |
+
+Departures from reading 1, found by the review pass:
+- The taken packet cards that are neither played nor shown are hidden from the opponents. They may lie only in the declarer's hand or among the hidden discards. The first version kept the true split.
+- The draw is exact. The hidden cards are grouped by the places they may take; the fillings are counted and each class's split drawn by its share. The first version fell back to a seat-by-seat deal late in the play, which was off by up to 21 points on one card.
+- In klop and berač the play rules out more than voids: a seat that played under the winning card held no legal card that beats it, and a seat that played the pagat held no other legal card. Both are applied before the draw. Without them some late berač positions ran out of tries.
+- "Uniform" is over the states that agree with what the seat saw: the deal and, for an opponent, which cards the declarer put down.
+- What the round of announcements says about the called king and the pagat is left to the replay. That costs at most 15 tries in the whole-deal test.
+
+Planted faults (criterion 19): the old packet rule fails 3 tests; a split drawn without its count fails 3; voids read from the wrong seat fail `c03_a_seat_known_void…`; the klop and berač bans left out fail the whole-deal test (52 tries).
+
+Three review passes (Opus subagents) read the module; each finding above was fixed and tested.
+
+### E1 and E8: `tools/eval_ladder.py` (criteria 4 and 15), built 2026-12-10
+
+- One model against random, silent random, `rule-v0`, `tarok-c1` and `tarok-c2` in the arena, 10,000 deals × 8 seatings, both nets under `likely-before-play`. Seeds 33101 to 33105, one per opponent. A model is not matched against itself.
+- Files go to `src/bots/results/eval/<label>/`: one summary per match, `ladder.json`, `paired.json`. The deals files (12 MB each) stay local.
+- E8 reads the deals files of the matches against `rule-v0` and `tarok-c2`. Per deal and seat: A alone in that seat against B alone in it.
+- Departure, for the user to confirm: E8 gives two columns. "Entry" is A's paper entry minus B's for the seat. An opponent's entry is 0 in a normal contract, so this column shows mostly the declarer's side. "Relative" is the seat's reward difference × 50, E1's unit; it also shows a defender's play. The spec says "score" without a unit.
+- Tests: `tools/tests/test_eval_ladder.py`, 10 tests. Smoke run with 20 deals per opponent: all matches ran and all records replayed.
+- Run time, measured on the earlier matches of spec 034 with 12 threads: about 23 min against a fixed bot and 40 min against a net, so about 2.5 h per model. Not run yet: the check run is training.
+
+### E3: `src/bin/contract_table.rs` (criterion 7), built 2026-12-10
+
+- The model's self-play and `rule-v0`'s self-play on the same deals: per contract the share, the declarer's win rate and mean points; per bonus and side the claim rate and success rate; per kontra level on each target the rate and the success of the side that said it.
+- Claim rates are given per deal and per normal-contract deal, since the two bots play different contract mixes. A bonus wiped out by a valat counts as a claim but in neither success nor failure, and its kontras are left out.
+- Tests: `src/bots/tests/contract_table.rs`, 4 tests, about 90 s (the kontra test plays `tarok-c2`). Run time: 300 deals in 7 s, so 10,000 in about 4 min.
+
+### E7: `src/bin/team_play.rs` (criteria 13 and 14), built 2026-12-10
+
+- Deals are played until 2,000 have a partner (tri, dve or ena, the declarer not alone). At each spot (a teammate wins the trick so far, the seat has more than one legal card) three choices: the model's card, `rule-v0`'s card in the same view, and random legal play.
+- Departures found by the review pass, for the user to confirm:
+  - The share of highest-point cards counts only spots where the legal cards differ in value (about half of all spots tie).
+  - The share of takes from the teammate counts only spots where some legal card takes and some does not (four in five spots have no such choice).
+  - Deals with a lone declarer (the called king in the talon or in the declarer's hand) are left out.
+  - Criterion 14's comparison plays the model's own deal out from the first card with `rule-v0` in all seats (same contract, talon, discards and announcements). Comparing whole `rule-v0` deals compared different declarers in most deals.
+- Tests: `src/bots/tests/team_play.rs`, 6 tests. Run time: 200 deals with a partner in 12 s, so 2,000 in about 2 min.
+- A smoke run of `tarok-c2` (200 deals, seed 2, not the evaluation seed): it gives its teammate the highest-point card in about 30% of the spots with a choice of value; `rule-v0` 33% to 60%; random 35%. To be measured at full size.
+
+The suite's files read the whole game, as the arena does: they measure games and play no seat. Spec 011's test that no bot source names the game now leaves them out, with that reason. The playout bot (D251) plays a seat, so it must redraw from its own view; its step adds a view-based entry to the redraw, in a file the check scans.
+
+Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_grouped…`; a spot counted when an opponent wins the trick fails `c13_a_spot_is_exactly…`.

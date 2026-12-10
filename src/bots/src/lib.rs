@@ -11,11 +11,16 @@
 
 pub mod net;
 pub mod random;
+pub mod redraw;
 pub mod rule_v0;
 pub mod view;
 
 #[cfg(feature = "arena")]
 pub mod arena;
+#[cfg(feature = "arena")]
+pub mod eval_tables;
+#[cfg(feature = "arena")]
+pub mod team_play;
 
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use random::{Key, Letter, RandomBot};

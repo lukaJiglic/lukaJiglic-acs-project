@@ -70,3 +70,21 @@ required-features = ["arena"]
 [[test]]
 name = "king_calls"
 required-features = ["arena"]
+
+# Spec 033, criterion 7 (E3).
+[[test]]
+name = "contract_table"
+required-features = ["arena"]
+
+[[bin]]
+name = "contract_table"
+required-features = ["arena"]
+
+# Spec 033, criteria 13 and 14 (E7).
+[[test]]
+name = "team_play"
+required-features = ["arena"]
+
+[[bin]]
+name = "team_play"
+required-features = ["arena"]

@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
+
+**Done:** Batch 47 recorded (D255 to D261). Spec 033 in the order of D260: the redraw of hidden cards (`src/bots/src/redraw.rs`), the strength ladder and paired comparison per contract (`tools/eval_ladder.py`), the contract and claim table (`src/bots/src/bin/contract_table.rs`) and the team-play measure (`src/bots/src/bin/team_play.rs`). Tests written from the criteria first; planted faults for each.
+**Measurements:**
+- Redraw: 9 tests pass in about 50 s; 29,512 whole-deal redraws with no failure, at most 15 tries.
+- Python ladder tests 10 pass; E3 tests 4 pass (90 s); E7 tests 6 pass.
+- Smoke runs only (not evaluation seeds): E3 300 deals in 7 s; E7 200 deals with a partner in 12 s.
+**Broken:** nothing known. The full runs wait for the CPU: the check run of D249 is training (update 900 of 3,000 at 22:30; it ends near 04:30 on 11 Dec).
+**Next:** the full E1, E3, E7 and E8 runs for `tarok-c2` and `tarok-c1` after the check run; then the playout bot and G6, E2, E4, E5, E6 (D260). Three departures in spec 033's Results wait for the user's yes.
+
 ## 2026-12-10 — the 6 × 256 run and its evaluation (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12f)
 
 **Done:** The 3,000-update run of `full-c-6x256.toml` (D230) finished: `src/train/runs/full-c-6x256-transformer-20261209-123637`. Exported in f32 and evaluated: matches against `tarok-c2`, `tarok-c1` and `rule-v0`, the king calls and the claims. Results in spec 034. Not released.

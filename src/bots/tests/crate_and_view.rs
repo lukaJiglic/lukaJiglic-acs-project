@@ -89,13 +89,25 @@ fn c04_the_scan_finds_the_forbidden_names() {
 }
 
 /// Criterion 4: no file under `src` outside the arena names the game,
-/// the full view, the deal or another seat's private view.
+/// the full view, the deal or another seat's private view. The evaluation
+/// suite of spec 033 is a referee like the arena: it measures finished or
+/// stopped games and plays no seat, so its files are left out too. A bot
+/// built on the redraw (the playout bot) must redraw from its own view.
 #[test]
 fn c04_no_bot_source_names_the_game_or_the_deal() {
     let src = crate_dir().join("src");
     let mut files = Vec::new();
     rust_files(&src, &mut files);
-    let arena = [src.join("arena.rs"), src.join("bin").join("arena.rs")];
+    let arena = [
+        src.join("arena.rs"),
+        src.join("bin").join("arena.rs"),
+        // Spec 033, the evaluation suite.
+        src.join("redraw.rs"),
+        src.join("eval_tables.rs"),
+        src.join("team_play.rs"),
+        src.join("bin").join("contract_table.rs"),
+        src.join("bin").join("team_play.rs"),
+    ];
     let mut scanned = 0;
     let mut hits = Vec::new();
     for file in &files {
