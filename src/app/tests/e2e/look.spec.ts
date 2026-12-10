@@ -89,6 +89,7 @@ test.describe('spec 035, criterion 8', () => {
     await page.evaluate(() => document.querySelector<HTMLElement>('[data-test=start]')!.click())
     await page.clock.runFor(50)
     await page.locator('[data-test=table]').waitFor()
+    await page.locator('[data-test=hand] .hand-card').first().waitFor()
     // Criterion 15: the user's turn in play, with a card already on the trick.
     let found = false
     for (let i = 0; i < 4000 && !found; i++) {
@@ -101,6 +102,9 @@ test.describe('spec 035, criterion 8', () => {
       const r = await step(page)
       if (r === 'over') break
       await page.clock.runFor(r === 'acted' ? 50 : 700)
+      // The engine worker runs on real time: on a slow machine the fake clock
+      // must not use up the loop before the worker answers.
+      if (r === 'waited') await page.waitForTimeout(20)
     }
     expect(found, 'the user to play with a card on the trick').toBe(true)
     await checkScreen(page, 'table', true)
