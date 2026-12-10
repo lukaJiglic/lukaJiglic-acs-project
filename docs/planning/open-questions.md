@@ -76,6 +76,17 @@ Open:
 - **C17. A realistic beginner** (parked, D218). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 - **C14. Tier of S40's other option** ("in any order"). Recommended: like S14 and S18 in D98: selectable in T0 with the note "agent ni učen s tem pravilom". Asked when the engine gets its toggles.
 
+## Batch 45 — spec 035, the app's new look (asked 2026-12-10, answered the same day: A, B, C as recommended, D (a): live at once; see D240, D241)
+
+The user, 2026-12-10: "Make sure the new design is in the app soon". Spec 035 is drafted: `docs/specs/035-redesign-c3b.md`. It is built as soon as A is answered, while the 6 × 256 evaluation runs on the CPU.
+
+| # | Question | Options | Rec. |
+|---|---|---|---|
+| A | Spec 035: criteria 1 to 18 and readings 1 to 3 | (a) approve; (b) correct by number | **(a).** |
+| B | Spec 019's craft look (warm palette, three serif families, noise overlay, clip-path diagonals, clay shadows) | (a) dropped; its look criteria are replaced by spec 035's; (b) keep some of it (name which) | **(a).** C3-B was chosen against it; mixing the two gives neither look. |
+| C | The font | (a) Atkinson Hyperlegible, one family, as in C3-B. It is a sans-serif, made for legibility; the style checker's "no sans-serif" rule goes; (b) a serif body with Atkinson for numbers and labels | **(a).** The user named the fonts as a main reason the old look did not work; C3-B was picked with this font. |
+| D | When it goes live | (a) on GitHub Pages when the four commits pass CI, as every app change so far; (b) only after the user checks the screenshots | **(b).** It changes every screen. The screenshots go to the user first; one word puts it live. |
+
 ## Batch 44 — spec 034, the training improvements (asked 2026-12-09, answered the same day: A, C, D, E, F as recommended; B left to Claude; see D233 to D238)
 
 D229: the improvements of D214 are built before the next run. Spec 034 is drafted: `docs/specs/034-training-improvements.md`. The GPU waits until it is built; the yes for the memory trial and the 3,000-update 6 × 256 run (D230, D231) stands.
@@ -1130,10 +1141,12 @@ None. Batch 8 was the last planned batch. New questions go to "Loose questions" 
 - Weight file size for the 4-layer, 256-wide transformer is not estimated; G14's 15 MB budget assumes it fits. Measure at the first export.
 - Git warns LF→CRLF on every commit (`.gitattributes` has `* text=auto`). Harmless; decide at step 0 whether to force LF.
 - **Team play (user, 2026-12-09).** The agents play solo contracts well but do not work together with a partner in team play. The user: this "will need serious attention later". Raise it as the first item once the 6 × 256 run, spec 033 and the redesign pick are done: measure cooperation first, then a batch of options.
-- **Redesign (user, 2026-12-09).** C3-B chosen and refined (D239, `docs/design/templates/c3b-dodelana.html`). The user: "zaenkrat naj bo tako". The redesign spec waits until the user asks for it.
+- **Redesign (user, 2026-12-09).** C3-B chosen and refined (D239, `docs/design/templates/c3b-dodelana.html`). The user: "zaenkrat naj bo tako". The redesign spec waited until the user asked; the user asked on 2026-12-10, spec 035 drafted, Batch 45.
 - **Separate networks per contract (user, 2026-12-09).** The user asked how separate networks would work: one each for barvni valat, berač, klop, valat and the normal game, and one for bidding. Claude's reading (not yet measured):
   - Gains: one goal per network (berač takes no trick, klop the fewest points, valat every trick); settings per contract; easier diagnosis.
   - Losses: rare contracts get few samples and stay weak; shared skills (following suit, counting taroks) are learnt again per network; bidding must know how well the play networks play, so separate training chases moving targets; more GPU memory, training time and download size (one network is about 5 MB of the 15 MB budget); more export, test and WASM work.
   - Recommended path: (1) measure strength per contract first, against `rule-v0` and self; (2) if a contract is weak, a shared trunk with separate heads per contract group (normal and solo games, berač and klop, valats, bidding); (3) force rare contracts in a share of training deals so they get enough samples; (4) fine-tune specialists only where needed, as with `tarok-c2`.
   - Separate networks would not fix team play, which happens inside the normal game.
   - Raise together with team play, after the 6 × 256 run is evaluated: a batch with options and the per-contract measurement.
+- **The other contracts and the rule switches (user, 2026-12-10).** The user: "Treba bo vključiti tudi druge igre kot so barvni valat, spremembe pravil in podobno." Odprti berač and barvni valat are in the engine behind a switch, off (spec 010); the rule switches of `rule-switches.md` are not in training or the app. Plan it with team play and the per-contract networks.
+- **Planning after the redesign and the evaluation (user, 2026-12-10).** The user: "Po spremembi designa in evalvaciji začni planirati vse kar sva govorila." Once spec 035 is live and the 6 × 256 run is evaluated, Claude drafts a plan with batches for: team play, separate networks per contract, the other contracts and rule switches, spec 033 (evaluation suite), the 6 × 384 run (asked first, D228), search in play (D214), a realistic beginner (C17).
