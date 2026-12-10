@@ -5,9 +5,9 @@ import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa'
 /** The GitHub Pages address: https://lukajiglic.github.io/lukaJiglic-acs-project/ */
 export const BASE = '/lukaJiglic-acs-project/'
 
-// The same values as --carbon and --cream in src/styles/tokens.css (a test checks).
-const CARBON = '#231f1b'
-const CREAM = '#f5efe4'
+// The same values as --navy and --ground in src/styles/tokens.css (a test checks).
+const NAVY = '#1b2a41'
+const GROUND = '#ffffff'
 
 export const manifest: Partial<ManifestOptions> = {
   name: 'Tarok trener',
@@ -18,8 +18,8 @@ export const manifest: Partial<ManifestOptions> = {
   scope: BASE,
   display: 'standalone',
   orientation: 'portrait',
-  theme_color: CARBON,
-  background_color: CREAM,
+  theme_color: NAVY,
+  background_color: GROUND,
   icons: [
     { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

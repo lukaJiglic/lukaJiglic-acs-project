@@ -1,6 +1,7 @@
 <!-- The action bar (criteria 40 to 43): bids, the king call, the discard
      tray, announcements and kontra, "Igraj". Every control carries the slot
-     it sends; only the engine's legal slots are enabled (criterion 4). -->
+     it sends; only the engine's legal slots are enabled (criterion 4).
+     At most one primary button at a time (spec 035, criterion 8). -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import CardFace from '../CardFace.vue'
@@ -43,7 +44,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           v-for="s in LADDER"
           :key="s"
           type="button"
-          class="btn"
+          class="btn btn-secondary"
           :class="{ pass: s === 0 }"
           :data-slot="s"
           :disabled="!on(s)"
@@ -60,7 +61,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           v-for="suit in [0, 1, 2, 3]"
           :key="suit"
           type="button"
-          class="btn"
+          class="btn btn-secondary"
           :data-slot="SLOT.king(suit)"
           :disabled="!on(SLOT.king(suit))"
           @click="emit('act', [SLOT.king(suit)])"
@@ -86,7 +87,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
         </button>
         <button
           type="button"
-          class="btn primary"
+          class="btn btn-primary"
           data-test="discard-confirm"
           :disabled="!canAct || tray.length !== need"
           @click="emit('act', tray.map(SLOT.discard))"
@@ -102,7 +103,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           v-for="s in roundSlots"
           :key="s"
           type="button"
-          class="btn"
+          class="btn btn-secondary"
           :data-slot="s"
           :disabled="!on(s)"
           @click="emit('act', [s])"
@@ -111,7 +112,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
         </button>
         <button
           type="button"
-          class="btn primary"
+          class="btn btn-primary"
           :data-slot="SLOT.done"
           :disabled="!on(SLOT.done)"
           @click="emit('act', [SLOT.done])"
@@ -123,13 +124,13 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
 
     <template v-else-if="phase === 'play'">
       <div class="play-row">
-        <button type="button" class="btn" data-test="last-trick" :disabled="view.tricks.length === 0" @click="emit('lastTrick')">
+        <button type="button" class="btn btn-secondary" data-test="last-trick" :disabled="view.tricks.length === 0" @click="emit('lastTrick')">
           {{ t('table.lastTrick') }}
         </button>
         <button
           v-if="confirmPlay"
           type="button"
-          class="btn primary"
+          class="btn btn-primary"
           data-test="play"
           :data-slot="lifted !== null ? SLOT.play(lifted) : undefined"
           :disabled="!canAct || lifted === null || !legal.includes(SLOT.play(lifted))"
@@ -143,83 +144,73 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
 </template>
 
 <style scoped>
+/* The action bar sits below the table on white (template C3-B). */
 .bar {
-  padding: 6px 8px 10px;
-  min-height: 64px;
+  padding: 12px 6px 16px;
+  min-height: 76px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 
 .grid.four {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.btn {
-  min-height: 44px;
+/* Four buttons in a row: smaller side padding and the small size, so that
+   the longer contract names fit. */
+.grid .btn {
+  min-width: 0;
   padding: 4px 6px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: var(--chalk);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--carbon);
-  cursor: pointer;
+  font-size: var(--t-s);
+  line-height: 1.15;
+  text-align: center;
 }
 
-.btn:disabled {
-  color: var(--stone);
-  background: var(--parchment);
-  opacity: 0.6;
-  cursor: default;
-}
-
-.btn.pass,
-.btn.primary {
-  background: var(--carbon);
-  color: var(--chalk);
-  border-color: var(--carbon);
-}
-
-.btn.primary:not(:disabled) {
-  background: var(--clay);
-  border-color: var(--clay);
-  box-shadow: var(--shadow-clay-small);
+.grid.four .btn {
+  flex-direction: column;
+  gap: 0;
+  font-size: var(--t-m);
 }
 
 .own {
   display: block;
-  font-size: 10px;
-  color: var(--fired-clay);
+  font-size: var(--t-s);
+  font-weight: 400;
+  color: var(--text-soft);
+}
+
+.btn:disabled .own {
+  color: inherit;
 }
 
 .tray {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .tray-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .tray-card {
   width: 44px;
   padding: 0;
   border: 0;
+  border-radius: var(--r-s);
   background: none;
   cursor: pointer;
 }
 
 .play-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
 }
 </style>

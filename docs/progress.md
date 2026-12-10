@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-10 — spec 035 built: the app's new look, template C3-B (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12e)
+
+**Done:** The app moved from the craft look to template C3-B (D239, D240): navy, white and gold tokens, one font (Atkinson Hyperlegible), five type sizes, 48 px buttons with one primary per screen, a gold focus ring, no noise overlay. The cards were regenerated: white face, a navy band behind a tarok's index. The style checker now also checks family, size and weight. Tests were written first; three subagents restyled the components in parallel, one group of files each. One Opus review pass; its points fixed (spec 035 Results). It goes live when CI passes (D241).
+**Measurements:**
+- App unit tests 200 passed, 2 skipped; `check:style` OK; ESLint and `vue-tsc` clean; card tests 26 and `generate.py --check` OK.
+- Playwright on the test build, Chromium and WebKit: 90 passed, 2 skipped, 54 min.
+- Contrast: the lowest text pair is `text-soft` on `tint`, 5.2:1.
+- Screenshots in `docs/design/app-035/`.
+**Broken:** `net-store.test.ts` fails about one run in three in engine teardown (older than this spec). Rows 22 and 23 of `scripts/check-tests.mjs` no longer match `net.rs`. Home has no card fan or stats: the app has no such data.
+**Next:** the evaluation of the 6 × 256 run, then the backlog plan in batches (team play, the other contracts and rule switches, spec 033, 6 × 384).
+
 ## 2026-12-09 — spec 034 built; `tarok-c2` released (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12d)
 
 **Done:** `tarok-c2` exported into `models/` with MODEL.md (D226; the app keeps `tarok-c1`, D227). The king-call bias of `tarok-c1` measured; suit symmetry chosen as a canonical suit order (D238) and built as encoding version 2 through the engine, the bots, the binding and the trainer. `rule-v0` seats in the opponent pool (D234) and learning-rate decay (D235). Config `full-c-6x256.toml`. One Opus review pass: no bug; its points taken.

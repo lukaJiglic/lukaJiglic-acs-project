@@ -8,7 +8,7 @@ Card index and order: docs/encoding.md section 1.
     python src/assets/cards/generate.py --out DIR  write (or check) another folder
 
 The cards are CC BY 4.0 (LICENSE-assets). The text uses the app's fonts when
-the app inlines a card; a card opened alone falls back to a serif font.
+the app inlines a card; a card opened alone falls back to Verdana.
 """
 from __future__ import annotations
 
@@ -31,20 +31,20 @@ INDEX_FS = 54  # font size of the index mark
 CONDENSE = 0.62  # long marks (XVIII) are squeezed to at most this share of their width
 PIP_Y, PIP_SIZE = 64, 34  # the index pip of suit cards, below the mark
 
-# Colours of the craft palette. The app token file holds the same values;
-# FIRED_CLAY is --fired-clay there (the user chose it on 2026-12-01 for 4.5:1).
-CHALK = "#faf6ee"  # card face
-PARCHMENT = "#efe5d1"  # centre panel
-EDGE = "#d8cbb1"  # outer edge
-CARBON = "#231f1b"  # taroks, pik, križ
-FIRED_CLAY = "#a5421f"  # srce, karo: clay darkened for 4.5:1 on chalk
-CLAY = "#c4532a"  # decoration only, never an index
-SAND = "#d6c6a6"  # the tarok watermark: low contrast, so a cut-off centre
-# numeral in an overlapped hand never reads as the card's value
+# Colours of template C3-B (spec 035, D240). The app token file holds the same
+# values: --ground, --line, --navy, --on-navy, --red, --tint, --text-soft.
+FACE = "#ffffff"  # card face
+EDGE = "#dfe4ec"  # outer edge
+NAVY = "#1b2a41"  # pik, križ, and the band of a tarok
+ON_NAVY = "#f4f6fa"  # the numeral on a tarok's band
+RED = "#c23b30"  # srce, karo: 5.3:1 on the white face
+TINT = "#eef2f7"  # the disc behind a court card's pip
+SOFT = "#5b667a"  # the name of pagat, mond and škis
 
-FONT = "'Playfair Display', Georgia, 'Times New Roman', serif"
+FONT = "'Atkinson Hyperlegible', Verdana, sans-serif"
+BAND_H = 100  # a tarok's band across the top: the index box's height
 
-# Approximate advance widths in em of the index glyphs (Playfair Display bold).
+# Approximate advance widths in em of the index glyphs (Atkinson Hyperlegible bold).
 # Only used to size textLength; lengthAdjust makes the box exact.
 EM = {"I": 0.40, "V": 0.70, "X": 0.70, "Š": 0.58, "K": 0.74, "D": 0.76,
       "C": 0.68, "F": 0.62, "1": 0.58, "2": 0.58, "3": 0.58, "4": 0.60,
@@ -57,10 +57,10 @@ ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
 # low to high as in docs/encoding.md section 1.
 COURTS = [("F", "fant"), ("C", "kaval"), ("D", "dama"), ("K", "kralj")]
 SUIT_TABLE = [
-    ("srce", "srce", FIRED_CLAY, [("4", "4"), ("3", "3"), ("2", "2"), ("1", "1")] + COURTS),
-    ("karo", "karo", FIRED_CLAY, [("4", "4"), ("3", "3"), ("2", "2"), ("1", "1")] + COURTS),
-    ("pik", "pik", CARBON, [("7", "7"), ("8", "8"), ("9", "9"), ("10", "10")] + COURTS),
-    ("kriz", "križ", CARBON, [("7", "7"), ("8", "8"), ("9", "9"), ("10", "10")] + COURTS),
+    ("srce", "srce", RED, [("4", "4"), ("3", "3"), ("2", "2"), ("1", "1")] + COURTS),
+    ("karo", "karo", RED, [("4", "4"), ("3", "3"), ("2", "2"), ("1", "1")] + COURTS),
+    ("pik", "pik", NAVY, [("7", "7"), ("8", "8"), ("9", "9"), ("10", "10")] + COURTS),
+    ("kriz", "križ", NAVY, [("7", "7"), ("8", "8"), ("9", "9"), ("10", "10")] + COURTS),
 ]
 
 
@@ -76,9 +76,9 @@ class Card:
 
 
 def cards() -> list[Card]:
-    out = [Card(i, f"tarok-{i + 1:02d}", f"tarok {ROMAN[i]}", ROMAN[i], CARBON, None, False)
+    out = [Card(i, f"tarok-{i + 1:02d}", f"tarok {ROMAN[i]}", ROMAN[i], ON_NAVY, None, False)
            for i in range(21)]
-    out.append(Card(21, "skis", "škis", "Š", CARBON, None, False))
+    out.append(Card(21, "skis", "škis", "Š", ON_NAVY, None, False))
     for suit, name, ink, ranks in SUIT_TABLE:
         for mark, rank_name in ranks:
             idx = len(out)
@@ -172,20 +172,29 @@ def index_svg(card: Card) -> str:
     return f'{text}<path data-part="index-pip" data-suit="{card.suit}" d="{pip}"/>'
 
 
+# The three trula cards carry their names under the band.
+TRULA_NAMES = {0: "pagat", 20: "mond", 21: "škis"}
+
+
+def band_svg() -> str:
+    """A tarok's navy band across the top, its corners following the face.
+    The turned corner index at the bottom sits on the white face, in navy."""
+    return (f'<path data-part="band" d="M2 16A14 14 0 0 1 16 2H184A14 14 0 0 1 198 16V{BAND_H}H2Z" '
+            f'fill="{NAVY}"/>')
+
+
 def centre_svg(card: Card) -> str:
     if card.suit is None:
-        fs = min(84, 130 / sum(EM[c] for c in card.mark))
-        length = text_width(card.mark, fs)
-        return (f'<rect x="40" y="96" width="120" height="108" rx="6" fill="{PARCHMENT}"/>'
-                f'<path d="M52 108H148M52 192H148" stroke="{CLAY}" stroke-width="1.5"/>'
-                f'<text x="100" y="{_num(150 + 0.34 * fs)}" font-size="{_num(fs)}" '
-                f'text-anchor="middle" textLength="{_num(min(length, 112))}" '
-                f'lengthAdjust="spacingAndGlyphs" fill="{SAND}">{card.mark}</text>')
+        name = TRULA_NAMES.get(card.index)
+        if name is None:
+            return ""
+        return (f'<text x="100" y="164" font-size="36" font-weight="400" text-anchor="middle" '
+                f'fill="{SOFT}">{name}</text>')
     size = 64
     pip = shape_path(card.suit, 100 - size / 2, 150 - size / 2, size)
     if card.court:
-        return (f'<circle cx="100" cy="150" r="52" fill="{PARCHMENT}" '
-                f'stroke="{CLAY}" stroke-width="1.5"/><path d="{pip}" fill="{card.ink}"/>')
+        return (f'<circle cx="100" cy="150" r="52" fill="{TINT}"/>'
+                f'<path d="{pip}" fill="{card.ink}"/>')
     return f'<path d="{pip}" fill="{card.ink}"/>'
 
 
@@ -195,12 +204,13 @@ TEMPLATE = (
     '<!-- Tarok trener card {index}: {title}. CC BY 4.0, see LICENSE-assets. '
     'Generated by src/assets/cards/generate.py; do not edit by hand. -->\n'
     '<title>{title}</title>\n'
-    '<rect data-part="face" x="2" y="2" width="{iw}" height="{ih}" rx="14" fill="{chalk}" '
+    '<rect data-part="face" x="2" y="2" width="{iw}" height="{ih}" rx="14" fill="{face}" '
     'stroke="{edge}" stroke-width="2"/>\n'
+    '{bands}'
     '<g font-family="{font}" font-weight="700" style="font-variant-numeric:lining-nums">\n'
     '<g data-part="index" fill="{ink}">{index_svg}</g>\n'
     '<g data-part="centre">{centre_svg}</g>\n'
-    '<g transform="rotate(180 {cx} {cy})" fill="{ink}">{corner_svg}</g>\n'
+    '<g transform="rotate(180 {cx} {cy})" fill="{corner_ink}">{corner_svg}</g>\n'
     '</g>\n'
     '</svg>\n'
 )
@@ -210,7 +220,9 @@ def render(card: Card) -> str:
     corner = index_svg(card).replace(' data-part="index-pip"', "")
     return TEMPLATE.format(
         w=W, h=H, iw=W - 4, ih=H - 4, cx=W // 2, cy=H // 2, index=card.index,
-        title=card.title, chalk=CHALK, edge=EDGE, font=FONT, ink=card.ink,
+        title=card.title, face=FACE, edge=EDGE, font=FONT, ink=card.ink,
+        bands=band_svg() + "\n" if card.suit is None else "",
+        corner_ink=NAVY if card.suit is None else card.ink,
         index_svg=index_svg(card), centre_svg=centre_svg(card), corner_svg=corner,
     )
 

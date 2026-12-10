@@ -200,7 +200,7 @@ function home() {
 
 <template>
   <div class="table" data-test="table">
-    <header class="status" data-test="status-bar">
+    <header class="status on-navy" data-test="status-bar">
       <button type="button" class="icon" data-test="back" :aria-label="t('nav.back')" @click="leave">←</button>
       <span class="chip" data-test="contract-chip">{{ chip }}</span>
       <span class="badge" data-test="mode-badge">{{ t('mode.play') }}</span>
@@ -211,40 +211,44 @@ function home() {
     </header>
 
     <div class="felt" data-test="page">
-      <div class="seat-top"><SeatBox :seat="2" :view="view" :level="info.level" /></div>
-      <div class="middle">
-        <SeatBox :seat="1" :view="view" :level="info.level" />
-        <TrickArea
-          :view="view"
-          :pause="game.pause"
-          :legal="live.legal"
-          :can-act="game.canAct"
-          @packet="(s) => act([s])"
-          @tap="game.clearPause()"
-        />
-        <SeatBox :seat="3" :view="view" :level="info.level" />
-      </div>
+      <div class="board on-navy">
+        <div class="seat-top"><SeatBox :seat="2" :view="view" :level="info.level" /></div>
+        <div class="middle">
+          <SeatBox :seat="1" :view="view" :level="info.level" />
+          <TrickArea
+            :view="view"
+            :pause="game.pause"
+            :legal="live.legal"
+            :can-act="game.canAct"
+            @packet="(s) => act([s])"
+            @tap="game.clearPause()"
+          />
+          <SeatBox :seat="3" :view="view" :level="info.level" />
+        </div>
 
-      <p class="strip" data-test="strip">{{ strip }}</p>
-      <p v-if="game.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
+        <div class="shelf">
+          <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip">{{ strip }}</p>
+          <p v-if="game.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
 
-      <div class="user-marks">
-        <span v-if="view.dealer === 0" class="mark" data-test="user-dealer">{{ t('table.dealer') }}</span>
-        <span v-if="view.forehand === 0 && view.phase === 'bidding'" class="mark" data-test="user-forehand">{{ t('table.forehand') }}</span>
-        <span v-if="view.declarer === 0" class="mark declarer" data-test="user-declarer">{{ t('table.declarer') }}</span>
-        <span v-if="view.declarer === 0 && view.shownDiscards.length" class="shown" data-test="user-shown-discards">
-          <span v-for="c in view.shownDiscards" :key="c" class="mini"><CardFace :card="c" /></span>
-        </span>
+          <div class="user-marks">
+            <span v-if="view.dealer === 0" class="mark" data-test="user-dealer">{{ t('table.dealer') }}</span>
+            <span v-if="view.forehand === 0 && view.phase === 'bidding'" class="mark" data-test="user-forehand">{{ t('table.forehand') }}</span>
+            <span v-if="view.declarer === 0" class="mark declarer" data-test="user-declarer">{{ t('table.declarer') }}</span>
+            <span v-if="view.declarer === 0 && view.shownDiscards.length" class="shown" data-test="user-shown-discards">
+              <span v-for="c in view.shownDiscards" :key="c" class="mini"><CardFace :card="c" /></span>
+            </span>
+          </div>
+          <HandView
+            :hand="view.hand"
+            :mode="handMode"
+            :legal="live.legal"
+            :can-act="game.canAct"
+            :lifted="ui.lifted"
+            :tray="ui.tray"
+            @tap="tapCard"
+          />
+        </div>
       </div>
-      <HandView
-        :hand="view.hand"
-        :mode="handMode"
-        :legal="live.legal"
-        :can-act="game.canAct"
-        :lifted="ui.lifted"
-        :tray="ui.tray"
-        @tap="tapCard"
-      />
       <ActionBar
         :view="view"
         :legal="live.legal"
@@ -279,7 +283,7 @@ function home() {
           <span>{{ t(`seat.${(view.tricks[view.tricks.length - 1].leader + k) % 4}` as Key) }}</span>
         </div>
       </div>
-      <button type="button" class="btn">{{ t('table.close') }}</button>
+      <button type="button" class="btn btn-secondary">{{ t('table.close') }}</button>
     </div>
 
     <div v-if="showResult || ui.sessionSheetOpen" class="sheet" data-test="sheet">
@@ -293,16 +297,16 @@ function home() {
       <h2>{{ t('session.title') }}</h2>
       <SessionTable :info="info" @open="openDeal" />
       <div v-if="!info.ended" class="sheet-actions">
-        <button v-if="live.isOver" type="button" class="btn primary" data-test="next-deal" @click="game.nextDeal()">
+        <button v-if="live.isOver" type="button" class="btn btn-primary" data-test="next-deal" @click="game.nextDeal()">
           {{ t('session.next') }}
         </button>
-        <button type="button" class="btn" data-test="end-session" @click="ui.confirmEnd = true">{{ t('session.end') }}</button>
-        <button v-if="!live.isOver" type="button" class="btn" data-test="sheet-close" @click="ui.sessionSheetOpen = false">
+        <button type="button" class="btn btn-secondary" data-test="end-session" @click="ui.confirmEnd = true">{{ t('session.end') }}</button>
+        <button v-if="!live.isOver" type="button" class="btn btn-secondary" data-test="sheet-close" @click="ui.sessionSheetOpen = false">
           {{ t('table.close') }}
         </button>
       </div>
       <div v-else class="sheet-actions">
-        <button type="button" class="btn primary" data-test="go-home" @click="home">{{ t('session.home') }}</button>
+        <button type="button" class="btn btn-primary" data-test="go-home" @click="home">{{ t('session.home') }}</button>
       </div>
     </div>
 
@@ -320,7 +324,7 @@ function home() {
         <p class="line" data-test="past-status">{{ pastText }}</p>
       </template>
       <div class="sheet-actions">
-        <button type="button" class="btn primary" data-test="past-close" @click="past = null">{{ t('table.close') }}</button>
+        <button type="button" class="btn btn-secondary" data-test="past-close" @click="past = null">{{ t('table.close') }}</button>
       </div>
     </div>
 
@@ -336,19 +340,21 @@ function home() {
     >
       <p id="end-confirm-text">{{ t('session.endConfirm') }}</p>
       <div class="sheet-actions">
-        <button type="button" class="btn" data-test="end-no" @click="ui.confirmEnd = false">{{ t('session.endNo') }}</button>
-        <button type="button" class="btn primary" data-test="end-yes" @click="endSession">{{ t('session.endYes') }}</button>
+        <button type="button" class="btn btn-secondary" data-test="end-no" @click="ui.confirmEnd = false">{{ t('session.endNo') }}</button>
+        <button type="button" class="btn btn-secondary" data-test="end-yes" @click="endSession">{{ t('session.endYes') }}</button>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The Play screen as template C3-B: a navy bar, the navy table with the
+   seats, the trick and the hand on its shelf, the action bar on white. */
 .table {
   position: relative;
   /* Cards fly in from the seats; they never make the page scroll sideways. */
   overflow-x: clip;
-  max-width: 560px;
+  max-width: var(--column);
   margin: 0 auto;
   min-height: 100dvh;
   display: flex;
@@ -358,21 +364,28 @@ function home() {
 .status {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 48px;
-  padding: 0 6px;
-  background: var(--carbon);
-  color: var(--chalk);
+  gap: 4px;
+  height: 52px;
+  padding: 0 4px;
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
 .icon {
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
   border: 0;
+  border-radius: var(--r-m);
   background: transparent;
-  color: var(--chalk);
-  font-size: 20px;
+  color: var(--on-navy);
+  font-size: var(--t-l);
   cursor: pointer;
+}
+
+.icon:hover,
+.score:hover {
+  background: var(--navy-up);
 }
 
 .chip {
@@ -381,25 +394,31 @@ function home() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 16px;
 }
 
-.badge,
-.score {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--chalk-60);
-  color: var(--chalk);
-  background: transparent;
+.badge {
+  padding: 2px 8px;
+  border-radius: var(--r-s);
+  background: var(--navy-up);
+  color: var(--on-navy-soft);
+  font-size: var(--t-s);
   white-space: nowrap;
 }
 
 .score {
-  min-height: 44px;
+  min-height: var(--target);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: transparent;
+  color: var(--on-navy);
+  font-size: var(--t-s);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -408,6 +427,16 @@ function home() {
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  padding-top: 8px;
+}
+
+/* The table: a navy block. Narrow side margins keep 338 px for a row of
+   12 cards at 360 px (criterion 38). */
+.board {
+  margin: 0 6px;
+  border-radius: var(--r-l);
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
 .seat-top {
@@ -424,40 +453,50 @@ function home() {
   padding: 0 6px;
 }
 
+/* The lower part of the table holds the hand. */
+.shelf {
+  margin-top: 8px;
+  border-top: 1px solid var(--navy-up);
+}
+
 .strip {
-  margin: 4px 8px 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--parchment);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink);
+  padding: 8px 10px 0;
+  font-size: var(--t-s);
+  color: var(--on-navy-soft);
+}
+
+/* The user's turn: gold and bold on navy (criterion 9). */
+.strip.turn {
+  color: var(--gold);
+  font-weight: 700;
 }
 
 .line {
-  margin: 4px 8px 0;
-  font-size: 12px;
-  color: var(--fired-clay);
+  padding: 4px 10px 0;
+  font-size: var(--t-s);
+  color: var(--on-navy);
 }
 
 .user-marks {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px 10px 0;
-  min-height: 18px;
+  font-size: var(--t-s);
+  line-height: 1.2;
 }
 
 .mark {
   padding: 0 6px;
-  border: 1px solid var(--ink-20);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  border-radius: var(--r-s);
+  background: var(--navy-up);
+  color: var(--on-navy-soft);
 }
 
 .mark.declarer {
-  background: var(--carbon);
-  color: var(--chalk);
+  background: var(--on-navy);
+  color: var(--text);
+  font-weight: 700;
 }
 
 .shown {
@@ -469,54 +508,60 @@ function home() {
   width: 20px;
 }
 
+/* The menu floats over the page: a shadow, no border. */
 .menu {
   position: absolute;
-  top: 48px;
+  top: 52px;
   right: 6px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   min-width: 200px;
-  padding: 6px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: var(--chalk);
-  box-shadow: var(--shadow-clay);
+  padding: 8px;
+  border-radius: var(--r-m);
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
 }
 
 .menu-rules {
-  margin: 4px 8px 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--stone);
+  margin: 4px 8px 8px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .menu-item {
-  min-height: 44px;
+  min-height: var(--target);
   text-align: left;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
+  border-radius: var(--r-s);
   background: transparent;
-  font-family: var(--font-body);
-  font-size: 15px;
+  color: var(--text);
   cursor: pointer;
 }
 
+.menu-item:hover {
+  background: var(--tint);
+}
+
+/* Sheets and the dialog float: white, a shadow, no border. */
 .sheet {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 30;
   max-height: 88dvh;
   overflow-y: auto;
-  max-width: 560px;
+  max-width: var(--column);
   margin: 0 auto;
-  padding: 16px 14px 20px;
+  padding: 16px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: 14px 14px 0 0;
-  background: var(--cream);
-  box-shadow: var(--shadow-clay);
+  gap: 12px;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
 }
 
 .sheet.small {
@@ -524,7 +569,7 @@ function home() {
 }
 
 .sheet h2 {
-  font-size: 19px;
+  font-size: var(--t-l);
 }
 
 .sheet-actions {
@@ -533,22 +578,9 @@ function home() {
   flex-wrap: wrap;
 }
 
-.btn {
+.sheet-actions .btn,
+.sheet > .btn {
   flex: 1;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: var(--chalk);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.btn.primary {
-  background: var(--clay);
-  border-color: var(--clay);
-  color: var(--chalk);
 }
 
 .last {
@@ -561,13 +593,20 @@ function home() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  gap: 4px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
+}
+
+/* The winner of the last trick: a navy ring and the seat name in bold. */
+.last-card.win {
+  color: var(--text);
+  font-weight: 700;
 }
 
 .last-card.win :deep(.card-face) {
-  outline: 3px solid var(--clay);
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
 }
 
 .dialog {
@@ -579,8 +618,12 @@ function home() {
   max-width: 400px;
   margin: 0 auto;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--chalk);
-  box-shadow: var(--shadow-clay);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-radius: var(--r-m);
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
 }
 </style>

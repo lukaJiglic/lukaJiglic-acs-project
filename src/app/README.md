@@ -2,20 +2,20 @@
 
 The Vue 3 web app of Tarok trener (PWA, spec 019). Phone first, Slovenian first. Deployed to GitHub Pages at `https://lukajiglic.github.io/lukaJiglic-acs-project/`.
 
-Built: spec 019 (Home, Settings with About, the setup sheet, the table, the craft look, i18n, the engine worker, the service worker and the manifest), spec 022 (the trained network as the level "Agent") and spec 023 (the review of a finished deal).
+Built: spec 019 (Home, Settings with About, the setup sheet, the table, the C3-B look (spec 035), i18n, the engine worker, the service worker and the manifest), spec 022 (the trained network as the level "Agent") and spec 023 (the review of a finished deal).
 
 ## Layout
 
 - `src/views/`: Home (SC-01), Settings (SC-09), Play (SC-03).
-- `src/components/`: the noise overlay, the page bar.
+- `src/components/`: the page bar, the card face and the table.
 - `src/stores/`: two Pinia stores. `game` holds the game and session data and talks to the engine worker. `table` holds the table's UI state.
 - `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26) and the weights (`model.ts`; spec 022).
 - `src/game/strength.ts`: the temperature steps of the level "Agent" and their lines, from `models/tarok-c1/strength.json`.
 - `src/game/review.ts` and `components/table/DealReviewSections.vue`: the review of a finished deal (spec 023). The engine rebuilds it from the deal's record (`review` in the binding); the page only lays it out.
 - `src/lib/`: hash router, settings (localStorage through VueUse), speeds, motion rules, install hint, service worker registration.
 - `src/i18n/`: `t(key)` and the Slovenian texts. Every visible string has a key.
-- `src/styles/tokens.css`: the palette, named by material. The only file with colour literals.
-- `src/fonts/`: Playfair Display, Lora and Space Mono as woff2, with `OFL.txt`. Copied from the pinned `@fontsource` packages by `scripts/copy-fonts.mjs`.
+- `src/styles/tokens.css`: the C3-B colours (navy, white, gold, red), five type sizes, three radii, three shadows. The only file with colour literals.
+- `src/fonts/`: Atkinson Hyperlegible (400 and 700, latin and latin-ext) as woff2, with `OFL.txt`. Copied from the pinned `@fontsource` package by `scripts/copy-fonts.mjs`.
 - `public/icons/`: the PWA icons, drawn by `scripts/make-icons.py` (standard library).
 - `pwa.config.ts`: the manifest and the service worker options. The weights are precached (`.safetensors`, files up to 16 MiB).
 - `scripts/check-precache.mjs`: after a build, checks that the weights are in the precache and the total is at most 15 MB.

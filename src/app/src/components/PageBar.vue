@@ -1,4 +1,4 @@
-<!-- The carbon bar of a sub-page: back to Home and the page title. -->
+<!-- The navy bar of a sub-page: back to Home and the page title. -->
 <script setup lang="ts">
 import { t } from '../i18n'
 import { goBack } from '../lib/router'
@@ -7,7 +7,7 @@ defineProps<{ title: string }>()
 </script>
 
 <template>
-  <header class="bar">
+  <header class="bar on-navy">
     <div class="bar-inner">
       <button class="back" type="button" :aria-label="t('nav.back')" @click="goBack">←</button>
       <h1>{{ title }}</h1>
@@ -16,11 +16,10 @@ defineProps<{ title: string }>()
 </template>
 
 <style scoped>
+/* A plain navy bar (template C3-B, the Play bar). */
 .bar {
-  background: var(--carbon);
-  color: var(--chalk);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 14px));
-  padding-bottom: 14px;
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
 .bar-inner {
@@ -34,23 +33,28 @@ defineProps<{ title: string }>()
 }
 
 .bar h1 {
-  color: var(--chalk);
-  font-size: 22px;
+  font-size: var(--t-l);
 }
 
 .back {
-  width: 44px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-m);
   background: transparent;
-  color: var(--chalk);
-  font-family: var(--font-mono);
-  font-size: 20px;
+  color: var(--on-navy);
+  font-size: var(--t-l);
+  font-weight: 700;
   cursor: pointer;
 }
 
+.back:hover {
+  background: var(--navy-up);
+}
+
 .back:active {
-  background: var(--ink-20);
+  background: var(--navy-down);
 }
 </style>

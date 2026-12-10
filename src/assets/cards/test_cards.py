@@ -289,11 +289,34 @@ class Criterion16Contrast(unittest.TestCase):
             self.assertNotIn(" id=", f.read_text(encoding="utf-8"), f.name)
 
     def test_contrast(self):
+        # The index sits on the face, or on a tarok's band (spec 035, criterion 13).
         for f in card_files():
             root = parse(f)
-            face = root.find(".//s:rect[@data-part='face']", NS).get("fill")
+            band = root.find("s:path[@data-part='band']", NS)
+            ground = (band if band is not None else root.find(".//s:rect[@data-part='face']", NS)).get("fill")
             ink = index_group(root).get("fill")
-            self.assertGreaterEqual(contrast(ink, face), 4.5, f"{f.name}: {ink} on {face}")
+            self.assertGreaterEqual(contrast(ink, ground), 4.5, f"{f.name}: {ink} on {ground}")
+
+    def test_taroks_have_a_navy_band_behind_the_index(self):
+        # Spec 035, criterion 13: a navy band at the top, covering the index box,
+        # as in template C3-B; suit cards have none. White face, C3-B colours.
+        for idx, f in enumerate(card_files()):
+            root = parse(f)
+            self.assertEqual(root.find(".//s:rect[@data-part='face']", NS).get("fill"), "#ffffff", f.name)
+            bands = root.findall(".//s:path[@data-part='band']", NS)
+            if idx <= 21:
+                self.assertEqual(len(bands), 1, f.name)
+                corner = root.find(".//s:g[@transform='rotate(180 100 150)']", NS)
+                self.assertGreaterEqual(contrast(corner.get("fill"), "#ffffff"), 4.5, f.name)
+                self.assertEqual(bands[0].get("fill"), "#1b2a41", f.name)
+                # The band's path: its vertical extent from the V command and the corners.
+                d = bands[0].get("d")
+                self.assertTrue(d.startswith("M2 16A14 14 0 0 1 16 2H184"), f.name)
+                bottom = float(d.split("V")[1].split("H")[0])
+                self.assertGreaterEqual(bottom, 0.33 * 300, f.name)
+            else:
+                self.assertEqual(bands, [], f.name)
+                self.assertIn(index_group(root).get("fill"), ("#1b2a41", "#c23b30"), f.name)
 
     def suit_marks(self) -> dict[str, list[list[bool]]]:
         marks: dict[str, list[list[bool]]] = {s: [] for s in SUITS}
@@ -354,7 +377,7 @@ class Criterion16Contrast(unittest.TestCase):
                 self.assertFalse(at(m, 0.33, 0.4) or at(m, 0.67, 0.4), s)  # gaps
 
     def test_two_colour_families(self):
-        # D176 E (a): srce and karo in clay, pik and križ in carbon.
+        # D176 E (a): two colour families; spec 035: srce and karo red, pik and križ navy.
         fills = {}
         for f in card_files():
             g = index_group(parse(f))

@@ -96,3 +96,4 @@ Long runs and monitors · Rust forward pass and golden test · WASM build and pa
 2. Spec 033: the evaluation suite, six parts (D215).
 3. Trials, each run asked first (D208): two bigger transformers, 6 × 256 and 6 × 384 with feed-forward 1,536 (D213); search in play for the early decisions, suit symmetry, `rule-v0` in the opponent pool, learning-rate decay, longer training (D214). Spec 034 built the three training improvements (D229); the 6 × 256 run (D230) uses them. Spec 033 is built during that run (D232).
 4. Specs 025 to 030 as numbered in D196.
+5. Spec 035, the app's new look (template C3-B, D239 to D241), was put ahead of these on 2026-12-10 and goes live when CI passes (D241).

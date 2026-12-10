@@ -64,25 +64,26 @@ onMounted(() => enterStagger(tileEls.value))
 
 <template>
   <div class="home">
-    <header class="band" data-test="band">
-      <div class="band-inner">
-        <h1>{{ t('app.name') }}</h1>
-        <span class="net" data-test="net" :class="{ off: !online }">
-          {{ online ? t('net.online') : t('net.offline') }}
-        </span>
+    <header class="head on-navy" :class="{ lifted: game.resumable }" data-test="band">
+      <div class="head-inner">
+        <div class="head-top">
+          <h1>{{ t('app.name') }}</h1>
+          <span class="net" data-test="net" :class="{ off: !online }">
+            {{ online ? t('net.online') : t('net.offline') }}
+          </span>
+        </div>
+        <p v-if="firstRun" class="intro" data-test="intro">{{ t('home.intro') }}</p>
       </div>
     </header>
 
     <main class="column body" data-test="page">
       <button v-if="game.resumable" class="resume" type="button" data-test="resume" @click="resume">
         <span class="resume-title">{{ t('home.resume') }}</span>
-        <span class="resume-line">
+        <span class="resume-line num">
           {{ t('home.resumeLine', { mode: t('mode.play'), deal: game.resumable.deal, score: signed(game.resumable.score) }) }}
         </span>
         <span class="resume-arrow" aria-hidden="true">→</span>
       </button>
-
-      <p v-if="firstRun" class="intro" data-test="intro">{{ t('home.intro') }}</p>
 
       <nav class="tiles">
         <button
@@ -124,14 +125,16 @@ onMounted(() => enterStagger(tileEls.value))
       <aside v-if="showInstall" class="install" data-test="install">
         <p>{{ t('install.text') }}</p>
         <div class="install-actions">
-          <button type="button" class="install-go" @click="install.install()">{{ t('install.action') }}</button>
-          <button type="button" class="install-no" data-test="install-dismiss" @click="dismissInstall">
+          <button type="button" class="btn btn-secondary install-go" @click="install.install()">
+            {{ t('install.action') }}
+          </button>
+          <button type="button" class="link install-no" data-test="install-dismiss" @click="dismissInstall">
             {{ t('install.dismiss') }}
           </button>
         </div>
       </aside>
 
-      <footer class="footer" data-test="footer">
+      <footer class="footer num" data-test="footer">
         <span data-test="app-version">{{ t('footer.app', { version: APP_VERSION }) }}</span>
         <span v-if="game.engineVersion">{{ t('footer.engine', { version: game.engineVersion }) }}</span>
         <span data-test="footer-model">{{ modelText }}</span>
@@ -141,274 +144,248 @@ onMounted(() => enterStagger(tileEls.value))
 </template>
 
 <style scoped>
-.band {
-  background: var(--carbon);
-  color: var(--chalk);
-  min-height: var(--band-height);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 40px));
-  padding-bottom: 40px;
+/* The navy header (template C3-B, Home). With a session to resume, it
+   leaves room at the bottom for the floating panel. */
+.head {
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
-.band-inner {
+.head-inner {
   max-width: var(--column);
   margin: 0 auto;
-  padding: 28px 16px 0;
+  padding: 36px 16px 28px;
+}
+
+.head.lifted .head-inner {
+  padding-bottom: 64px;
+}
+
+.head-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
 
-.band h1 {
-  color: var(--chalk);
-  font-size: 34px;
-  letter-spacing: 0.01em;
+.head h1 {
+  font-size: var(--t-xxl);
+}
+
+.intro {
+  margin-top: 12px;
+  max-width: 30ch;
+  color: var(--on-navy-soft);
 }
 
 .net {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--chalk-60);
+  font-size: var(--t-s);
+  color: var(--on-navy-soft);
   white-space: nowrap;
 }
 
+/* The dot repeats the word: filled online, hollow offline. */
 .net::before {
   content: '';
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--sage);
+  background: var(--on-navy-soft);
+  box-shadow: inset 0 0 0 2px var(--on-navy-soft);
   vertical-align: 1px;
 }
 
 .net.off::before {
-  background: var(--clay);
+  background: transparent;
 }
 
 .body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 4px;
-  padding-bottom: 28px;
+  padding-top: 16px;
+  padding-bottom: 32px;
 }
 
-.intro {
-  margin: 0;
-  color: var(--stone);
-  font-style: italic;
-}
-
+/* The session panel floats over the bottom of the header: white, a
+   shadow, no border. */
 .resume {
+  position: relative;
+  margin-top: -56px;
   display: grid;
   grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  padding: 16px;
   text-align: left;
-  gap: 2px 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--ink-20);
-  border-left: 4px solid var(--clay);
-  border-radius: var(--radius);
-  background: var(--chalk);
-  box-shadow: var(--shadow-clay-small);
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
   cursor: pointer;
 }
 
+.resume:active {
+  transform: translateY(1px);
+}
+
 .resume-title {
-  font-family: var(--font-display);
+  font-size: var(--t-l);
   font-weight: 700;
-  font-size: 20px;
-  color: var(--carbon);
 }
 
 .resume-line {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--stone);
   grid-column: 1;
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .resume-arrow {
   grid-row: 1 / span 2;
   grid-column: 2;
   align-self: center;
-  font-family: var(--font-mono);
-  color: var(--clay);
-  font-size: 20px;
+  display: grid;
+  place-items: center;
+  width: var(--button);
+  height: var(--button);
+  border-radius: var(--r-m);
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: var(--t-l);
+  font-weight: 700;
 }
 
+.resume:hover .resume-arrow {
+  background: var(--navy-up);
+}
+
+.resume:active .resume-arrow {
+  background: var(--navy-down);
+}
+
+/* The modes: a list with dividers. */
 .tiles {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .tile {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 16px;
   align-items: center;
-  gap: 14px;
-  min-height: 92px;
-  padding: 14px 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 4px;
   text-align: left;
-  border: 1px solid var(--ink-10);
-  border-radius: var(--radius);
-  background: var(--chalk);
-  box-shadow: var(--shadow-clay-small);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
   cursor: pointer;
-  /* Hover and press move the tile with the translate property, apart from
-     the transform that GSAP sets on entrance, so the two never fight. */
-  transition: translate 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease;
+}
+
+.tile:last-child {
+  border-bottom: 0;
 }
 
 .tile:not(.dim):hover {
-  translate: 0 -2px;
-  box-shadow: var(--shadow-clay);
+  background: var(--tint);
 }
 
 .tile:not(.dim):active {
-  translate: 0 1px;
+  background: var(--line);
 }
 
 .tile.dim {
   cursor: default;
-  box-shadow: none;
-  background: var(--parchment);
 }
 
-.tile.dim .swatch,
-.tile.dim .tile-text {
-  opacity: 0.55;
-}
-
+/* The mark: navy for the mode that is built, tint for the ones to come. */
 .swatch {
-  flex: none;
-  width: 48px;
-  height: 64px;
-  border-radius: 6px;
-  border: 3px solid var(--chalk);
-  outline: 1px solid var(--ink-20);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-s);
+  background: var(--tint);
 }
 
-.swatch.sage {
-  background: var(--sage);
-}
-
-.swatch.clay {
-  background: var(--clay);
-}
-
-.swatch.ochre {
-  background: var(--ochre);
+.tile:not(.dim) .swatch {
+  background: var(--navy);
 }
 
 .tile-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
   min-width: 0;
 }
 
 .tile-title {
-  font-family: var(--font-display);
+  font-size: var(--t-l);
   font-weight: 700;
-  font-size: 22px;
-  color: var(--carbon);
+  line-height: 1.15;
 }
 
 .tile-line {
-  font-size: 14px;
-  color: var(--ink);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .soon {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink);
-  border: 1px solid var(--ink-20);
-  border-radius: 999px;
-  padding: 2px 8px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
   white-space: nowrap;
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--ink-20);
-  border-radius: 999px;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.link.dim {
-  color: var(--stone);
-  cursor: default;
-}
-
-.link .soon {
-  border: 0;
-  padding: 0;
-}
-
+/* The install hint: a group on tint. */
 .install {
-  padding: 14px 16px;
-  border: 1px dashed var(--ink-20);
-  border-radius: var(--radius);
-  background: var(--parchment);
+  padding: 12px 16px;
+  border-radius: var(--r-m);
+  background: var(--tint);
 }
 
 .install p {
-  margin: 0 0 10px;
-  font-size: 14px;
+  margin: 0 0 12px;
+  font-size: var(--t-s);
 }
 
 .install-actions {
   display: flex;
-  gap: 8px;
-}
-
-.install-go,
-.install-no {
-  min-height: 44px;
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.install-go {
-  border: 0;
-  background: var(--carbon);
-  color: var(--chalk);
+  align-items: center;
+  gap: 16px;
 }
 
 .install-no {
-  border: 1px solid var(--ink-20);
-  background: transparent;
+  font-size: var(--t-m);
+}
+
+/* The footer links and the versions. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.links .link {
+  gap: 6px;
+  color: var(--text);
+}
+
+.links .link.dim {
+  color: var(--text-soft);
+  text-decoration: none;
+  cursor: default;
 }
 
 .footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--stone);
+  gap: 4px 16px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 </style>

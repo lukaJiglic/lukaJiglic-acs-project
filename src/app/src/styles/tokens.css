@@ -1,41 +1,49 @@
-/* Design tokens of Tarok trener (spec 019, criterion 19; D60).
-   The only file with colour literals. Colours are named by material;
-   greys lean warm. --fired-clay is clay one step darker, chosen by the
-   user on 2026-12-01 so the red suits reach 4.5:1 on the card face. */
+/* Design tokens of Tarok trener (spec 035; template C3-B, D239, D240).
+   The only file with colour literals (spec 019, criterion 19).
+   Colours have fixed roles; see docs/design/README.md section 8. */
 :root {
-  /* Backgrounds: cream, parchment, chalk. */
-  --cream: #f5efe4;
-  --parchment: #ece2cf;
-  --chalk: #faf6ee;
+  /* Ground and structure. */
+  --ground: #ffffff; /* the page */
+  --navy: #1b2a41; /* structure, the primary button, the table */
+  --navy-up: #2b3d5a; /* a raised surface on navy, hover */
+  --navy-down: #131f31; /* pressed */
+  --tint: #eef2f7; /* grouped content on white */
+  --line: #dfe4ec; /* dividers only */
 
-  /* Text: carbon (headings), ink (body), stone (muted). */
-  --carbon: #231f1b;
-  --ink: #3a332c;
-  --stone: #74695c;
+  /* Text. */
+  --text: #1b2a41;
+  --text-soft: #5b667a; /* 5.8:1 on white, 5.2:1 on tint */
+  --on-navy: #f4f6fa;
+  --on-navy-soft: #b8c3d6; /* 8.1:1 on navy */
 
-  /* Accents: clay strong and rare, sage soft. */
-  --clay: #c4532a;
-  --fired-clay: #a5421f;
-  --sage: #7a8f6e;
-  --ochre: #b8893a;
+  /* Accents with one job each. */
+  --gold: #e3a92b; /* your turn, playable, partner: only on navy (6.9:1) */
+  --gold-dark: #b7821a; /* focus on white (3.4:1) */
+  --red: #c23b30; /* red suits and negative scores only */
+  --slot: #8d9ab0; /* an empty trick slot on navy */
 
-  /* Ink tints for borders, never black alpha. */
-  --ink-05: rgba(58, 51, 44, 0.05);
-  --ink-10: rgba(58, 51, 44, 0.1);
-  --ink-20: rgba(58, 51, 44, 0.2);
-  --chalk-60: rgba(250, 246, 238, 0.6);
+  /* Shadows: only things that float, and cards (criterion 7). */
+  --shadow-float: 0 8px 20px -8px rgba(19, 31, 49, 0.35);
+  --shadow-card: 0 1px 2px rgba(19, 31, 49, 0.25);
+  --shadow-lift: 0 4px 10px rgba(19, 31, 49, 0.35);
 
-  /* Clay-tinted shadows (criterion 22). */
-  --shadow-clay: 0 6px 18px rgba(196, 83, 42, 0.2);
-  --shadow-clay-small: 0 2px 6px rgba(196, 83, 42, 0.18);
+  /* One family (criterion 4). */
+  --font: 'Atkinson Hyperlegible', Verdana, sans-serif;
 
-  /* Type: three roles, never crossed (criterion 20). */
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-body: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-mono: 'Space Mono', ui-monospace, 'Courier New', monospace;
+  /* Five type sizes, base 16, ratio about 1.2 (criterion 2). */
+  --t-s: 14px;
+  --t-m: 16px;
+  --t-l: 19px;
+  --t-xl: 23px;
+  --t-xxl: 34px;
+
+  /* Three radii. */
+  --r-s: 4px;
+  --r-m: 8px;
+  --r-l: 14px;
 
   /* Layout. */
   --column: 560px;
-  --radius: 10px;
-  --band-height: 132px;
+  --button: 48px;
+  --target: 44px;
 }

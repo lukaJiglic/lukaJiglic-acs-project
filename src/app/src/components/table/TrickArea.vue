@@ -23,6 +23,14 @@ const shown = computed(() => {
 })
 const gift = computed(() => props.pause?.trick.gift ?? null)
 
+/** The places of the trick still empty in play: drawn as dashed outlines (template C3-B). */
+const PLACES: Position[] = ['bottom', 'left', 'top', 'right']
+const empty = computed(() => {
+  if (props.pause || props.view.phase !== 'play') return []
+  const taken = new Set(shown.value.map((c) => positionOf(c.seat)))
+  return PLACES.filter((p) => !taken.has(p))
+})
+
 /** T-4: the talon in packets of the contract size, while the engine shows it. */
 const packets = computed(() => {
   const talon = props.view.talon
@@ -88,6 +96,7 @@ watch(
     <p v-else-if="showTalonLine" class="talon-hidden">{{ t('table.talonHidden') }}</p>
 
     <div v-else class="trick" data-test="trick">
+      <div v-for="p in empty" :key="`empty-${p}`" class="empty" :class="`at-${p}`" aria-hidden="true"></div>
       <div
         v-for="c in shown"
         :key="`${c.seat}-${c.card}`"
@@ -101,12 +110,14 @@ watch(
         </div>
       </div>
       <div v-if="gift !== null" class="gift" data-test="klop-gift"><CardFace :card="gift" /></div>
-      <button v-if="pause?.tap" type="button" class="tap" data-test="tap-to-go" @click="emit('tap')">{{ t('table.tapToGo') }}</button>
+      <button v-if="pause?.tap" type="button" class="tap btn btn-secondary" data-test="tap-to-go" @click="emit('tap')">{{ t('table.tapToGo') }}</button>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The centre of the navy table (template C3-B): cards in the trick, empty
+   places as dashed --slot outlines, the talon packets on --navy-up. */
 .centre {
   position: relative;
   flex: 1;
@@ -114,6 +125,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--on-navy);
 }
 
 .trick {
@@ -122,13 +134,20 @@ watch(
   height: 196px;
 }
 
-.slot {
+.slot,
+.empty {
   position: absolute;
   width: 48px;
 }
 
 .slot-card {
   width: 100%;
+}
+
+.empty {
+  aspect-ratio: 2 / 3;
+  border: 2px dashed var(--slot);
+  border-radius: var(--r-s);
 }
 
 .at-bottom {
@@ -151,22 +170,24 @@ watch(
   top: 62px;
 }
 
+/* The lead card: a small dot above it. */
 .slot.lead::after {
   content: '';
   position: absolute;
   left: 50%;
-  top: -7px;
+  top: -8px;
   width: 6px;
   height: 6px;
   margin-left: -3px;
   border-radius: 50%;
-  background: var(--clay);
+  background: var(--on-navy-soft);
 }
 
+/* The winner of a finished trick: a light ring. */
 .slot.winner .slot-card {
-  outline: 3px solid var(--clay);
-  outline-offset: 1px;
-  border-radius: 6px;
+  outline: 3px solid var(--on-navy);
+  outline-offset: 2px;
+  border-radius: var(--r-s);
 }
 
 .gift {
@@ -181,33 +202,30 @@ watch(
   position: absolute;
   left: -40px;
   right: -40px;
-  bottom: -48px;
-  min-height: 44px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: var(--chalk);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink);
-  cursor: pointer;
+  bottom: -56px;
 }
 
 .talon {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   max-width: 320px;
 }
 
 .packet {
   display: flex;
   gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: var(--chalk);
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--navy-up);
   cursor: pointer;
+}
+
+/* A packet the user may take: ringed in gold, like a playable card. */
+.packet:not(:disabled) {
+  box-shadow: 0 0 0 3px var(--gold);
 }
 
 .packet:disabled {
@@ -215,7 +233,8 @@ watch(
 }
 
 .packet.taken {
-  outline: 2px solid var(--clay);
+  outline: 3px solid var(--on-navy);
+  outline-offset: 2px;
 }
 
 .talon-card {
@@ -223,8 +242,7 @@ watch(
 }
 
 .talon-hidden {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--on-navy-soft);
 }
 </style>

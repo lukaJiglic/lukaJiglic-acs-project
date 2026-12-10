@@ -142,11 +142,11 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
           </h3>
           <ul>
             <li v-for="l in resultLines(result, s)" :key="l.key" data-test="line">
-              <span>{{ lineText(l) }}</span><span class="num">{{ signed(l.value) }}</span>
+              <span>{{ lineText(l) }}</span><span class="num" :class="{ neg: l.value < 0 }">{{ signed(l.value) }}</span>
             </li>
           </ul>
           <p class="entry" data-test="entry">
-            <span>{{ t('result.entry') }}</span><span class="num">{{ signed(result.entries[s]) }}</span>
+            <span>{{ t('result.entry') }}</span><span class="num" :class="{ neg: result.entries[s] < 0 }">{{ signed(result.entries[s]) }}</span>
           </p>
         </div>
       </div>
@@ -160,29 +160,31 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
 </template>
 
 <style scoped>
+/* Spec 035, criterion 12: tokens, the type scale and C3-B panels. Space
+   first, the seats' lines on tint, a line only between the folding sections.
+   Scores use tabular figures; negatives are red and keep their minus sign. */
 .result {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 h2 {
-  font-size: 20px;
+  font-size: var(--t-l);
 }
 
 .facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 12px;
+  gap: 4px 16px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-m);
+  align-items: baseline;
 }
 
 dt {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--stone);
-  padding-top: 3px;
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 dd {
@@ -191,16 +193,16 @@ dd {
 
 .note {
   margin: 0;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--fired-clay);
+  padding: 12px 16px;
+  border-radius: var(--r-m);
+  background: var(--tint);
+  font-size: var(--t-s);
 }
 
 .kontras {
   margin: 0;
-  padding-left: 18px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  padding-left: 20px;
+  font-size: var(--t-s);
 }
 
 .seats {
@@ -210,63 +212,62 @@ dd {
 }
 
 .seat-lines {
-  padding: 8px;
-  border: 1px solid var(--ink-10);
-  border-radius: 8px;
-  background: var(--chalk);
+  padding: 8px 12px;
+  border-radius: var(--r-m);
+  background: var(--tint);
 }
 
 h3 {
-  font-size: 15px;
+  font-size: var(--t-m);
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 4px;
 }
 
 .radelc {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--fired-clay);
+  font-size: var(--t-s);
+  font-weight: 400;
+  color: var(--text-soft);
 }
 
 ul {
   list-style: none;
   margin: 4px 0;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--t-s);
 }
 
 li,
 .entry {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
-}
-
-.num {
-  font-family: var(--font-mono);
+  gap: 8px;
 }
 
 .entry {
   margin: 0;
   padding-top: 4px;
-  border-top: 1px solid var(--ink-20);
+  border-top: 1px solid var(--line);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--t-m);
 }
 
 .klop-rule {
   grid-column: 1 / -1;
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .diff {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.klop-seat {
+  font-variant-numeric: tabular-nums;
 }
 
 .klop-seat + .klop-seat::before {
@@ -274,22 +275,45 @@ li,
 }
 
 .score {
-  border: 1px solid var(--ink-10);
-  border-radius: 8px;
-  padding: 6px 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .score summary {
-  font-family: var(--font-display);
-  font-size: 15px;
+  font-weight: 700;
+  font-size: var(--t-m);
   cursor: pointer;
-  min-height: 32px;
+  min-height: var(--target);
   display: flex;
   align-items: center;
-  margin-bottom: 4px;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+.score summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The fold mark: a chevron drawn with two borders. */
+.score summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--text-soft);
+  border-bottom: 2px solid var(--text-soft);
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+.score[open] summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
 }
 
 .quiet {
-  color: var(--stone);
+  padding: 0;
+  background: transparent;
+  color: var(--text-soft);
 }
 </style>

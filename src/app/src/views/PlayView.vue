@@ -145,7 +145,7 @@ async function start() {
         </div>
         <p class="note">{{ t('setup.rulesFixed') }}</p>
 
-        <button type="button" class="start" data-test="start" :disabled="starting || !game.client" @click="start">
+        <button type="button" class="btn btn-primary start" data-test="start" :disabled="starting || !game.client" @click="start">
           {{ t('setup.start') }}
         </button>
       </section>
@@ -154,30 +154,29 @@ async function start() {
 </template>
 
 <style scoped>
+/* Spec 035, criterion 12 and template C3-B: no box around the setup;
+   space first, then tint for the choices, then a line for the rules. */
 .page {
-  padding-top: 8px;
+  padding-top: 16px;
   padding-bottom: 32px;
 }
 
 .notice {
-  margin: 0 0 10px;
-  font-size: 14px;
-  color: var(--fired-clay);
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-m);
+  background: var(--tint);
+  font-size: var(--t-s);
 }
 
 .sheet {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 16px;
-  border: 1px solid var(--ink-10);
-  border-radius: var(--radius);
-  background: var(--chalk);
-  box-shadow: var(--shadow-clay-small);
+  gap: 16px;
 }
 
 h2 {
-  font-size: 19px;
+  font-size: var(--t-l);
 }
 
 .levels {
@@ -186,66 +185,75 @@ h2 {
   gap: 8px;
 }
 
-.level {
+/* A choice: a tint panel; the chosen one is white with a navy ring
+   (aria-pressed and the ring, not colour alone). */
+.level,
+.step {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 14px;
+  min-height: var(--target);
   text-align: left;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: transparent;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--tint);
+  color: var(--text);
   cursor: pointer;
 }
 
-.level[aria-pressed='true'] {
-  border: 2px solid var(--carbon);
-  padding: 11px 13px;
-  background: var(--parchment);
+.level {
+  padding: 12px 16px;
+}
+
+.step {
+  padding: 8px 16px;
+}
+
+.level:hover:not(:disabled),
+.step:hover {
+  background: var(--line);
+}
+
+.level:active:not(:disabled),
+.step:active {
+  background: var(--line);
+  opacity: 1;
+  transform: translateY(1px);
+}
+
+.level[aria-pressed='true'],
+.step[aria-pressed='true'] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.level:disabled {
+  cursor: default;
+  color: var(--text-soft);
 }
 
 .level-title {
-  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
-  color: var(--carbon);
+  font-size: var(--t-l);
+  line-height: 1.2;
 }
 
 .level-text {
-  font-size: 14px;
+  font-size: var(--t-s);
 }
 
 .level-line {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .steps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-left: 16px;
   padding-left: 12px;
-  border-left: 2px solid var(--ink-10);
-}
-
-.step {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  text-align: left;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.step[aria-pressed='true'] {
-  border: 2px solid var(--clay);
-  padding: 7px 11px;
-  background: var(--parchment);
+  border-left: 2px solid var(--line);
 }
 
 .step-head {
@@ -256,65 +264,42 @@ h2 {
 }
 
 .step-name {
-  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 16px;
-  color: var(--carbon);
+  font-size: var(--t-m);
 }
 
 .step-shown {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.level:disabled {
-  cursor: default;
-  opacity: 0.6;
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
 }
 
 .rules {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding-top: 10px;
-  border-top: 1px solid var(--ink-10);
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .rules-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .rules-value {
-  font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--t-m);
+  font-weight: 700;
 }
 
 .note {
   margin: 0;
-  font-size: 13px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .start {
-  min-height: 48px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--clay);
-  color: var(--chalk);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
-  box-shadow: var(--shadow-clay-small);
-}
-
-.start:disabled {
-  background: var(--ink-20);
-  color: var(--stone);
-  box-shadow: none;
-  cursor: default;
+  width: 100%;
+  margin-top: 8px;
 }
 </style>

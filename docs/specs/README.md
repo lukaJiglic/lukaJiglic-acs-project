@@ -60,3 +60,4 @@ Tool and model: ...
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | approved 2026-12-07 (D209 to D212); part 1 built 2026-12-08; part 1b (temperature steps, D217 to D224) built 2026-12-08; then parts 2 and 3 |
+| 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |

@@ -37,17 +37,24 @@ const radelciLabel = (n: number) => `${t('session.radelci')} ${n}`
             {{ row.deal }}
           </button>
         </td>
-        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num">{{ signed(row.entries[s]) }}</td>
+        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: row.entries[s] < 0 }">{{ signed(row.entries[s]) }}</td>
       </tr>
       <tr v-if="info.ended" class="penalty" data-test="penalty-row">
         <td>{{ t('session.penalty') }}</td>
-        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num">{{ signed(info.ended.penalty[s]) }}</td>
+        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: info.ended.penalty[s] < 0 }">
+          {{ signed(info.ended.penalty[s]) }}
+        </td>
       </tr>
     </tbody>
     <tfoot>
       <tr data-test="totals-row">
         <td>{{ info.ended ? t('session.final') : t('session.total') }}</td>
-        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num total">
+        <td
+          v-for="s in [0, 1, 2, 3]"
+          :key="s"
+          class="num total"
+          :class="{ neg: (info.ended ? info.ended.totals[s] : info.totals[s]) < 0 }"
+        >
           {{ signed(info.ended ? info.ended.totals[s] : info.totals[s]) }}
         </td>
       </tr>
@@ -56,17 +63,20 @@ const radelciLabel = (n: number) => `${t('session.radelci')} ${n}`
 </template>
 
 <style scoped>
+/* The session table on white (template C3-B): thin dividers, tabular
+   figures, negative scores in red (they also carry the minus sign),
+   radelci as navy dots. */
 .sheet-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-  padding: 5px 4px;
-  border-bottom: 1px solid var(--ink-10);
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
   text-align: right;
 }
 
@@ -77,13 +87,14 @@ td:first-child {
 
 th {
   vertical-align: bottom;
+  font-weight: 400;
+  color: var(--text-soft);
 }
 
 .name {
   display: block;
-  font-family: var(--font-display);
-  font-size: 13px;
-  color: var(--carbon);
+  font-weight: 700;
+  color: var(--text);
 }
 
 .dots {
@@ -94,35 +105,36 @@ th {
 }
 
 .dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--clay);
-}
-
-.penalty td {
-  color: var(--fired-clay);
+  background: var(--navy);
 }
 
 .total {
   font-weight: 700;
-  color: var(--carbon);
+}
+
+.neg {
+  color: var(--red);
 }
 
 tfoot td {
-  border-top: 2px solid var(--ink-20);
+  border-top: 2px solid var(--navy);
   border-bottom: 0;
 }
 
+/* The deal number opens its review: a text button that reaches 44 px. */
 .open {
   font: inherit;
-  color: var(--clay);
+  color: var(--text);
   text-decoration: underline;
+  text-underline-offset: 3px;
   background: none;
   border: 0;
-  padding: 4px 6px;
-  min-width: 32px;
-  min-height: 32px;
+  padding: 0 8px;
+  min-width: var(--target);
+  min-height: var(--target);
   cursor: pointer;
 }
 </style>

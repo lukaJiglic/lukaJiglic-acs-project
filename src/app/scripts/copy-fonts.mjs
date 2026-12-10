@@ -1,19 +1,16 @@
-// Copies the self-hosted fonts (spec 019, criterion 20) from the pinned
-// @fontsource packages into src/fonts, with one OFL.txt for all three.
+// Copies the self-hosted font (spec 035, criterion 4; spec 019, criterion 20)
+// from the pinned @fontsource package into src/fonts, with its OFL.txt.
 // Latin and Latin Extended only (č, š, ž). Run from src/app:
 //   node scripts/copy-fonts.mjs
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
 const OUT = join(APP, 'src', 'fonts')
-const FONTS = [
-  ['playfair-display', ['700-normal']],
-  ['lora', ['400-normal', '400-italic', '700-normal']],
-  ['space-mono', ['400-normal', '700-normal']],
-]
+const FONTS = [['atkinson-hyperlegible', ['400-normal', '700-normal']]]
 
+rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 const licences = []
 for (const [pkg, styles] of FONTS) {

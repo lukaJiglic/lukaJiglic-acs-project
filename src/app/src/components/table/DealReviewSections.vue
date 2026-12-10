@@ -127,92 +127,116 @@ function factText(a: Announcement): string {
 </template>
 
 <style scoped>
+/* Spec 035, criterion 12: tokens, the type scale and C3-B panels. The
+   sections are a list with thin dividers; the talon packets sit on tint;
+   the taken packet and the trick winner carry a navy ring and a word. */
 .review {
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 details {
-  border: 1px solid var(--ink-10);
-  border-radius: 8px;
-  background: var(--chalk);
-  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+details[open] {
+  padding-bottom: 12px;
 }
 
 summary {
-  font-family: var(--font-display);
-  font-size: 15px;
+  font-weight: 700;
+  font-size: var(--t-m);
   cursor: pointer;
-  min-height: 32px;
+  min-height: var(--target);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The fold mark: a chevron drawn with two borders. */
+summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--text-soft);
+  border-bottom: 2px solid var(--text-soft);
+  transform: rotate(45deg) translate(-2px, -2px);
+}
+
+details[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
 }
 
 .lines {
   margin: 4px 0 0;
-  padding-left: 16px;
-  font-size: 13px;
+  padding-left: 20px;
+  font-size: var(--t-s);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .fact {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
-.outcome.made {
-  color: var(--sage);
-}
-
+/* The outcome is a word; weight sets it apart, not colour. */
+.outcome.made,
 .outcome.failed {
-  color: var(--fired-clay);
+  font-weight: 700;
 }
 
 .quiet {
   margin: 4px 0 0;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
 }
 
 .packets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-top: 4px;
 }
 
 .packet {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px;
-  border: 1px dashed var(--ink-20);
-  border-radius: 6px;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--r-m);
+  background: var(--tint);
 }
 
 .packet.taken {
-  border-style: solid;
-  border-color: var(--clay);
+  box-shadow: inset 0 0 0 2px var(--navy);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
 }
 
 .label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  color: var(--text-soft);
   min-width: 56px;
+}
+
+.packet .label {
+  color: var(--text);
 }
 
 .cards {
@@ -232,7 +256,7 @@ summary {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .trick {
@@ -243,8 +267,8 @@ summary {
 }
 
 .n {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
   width: 24px;
   align-self: center;
 }
@@ -253,28 +277,34 @@ summary {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 2px;
-  border-radius: 5px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--r-s);
 }
 
 .play.wins {
-  outline: 2px solid var(--clay);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 2px var(--navy);
 }
 
-.play.gift {
-  opacity: 0.75;
+/* A card from the talon is dimmed; its word stays at full contrast. */
+.play.gift .mini {
+  opacity: 0.6;
 }
 
 .who {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--stone);
+  font-size: var(--t-s);
+  line-height: 1.2;
+  color: var(--text-soft);
+}
+
+.play.wins .who {
+  color: var(--text);
 }
 
 .winner {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--t-s);
+  font-weight: 700;
   align-self: center;
   margin-left: 4px;
 }

@@ -1,6 +1,7 @@
 <!-- The user's hand (criteria 37, 38; D92): taroks above, suits below,
-     sorted; legal cards full strength, the others dimmed. Each card keeps a
-     tap strip of at least 26 px, where its index shows. -->
+     sorted; playable cards raised and ringed in gold, the others dimmed
+     (spec 035, criterion 9). Each card keeps a tap strip of at least 26 px,
+     where its index shows. -->
 <script setup lang="ts">
 import { useElementSize } from '@vueuse/core'
 import { computed, ref } from 'vue'
@@ -58,7 +59,11 @@ const enabled = (card: number) => {
         :key="card"
         type="button"
         class="hand-card"
-        :class="{ dim: mode !== 'none' && !legal.includes(slotOf(card) ?? -1), lifted: lifted === card }"
+        :class="{
+          dim: mode !== 'none' && !legal.includes(slotOf(card) ?? -1),
+          legal: enabled(card),
+          lifted: lifted === card,
+        }"
         :style="{ marginLeft: k === 0 ? '0px' : `${step(row.length) - cardW}px` }"
         :data-card="card"
         :data-slot="slotOf(card) ?? undefined"
@@ -74,11 +79,13 @@ const enabled = (card: number) => {
 </template>
 
 <style scoped>
+/* The hand lies on the navy shelf of the table (template C3-B). The side
+   padding stays small: a row of 12 cards needs 338 px at 360 px (criterion 38). */
 .hand {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 8px 4px;
+  gap: 10px;
+  padding: 12px 4px 8px;
   min-width: 0;
 }
 
@@ -93,6 +100,7 @@ const enabled = (card: number) => {
   width: var(--card-w);
   padding: 0;
   border: 0;
+  border-radius: var(--r-s);
   background: none;
   cursor: pointer;
   transition: translate 0.12s ease;
@@ -103,11 +111,27 @@ const enabled = (card: number) => {
 }
 
 .hand-card.dim {
-  filter: saturate(0.4) brightness(0.92);
-  opacity: 0.55;
+  /* 0.6 keeps a navy index and a tarok numeral at 4.5:1 or more (spec 035 review). */
+  opacity: 0.6;
 }
 
+/* Keyboard focus: a light ring further out, so it stays apart from the gold ring of a playable card. */
+.hand-card:focus-visible {
+  outline: 3px solid var(--on-navy);
+  outline-offset: 6px;
+}
+
+/* Playable: raised and ringed (colour is never the only signal). */
+.hand-card.legal {
+  translate: 0 -8px;
+}
+
+.hand-card.legal :deep(.card-face) {
+  box-shadow: 0 0 0 3px var(--gold), var(--shadow-lift);
+}
+
+/* The card picked with the first tap rises further. */
 .hand-card.lifted {
-  translate: 0 -12px;
+  translate: 0 -20px;
 }
 </style>

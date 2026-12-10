@@ -27,9 +27,11 @@ describe('criterion 57: the manifest', () => {
     expect(manifest.orientation).toBe('portrait')
   })
 
-  it('takes its colours from the tokens', () => {
-    expect(manifest.theme_color).toBe(token('carbon'))
-    expect(manifest.background_color).toBe(token('cream'))
+  it('takes its colours from the tokens (spec 035)', () => {
+    expect(manifest.theme_color).toBe(token('navy'))
+    expect(manifest.background_color).toBe(token('ground'))
+    const html = readFileSync(join(APP, 'index.html'), 'utf8')
+    expect(html).toContain(`<meta name="theme-color" content="${token('navy')}" />`)
   })
 
   it('has icons at 192 and 512 px and a maskable icon, all present', () => {

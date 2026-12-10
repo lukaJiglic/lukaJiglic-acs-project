@@ -1,7 +1,9 @@
-// Style checks of spec 019, criteria 19, 20 and 24.
+// Style checks of spec 019, criteria 19 and 24, and spec 035, criterion 5
+// (which replaces spec 019's criterion 20, D240).
 //
 //   19: no colour literal in a .vue or .css file outside the token file.
-//   20: no sans-serif family in any stylesheet (nor in index.html).
+//   035/5: only the token --font names a family; font sizes come from the
+//          five --t-* tokens; font weights are 400 or 700.
 //   24: no text literal in a template outside the i18n calls.
 //
 // Run from src/app:  node scripts/check-style.mjs
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
 export const TOKEN_FILE = 'src/styles/tokens.css'
+export const FONT_FILE = 'src/styles/fonts.css'
 
 const NAMED = [
   'white', 'black', 'red', 'green', 'blue', 'gray', 'grey', 'yellow', 'orange', 'purple', 'brown',
@@ -23,7 +26,8 @@ const NAMED = [
 const COLOUR = [/#[0-9a-fA-F]{3,8}\b/, /\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\(/]
 // A named colour anywhere in a declaration value.
 const NAMED_IN_VALUE = new RegExp(`:[^;{}]*?(?<![-\\w])(?:${NAMED})(?![-\\w])`, 'i')
-const SANS = /sans-serif|system-ui|-apple-system|\bArial\b|Helvetica|\bRoboto\b|Segoe UI|\bInter\b/i
+const SIZE = /^(?:var\(--t-(?:s|m|l|xl|xxl)\)|inherit)$/
+const WEIGHT = /^(?:400|700|normal|bold|inherit)$/
 const TEXT_ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'label', 'aria-description', 'aria-valuetext']
 const COLOUR_ATTRS = ['fill', 'stroke', 'stop-color', 'color', 'flood-color', 'lighting-color']
 // A tag, quotes respected, so that `v-if="a > b"` stays one tag.
@@ -61,6 +65,12 @@ export function templateColourProblems(template) {
   for (const m of template.matchAll(/\s:?style="([^"]*)"/g)) {
     const css = m[1].includes(':') ? m[1] : `x: ${m[1]}`
     if (colourProblems(css).length) out.push(`inline style colour: ${m[1]}`)
+    // Spec 035, criterion 5, in a static inline style; a bound style may not set the font at all.
+    if (fontProblems(css).length) out.push(`inline style font: ${m[1]}`)
+    if (/fontSize|fontFamily|fontWeight|'font(-size|-family|-weight)?'/.test(m[1])) out.push(`bound style font: ${m[1]}`)
+  }
+  for (const m of template.matchAll(/(?<![:@\w-])(font-size|font-family|font-weight)="([^"]*)"/g)) {
+    out.push(`${m[1]} attribute: ${m[2]}`)
   }
   for (const attr of COLOUR_ATTRS) {
     const re = new RegExp(`(?<![:@\\w-])${attr}="([^"]*)"`, 'g')
@@ -72,12 +82,39 @@ export function templateColourProblems(template) {
   return out
 }
 
-/** Criterion 20. */
-export function sansProblems(text) {
-  return text
-    .split('\n')
-    .map((line, i) => (SANS.test(line) ? `line ${i + 1}: sans-serif family: ${line.trim()}` : null))
-    .filter(Boolean)
+/** Spec 035, criterion 5: family, size and weight of every declaration. */
+export function fontProblems(css) {
+  const out = []
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  // A token redefined outside tokens.css would change the scale or the family from inside a component.
+  for (const m of body.matchAll(/(?<![-\w])(--(?:t-[\w-]+|font|r-[\w-]+|shadow-[\w-]+))\s*:/gi)) {
+    const line = body.slice(0, m.index).split('\n').length
+    out.push(`line ${line}: font token redefined outside tokens.css: ${m[1]}`)
+  }
+  for (const m of body.matchAll(/(?<![-\w])(font-family|font-size|font-weight|font)\s*:\s*([^;{}]+)/gi)) {
+    const prop = m[1].toLowerCase()
+    const raw = m[2]
+    const value = raw.trim().replace(/\s*!important$/, '')
+    const line = body.slice(0, m.index).split('\n').length
+    const bad = (why) => out.push(`line ${line}: font ${why}: ${prop}: ${value}`)
+    if (prop === 'font-family') {
+      if (!/^(?:var\(--font\)|inherit)$/.test(value)) bad('family other than var(--font)')
+    } else if (prop === 'font-size') {
+      if (!SIZE.test(value)) bad('size outside the five tokens')
+    } else if (prop === 'font-weight') {
+      if (!WEIGHT.test(value)) bad('weight other than 400 or 700')
+    } else if (value !== 'inherit') {
+      // The shorthand: [weight] size[/line-height] family.
+      const s = value.match(/^(?:(\S+)\s+)?(var\(--t-[\w-]+\)|\S+?)(?:\/[\d.]+)?\s+(.+)$/)
+      if (!s) bad('shorthand not read')
+      else {
+        if (s[1] && !WEIGHT.test(s[1])) bad('weight other than 400 or 700')
+        if (!SIZE.test(s[2])) bad('size outside the five tokens')
+        if (s[3].trim() !== 'var(--font)') bad('family other than var(--font)')
+      }
+    }
+  }
+  return out
 }
 
 /** Quoted strings with a letter in an expression, leaving out the key of each t('…'). */
@@ -142,19 +179,21 @@ export function checkApp(root = APP) {
     const add = (list) => list.forEach((p) => problems.push(`${rel}: ${p}`))
     if (file.endsWith('.css')) {
       if (rel !== TOKEN_FILE) add(colourProblems(src))
-      add(sansProblems(src))
+      if (rel !== TOKEN_FILE && rel !== FONT_FILE) add(fontProblems(src))
     } else {
       const { styles, template } = sfcParts(src)
       styles.forEach((s) => {
         add(colourProblems(s))
-        add(sansProblems(s))
+        add(fontProblems(s))
       })
       add(templateColourProblems(template))
       add(textProblems(template))
     }
   }
   const html = readFileSync(join(root, 'index.html'), 'utf8')
-  sansProblems(html).forEach((p) => problems.push(`index.html: ${p}`))
+  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+    fontProblems(m[1]).forEach((p) => problems.push(`index.html: ${p}`))
+  }
   return problems
 }
 

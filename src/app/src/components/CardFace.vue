@@ -1,4 +1,4 @@
-<!-- One card, inlined from src/assets/cards (reading 6): the text uses the app's fonts. -->
+<!-- One card, inlined from src/assets/cards (reading 6): the text uses the app's font. -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { cardLabel } from '../game/cards'
@@ -28,7 +28,7 @@ const label = computed(() => cardLabel(props.card))
   width: 100%;
   aspect-ratio: 2 / 3;
   border-radius: 7%;
-  box-shadow: var(--shadow-clay-small);
+  box-shadow: var(--shadow-card);
 }
 
 .card-face :deep(svg) {

@@ -58,6 +58,7 @@ const moveText = computed(() => {
 
         <label class="toggle" data-test="confirm">
           <input v-model="confirmPlay" type="checkbox" />
+          <span class="box" aria-hidden="true"></span>
           <span class="toggle-text">
             <span>{{ t('settings.confirm') }}</span>
             <small>{{ t('settings.confirmHint') }}</small>
@@ -67,7 +68,7 @@ const moveText = computed(() => {
 
       <section class="group" data-test="about">
         <h2>{{ t('about.title') }}</h2>
-        <dl>
+        <dl class="num">
           <dt>{{ t('about.app') }}</dt>
           <dd>{{ APP_VERSION }}</dd>
           <dt>{{ t('about.engine') }}</dt>
@@ -83,7 +84,7 @@ const moveText = computed(() => {
             <span>{{ t('about.licenceFonts') }}</span>
           </dd>
           <dt>{{ t('about.repo') }}</dt>
-          <dd><a :href="REPO_URL" target="_blank" rel="noopener">{{ repoLabel }}</a></dd>
+          <dd><a class="link repo" :href="REPO_URL" target="_blank" rel="noopener">{{ repoLabel }}</a></dd>
           <dt>{{ t('about.status') }}</dt>
           <dd>{{ online ? t('net.online') : t('net.offline') }}</dd>
         </dl>
@@ -96,64 +97,111 @@ const moveText = computed(() => {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 8px;
+  gap: 16px;
+  padding-top: 16px;
   padding-bottom: 32px;
 }
 
+/* A group on white: tint, no border (template C3-B, panels). */
 .group {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--ink-10);
-  border-radius: var(--radius);
-  background: var(--chalk);
+  border-radius: var(--r-m);
+  background: var(--tint);
 }
 
 h2 {
-  font-size: 19px;
+  font-size: var(--t-l);
 }
 
+/* The speed choice: three segments on a white track. The chosen one is
+   navy and bold, and aria-pressed says so. */
 .segments {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-m);
+  background: var(--ground);
 }
 
 .segment {
-  min-height: 44px;
+  min-height: var(--button);
   border: 0;
-  border-right: 1px solid var(--ink-20);
+  border-radius: var(--r-s);
   background: transparent;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  color: var(--text);
+  font-size: var(--t-m);
   cursor: pointer;
 }
 
-.segment:last-child {
-  border-right: 0;
+.segment:hover {
+  background: var(--tint);
+}
+
+.segment:active {
+  background: var(--line);
 }
 
 .segment[aria-pressed='true'] {
-  background: var(--carbon);
-  color: var(--chalk);
+  background: var(--navy);
+  color: var(--on-navy);
+  font-weight: 700;
 }
 
+/* The confirm switch: the real checkbox covers the whole row (a 48 px
+   target), invisible; the box beside the text draws its state. */
 .toggle {
+  position: relative;
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  min-height: var(--button);
   cursor: pointer;
 }
 
 .toggle input {
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0;
-  accent-color: var(--clay);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.box {
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-s);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.toggle input:checked + .box {
+  background: var(--navy);
+}
+
+/* The tick: only when checked, so the state is not colour alone. */
+.toggle input:checked + .box::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--on-navy);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.toggle input:focus-visible + .box {
+  outline: 3px solid var(--gold-dark);
+  outline-offset: 2px;
 }
 
 .toggle-text {
@@ -162,8 +210,8 @@ h2 {
 }
 
 .toggle-text small {
-  color: var(--stone);
-  font-size: 13px;
+  color: var(--text-soft);
+  font-size: var(--t-s);
 }
 
 dl {
@@ -171,19 +219,15 @@ dl {
   grid-template-columns: auto 1fr;
   gap: 8px 16px;
   margin: 0;
+  font-size: var(--t-s);
 }
 
 dt {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--stone);
-  padding-top: 2px;
+  color: var(--text-soft);
 }
 
 dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -192,7 +236,13 @@ dd {
   flex-direction: column;
 }
 
-a {
-  color: var(--fired-clay);
+/* The repository link reaches 44 px; its row grows to fit. */
+.repo {
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+dt:has(+ dd > .repo) {
+  align-self: center;
 }
 </style>
