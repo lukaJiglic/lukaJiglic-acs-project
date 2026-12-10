@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **draft** (2026-12-10). Its criteria and open points are Batch 47.
+Status: **approved** (2026-12-10, D255 to D260). E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
