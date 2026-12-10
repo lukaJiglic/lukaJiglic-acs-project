@@ -1,6 +1,6 @@
 # 034 — training improvements before the bigger networks
 
-Status: **approved** (2026-12-09, D233 to D238); built 2026-12-09, the check run (criterion 16) next. Rule share 10% (D234), learning rate down to a tenth over the last third (D235), `tarok-c1`'s entropy targets (D236), search in play later (D237). The form of suit symmetry is Claude's to pick (D238).
+Status: **approved** (2026-12-09, D233 to D238); built 2026-12-09; the 6 × 256 run done and evaluated 2026-12-10 (it loses to `tarok-c2`; not released). Rule share 10% (D234), learning rate down to a tenth over the last third (D235), `tarok-c1`'s entropy targets (D236), search in play later (D237). The form of suit symmetry is Claude's to pick (D238).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -136,3 +136,35 @@ The canonical order of readings 1 to 3, built as encoding version 2. The engine 
 - Tests: Python `not slow` 498 of 499 (spec 012 c14 fails as before this spec); spec 034 Python 20; engine and bots suites pass; clippy clean.
 - Older tests changed: four used encoding version 2 as "an unknown version" and now use 3; two list the observation keys and now include `suit_order`; spec 016's comparison with the code before it takes the two new log tags at their off values, and every old number still matches.
 - `tarok-c2` released in `models/` (D226): the export's golden check and play check passed.
+
+### The 6 × 256 run (2026-12-09 to 2026-12-10)
+
+Run `src/train/runs/full-c-6x256-transformer-20261209-123637`, config `full-c-6x256.toml`, engine 0.5.1, CUDA. It ran in three parts: from the start at 12:36; resumed from checkpoint 1,200 at 16:47 after an interruption; paused by the user and resumed from checkpoint 2,100 on 2026-12-10 at 00:53. The trainer ignores Ctrl-C, so the pause closed its terminal; the work since the last checkpoint was lost and done again.
+
+- 3,000 updates, 34.2 million decisions played, 0 illegal actions, peak GPU memory 3,419 MiB (4,896 MiB reserved).
+- Export: the f32 golden check passed; the f16 check failed (largest relative error 0.00237 against the limit 2e-3, D187), so the export removed the file. The evaluation used the f32 export, made with `--no-golden` after its f32 check had passed. Not released.
+
+**Matches** (`src/bots/results/s034-6x256-matches.sh`, the arena, `--a-choice likely-before-play`, 10,000 deals × 8 seatings; h is the paired half-difference, × 50 for points per deal):
+
+| Against | Seed | h | 95% interval | Points per deal |
+|---|---|---|---|---|
+| `tarok-c2` | 34400 | −0.096 | −0.104 to −0.088 | −4.8 |
+| `tarok-c1` | 32400 | −0.096 | −0.103 to −0.089 | −4.8 |
+| `rule-v0` | 32100 | +0.039 | +0.035 to +0.044 | +2.0 |
+
+For comparison, on the same seed against `rule-v0`: `tarok-c1` +0.094 (+4.7 points), `tarok-c2` (the fine-tune) +0.087 (+4.3 points; spec 032).
+
+**Why it loses: the bidding.** Against `tarok-c2` the 6 × 256 net is declarer in 18.6% of deals, `tarok-c2` in 81%. `tarok-c2` plays solo tri in 21% of deals and wins 80% of them; the 6 × 256 net never plays it as declarer in any of the three matches. Its training log: after an early spike (up to 29% near update 44), solo tri stays at about 1% of deals or less from update 250 to 3,000; ena ends at 88% with a pass share of 55%. `tarok-c1`'s training log (`full-c-transformer-20261201-160545`) has the same early spike, then takes up solo tri near update 1,250 to 1,300, plays it in 30% to 45% of deals up to update 3,000 and in about half after. So in 3,000 updates the 6 × 256 run did not take up solo tri. Inferred, not tested: the learning-rate decay over the last third (D235) may have made a late take-up less likely. Which of the spec's changes causes it is not known.
+
+**King calls** (`king_calls.rs`, 4,000 deals, seed 34000): srce 25.6%, karo 25.1%, pik 25.2%, križ 24.1% (`tarok-c1` 86.5% pik, `tarok-c2` 98.8% pik). On the suit-permuted deal the permuted king is called in 96.0%. Suit symmetry works as built.
+
+**Claims** (`claims_measure.rs`, all four seats, 3,000 deals, seed 37000):
+
+| Mode | Opponent trula (failed) | Opponent kralji (failed) | Declarer's side trula (failed) | Declarer's side kralji (failed) | Points from failed opponent claims |
+|---|---|---|---|---|---|
+| draw | 46 (38) | 41 (39) | 440 (222) | 203 (161) | 5,720 |
+| likely-before-play | 1 (0) | 0 (0) | 143 (14) | 0 (0) | 0 |
+| likely-everywhere | 1 (0) | 0 (0) | 143 (23) | 0 (0) | 0 |
+
+Drawn from the policy it claims far more than the fine-tune of spec 032 (opponents 87 claims against 22). Under `likely-before-play`, which the app plays, the claims are as few as `tarok-c2`'s.
+

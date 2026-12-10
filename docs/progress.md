@@ -12,6 +12,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-10 — the 6 × 256 run and its evaluation (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12f)
+
+**Done:** The 3,000-update run of `full-c-6x256.toml` (D230) finished: `src/train/runs/full-c-6x256-transformer-20261209-123637`. Exported in f32 and evaluated: matches against `tarok-c2`, `tarok-c1` and `rule-v0`, the king calls and the claims. Results in spec 034. Not released.
+**Measurements:**
+- Run log: started 2026-12-09 12:36; interrupted, resumed from checkpoint 1,200 at 16:47; paused by the user (the terminal closed, since Ctrl-C is ignored), resumed from checkpoint 2,100 on 2026-12-10 at 00:53. 3,000 updates, 34.2 million decisions, 0 illegal actions, peak GPU memory 3,419 MiB.
+- Export: f32 golden check passed; f16 failed (0.00237 against 2e-3).
+- Against `tarok-c2`: −4.8 points per deal (−5.2 to −4.4), seed 34400. Against `tarok-c1`: −4.8 (−5.2 to −4.4), seed 32400. Against `rule-v0`: +2.0 (+1.8 to +2.2), seed 32100. 10,000 deals × 8 seatings each.
+- King calls even across the four suits (24.1% to 25.6%); 96.0% on the permuted deal.
+**Broken:** the bidding. The net never bids solo tri; `tarok-c2` plays it in 21% of deals and wins 80%. The cause among the spec 034 changes is not known.
+**Next:** the backlog plan in batches, with the bidding finding as an item. No training without an explicit yes (D208).
+
 ## 2026-12-10 — spec 035 built: the app's new look, template C3-B (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12e)
 
 **Done:** The app moved from the craft look to template C3-B (D239, D240): navy, white and gold tokens, one font (Atkinson Hyperlegible), five type sizes, 48 px buttons with one primary per screen, a gold focus ring, no noise overlay. The cards were regenerated: white face, a navy band behind a tarok's index. The style checker now also checks family, size and weight. Tests were written first; three subagents restyled the components in parallel, one group of files each. One Opus review pass; its points fixed (spec 035 Results). It goes live when CI passes (D241).
