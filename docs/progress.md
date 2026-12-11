@@ -23,7 +23,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - E7 for `tarok-c2` (2,000 deals with a partner, 3,574 with a declarer, seed 33801): it gives a winning teammate its highest-point card in 26% to 34% of the spots with a choice of value, slightly below random play (34% to 38%); `rule-v0` 37% to 66%.
 - E1 for `tarok-c2` (seeds 33101 to 33104, 64 min): ahead of every opponent. +4.47 points per deal against `rule-v0` (+4.17 to +4.76), +0.92 against `tarok-c1` (+0.64 to +1.20). Both repeat spec 032 on new seeds.
 - E8 against `rule-v0`, relative column: `tarok-c2` is ahead in every contract group but its own dve (340 seat-deals, −10.8 points). It is also ahead where it did not declare (+4.9).
-**Next:** E1 and E8 for `tarok-c1` (running), then the playout bot and G6 (D260); team play needs its own plan (D263).
+- E1 for `tarok-c1` (63 min): it loses to `tarok-c2` by 0.52 points per deal (−0.79 to −0.25). It scores +4.94 against `rule-v0` on the same deals where `tarok-c2` scores +4.47.
+- Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; final agent frozen on 5 Jan.
+**Next:** the team-play batch (causes and fixes), then its spec and the first training night near 14 Dec; the playout bot and G6 on the CPU (D260).
 
 ## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
 

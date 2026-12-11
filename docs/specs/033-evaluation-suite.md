@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` 2026-12-11, for `tarok-c1` pending. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` and `tarok-c1` 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -176,6 +176,46 @@ Grouped by what the seat declared when `rule-v0` sat in it alone among three `ta
 - Its largest gains are on its solo tri (+17.2) and tri (+14.0). Ena gives about half of the total: 20,586 seat-deals at +9.0.
 - It is also ahead where it did not declare (+4.9): as partner or defender. In 11,881 of those 11,904 seat-deals `rule-v0` did not declare there either.
 - In the 137 klop seat-deals the seat with `rule-v0` in it never played klop. So the entry column compares a klop entry with a normal one. Too few to read further.
+
+**Run for `tarok-c1`** (2026-12-11, engine 0.5.1, 63 min; `src/bots/results/eval/tarok-c1/`). E1:
+
+| Opponent | Seed | h | Interval of h | Points per deal | Interval |
+|---|---|---|---|---|---|
+| random | 33101 | +25.68 | +25.39 to +25.97 | +1,283.9 | +1,269.4 to +1,298.4 |
+| silent random | 33102 | +6.158 | +6.110 to +6.206 | +307.9 | +305.5 to +310.3 |
+| `rule-v0` | 33103 | +0.0987 | +0.0931 to +0.1044 | +4.94 | +4.65 to +5.22 |
+| `tarok-c2` | 33105 | −0.0104 | −0.0159 to −0.0049 | −0.52 | −0.79 to −0.25 |
+
+- `tarok-c1` loses to `tarok-c2`, as `tarok-c2`'s own match on seed 33104 shows (+0.92 for `tarok-c2`).
+- Against `rule-v0` both models played the same deals (seed 33103). `tarok-c1` scores +4.94, `tarok-c2` +4.47. Spec 032 found the same order on seed 32100. The paired interval of this difference is not computed here.
+
+E8 against `rule-v0`, grouped by `tarok-c1`'s contract (relative column):
+
+| Contract | Seat-deals | Relative | Interval |
+|---|---|---|---|
+| klop | 303 | +9.7 | +5.1 to +14.3 |
+| tri | 1,323 | +15.0 | +12.8 to +17.2 |
+| dve | 2,527 | −6.3 | −7.8 to −4.8 |
+| ena | 15,844 | +11.6 | +10.8 to +12.4 |
+| solo tri | 5,610 | +19.9 | +18.3 to +21.4 |
+| did not declare | 14,392 | +6.5 | +5.8 to +7.2 |
+
+- One solo dve is left out of the table. The groups by `rule-v0`'s contract are in `paired.json`; every interval there lies above zero except the 16 solo ena.
+- As with `tarok-c2`, its dve is the one group where `rule-v0` in the same seat does better. `tarok-c1` declares dve 7 times as often (2,527 seat-deals against 340).
+
+E8 against `tarok-c2` (seed 33105), relative column:
+
+| Grouped by | Contract | Seat-deals | Relative | Interval |
+|---|---|---|---|---|
+| `tarok-c1`'s contract | ena | 4,075 | −1.7 | −3.6 to +0.2 |
+| `tarok-c1`'s contract | solo tri | 3,880 | −3.3 | −5.9 to −0.8 |
+| `tarok-c1`'s contract | did not declare | 32,042 | −0.7 | −1.2 to −0.2 |
+| `tarok-c2`'s contract | ena | 8,343 | −1.3 | −2.7 to +0.1 |
+| `tarok-c2`'s contract | solo tri | 3,797 | −2.4 | −4.9 to +0.1 |
+| `tarok-c2`'s contract | did not declare | 27,859 | −0.8 | −1.3 to −0.3 |
+
+- Solo dve (3 and 1 seat-deals) is left out.
+- The loss is small and spread. Only `tarok-c1`'s own solo tri and the seats that did not declare have intervals below zero.
 
 ### E3: `src/bin/contract_table.rs` (criterion 7), built 2026-12-10
 

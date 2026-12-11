@@ -1,0 +1,59 @@
+{
+  "model": "models\\tarok-c1\\model.safetensors",
+  "label": "tarok-c1",
+  "choice": "likely-before-play",
+  "rows": [
+    {
+      "opponent": "random",
+      "h": 25.678629765305807,
+      "h_low": 25.388741973634172,
+      "h_high": 25.968517556977442,
+      "points_per_deal": 1283.9314882652905,
+      "points_low": 1269.4370986817087,
+      "points_high": 1298.425877848872,
+      "seed": 33101,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 528.2530779
+    },
+    {
+      "opponent": "silent-random",
+      "h": 6.158209534897562,
+      "h_low": 6.11011500658156,
+      "h_high": 6.206304063213564,
+      "points_per_deal": 307.9104767448781,
+      "points_low": 305.505750329078,
+      "points_high": 310.3152031606782,
+      "seed": 33102,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 480.0582711
+    },
+    {
+      "opponent": "rule-v0",
+      "h": 0.09874833406205288,
+      "h_low": 0.09308323833058793,
+      "h_high": 0.10441342979351784,
+      "points_per_deal": 4.937416703102644,
+      "points_low": 4.654161916529397,
+      "points_high": 5.220671489675892,
+      "seed": 33103,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 903.9739218
+    },
+    {
+      "opponent": "tarok-c2",
+      "h": -0.010387500317627564,
+      "h_low": -0.015865532660766138,
+      "h_high": -0.004909467974488989,
+      "points_per_deal": -0.5193750158813782,
+      "points_low": -0.7932766330383069,
+      "points_high": -0.24547339872444945,
+      "seed": 33105,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 1837.9841457
+    }
+  ]
+}

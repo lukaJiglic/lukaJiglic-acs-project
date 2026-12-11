@@ -60,6 +60,7 @@
 - Next: spec 013 in the `engine-core` session and spec 008 in the `train-env` session; verification, review pass, the user's read of each diff, commit.
 - The proposal, Figma wireframe and pitch slide are due Wed 18 Nov. The product batch must follow soon after the bots batch.
 - 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved. Later the same day: spec 019 aligned with the built spec 011; its criteria and open point J are Batch 27.
+- 2026-12-11: Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; the final agent has team play, the rule toggles and the two extra contracts; it is frozen on 5 Jan. Next: the team-play batch (causes and fixes).
 
 ## Clarifications
 
@@ -76,6 +77,16 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 49 — when the work on the agent starts (asked 2026-12-11, answered the same day: "Se strinjam"; see D266 to D268)
+
+The user: `tarok-c2` is not the final agent for 11 Jan; the improvements discussed are urgent. Under D242 and D264 no training was planned, and team play would wait for the end of spec 033, near 16 Dec. A run of 3,000 updates takes one night; about 25 nights are left before a freeze. The app still plays `tarok-c1` (D227) and refuses encoding version 2.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | When the work on the agent starts | (a) now, beside spec 033; (b) after spec 033, near 16 Dec | (a) | Every night without a run is lost; the rest of spec 033 runs on the CPU. |
+| B | What goes into the final agent | (a) team play, the rule toggles (036), odprti berač and barvni valat (037); (b) team play only; (c) (a) and search in play | (a) | That is the T0 scope. Search in play takes longer; G6 shows what it gives. |
+| C | When the final agent is frozen | (a) 5 Jan; (b) 1 Jan | (a) | Three days after the exam remain for the app and the report. |
 
 ## Batch 48 — the next training step after the check run (asked 2026-12-11, answered the same day: "Vsa priporočila"; see D264, D265)
 
