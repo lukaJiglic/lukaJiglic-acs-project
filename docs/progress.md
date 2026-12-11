@@ -21,7 +21,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Batch 48 answered (D264, D265): no new training run; `tarok-c2` stays. The check run's checkpoints 1,500 and 2,000 lose to `tarok-c2` by 10.7 and 7.2 points per deal (2,500: 5.8); none is worth keeping.
 - E3 for `tarok-c2` (10,000 deals, seed 33701): ena 64%, solo tri 36%, nothing else; kontra on the game in 14 of 100 deals.
 - E7 for `tarok-c2` (2,000 deals with a partner, 3,574 with a declarer, seed 33801): it gives a winning teammate its highest-point card in 26% to 34% of the spots with a choice of value, slightly below random play (34% to 38%); `rule-v0` 37% to 66%.
-**Next:** the E1 ladder and E8 for `tarok-c2` (about 2.5 h), then the playout bot and G6 (D260); team play needs its own plan (D263).
+- E1 for `tarok-c2` (seeds 33101 to 33104, 64 min): ahead of every opponent. +4.47 points per deal against `rule-v0` (+4.17 to +4.76), +0.92 against `tarok-c1` (+0.64 to +1.20). Both repeat spec 032 on new seeds.
+- E8 against `rule-v0`, relative column: `tarok-c2` is ahead in every contract group but its own dve (340 seat-deals, −10.8 points). It is also ahead where it did not declare (+4.9).
+**Next:** E1 and E8 for `tarok-c1` (running), then the playout bot and G6 (D260); team play needs its own plan (D263).
 
 ## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
 

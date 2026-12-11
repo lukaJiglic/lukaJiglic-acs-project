@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10, their full runs pending. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` 2026-12-11, for `tarok-c1` pending. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -131,7 +131,51 @@ Three review passes (Opus subagents) read the module; each finding above was fix
 - E8 reads the deals files of the matches against `rule-v0` and `tarok-c2`. Per deal and seat: A alone in that seat against B alone in it.
 - Departure, accepted (D262): E8 gives two columns. "Entry" is A's paper entry minus B's for the seat. An opponent's entry is 0 in a normal contract, so this column shows mostly the declarer's side. "Relative" is the seat's reward difference × 50, E1's unit; it also shows a defender's play. The spec says "score" without a unit.
 - Tests: `tools/tests/test_eval_ladder.py`, 10 tests. Smoke run with 20 deals per opponent: all matches ran and all records replayed.
-- Run time, measured on the earlier matches of spec 034 with 12 threads: about 23 min against a fixed bot and 40 min against a net, so about 2.5 h per model. Not run yet: the check run is training.
+- Run time with 12 threads, measured on the run for `tarok-c2`: 9 to 15 min against a fixed bot, 31 min against a net. In all 64 min; the earlier estimate of 2.5 h was too high.
+
+**Run for `tarok-c2`** (2026-12-11, engine 0.5.1; `src/bots/results/eval/tarok-c2/ladder.json`, `paired.json` and one summary per match). E1, 10,000 deals × 8 seatings per opponent:
+
+| Opponent | Seed | h | Interval of h | Points per deal | Interval |
+|---|---|---|---|---|---|
+| random | 33101 | +25.41 | +25.13 to +25.70 | +1,270.7 | +1,256.5 to +1,285.0 |
+| silent random | 33102 | +5.893 | +5.846 to +5.939 | +294.6 | +292.3 to +296.9 |
+| `rule-v0` | 33103 | +0.0893 | +0.0833 to +0.0953 | +4.47 | +4.17 to +4.76 |
+| `tarok-c1` | 33104 | +0.0184 | +0.0128 to +0.0240 | +0.92 | +0.64 to +1.20 |
+
+- `tarok-c2` is ahead of every opponent; no interval reaches zero.
+- The two net matches repeat spec 032 on new seeds: there +4.3 points against `rule-v0` (seed 32100) and +0.9 against `tarok-c1` (seed 32400).
+- Inferred, not checked: random loses so much because it bids high contracts and loses them.
+
+E8, against `rule-v0` (seed 33103), 40,000 seat-deals. Grouped by what the seat declared when `tarok-c2` sat in it alone among three `rule-v0`:
+
+| Contract | Seat-deals | Entry | Interval | Relative | Interval |
+|---|---|---|---|---|---|
+| klop | 137 | −13.8 | −18.6 to −9.1 | +11.7 | +6.0 to +17.5 |
+| tri | 1,569 | +13.9 | +12.1 to +15.8 | +14.0 | +12.1 to +16.0 |
+| dve | 340 | −11.6 | −16.5 to −6.7 | −10.8 | −14.6 to −6.9 |
+| ena | 20,586 | +5.6 | +4.9 to +6.3 | +9.0 | +8.3 to +9.7 |
+| solo tri | 5,464 | +14.8 | +13.1 to +16.4 | +17.2 | +15.6 to +18.8 |
+| did not declare | 11,904 | +6.6 | +6.1 to +7.2 | +4.9 | +4.1 to +5.7 |
+
+Grouped by what the seat declared when `rule-v0` sat in it alone among three `tarok-c2`:
+
+| Contract | Seat-deals | Entry | Interval | Relative | Interval |
+|---|---|---|---|---|---|
+| dve | 18 | +19.4 | +2.3 to +36.6 | +18.2 | +4.1 to +32.4 |
+| ena | 1,432 | +7.1 | +4.0 to +10.3 | +15.7 | +12.8 to +18.5 |
+| solo tri | 318 | +19.7 | +13.6 to +25.8 | +19.7 | +13.6 to +25.8 |
+| solo dve | 90 | +31.8 | +19.9 to +43.6 | +32.0 | +20.2 to +43.8 |
+| solo ena | 16 | +36.9 | −6.3 to +80.1 | +36.9 | −6.3 to +80.1 |
+| did not declare | 38,126 | +7.1 | +6.6 to +7.6 | +8.5 | +8.0 to +9.0 |
+
+- Both columns are A's result minus B's in the same seat with the same cards; positive favours `tarok-c2`. A group is the contract of one side only. The other side may have bid differently in that seat, so a row is not the value of the contract itself.
+- "Relative" is a whole difference, A alone minus B alone. E1's h is half of that difference. So the mean of "relative" over all seat-deals is twice E1's points per deal: 8.93 against 4.47.
+- `tarok-c2` declares in 70% of the seats it holds among three `rule-v0`. `rule-v0` declares in 5% of the seats it holds among three `tarok-c2`.
+- In the relative column `tarok-c2` is ahead in every group but its 340 dve. `rule-v0`'s 16 solo ena show no difference.
+- On the cards of those 340 dve, `rule-v0` in the same seat passes in 332 and plays ena in 8. The seat then scores 10.8 points more.
+- Its largest gains are on its solo tri (+17.2) and tri (+14.0). Ena gives about half of the total: 20,586 seat-deals at +9.0.
+- It is also ahead where it did not declare (+4.9): as partner or defender. In 11,881 of those 11,904 seat-deals `rule-v0` did not declare there either.
+- In the 137 klop seat-deals the seat with `rule-v0` in it never played klop. So the entry column compares a klop entry with a normal one. Too few to read further.
 
 ### E3: `src/bin/contract_table.rs` (criterion 7), built 2026-12-10
 
