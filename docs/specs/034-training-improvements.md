@@ -168,3 +168,25 @@ For comparison, on the same seed against `rule-v0`: `tarok-c1` +0.094 (+4.7 poin
 
 Drawn from the policy it claims far more than the fine-tune of spec 032 (opponents 87 claims against 22). Under `likely-before-play`, which the app plays, the claims are as few as `tarok-c2`'s.
 
+### The check run (D249, 2026-12-10 to 2026-12-11)
+
+Run `src/train/runs/check-c-4x256-improved-transformer-20261210-195930`, config `check-c-4x256-improved.toml`: the 6 × 256 config with 4 layers. It started at 19:59 and stopped at update 2,540 of 3,000 at about 02:29 on 11 Dec. The cause was not seen: the terminal tab held only a new prompt when it was read at 12:50. Its last checkpoint is 2,500. Evaluated as the 6 × 256 run, on the f32 export of checkpoint 2,500 made with `--no-golden` (the golden check was not run). Script `src/bots/results/s034-check-c-matches.sh`.
+
+**Solo tri in training** (`deals/contract_solo_tri`, mean per 250 updates): under 3% to update 1,000, then 24% at 1,000 to 1,250, 49% at 1,500, 62% at 2,000, 87% at 2,500. So the 4 × 256 run took up solo tri near update 1,000, as `tarok-c1` did near 1,250, and kept raising it.
+
+**Matches** (10,000 deals × 8 seatings, both sides `likely-before-play`, the seeds of the 6 × 256 evaluation):
+
+| Against | Seed | h | 95% interval | Points per deal | 6 × 256 run |
+|---|---|---|---|---|---|
+| `tarok-c2` | 34400 | −0.116 | −0.126 to −0.106 | −5.8 | −4.8 |
+| `tarok-c1` | 32400 | −0.110 | −0.118 to −0.101 | −5.5 | −4.8 |
+| `rule-v0` | 32100 | +0.028 | +0.023 to +0.034 | +1.4 | +2.0 |
+
+**Why it loses: it overbids solo tri.** Against `tarok-c2` it plays solo tri as declarer in 32% of deal-plays and wins 73.5% of them; `tarok-c2` plays solo tri in 20% and wins 81%. It almost never plays ena (1%; `tarok-c2` 46%). Against `rule-v0` it plays solo tri in 51% of deal-plays and wins 67.5%. Declarer wins here count a positive paper entry; read from the deals files.
+
+**King calls** (4,000 deals, seed 34000): only 462 deals call a king, since it plays mostly solo. Srce 21.2%, karo 29.7%, pik 24.9%, križ 24.2%; the permuted king is called on the permuted deal in 96.1%.
+
+**Claims** (3,000 deals, seed 37000; the test's label still says `tarok-c1`): drawn, opponents claim trula 28 times (25 failed) and kralji 18 (18 failed), 3,400 points to the declarer's side. Under `likely-before-play` the opponents claim nothing.
+
+**Reading.** The 4 × 256 net loses to `tarok-c2` by more than the 6 × 256 net. So the network's size is not the cause (D250). The two runs fail in opposite ways at the bidding: the 6 × 256 net never took up solo tri, the 4 × 256 net took it up and overbids it. Which of the spec's changes, the seed or the engine version causes it is not known. Not released.
+

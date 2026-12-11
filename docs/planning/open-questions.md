@@ -77,6 +77,14 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 48 — the next training step after the check run (asked 2026-12-11)
+
+D250 asks again after the check run. Facts (spec 034 Results): the 4 × 256 check run loses to `tarok-c2` by 5.8 points per deal, the 6 × 256 run by 4.8. The 6 × 256 net never bid solo tri; the 4 × 256 net bids it in a third of deals and wins it less often than `tarok-c2`. Each run takes 6 to 7 hours of the machine. 31 days are left to 11 Jan; team play is the user's priority (D263).
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The next training step | (a) no new run now: `tarok-c2` stays the model, the two failed runs go into the report as a finding; (b) one ablation run, 4 × 256 without one spec 034 change (Claude proposes which), about 7 h; (c) 6 × 384 as D250 planned, about 9 h; (d) the check run resumed from 2,500 to 3,000, about 2 h | (a) | Size is not the cause, so (c) tests nothing. The cause sits in the bidding and one run finds at most one of several changes. The machine is needed for the spec 033 runs, and team play needs its own plan. |
+
 ## Batch 47 — spec 033, the evaluation suite (asked 2026-12-10, answered the same day: "Vsa priporočila"; see D255 to D261)
 
 Spec 033 is drafted from D215, D244, D245 and D251: `docs/specs/033-evaluation-suite.md`. It is built on the CPU while the check run of D249 trains (D232).
