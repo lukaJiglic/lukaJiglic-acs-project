@@ -88,3 +88,12 @@ required-features = ["arena"]
 [[bin]]
 name = "team_play"
 required-features = ["arena"]
+
+# Spec 038, part 1: what team-play errors cost.
+[[test]]
+name = "team_cost"
+required-features = ["arena"]
+
+[[bin]]
+name = "team_cost"
+required-features = ["arena"]

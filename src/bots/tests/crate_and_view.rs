@@ -107,6 +107,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         src.join("team_play.rs"),
         src.join("bin").join("contract_table.rs"),
         src.join("bin").join("team_play.rs"),
+        // Spec 038, part 1: measures games, plays no seat.
+        src.join("team_cost.rs"),
+        src.join("bin").join("team_cost.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

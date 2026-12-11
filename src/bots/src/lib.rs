@@ -20,6 +20,8 @@ pub mod arena;
 #[cfg(feature = "arena")]
 pub mod eval_tables;
 #[cfg(feature = "arena")]
+pub mod team_cost;
+#[cfg(feature = "arena")]
 pub mod team_play;
 
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
