@@ -78,6 +78,23 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 50 — team play: the first step and the first run (asked 2026-12-11)
+
+Facts (spec 033 Results, E7): `tarok-c2` gives a winning teammate its highest-point card in 26% to 34% of spots with a choice, random play 34% to 38%, `rule-v0` 37% to 66%. Where it can take a teammate's trick or leave it, it takes it in 52% to 81% of spots. This holds with a partner and among the defenders of a declarer alone (D263).
+
+Checked in the code: the reward is one number at the end of the deal (`src/engine/src/encode/reward.rs`), gamma 1.0, GAE lambda 0.95 (`src/train/configs/*.toml`). Teammates get the same reward, so the goal already rewards cooperation. The network sees its role and the partner once public (`docs/encoding.md` B4, B6) and has a partner-seat target in training. A card's points reach the score only through the difference, rounded to 5, and the win threshold.
+
+Inferred, not tested: the cause is credit assignment. A smeared card changes the end reward by a few points among many other choices, so the signal per card is weak and noisy. Self-play may also settle where no seat punishes a seat that does not cooperate.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | First step, before any run | (a) measure what the team-play errors cost: at E7's spots, redraw the hidden cards, play each legal card, finish the deal with `tarok-c2` in all seats, compare the model's card with the best; on the CPU, about 1 day, with the redraw already built; (b) no measurement, train at once | (a) | D269: it shows how many points a fix can win and which error costs most, so the run's goal is set from data. |
+| B | The change the first run tests | (a) potential-based shaping: after each trick, a seat gets w × the change in its team's card-point lead; the shaping sums to zero over the deal, so the goal does not change (Ng, Harada and Russell, ICML 1999; known result, not re-read this session); (b) a plain reward for team card points (changes the goal: it may chase points over the game); (c) no reward change, only more updates | (a) | It gives each card its own signal and keeps what the agent plays for. |
+| C | Where the first run starts | (a) a fine-tune of `tarok-c2` with this one change, 1,000 updates, about 2 h; (b) from scratch with suit symmetry and the change, about 8 h | (a) | One change against the same net, so the result points to the change. The final agent from scratch (D267) is its own batch after this run. |
+| D | What counts as success, fixed before the run | (a) all three: E7's share of high cards to a winning teammate rises by 10 points or more in the groups with a partner and among the defenders of a lone declarer; against `tarok-c2` the interval of h is not below zero; against `rule-v0` not worse than `tarok-c2`'s +4.47 beyond its interval; (b) E1 only | (a) | Team play is the goal, but not at the cost of strength. |
+
+After a run that misses (D269): a written review of bugs, settings and measurement, then the next variant (another w, the measurement of A redone, or from scratch).
+
 ## Batch 49 — when the work on the agent starts (asked 2026-12-11, answered the same day: "Se strinjam"; see D266 to D268)
 
 The user: `tarok-c2` is not the final agent for 11 Jan; the improvements discussed are urgent. Under D242 and D264 no training was planned, and team play would wait for the end of spec 033, near 16 Dec. A run of 3,000 updates takes one night; about 25 nights are left before a freeze. The app still plays `tarok-c1` (D227) and refuses encoding version 2.
