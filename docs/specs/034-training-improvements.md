@@ -205,3 +205,13 @@ So its own solo tri bids win it points. The extra loss is where `tarok-c2` plays
 - Caveat: this net is at 2,500 updates, the 6 × 256 net at 3,000; the learning-rate decay runs over the last third, so they sit at different points of it.
 - Not released.
 
+**Earlier checkpoints** (D265; script `src/bots/results/s034-check-c-early.sh`, same seed 34400, f32 exports with `--no-golden`), against `tarok-c2`:
+
+| Checkpoint | h | 95% interval | Points per deal |
+|---|---|---|---|
+| 1,500 | −0.213 | −0.224 to −0.202 | −10.7 |
+| 2,000 | −0.145 | −0.156 to −0.134 | −7.2 |
+| 2,500 | −0.116 | −0.126 to −0.106 | −5.8 |
+
+The net grew stronger while solo tri rose; it was still improving when the run stopped. No checkpoint is worth keeping. No new run (D264).
+

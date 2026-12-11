@@ -139,6 +139,21 @@ Three review passes (Opus subagents) read the module; each finding above was fix
 - Claim rates are given per deal and per normal-contract deal, since the two bots play different contract mixes. A bonus wiped out by a valat counts as a claim but in neither success nor failure, and its kontras are left out.
 - Tests: `src/bots/tests/contract_table.rs`, 4 tests, about 90 s (the kontra test plays `tarok-c2`). Run time: 300 deals in 7 s, so 10,000 in about 4 min.
 
+**Run for `tarok-c2`** (2026-12-11; 10,000 deals, seed 33701, engine 0.5.1, 228 s; `src/bots/results/eval/tarok-c2/contract-table.json`):
+
+| Contract | `tarok-c2` share | win % | mean points | `rule-v0` share | win % | mean points |
+|---|---|---|---|---|---|---|
+| ena | 63.6% | 65.1 | 13.1 | 50.1% | 80.3 | 32.9 |
+| solo tri | 36.4% | 76.6 | 43.4 | 3.1% | 87.6 | 46.2 |
+| dve | – | | | 32.6% | 79.5 | 23.7 |
+| tri | – | | | 5.5% | 80.8 | 16.8 |
+| klop | – | | | 7.8% | | |
+| solo dve, solo ena | 0.01% | | | 1.0% | | |
+
+- `tarok-c2` bids almost only ena and solo tri (one solo dve in 10,000 deals). It never plays klop, tri or dve.
+- Its claims: trula 5.3 per 100 deals (93% made) and pagat ultimo 5.4 (93% made), both by the declarer's side. The opponents never claim. `rule-v0` also claims kralji (1.7, 22% made) and never pagat ultimo.
+- Kontra on the game in 14.2 of 100 deals, made 69.5%; re 3.9 (53%), sub 1.0, mort 0.3. `rule-v0` never says kontra.
+
 ### E7: `src/bin/team_play.rs` (criteria 13 and 14), built 2026-12-10, widened 2026-12-11 (D263)
 
 - Teams in every contract with a declarer (D263), in three groups: with a partner (tri, dve, ena); declarer alone (solo, valat, the called king in the talon or the declarer's hand), where the three defenders are a team; berač, where they are too. The two seats not called are a team in the first group. Klop has no teams.
@@ -149,7 +164,21 @@ Three review passes (Opus subagents) read the module; each finding above was fix
   - Criterion 14 plays the model's own deal out from the first card with `rule-v0` in all seats (same contract, talon, discards and announcements), by group: the declarer side's card points and whether the declarer won. Comparing whole `rule-v0` deals compared different declarers in most deals.
 - Berač has no spots: each seat must beat the trick if it can, so no seat can choose to leave it with a teammate. Its deals enter criterion 14 by the declarer's result only. Card points are compared only in deals they decide, so not in valat, barvni valat or berač, which stop early. (Found by the review pass.)
 - Tests: `src/bots/tests/team_play.rs`, 7 tests, over `rule-v0` games (klop and the contracts with a called king) and random games (mostly valat, some solo brez, berač and odprti berač). The test states the groups from the start deal: a partner is a seat other than the declarer dealt the called king. Run time: 349 deals in 12 s, so the full run takes about 2 min.
-- A smoke run of `tarok-c2` (seed 2, not the evaluation seed; 200 deals with a partner, 149 alone, no berač): with a partner it gives its teammate the highest-point card in about 30% of the spots with a choice of value, `rule-v0` 33% to 60%, random 35%. As a defender of a declarer alone: model 31%, `rule-v0` 67%, random 37%. To be measured at full size.
+**Run for `tarok-c2`** (2026-12-11; 3,574 deals with a declarer, 2,000 with a partner, seed 33801, engine 0.5.1, 98 s; `src/bots/results/eval/tarok-c2/team-play.json`). Share of spots where the seat gives a winning teammate its highest-point card (of spots where the values differ):
+
+| Group, side | Spots with a choice of value | `tarok-c2` | `rule-v0` | random |
+|---|---|---|---|---|
+| with a partner, declarer's side, partner hidden | 3,025 | 31.8% | 58.1% | 34.2% |
+| with a partner, declarer's side, partner known | 2,955 | 31.0% | 60.1% | 36.6% |
+| with a partner, opponents, partner hidden | 1,569 | 26.4% | 37.2% | 36.7% |
+| with a partner, opponents, partner known | 2,407 | 27.1% | 63.4% | 37.9% |
+| declarer alone, opponents, partner known | 7,274 | 34.4% | 65.9% | 36.0% |
+
+- `tarok-c2` smears at about the rate of random play, slightly below it in every group (by 1.6 to 11 points). The model's share is a sample and its spots cluster within deals; no interval is given. `rule-v0` smears 1.8 to 2.3 times as often, except among opponents with the partner hidden (1.4 times).
+- This measures one part of what the user saw (D263): the agent does not give a winning teammate its points. It does not measure the other failures of cooperation (leads, signals, keeping a teammate's trick).
+- Where it can either take the trick from the teammate or leave it, `tarok-c2` takes it in 52% to 81% of spots, random 47% to 52%, `rule-v0` 75% to 98%. Taking is not always wrong, so this column is read with the smearing one.
+- Criterion 14, the same deals played out by `rule-v0` in all seats from the first card: with a partner the declarer's side gets +0.6 card points (+0.2 to +0.9) under `tarok-c2`'s play and wins as often (−0.2 of 100, −2.2 to +1.8). With the declarer alone it gets +2.0 card points (+1.6 to +2.4) and wins 4.3 more of 100 (+2.1 to +6.5). All four seats change in the play-out, so this does not split declarer from defence: weaker defenders and a stronger lone declarer explain it equally. The group with a partner argues against smearing alone as the cause: there the opponents smear far less than `rule-v0`'s (27% against 63%), yet the difference is only +0.6.
+- Model self-play has no berač, so the berač group is empty.
 
 Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_grouped…`; a spot counted when an opponent wins the trick fails `c13_a_spot_is_exactly…`; teams only with a partner fails 2 tests; berač counted as a declarer alone fails 3. Two review passes (Opus subagents); their findings are fixed.
 
