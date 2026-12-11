@@ -12,6 +12,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
+
+**Done:** the user accepted spec 033's departures (D262) with a condition: team play is not only the declarer and partner. D263: E7 now measures the defenders of a declarer alone (solo, valat, berač, the king in the talon) and the two seats not called, in three groups. Tests first; two planted faults caught.
+**Measurements:** smoke run only (seed 2): as defenders of a declarer alone, `tarok-c2` gives the highest-point card to the winning teammate in 31% of spots with a choice of value, `rule-v0` in 67%, random 37%.
+**Broken:** nothing known.
+**Next:** the check run ends near 04:30; then its evaluation and the full E1, E3, E7, E8 runs.
+
 ## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
 
 **Done:** Batch 47 recorded (D255 to D261). Spec 033 in the order of D260: the redraw of hidden cards (`src/bots/src/redraw.rs`), the strength ladder and paired comparison per contract (`tools/eval_ladder.py`), the contract and claim table (`src/bots/src/bin/contract_table.rs`) and the team-play measure (`src/bots/src/bin/team_play.rs`). Tests written from the criteria first; planted faults for each.
@@ -20,7 +27,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Python ladder tests 10 pass; E3 tests 4 pass (90 s); E7 tests 6 pass.
 - Smoke runs only (not evaluation seeds): E3 300 deals in 7 s; E7 200 deals with a partner in 12 s.
 **Broken:** nothing known. The full runs wait for the CPU: the check run of D249 is training (update 900 of 3,000 at 22:30; it ends near 04:30 on 11 Dec).
-**Next:** the full E1, E3, E7 and E8 runs for `tarok-c2` and `tarok-c1` after the check run; then the playout bot and G6, E2, E4, E5, E6 (D260). Three departures in spec 033's Results wait for the user's yes.
+**Next:** the full E1, E3, E7 and E8 runs for `tarok-c2` and `tarok-c1` after the check run; then the playout bot and G6, E2, E4, E5, E6 (D260).
 
 ## 2026-12-10 — the 6 × 256 run and its evaluation (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12f)
 

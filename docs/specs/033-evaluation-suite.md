@@ -129,7 +129,7 @@ Three review passes (Opus subagents) read the module; each finding above was fix
 - One model against random, silent random, `rule-v0`, `tarok-c1` and `tarok-c2` in the arena, 10,000 deals × 8 seatings, both nets under `likely-before-play`. Seeds 33101 to 33105, one per opponent. A model is not matched against itself.
 - Files go to `src/bots/results/eval/<label>/`: one summary per match, `ladder.json`, `paired.json`. The deals files (12 MB each) stay local.
 - E8 reads the deals files of the matches against `rule-v0` and `tarok-c2`. Per deal and seat: A alone in that seat against B alone in it.
-- Departure, for the user to confirm: E8 gives two columns. "Entry" is A's paper entry minus B's for the seat. An opponent's entry is 0 in a normal contract, so this column shows mostly the declarer's side. "Relative" is the seat's reward difference × 50, E1's unit; it also shows a defender's play. The spec says "score" without a unit.
+- Departure, accepted (D262): E8 gives two columns. "Entry" is A's paper entry minus B's for the seat. An opponent's entry is 0 in a normal contract, so this column shows mostly the declarer's side. "Relative" is the seat's reward difference × 50, E1's unit; it also shows a defender's play. The spec says "score" without a unit.
 - Tests: `tools/tests/test_eval_ladder.py`, 10 tests. Smoke run with 20 deals per opponent: all matches ran and all records replayed.
 - Run time, measured on the earlier matches of spec 034 with 12 threads: about 23 min against a fixed bot and 40 min against a net, so about 2.5 h per model. Not run yet: the check run is training.
 
@@ -139,17 +139,19 @@ Three review passes (Opus subagents) read the module; each finding above was fix
 - Claim rates are given per deal and per normal-contract deal, since the two bots play different contract mixes. A bonus wiped out by a valat counts as a claim but in neither success nor failure, and its kontras are left out.
 - Tests: `src/bots/tests/contract_table.rs`, 4 tests, about 90 s (the kontra test plays `tarok-c2`). Run time: 300 deals in 7 s, so 10,000 in about 4 min.
 
-### E7: `src/bin/team_play.rs` (criteria 13 and 14), built 2026-12-10
+### E7: `src/bin/team_play.rs` (criteria 13 and 14), built 2026-12-10, widened 2026-12-11 (D263)
 
-- Deals are played until 2,000 have a partner (tri, dve or ena, the declarer not alone). At each spot (a teammate wins the trick so far, the seat has more than one legal card) three choices: the model's card, `rule-v0`'s card in the same view, and random legal play.
-- Departures found by the review pass, for the user to confirm:
+- Teams in every contract with a declarer (D263), in three groups: with a partner (tri, dve, ena); declarer alone (solo, valat, the called king in the talon or the declarer's hand), where the three defenders are a team; berač, where they are too. The two seats not called are a team in the first group. Klop has no teams.
+- Deals are played until 2,000 have a partner; every other deal with a declarer on the way is kept. At each spot (a teammate wins the trick so far, the seat has more than one legal card) three choices: the model's card, `rule-v0`'s card in the same view, and random legal play.
+- Accepted departures (D262):
   - The share of highest-point cards counts only spots where the legal cards differ in value (about half of all spots tie).
   - The share of takes from the teammate counts only spots where some legal card takes and some does not (four in five spots have no such choice).
-  - Deals with a lone declarer (the called king in the talon or in the declarer's hand) are left out.
-  - Criterion 14's comparison plays the model's own deal out from the first card with `rule-v0` in all seats (same contract, talon, discards and announcements). Comparing whole `rule-v0` deals compared different declarers in most deals.
-- Tests: `src/bots/tests/team_play.rs`, 6 tests. Run time: 200 deals with a partner in 12 s, so 2,000 in about 2 min.
-- A smoke run of `tarok-c2` (200 deals, seed 2, not the evaluation seed): it gives its teammate the highest-point card in about 30% of the spots with a choice of value; `rule-v0` 33% to 60%; random 35%. To be measured at full size.
+  - Criterion 14 plays the model's own deal out from the first card with `rule-v0` in all seats (same contract, talon, discards and announcements), by group: the declarer side's card points and whether the declarer won. Comparing whole `rule-v0` deals compared different declarers in most deals.
+- Berač has no spots: each seat must beat the trick if it can, so no seat can choose to leave it with a teammate. Its deals enter criterion 14 by the declarer's result only. Card points are compared only in deals they decide, so not in valat, barvni valat or berač, which stop early. (Found by the review pass.)
+- Tests: `src/bots/tests/team_play.rs`, 7 tests, over `rule-v0` games (klop and the contracts with a called king) and random games (mostly valat, some solo brez, berač and odprti berač). The test states the groups from the start deal: a partner is a seat other than the declarer dealt the called king. Run time: 349 deals in 12 s, so the full run takes about 2 min.
+- A smoke run of `tarok-c2` (seed 2, not the evaluation seed; 200 deals with a partner, 149 alone, no berač): with a partner it gives its teammate the highest-point card in about 30% of the spots with a choice of value, `rule-v0` 33% to 60%, random 35%. As a defender of a declarer alone: model 31%, `rule-v0` 67%, random 37%. To be measured at full size.
+
+Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_grouped…`; a spot counted when an opponent wins the trick fails `c13_a_spot_is_exactly…`; teams only with a partner fails 2 tests; berač counted as a declarer alone fails 3. Two review passes (Opus subagents); their findings are fixed.
 
 The suite's files read the whole game, as the arena does: they measure games and play no seat. Spec 011's test that no bot source names the game now leaves them out, with that reason. The playout bot (D251) plays a seat, so it must redraw from its own view; its step adds a view-based entry to the redraw, in a file the check scans.
 
-Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_grouped…`; a spot counted when an opponent wins the trick fails `c13_a_spot_is_exactly…`.

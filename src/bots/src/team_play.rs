@@ -1,9 +1,15 @@
 //! E7 of spec 033 (criteria 13 and 14): team play. Teams are the true
-//! teams (reading 3).
+//! teams (reading 3), in every contract with a declarer (D262): the
+//! declarer and the partner, the two seats not called, and the three
+//! opponents of a declarer alone. Three groups: with a partner (tri, dve,
+//! ena), declarer alone (solo, valat, the called king in the talon or the
+//! declarer's hand) and berač. Klop has no teams.
 //!
-//! A *spot* is a card play in tri, dve or ena with a partner (the declarer
-//! not alone) where a teammate of the seat to act wins the trick so far and
-//! the seat has more than one legal card.
+//! A *spot* is a card play where a teammate of the seat to act wins the
+//! trick so far and the seat has more than one legal card. Berač has no
+//! spots: each seat must beat the trick if it can, so there is no choice to
+//! leave it with a teammate, and card points do not count. Its deals enter
+//! criterion 14 with the declarer's result only.
 //! At each spot three choices are measured: the card the game played (the
 //! model's, in the model's self-play), `rule-v0`'s card in the same view,
 //! and random legal play (the mean over the legal cards). Measures:
@@ -23,15 +29,55 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use tarok_engine::trick::winner_so_far;
-use tarok_engine::{Action, Card, Deal, EventKind, Game, Phase, PublicPartner, Seat};
+use tarok_engine::{Action, Card, Contract, Deal, EventKind, Game, Phase, PublicPartner, Seat};
 
 use crate::rule_v0::RuleBot;
 use crate::view::{Bot, BotView};
+
+/// The groups of contracts with teams.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    /// Tri, dve or ena with a partner.
+    Partner = 0,
+    /// A positive contract with the declarer alone.
+    Alone = 1,
+    /// Berač and odprti berač.
+    Berac = 2,
+}
+
+impl Group {
+    pub const ALL: [Group; 3] = [Group::Partner, Group::Alone, Group::Berac];
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Group::Partner => "with a partner",
+            Group::Alone => "declarer alone",
+            Group::Berac => "berac",
+        }
+    }
+}
+
+/// The group of a game, `None` in klop (and before the contract).
+pub fn group(game: &Game) -> Option<Group> {
+    let public = game.public();
+    let contract = public.contract()?;
+    if contract == Contract::Klop || public.declarer().is_none() {
+        return None;
+    }
+    Some(if contract.is_negative() {
+        Group::Berac
+    } else if game.full().partner().is_some() {
+        Group::Partner
+    } else {
+        Group::Alone
+    })
+}
 
 /// One spot.
 #[derive(Clone, Debug)]
 pub struct Spot {
     pub seat: Seat,
+    pub group: Group,
     /// The seat is on the declarer's side.
     pub declarer_side: bool,
     /// All know who the partner is (or that there is none).
@@ -48,10 +94,11 @@ pub fn spot(game: &Game) -> Option<Spot> {
     if game.phase() != Phase::Play {
         return None;
     }
-    let public = game.public();
-    if !public.contract()?.calls_king() || game.full().partner().is_none() {
+    let group = group(game)?;
+    if group == Group::Berac {
         return None;
     }
+    let public = game.public();
     let seat = game.to_act()?;
     let trick = public.current_trick();
     if trick.is_empty() {
@@ -76,6 +123,7 @@ pub fn spot(game: &Game) -> Option<Spot> {
     }
     Some(Spot {
         seat,
+        group,
         declarer_side: full.on_declarer_side(seat),
         partner_public: public.partner() != PublicPartner::NotKnown,
         legal,
@@ -171,28 +219,38 @@ pub const CHOOSERS: [&str; 3] = ["model", "rule-v0", "random"];
 
 #[derive(Clone, Debug, Default)]
 pub struct TeamTable {
-    /// By chooser (model, rule-v0, random), side (0 declarer's, 1
+    /// By chooser (model, rule-v0, random), group, side (0 declarer's, 1
     /// opponents) and partner public (0 no, 1 yes).
-    pub cells: [[[Cell; 2]; 2]; 3],
-    /// Leads of the called suit by the leader's role and the trick number.
+    pub cells: [[[[Cell; 2]; 2]; 3]; 3],
+    /// Leads of the called suit by the leader's role and the trick number,
+    /// in deals with a partner.
     pub called_leads: BTreeMap<(&'static str, u8), u64>,
-    /// Deals with a called king and a partner.
-    pub deals: u64,
+    /// Deals by group.
+    pub deals: [u64; 3],
 }
 
 /// Tri, dve or ena with a partner: the declarer is not alone.
 pub fn has_partner(game: &Game) -> bool {
-    game.public().contract().is_some_and(|c| c.calls_king()) && game.full().partner().is_some()
+    group(game) == Some(Group::Partner)
 }
 
-/// Criterion 14: the declarer side's card points of a finished game, and of
-/// the same game from its first card on played by `rule-v0` in all seats
-/// (same contract, talon, discards and announcements). `None` without a
-/// partner.
-pub fn card_points_against_rule(game: &Game) -> Option<(u8, u8)> {
-    if !has_partner(game) {
-        return None;
-    }
+/// A finished game against the same game played out by `rule-v0`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Outcome {
+    pub group: Group,
+    /// The declarer side's card points: the game's, then `rule-v0`'s.
+    /// `None` where card points do not decide the game: valat, barvni valat
+    /// and berač, which stop at the first trick that settles them.
+    pub points: Option<(u8, u8)>,
+    /// Whether the declarer won: the game, then `rule-v0`'s.
+    pub won: (bool, bool),
+}
+
+/// Criterion 14: a finished game, and the same game from its first card on
+/// played by `rule-v0` in all seats (same contract, talon, discards and
+/// announcements). `None` in klop.
+pub fn against_rule(game: &Game) -> Option<Outcome> {
+    let group = group(game)?;
     let public = game.public();
     let mut g = Game::with_rules(
         &start_deal(game),
@@ -213,10 +271,15 @@ pub fn card_points_against_rule(game: &Game) -> Option<(u8, u8)> {
         g.apply(rule.act(&view).action)
             .expect("rule-v0 plays legally");
     }
-    Some((
-        game.score().expect("over").declarer_points(),
-        g.score().expect("over").declarer_points(),
-    ))
+    let (a, b) = (game.score().expect("over"), g.score().expect("over"));
+    let contract = public.contract().expect("a contract");
+    let counted =
+        !contract.is_negative() && !matches!(contract, Contract::Valat | Contract::BarvniValat);
+    Some(Outcome {
+        group,
+        points: counted.then(|| (a.declarer_points(), b.declarer_points())),
+        won: (a.declarer_won(), b.declarer_won()),
+    })
 }
 
 /// The deal before the first bid of a game.
@@ -240,10 +303,10 @@ impl TeamTable {
     /// the model's choice, and its leads of the called suit.
     pub fn add_game(&mut self, game: &Game) {
         let public = game.public();
-        if !has_partner(game) {
+        let Some(group) = group(game) else {
             return;
-        }
-        self.deals += 1;
+        };
+        self.deals[group as usize] += 1;
         let mut g = Game::with_rules(
             &start_deal(game),
             public.dealer(),
@@ -253,19 +316,19 @@ impl TeamTable {
         let mut rule = RuleBot::new();
         for action in game.full().actions() {
             if let (Some(s), Action::Play(played)) = (spot(&g), action) {
-                let side = usize::from(!s.declarer_side);
+                let (k, side) = (s.group as usize, usize::from(!s.declarer_side));
                 let open = usize::from(s.partner_public);
-                self.cells[0][side][open].add(choice(&s, played));
+                self.cells[0][k][side][open].add(choice(&s, played));
                 let view = BotView::new(g.public(), g.private(s.seat), g.legal_actions());
                 let Action::Play(card) = rule.act(&view).action else {
                     unreachable!("rule-v0 plays a card in the card play")
                 };
-                self.cells[1][side][open].add(choice(&s, card));
-                self.cells[2][side][open].add(random_choice(&s));
+                self.cells[1][k][side][open].add(choice(&s, card));
+                self.cells[2][k][side][open].add(random_choice(&s));
             }
             g.apply(action).expect("the game's own action");
         }
-        if let Some(suit) = public.called_suit() {
+        if let (Group::Partner, Some(suit)) = (group, public.called_suit()) {
             let full = game.full();
             let declarer = public.declarer();
             for (i, trick) in public.tricks().iter().enumerate() {
@@ -294,11 +357,15 @@ impl TeamTable {
         };
         let mut rows = Vec::new();
         for (who, name) in CHOOSERS.iter().enumerate() {
-            for side in 0..2 {
-                for open in 0..2 {
-                    let c = self.cells[who][side][open];
-                    rows.push(json!({
+            for group in [Group::Partner, Group::Alone] {
+                // Alone and in berač the declarer has no teammate.
+                let sides = if group == Group::Partner { 0..2 } else { 1..2 };
+                for side in sides {
+                    for open in 0..2 {
+                        let c = self.cells[who][group as usize][side][open];
+                        rows.push(json!({
                         "chooser": name,
+                        "group": group.name(),
                         "side": if side == 0 { "declarer's side" } else { "opponents" },
                         "partner_public": open == 1,
                         "spots": c.positions,
@@ -307,7 +374,8 @@ impl TeamTable {
                         "highest_share": ratio(c.highest, c.value_positions),
                         "take_or_keep_spots": c.keep_positions,
                         "overtake_share": ratio(c.overtakes, c.keep_positions),
-                    }));
+                        }));
+                    }
                 }
             }
         }
@@ -319,7 +387,8 @@ impl TeamTable {
         json!({
             "model": model,
             "seed": seed,
-            "deals_with_a_partner": self.deals,
+            "deals": Group::ALL.iter().map(|g| json!({"group": g.name(), "deals": self.deals[*g as usize]})).collect::<Vec<_>>(),
+            "berac_note": "berac has no spots: each seat must beat if it can; its deals count in the comparison with rule-v0 by the declarer's result",
             "engine_version": tarok_engine::VERSION,
             "smearing": rows,
             "called_leads": leads,
