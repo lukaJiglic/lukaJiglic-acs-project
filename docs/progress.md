@@ -25,7 +25,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - E8 against `rule-v0`, relative column: `tarok-c2` is ahead in every contract group but its own dve (340 seat-deals, −10.8 points). It is also ahead where it did not declare (+4.9).
 - E1 for `tarok-c1` (63 min): it loses to `tarok-c2` by 0.52 points per deal (−0.79 to −0.25). It scores +4.94 against `rule-v0` on the same deals where `tarok-c2` scores +4.47.
 - Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; final agent frozen on 5 Jan.
-**Next:** the team-play batch (causes and fixes), then its spec and the first training night near 14 Dec; the playout bot and G6 on the CPU (D260).
+- The user's rule for training runs recorded (D269). Batch 50 answered (D270 to D273): measure the cost of team-play errors first; then a fine-tune of `tarok-c2` with potential-based shaping, success fixed before the run.
+- Spec 038 drafted (`docs/specs/038-team-play-shaping.md`): the cost measurement, the shaping code, the run with its hypothesis, early checks and readings. Its criteria and open points are Batch 51.
+**Next:** Batch 51; then spec 038 part 1 on the CPU and part 2 in the code; the run near 13 to 14 Dec after an explicit yes. The playout bot and G6 on the CPU (D260).
 
 ## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
 

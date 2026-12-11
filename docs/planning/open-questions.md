@@ -61,6 +61,7 @@
 - The proposal, Figma wireframe and pitch slide are due Wed 18 Nov. The product batch must follow soon after the bots batch.
 - 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved. Later the same day: spec 019 aligned with the built spec 011; its criteria and open point J are Batch 27.
 - 2026-12-11: Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; the final agent has team play, the rule toggles and the two extra contracts; it is frozen on 5 Jan. Next: the team-play batch (causes and fixes).
+- 2026-12-11: Batch 50 answered (D270 to D273): measure the cost of team-play errors first, then a fine-tune of `tarok-c2` with potential-based shaping, with success criteria fixed before the run. Spec 038 is drafted; its criteria and open points are Batch 51.
 
 ## Clarifications
 
@@ -78,7 +79,26 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 50 — team play: the first step and the first run (asked 2026-12-11)
+## Batch 51 — spec 038: criteria and open points (asked 2026-12-11)
+
+Spec 038 (`docs/specs/038-team-play-shaping.md`) follows Batch 50. Part 1 measures on the CPU what `tarok-c2`'s team-play errors cost, in E1's points per deal. Part 2 builds the shaping. Part 3 is the run, with its hypothesis, early checks and the meaning of each result written before it (D269).
+
+Two findings of the review pass change what Batch 50 said:
+
+- Batch 50 B said the shaping gives each card its own signal and keeps the goal. With a critic that learns the shaped values (form a), the advantages become exactly the unshaped ones once the critic has learned them. The push lasts only while the critic lags. Claude's error in Batch 50.
+- Form (b) keeps the push for the whole run: the shaping goes into the policy's advantage only, the critic stays as it is. It values card points a little beyond the score. This amends D271 in part, so it is asked here.
+
+Also: E7's criterion 14 moved the declarer side by only 0.6 card points, although `tarok-c2`'s opponents smear far less than `rule-v0`'s. The cost may be small; part 1 settles it.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Where the shaping enters | (a) in the difference part, learned by the critic; (b) its own term in the policy's advantage, no critic | (b) | Under (a) the push fades once the critic learns it. (b) keeps it for the whole run; the strength criteria guard against overvaluing card points. |
+| B | The weight w | (a) 1.0, the difference part's own scale; (b) 0.5; (c) 2.0 | (a) | Under (b) of A the push is then about half the lead held over the next tricks. |
+| C | Part 1's sample | (a) 400 spots per E7 row, 32 draws per spot, if the timing says at most 12 h; (b) 200 spots, 16 draws | (a) | An interval per row in one night on the CPU. |
+| D | Gate before the run | (a) the run is asked for if the cost at team spots is at least 0.5 points per seat-deal in E1's unit; below that, a new batch; (b) the run regardless | (a) | If the errors cost little, the run would fix the wrong thing. 0.5 is about a tenth of `tarok-c2`'s +4.47 over `rule-v0`. |
+| E | Spec 038's criteria | (a) approved; (b) changes | (a) | They follow Batch 50, with A as amended here. |
+
+## Batch 50 — team play: the first step and the first run (asked 2026-12-11, answered the same day: "Sprejmem"; see D270 to D273)
 
 Facts (spec 033 Results, E7): `tarok-c2` gives a winning teammate its highest-point card in 26% to 34% of spots with a choice, random play 34% to 38%, `rule-v0` 37% to 66%. Where it can take a teammate's trick or leave it, it takes it in 52% to 81% of spots. This holds with a partner and among the defenders of a declarer alone (D263).
 
