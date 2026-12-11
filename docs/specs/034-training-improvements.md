@@ -172,7 +172,7 @@ Drawn from the policy it claims far more than the fine-tune of spec 032 (opponen
 
 Run `src/train/runs/check-c-4x256-improved-transformer-20261210-195930`, config `check-c-4x256-improved.toml`: the 6 × 256 config with 4 layers. It started at 19:59 and stopped at update 2,540 of 3,000 at about 02:29 on 11 Dec. The cause was not seen: the terminal tab held only a new prompt when it was read at 12:50. Its last checkpoint is 2,500. Evaluated as the 6 × 256 run, on the f32 export of checkpoint 2,500 made with `--no-golden` (the golden check was not run). Script `src/bots/results/s034-check-c-matches.sh`.
 
-**Solo tri in training** (`deals/contract_solo_tri`, mean per 250 updates): under 3% to update 1,000, then 24% at 1,000 to 1,250, 49% at 1,500, 62% at 2,000, 87% at 2,500. So the 4 × 256 run took up solo tri near update 1,000, as `tarok-c1` did near 1,250, and kept raising it.
+**Solo tri in training** (`deals/contract_solo_tri`, mean per 250 updates): under 3% to update 1,000, then 24% at 1,000 to 1,250, 49% at 1,500 to 1,750, 62% at 2,000 to 2,250, 73% at 2,250 to 2,500 (87% in the last 41 updates, after the evaluated checkpoint). So the 4 × 256 run took up solo tri near update 1,000, as `tarok-c1` did near 1,250, and kept raising it.
 
 **Matches** (10,000 deals × 8 seatings, both sides `likely-before-play`, the seeds of the 6 × 256 evaluation):
 
@@ -182,11 +182,26 @@ Run `src/train/runs/check-c-4x256-improved-transformer-20261210-195930`, config 
 | `tarok-c1` | 32400 | −0.110 | −0.118 to −0.101 | −5.5 | −4.8 |
 | `rule-v0` | 32100 | +0.028 | +0.023 to +0.034 | +1.4 | +2.0 |
 
-**Why it loses: it overbids solo tri.** Against `tarok-c2` it plays solo tri as declarer in 32% of deal-plays and wins 73.5% of them; `tarok-c2` plays solo tri in 20% and wins 81%. It almost never plays ena (1%; `tarok-c2` 46%). Against `rule-v0` it plays solo tri in 51% of deal-plays and wins 67.5%. Declarer wins here count a positive paper entry; read from the deals files.
+**Where it loses.** Against `tarok-c2` it plays solo tri as declarer in 32% of deal-plays and wins 73.5% of them; `tarok-c2` plays solo tri in 20% and wins 81%. It almost never plays ena (1%; `tarok-c2` 46%). It is declarer in 34% of deal-plays, `tarok-c2` in 66%. Against `rule-v0` it plays solo tri in 51% and wins 67.5%. (Declarer wins count a positive paper entry, read from the deals files.)
+
+The loss split by who declared and the contract, in points per deal (they add up to h × 50; split by the review pass, the pattern checked again by the main session):
+
+| Deal-plays where | Check run 4 × 256 | 6 × 256 run |
+|---|---|---|
+| the net declares solo tri | +4.4 | (never) |
+| `tarok-c2` declares solo tri | −5.6 | −5.5 |
+| `tarok-c2` declares ena | −4.6 | −0.9 |
+
+So its own solo tri bids win it points. The extra loss is where `tarok-c2` plays ena: `tarok-c2` wins its ena 67% against this net and 62% against the 6 × 256 net. That points to the defence against ena, or to passing too often. The split is by who declared, not a counterfactual. Against `tarok-c1` the split is the same (+4.7 on its own solo tri; −5.8 and −4.2 on `tarok-c1`'s solo tri and ena).
 
 **King calls** (4,000 deals, seed 34000): only 462 deals call a king, since it plays mostly solo. Srce 21.2%, karo 29.7%, pik 24.9%, križ 24.2%; the permuted king is called on the permuted deal in 96.1%.
 
 **Claims** (3,000 deals, seed 37000; the test's label still says `tarok-c1`): drawn, opponents claim trula 28 times (25 failed) and kralji 18 (18 failed), 3,400 points to the declarer's side. Under `likely-before-play` the opponents claim nothing.
 
-**Reading.** The 4 × 256 net loses to `tarok-c2` by more than the 6 × 256 net. So the network's size is not the cause (D250). The two runs fail in opposite ways at the bidding: the 6 × 256 net never took up solo tri, the 4 × 256 net took it up and overbids it. Which of the spec's changes, the seed or the engine version causes it is not known. Not released.
+**Reading.**
+- The question set before the run (Batch 46 H, the config's comment): did the size or the improvements cost the solo tri? With the same seed and only the layers changed, the 4 × 256 run took up solo tri. By that reading the size points to the cause of the 6 × 256 run's missing solo tri. One run per size, so chance is not ruled out.
+- With the improvements, engine 0.5.1 and this seed, a 4 × 256 net also loses to `tarok-c2`, by more. So the size alone does not explain the loss.
+- Both nets lose about the same where `tarok-c2` declares solo tri. The check run loses more where `tarok-c2` declares ena.
+- Caveat: this net is at 2,500 updates, the 6 × 256 net at 3,000; the learning-rate decay runs over the last third, so they sit at different points of it.
+- Not released.
 

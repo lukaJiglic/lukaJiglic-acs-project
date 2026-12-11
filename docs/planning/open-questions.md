@@ -79,11 +79,17 @@ Open:
 
 ## Batch 48 — the next training step after the check run (asked 2026-12-11)
 
-D250 asks again after the check run. Facts (spec 034 Results): the 4 × 256 check run loses to `tarok-c2` by 5.8 points per deal, the 6 × 256 run by 4.8. The 6 × 256 net never bid solo tri; the 4 × 256 net bids it in a third of deals and wins it less often than `tarok-c2`. Each run takes 6 to 7 hours of the machine. 31 days are left to 11 Jan; team play is the user's priority (D263).
+D250 asks again after the check run. Facts (spec 034 Results):
+
+- The 4 × 256 check run (checkpoint 2,500) loses to `tarok-c2` by 5.8 points per deal; the 6 × 256 run (3,000) by 4.8.
+- The 6 × 256 net never played solo tri as declarer; the 4 × 256 net took it up near update 1,000. Its own solo tri bids win it points. Both lose about the same where `tarok-c2` declares solo tri; the 4 × 256 net loses more where `tarok-c2` declares ena.
+- By the reading set before the run, taking up solo tri points to the size as the cause of the missing solo tri. D250's condition for 6 × 384 ("the size is not the cause") is not met.
+- A run of 3,000 updates takes about 7.7 h (2,540 took 6.5 h); 6 × 384 about 18 h. 31 days are left to 11 Jan; team play is the user's priority (D263).
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|
-| A | The next training step | (a) no new run now: `tarok-c2` stays the model, the two failed runs go into the report as a finding; (b) one ablation run, 4 × 256 without one spec 034 change (Claude proposes which), about 7 h; (c) 6 × 384 as D250 planned, about 9 h; (d) the check run resumed from 2,500 to 3,000, about 2 h | (a) | Size is not the cause, so (c) tests nothing. The cause sits in the bidding and one run finds at most one of several changes. The machine is needed for the spec 033 runs, and team play needs its own plan. |
+| A | The next training run | (a) none now: `tarok-c2` stays the model; the two runs go into the report as a finding; (b) the check run resumed from 2,500 to 3,000, about 1.5 h; (c) a second seed of the 4 × 256 or 6 × 256 config, about 7.7 h; (d) an ablation, 4 × 256 without one spec 034 change, about 7.7 h; (e) 6 × 384, about 18 h | (a) | Neither run beats `tarok-c2`, and one more run tests one cause among several. The machine is needed for the spec 033 runs, and team play needs its own plan first. (e) is out by D250's own condition. |
+| B | Earlier checkpoints of the check run | (a) match checkpoints 1,500 and 2,000 against `tarok-c2` on the CPU, 10,000 deals × 8 seatings, about 1 h; (b) no | (a) | No training is needed. It shows whether the net was stronger before solo tri rose to 60% and more, and may find a checkpoint worth keeping. |
 
 ## Batch 47 — spec 033, the evaluation suite (asked 2026-12-10, answered the same day: "Vsa priporočila"; see D255 to D261)
 

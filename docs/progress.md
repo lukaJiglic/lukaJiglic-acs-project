@@ -17,7 +17,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Done:** the user accepted spec 033's departures (D262) with a condition: team play is not only the declarer and partner. D263: E7 now measures the defenders of a declarer alone (solo, valat, berač, the king in the talon) and the two seats not called, in three groups. Tests first; two planted faults caught.
 **Measurements:** smoke run only (seed 2): as defenders of a declarer alone, `tarok-c2` gives the highest-point card to the winning teammate in 31% of spots with a choice of value, `rule-v0` in 67%, random 37%.
 **Broken:** nothing known.
-- The check run (D249) stopped at update 2,540 of 3,000 at about 02:29; the cause was not seen. Checkpoint 2,500 evaluated: −5.8 points per deal against `tarok-c2`, −5.5 against `tarok-c1`, +1.4 against `rule-v0` (6 × 256: −4.8, −4.8, +2.0). It overbids solo tri (32% of deal-plays against `tarok-c2`, won 73.5%; `tarok-c2` wins 81% of its own). Size is not the cause. Details in spec 034's Results.
+- The check run (D249) stopped at update 2,540 of 3,000 at about 02:29; the cause was not seen. Checkpoint 2,500 evaluated: −5.8 points per deal against `tarok-c2`, −5.5 against `tarok-c1`, +1.4 against `rule-v0` (6 × 256: −4.8, −4.8, +2.0). It took up solo tri, and its own solo tri bids win it points; it loses where `tarok-c2` declares, most of the extra loss on `tarok-c2`'s ena. Size alone does not explain the loss. The review pass corrected a first reading ("it overbids solo tri"). Details in spec 034's Results.
 **Next:** Batch 48 (the next training step, D250); the full E1, E3, E7, E8 runs for `tarok-c2`.
 
 ## 2026-12-10 — spec 033, first parts built (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12i)
