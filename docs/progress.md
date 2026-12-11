@@ -12,6 +12,15 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-12 — spec 038 part 1: what team-play errors cost (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
+
+**Done:** Batch 51 answered (D274 to D278); spec 038 approved. Part 1 built: `src/bots/src/team_cost.rs`, `src/bots/src/bin/team_cost.rs`, 11 tests written from criterion 3 first; planted faults caught (a pick on all draws; a redraw per card). Two Opus review passes (the spec, the code). The lead potential for part 2 is written and tested in `src/engine/src/encode/potential.rs`, not committed yet.
+**Measurements:**
+- Timing sample: 50 spots with 32 draws in 116 s.
+- Full run (seed 38100, f32 export of `tarok-c2`, 400 spots per E7 row, 32 draws): 2,000 spots in 4,542 s. Cost of team-play errors: +0.53 points per seat-deal in E1's unit (+0.29 to +0.76); +0.41 of it where the partner is known. The cost is in which card the seat gives when the trick's winner is fixed; taking a teammate's trick costs nothing measurable. `rule-v0`'s card is level with the played card; the highest card is worse only where the partner is hidden. On the real cards the played card beats `rule-v0`'s card by 0.91 points per spot (0.15 to 1.66). Details in spec 038's Results.
+**Broken:** nothing known. The true-deal check says the redraw may misjudge the model's card; written in the Results.
+**Next:** Batch 52 (the gate, the success criteria, the run). Then part 2 and the run if the user says so.
+
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 
 **Done:** the user accepted spec 033's departures (D262) with a condition: team play is not only the declarer and partner. D263: E7 now measures the defenders of a declarer alone (solo, valat, berač, the king in the talon) and the two seats not called, in three groups. Tests first; two planted faults caught.

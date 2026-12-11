@@ -63,6 +63,7 @@
 - 2026-12-11: Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; the final agent has team play, the rule toggles and the two extra contracts; it is frozen on 5 Jan. Next: the team-play batch (causes and fixes).
 - 2026-12-11: Batch 50 answered (D270 to D273): measure the cost of team-play errors first, then a fine-tune of `tarok-c2` with potential-based shaping, with success criteria fixed before the run. Spec 038 is drafted; its criteria and open points are Batch 51.
 - 2026-12-11: Batch 51 answered (D274 to D278): spec 038 approved, the shaping in the policy's advantage only, w = 1.0, gate at 0.5 points per seat-deal. Part 1 is being built.
+- 2026-12-12: spec 038 part 1 measured: +0.53 points per seat-deal (+0.29 to +0.76). Batch 52 (the gate, the success criteria, the run) is open.
 
 ## Clarifications
 
@@ -79,6 +80,16 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 52 — spec 038: the gate after part 1 (asked 2026-12-12)
+
+Part 1's numbers are in spec 038's Results. In short: the errors at team spots cost +0.53 points per seat-deal (+0.29 to +0.76). About three quarters of it is where the partner is known. It is in which card the seat gives when the trick's winner is fixed, not in taking a teammate's trick. `rule-v0`'s card is level with the played card. The highest card is clearly worse where the partner is hidden and level where the partner is known. On the real cards the played card beats `rule-v0`'s card and the highest card by about 0.9 points per spot, so the redraw may misjudge the model's card.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Is the gate of D277 met? | (a) yes, on the point estimate: build part 2, then the run; (b) no, the interval and the true-deal check say the cost may be smaller: no shaping run, a new batch on the agent's other work | (a) | +0.53 meets the gate as written. Most of the cost is in giving points where the partner is known, which is what the shaping rewards. Risk: the shaping also pushes where the partner is hidden, where smearing costs; E7 and part 1 per row at checkpoints 500 and 1,000 watch it. A miss gets a written review (D269). |
+| B | Success (D273, criterion 16): the condition that smearing rises 10 points in each of E7's five rows | (a) keep it; (b) the rise of 10 points only in the two rows where the partner is known; the other three rows are reported; the two strength conditions stay | (b) | Part 1 shows smearing costs where the partner is hidden (+2.28 per spot on the declarer's side). A rise there would count as success while it loses points. Where the partner is known, the highest card is level or better. |
+| C | The run (D208) | (a) yes now, if part 2's tests and the 20-update smoke run pass; (b) ask again after part 2 | (a) | The run can start the same day as part 2 is done. The trade-off: you give the yes before you see part 2's code and smoke run. The early checks of criterion 13 still stop a broken run. |
 
 ## Batch 51 — spec 038: criteria and open points (asked 2026-12-11, answered the same day: "Sprejmem"; see D274 to D278)
 

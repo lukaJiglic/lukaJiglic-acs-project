@@ -31,7 +31,7 @@ Find out how many points `tarok-c2`'s team-play errors cost (part 1). Then test 
 
 1. **The cost of a card (part 1).** Spots come from `tarok-c2`'s self-play with E7's rule `likely-before-play`. At a spot, redraw the hidden cards R times from the seat's knowledge. On each draw, play each legal card, then finish the deal with `tarok-c2` in all four seats by the rule `likely` (the most likely action everywhere). A card's value is the mean of the seat's paper reward × 50 over the draws. Every card of a spot uses the same draws, so the differences are paired.
 2. **The best card, cross-fitted.** The best card is picked on one half of the draws and its value measured on the other half; then the halves swap and the two results are averaged. A maximum over noisy means is biased upwards; the split removes that. It errs the other way: the measured best is at or below the true best, so the losses come out low. The estimate is conservative.
-3. **Loss.** The loss of a choice is the best card's value minus that choice's value, as in reading 2. It is measured for the card the model played, for the model's expected choice (each legal card's loss weighted by the policy's probability), for `rule-v0`'s card and for the highest-point card (ties broken by the first half). A loss can come out below zero; it is reported as measured.
+3. **Loss.** The loss of a choice is the best card's value minus that choice's value, as in reading 2. It is measured for the card the model played, for the model's expected choice (each legal card's loss weighted by the policy's probability), for `rule-v0`'s card and for the highest-point card (ties broken on each fold's picking half; in the true-deal check, by the mean over all draws). A loss can come out below zero; it is reported as measured.
 4. **Cost per seat-deal, in E1's unit.** The mean loss per spot times the spots per seat-deal (spots per deal / 4), halved. Halved because E1's h is half of the difference between two seats (spec 033, E8 notes). So the cost reads like E1's points per deal and can be set against `tarok-c2`'s +4.47 over `rule-v0`. Losses at successive spots of a deal do not simply add; the sum is an estimate, not a bound.
 5. **The prior of the draws.** A redraw is uniform over the deals that fit the public actions; it ignores what the bids and plays suggest. So "best" is relative to that prior. A second check uses the true hidden deal: the paired loss of the model's card against `rule-v0`'s card and the highest-point card, one playout per card on the true cards. It picks no best, so it has no selection bias.
 6. **The lead.** For a seat in tri, dve, ena or solo (with or without the talon), the lead L is half of (its team's card points − the other team's card points), from completed tricks only, with the true teams, counted as `points.rs` counts (value − 2/3 per card, not rounded; 6L is a whole number). The discard and the rest of the talon are not in L. L is 0 before the first trick and in klop, berač, odprti berač, valat and barvni valat, where card points do not decide the score.
@@ -95,4 +95,36 @@ Find out how many points `tarok-c2`'s team-play errors cost (part 1). Then test 
 
 ## Results
 
-None yet.
+### Part 1 (2026-12-12): what team-play errors cost
+
+Run: `team_cost` with `tarok-c2`'s f32 export (`src/train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors`), 400 spots per E7 row, 32 draws per spot, seed 38100, engine 0.5.1. The spots come from 1,000 deals of self-play. 2,000 spots measured in 4,542 s (76 min) on the CPU; no spot ran out of draws; 2 spots fell outside the five rows. Output: `src/bots/results/eval/tarok-c2/team-cost.json`.
+
+The f32 export is the training run's export, not the f16 release file in `models/tarok-c2`. The two differ only in rounding.
+
+Losses are per spot, in the seat's paper reward × 50, cross-fitted (readings 2 and 3). The cost is per seat-deal in E1's unit (reading 4). 95% intervals, clustered by deal.
+
+| E7 row | spots per seat-deal | loss of the played card | expected loss | loss of `rule-v0`'s card | loss of the highest card | played card is best | true deal: `rule-v0` − played | cost per seat-deal |
+|---|---|---|---|---|---|---|---|---|
+| partner, declarer's side, hidden | 0.28 | +0.29 (−0.12 to +0.70) | +0.36 | +0.52 | +2.57 | 39% | −2.10 (−3.34 to −0.86) | +0.05 (−0.00 to +0.10) |
+| partner, declarer's side, known | 0.35 | +1.39 (+0.45 to +2.34) | +1.32 | +1.60 | +1.20 | 39% | +0.91 (−0.42 to +2.24) | +0.23 (+0.07 to +0.39) |
+| partner, opponents, hidden | 0.18 | −0.00 (−0.31 to +0.31) | −0.01 | +0.25 | +0.31 | 37% | +0.44 (−1.85 to +2.74) | −0.00 (−0.03 to +0.03) |
+| partner, opponents, known | 0.30 | +1.10 (+0.14 to +2.07) | +1.17 | +0.54 | +0.92 | 42% | −2.31 (−3.71 to −0.91) | +0.18 (+0.03 to +0.32) |
+| declarer alone, opponents | 0.79 | +0.17 (−0.04 to +0.38) | +0.17 | +0.03 | +0.31 | 38% | −1.48 (−3.93 to +0.97) | +0.07 (−0.01 to +0.15) |
+| all spots (rows weighted equally; cost weighted by rate) | 1.91 | +0.59 (+0.26 to +0.92) | +0.60 | +0.59 | +1.06 | 39% | −0.91 (−1.66 to −0.15) | **+0.53 (+0.29 to +0.76)** |
+
+The cost column uses the expected loss. With the played card's loss it is nearly the same (+0.52 over all rows). The true-deal column is a value difference: negative means the played card scored more on the real cards. Per row, the true-deal highest card minus played is −2.28, −1.15, +1.27, −1.62 and −0.74. The all-rows cost interval treats the rows as independent; they share the 1,000 deals, so it may be a little narrow.
+
+**Reading.**
+
+- Size: the errors at team spots cost about half a point per seat-deal. That is about an eighth of `tarok-c2`'s +4.47 against `rule-v0`. The interval is wide: +0.29 to +0.76.
+- Where by row: about three quarters (0.41 of 0.53) sits in the two rows where the partner is known. Where the partner is hidden, the cost is near zero. The defenders of a declarer alone add 0.07.
+- Where by spot: the cost is in which card to give when the trick's winner is already fixed (+0.52). Spots where a card could take the teammate's trick cost nothing measurable (+0.00). So the problem is what the seat gives, not that it takes a teammate's trick.
+- `rule-v0`'s card is level with the played card over all spots (paired difference −0.01, −0.25 to +0.24). Per row the differences are within noise.
+- The highest card is clearly worse only where the partner is hidden: +2.28 per spot on the declarer's side (paired, +1.55 to +3.02). Where the partner is known it is level with the played card (−0.20 and −0.19, intervals across zero). In the fixed-winner spots of those two rows it loses less than the played card (1.23 against 2.09; 0.81 against 1.41), but the paired intervals cross zero. This weakly supports giving more points where the partner is known.
+- The true-deal check compares the played card only with `rule-v0`'s card and the highest card, never with the best card. Over all spots, on the real cards, the played card beats `rule-v0`'s card by 0.91 points per spot (0.15 to 1.66). It beats the highest card by 0.90 (0.04 to 1.77). The redraw sees no gap to `rule-v0`'s card. So the redraw may misjudge the model's card. It does not confirm the cost in the largest row either: there `rule-v0`'s card does better on the real cards (+0.91, −0.42 to +2.24).
+- Two causes of a gap between the redraw and the real cards are possible; neither is tested. The redraw draws hidden hands uniformly, while the model reads the bidding and play. In a redraw, the other seats may hold cards that do not fit their own past play.
+- The played card is counted best in 39% of spots. Exact ties go to the first legal card, so this share understates how often the played card is a best card.
+
+**Gate (D277).** The point estimate, +0.53, is at the gate of 0.5. The interval reaches down to +0.29, and the true-deal check says the redraw may misjudge the model's card. Whether the gate is met is a reading the user makes: Batch 52.
+
+**What this means for the hypothesis (criterion 12) and for success (criterion 16).** Giving the highest card is clearly costly where the partner is hidden and level or slightly better where the partner is known. D273's smearing condition asks for a rise in all five rows, including the hidden-partner rows where smearing costs. The shaping uses the true teams while the partner is hidden too (reading 6), so it also pushes there. The take share that criterion 17 reads beside smearing costs nothing measurable now. Batch 52 asks whether the success criteria change.
