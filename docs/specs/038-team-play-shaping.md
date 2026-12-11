@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **draft** (2026-12-11), from Batch 50 (D270 to D273). The criteria and the open points are Batch 51; nothing is built before the user approves them (D70, D73).
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -83,7 +83,7 @@ Find out how many points `tarok-c2`'s team-play errors cost (part 1). Then test 
 
 19. Tests pass: `cargo test` (engine and bots), `pytest`, `python tools/check_skeleton.py`. A separate review pass over each part's diff before its commit. CI green after the push.
 
-## Open points (Batch 51)
+## Open points (Batch 51, answered: D274 to D278, all as recommended)
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|

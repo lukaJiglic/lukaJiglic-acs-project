@@ -63,4 +63,4 @@ Tool and model: ...
 | 033 | [The evaluation suite](033-evaluation-suite.md) | approved 2026-12-10 (D255 to D260); redraw, E1, E3, E7, E8 built 2026-12-10 |
 | 034 | [The training improvements](034-training-improvements.md) | done 2026-12-10 (built 2026-12-09; the 6 × 256 run loses to `tarok-c2`, not released) |
 | 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |
-| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | draft 2026-12-11 (D270 to D273); criteria and open points in Batch 51 |
+| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278) |

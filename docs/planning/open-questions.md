@@ -62,6 +62,7 @@
 - 2026-12-01: spec 012 (first full training run) drafted with 30 criteria and six open points: Batch 26 below. Answered "All recommended" (D179); spec 012 approved. Later the same day: spec 019 aligned with the built spec 011; its criteria and open point J are Batch 27.
 - 2026-12-11: Batch 49 answered (D266 to D268): the work on the agent starts now beside spec 033; the final agent has team play, the rule toggles and the two extra contracts; it is frozen on 5 Jan. Next: the team-play batch (causes and fixes).
 - 2026-12-11: Batch 50 answered (D270 to D273): measure the cost of team-play errors first, then a fine-tune of `tarok-c2` with potential-based shaping, with success criteria fixed before the run. Spec 038 is drafted; its criteria and open points are Batch 51.
+- 2026-12-11: Batch 51 answered (D274 to D278): spec 038 approved, the shaping in the policy's advantage only, w = 1.0, gate at 0.5 points per seat-deal. Part 1 is being built.
 
 ## Clarifications
 
@@ -79,7 +80,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 51 — spec 038: criteria and open points (asked 2026-12-11)
+## Batch 51 — spec 038: criteria and open points (asked 2026-12-11, answered the same day: "Sprejmem"; see D274 to D278)
 
 Spec 038 (`docs/specs/038-team-play-shaping.md`) follows Batch 50. Part 1 measures on the CPU what `tarok-c2`'s team-play errors cost, in E1's points per deal. Part 2 builds the shaping. Part 3 is the run, with its hypothesis, early checks and the meaning of each result written before it (D269).
 
