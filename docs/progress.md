@@ -26,7 +26,15 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Smoke run (20 updates, GPU, 145 s): `shaping/sum_abs_max` 1.1e-16, deal sums 7.2e-7, push 0.019 of a mean |S| of 0.048. Details in spec 038's Results.
 - Batches 53 to 56 answered (D283 to D287): the advantage gains S + Φ; specs 025, 036 and 037 approved; order 036, 037 part 1, 025, 026 (D286); the sprint-1 file leaves out spec 038 (D287).
 - S + Φ built and tested (19 tests in `test_spec038.py`; with specs 007 and 016, 129 pass). Second smoke run passes (details in spec 038's Results).
-**Next:** the 1,000-update run `team-shaping-c2` (D281).
+- Run log, `team-shaping-c2` (D281, D283): started 2026-12-12 13:39 on the GPU, from `tarok-c2`'s checkpoint (`finetune-c1-early-transformer-20261208-234949/checkpoint-001000.pt`), config `src/train/configs/team-shaping-c2.toml`, commit 4959492, run folder `src/train/runs/team-shaping-c2-transformer-20261212-133909`, log `src/train/runs/team-shaping-c2.log`. Hypothesis (criterion 12): the push raises the smearing share in E7's two partner-known rows by 10 points without a loss in strength (D280). Early checks (criterion 13) at update 100 and each checkpoint, against `tarok-c2`'s last 100 updates (entropy per phase within half and twice; `loss/critic` under 1.5 × 0.1006).
+- Update 100: all early checks pass. `shaping/sum_abs_max` 1.1e-16; deal sums 7.2e-7; push 0.018 to 0.020; entropy per phase 0.86 to 1.15 times `tarok-c2`'s level; `loss/critic` 0.096 (limit 0.151); the difference part's critic loss 0.0099 to 0.0052. About 7.3 s per update.
+- Checkpoint 500: all early checks pass (entropy per phase 0.79 to 1.22 times `tarok-c2`'s level; `loss/critic` 0.088; deal sums 3.8e-6; push 0.017 to 0.018). E7 on the f16 export (seed 33801, 2,000 deals with a partner, 75 s), share of spots where the seat gives a winning teammate its highest-point card, `tarok-c2` → checkpoint 500, difference with a 95% interval:
+  - with a partner, declarer's side, partner known: 31.0% → 32.9%, +1.9 (−0.4 to +4.3);
+  - with a partner, the seats not called, partner known: 27.1% → 33.8%, +6.6 (+4.0 to +9.2);
+  - partner hidden: declarer's side +1.0 (−1.3 to +3.4); the seats not called +3.0 (−0.2 to +6.2);
+  - defenders of a declarer alone: 34.4% → 45.2%, +10.8 (+9.2 to +12.4).
+  The same deals played out by `rule-v0`: card points of the model's side +0.84 (`tarok-c2` +0.56) with a partner, +1.59 (`tarok-c2` +1.97) with a declarer alone. Not a stop rule (criterion 14). Results in `src/bots/results/eval/team-shaping-c2-500/team-play.json`.
+**Next:** checks and E7 at checkpoint 1,000; then the evaluation (criterion 15).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

@@ -67,6 +67,7 @@
 - 2026-12-12: Batch 52 answered (D279 to D281): the gate is met, success judged on the two partner-known rows, the run starts after part 2's checks. D282: the goal is the best tarok model possible; no shortcuts; other parts of the app continue in parallel.
 - 2026-12-12: spec 038 part 2 built; its smoke run passes. Batch 53 answered (D283: the push alone).
 - 2026-12-12: Batches 54 to 56 answered, all as recommended: specs 025, 036 and 037 approved (D284 to D286; the open points are in each spec's table). D287: the sprint-1 file and Monday's talk leave out spec 038.
+- 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
 
 ## Clarifications
 
