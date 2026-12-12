@@ -289,3 +289,33 @@ The suite's files read the whole game, as the arena does: they measure games and
 - The time per decision is wall time on one thread; six threads ran at once. About 222,000 searched decisions per run; no decision lacked a redraw; 80 of 80 exported records replay.
 - The playout bot plays more contracts than `tarok-c2`: berač in 3% of its declarer games (63% to 65% won), solo dve 3% to 4%, solo ena, solo brez. It says kontra 1.9 times per game, `tarok-c2` 0.6. A likely cause, inferred and not measured: `rule-v0` as the finisher defends berač and answers kontras weakly, so the playouts overrate both.
 
+
+### E2: `src/decision_loss.rs`, `src/bin/decision_loss.rs` (criteria 5 and 6), built 2026-12-12
+
+- Positions: 1,000 deals of the model's self-play (choice rule `likely-before-play`), 500 positions per kind drawn from them with a fixed seed. The chosen action is the model's most likely one in the true view. The candidates are the chosen one and the model's most likely others, at most 8 (`--cap`). Each candidate is played out on the same 16 redraws (`--draws`), the model in all four seats with its most likely action. The value is the seat's paper reward × 50, E1's unit.
+- Two readings of the loss per position. The loss: the best mean minus the chosen mean on all redraws (reading 2). It is never below zero and biased up, since the best is picked on the same redraws. The cross-fitted loss: the best picked on one half of the redraws and measured on the other, both ways, averaged. It is biased down and can be below zero. The interval is ±1.96 SE, the SE clustered by deal. Each deal gives at most one position per kind, so here it equals the plain SE.
+- Departure: criterion 5 names "redraws and playouts per action" as arguments. There is one playout per redraw: the finisher is the model's most likely action, so a second playout on the same redraw gives the same score. The arguments are `--per-kind`, `--draws`, `--cap`, `--seed` and `--deals`. This is for the user to confirm.
+- Tests: `src/bots/tests/decision_loss.rs`, 7 tests (under 1 s, `rule-v0` as the finisher). Planted faults: the loss taken against the worst action (criterion 19) fails `c05_the_loss_is_the_best_mean…`, the cross-fitted test and the playout test; a standard error not clustered by deal fails `c06_a_kind_gives_its_interval_shares_and_ten_worst` (a guard for later runs with several positions per deal).
+
+**E2 for `tarok-c2`** (2026-12-12; the f32 export; seed 33201, 500 positions per kind, 16 redraws, cap 8, engine 0.5.1; `src/bots/results/eval/tarok-c2/decision-loss.json`). Points per deal:
+
+| Kind | legal (mean) | candidates (mean) | loss | interval | cross-fitted | interval | over 5 | over 5, cross-fitted | chosen is best | noise (mean SE) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bids | 7.5 | 7.3 | 7.20 | 5.38 to 9.01 | -1.73 | -3.84 to +0.38 | 25.8% | 12.6% | 65.6% | 8.7 |
+| king calls | 4.0 | 4.0 | 9.81 | 8.68 to 10.93 | -2.24 | -3.81 to -0.68 | 49.4% | 24.6% | 42.4% | 11.4 |
+| talon picks | 4.4 | 4.4 | 8.18 | 6.53 to 9.83 | -1.42 | -3.40 to +0.56 | 31.4% | 15.2% | 57.6% | 8.8 |
+| discards | 10.9 | 8.0 | 10.00 | 8.52 to 11.47 | -1.33 | -3.08 to +0.42 | 44.0% | 21.4% | 34.6% | 10.2 |
+| claims and kontras | 4.9 | 4.9 | 7.45 | 6.43 to 8.47 | -0.21 | -1.65 to +1.22 | 40.2% | 26.6% | 50.4% | 6.5 |
+| card plays | 4.3 | 4.1 | 3.50 | 2.16 to 4.84 | +1.27 | -0.12 to +2.67 | 15.6% | 10.2% | 46.6% | 2.3 |
+
+- No position lacked redraws. The noise is the SE of best minus chosen over the 16 redraws. It is zero where the chosen action is the best, so its mean is diluted by those zeros.
+- Reading, inferred and not measured: at 16 redraws the loss is about as large as the noise. For five kinds the cross-fitted loss is at or below zero: the gap between the model's choice and the best candidate is within the playout noise. For king calls it is below zero with its whole interval: a king picked on 8 redraws does worse on the other 8 than the model's own call. Card plays are the only kind with a positive cross-fitted loss, +1.3 (interval -0.1 to +2.7). So E2 at this size gives a band, not a point. In expectation, the loss among the candidates (with the model as finisher) lies between the cross-fitted and the plain loss: about 0 to 10 points per deal per decision for the first five kinds, about 1 to 3.5 for card plays. A tighter number needs more redraws per position, not more positions.
+- The worst positions (ten per kind are in the file). A card play in deal 396 (step 58, late in the play): srce dama chosen, pik 9 best, loss 307 (noise 94); both srce cards end near -383, pik 9 near -78. A bid in deal 341: solo tri chosen, solo brez best, loss 287 (noise 183). Most of the worst ten lie within three noise SEs of zero, except card plays: half of those are over 3 SEs (deals 183, 157, 76, 376), and three claims and kontras (deals 183, 421, 357). Loss over noise is inflated by picking the best of up to 8. They are candidates for a look, not proven errors.
+- Run time: 7,632 s (2 h 7 min) on 6 threads, 2.5 s of wall time per position; self-play 34 s. The CPU was shared for part of it: the E4 model check (4 threads, 18 min) ran during it, and the spec 038 GPU run may have overlapped it. The time is noisier for that.
+- The file names the model by its path in the repository, from `src/bots`: `../train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors`. The run read the same file from the main checkout; the absolute path was replaced after the run.
+- Run (cmd, from `src\bots`):
+
+```
+set RAYON_NUM_THREADS=6
+target\release\decision_loss --model ..\train\runs\finetune-c1-early-transformer-20261208-234949\export-f32\model.safetensors --label tarok-c2 --per-kind 500 --draws 16 --cap 8 --seed 33201 --out results\eval\tarok-c2\decision-loss.json
+```

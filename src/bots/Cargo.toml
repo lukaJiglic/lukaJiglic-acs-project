@@ -107,3 +107,11 @@ required-features = ["arena"]
 name = "g6"
 required-features = ["arena"]
 
+# Spec 033, criteria 5 and 6 (E2).
+[[test]]
+name = "decision_loss"
+required-features = ["arena"]
+
+[[bin]]
+name = "decision_loss"
+required-features = ["arena"]
