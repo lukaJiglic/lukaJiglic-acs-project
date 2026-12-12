@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281).
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met; Batch 58 open.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -149,3 +149,66 @@ Smoke run (criterion 10): `team-shaping-c2.toml` with `--init-from` `tarok-c2`'s
 D283 (Batch 53): the advantage gains S + Φ. `ppo.prepare` adds both; `ppo.shaping_phi` gives Φ to both places. A test at w = 1 and w = 2 checks the term and fails on the code before D283. The second smoke run, with S + Φ (run folder `src/train/runs/smoke-team-shaping-c2-transformer-20261212-133556`): 20 updates, 703,366 decisions in 155 s, exit 0, no illegal action. `shaping/sum_abs_max` at most 8.3e-17; deal sums at most 7.2e-7; `shaping/push_mean_abs`, now the term the advantage gains, 0.018 to 0.020; `shaping/adv_mean_abs` 0.046 to 0.050. An Opus review of the change found no blocking issue; its five minor points are applied.
 
 The review pass (Opus) found 8 points. Fixed: the test of spec 016 that lists config names; the missing tests of criterion 6; a lost potential that would switch the shaping off unseen (now a test and an error in `prepare`); gamma; the precision of `sum_abs_max`. Point 4, the −Φ term in S, is a choice for the user: Batch 53.
+
+### Part 3 (2026-12-12): the run and its evaluation
+
+Run: `src/train/configs/team-shaping-c2.toml`, `--init-from` `tarok-c2`'s checkpoint, started at commit `4959492`. 1,000 updates, 35,478,766 decisions in 7,715 s (2 h 9 min), exit 0. Run folder `src/train/runs/team-shaping-c2-transformer-20261212-133909`, log `src/train/runs/team-shaping-c2.log`.
+
+Early checks (criterion 13), at update 100 and at checkpoints 500 and 1,000: all pass. `shaping/sum_abs_max` at most 1e-16; deal sums at most 1e-5; no NaN; each phase's entropy within 0.79 and 1.15 times `tarok-c2`'s level; `loss/critic` 0.107 at the end, limit 0.151. The push was steady: `shaping/push_mean_abs` 0.0197 over updates 1 to 100, 0.0190 over 401 to 500, 0.0192 over 901 to 1,000. `loss/critic_difference` 0.0053, 0.0066, 0.0058 over the same windows.
+
+Evaluation (criterion 15), on the f32 export `src/train/runs/team-shaping-c2-transformer-20261212-133909/export-1000-f32/model.safetensors` (the golden check passes). Files in `src/bots/results/eval/team-shaping-c2/`: `ladder.json`, `paired.json`, `team-play.json`, `team-cost.json`, one JSON per E1 opponent. E7 at checkpoints 500 and 1,000 (f16 exports) is in `src/bots/results/eval/team-shaping-c2-500/` and `-1000/`.
+
+**E1** (10,000 deals, eight seatings, points per seat-deal, 95% interval):
+
+| Opponent | seed | `tarok-c2` | `team-shaping-c2` |
+|---|---|---|---|
+| random | 33101 | +1,270.7 | +1,338.3 (+1,323.4 to +1,353.2) |
+| silent-random | 33102 | +294.6 | +315.3 (+312.9 to +317.7) |
+| `rule-v0` | 33103 | +4.47 (+4.17 to +4.76) | **+5.80 (+5.51 to +6.09)** |
+| `tarok-c1` | 33104 | +0.92 (+0.64 to +1.20) | +1.46 (+1.19 to +1.74) |
+| `tarok-c2` | 33105 | — | **+0.75 (+0.50 to +1.00)** |
+
+**E8 against `tarok-c2`** (seed 33105, by the contract the seat declared, relative unit): where the new model declared solo tri, +5.78 (+3.00 to +8.56; 3,547 seat-deals); where it declared ena, +1.39 (+0.23 to +2.56); where the seat declared nothing, +1.03 (+0.59 to +1.47). Where `tarok-c2` declared solo tri from the same seat, the new model in that seat scored +5.47 (+2.61 to +8.32). The gain sits in solo tri and in the seats that do not declare.
+
+**E7** (seed 33801, f32; smearing share of the model's choices, `tarok-c2` → new, difference with a 95% interval; then the share of takes from a teammate):
+
+| Row | smearing | difference | takes from a teammate |
+|---|---|---|---|
+| with a partner, declarer's side, partner known | 31.0% → 35.1% | +4.1 (+1.7 to +6.6) | 80.8% → 76.0% |
+| with a partner, the seats not called, partner known | 27.1% → 35.0% | +7.8 (+5.1 to +10.5) | 58.0% → 68.9% |
+| with a partner, declarer's side, partner hidden | 31.8% → 31.3% | −0.5 (−2.7 to +1.8) | 66.5% → 66.1% |
+| with a partner, the seats not called, partner hidden | 26.4% → 33.7% | +7.4 (+4.3 to +10.5) | 58.9% → 59.7% |
+| defenders of a declarer alone | 34.4% → 44.5% | +10.1 (+8.5 to +11.8) | 51.9% → 61.4% |
+
+Over the run, the two partner-known rows went 31.0 → 32.9 → 35.1 and 27.1 → 33.8 → 34.9 (`tarok-c2`, checkpoint 500, checkpoint 1,000; f16 exports). Card points of the model's side against the same deals played out by `rule-v0`: +0.53 with a partner (`tarok-c2` +0.56), +1.53 with a declarer alone (`tarok-c2` +1.97).
+
+**Part 1's measurement on the new model** (`team_cost`, 400 spots per row, 32 draws, seed 38100, 2,000 spots in 6,425 s). The spots come from the new model's self-play, and its playouts use the new model. So the yardstick moved with the model; the two columns are not one scale.
+
+| Row | `tarok-c2`: expected loss / cost | new: expected loss / cost | new: loss of the highest card | new: played loss at take-or-keep spots |
+|---|---|---|---|---|
+| declarer's side, partner hidden | 0.36 / 0.05 | 0.41 / 0.06 | 2.56 | 0.00 (−0.56 to +0.56) |
+| declarer's side, partner known | 1.32 / 0.23 | 0.69 / 0.13 | 2.05 | 0.82 (−0.02 to +1.65) |
+| the seats not called, partner hidden | −0.01 / −0.00 | 0.00 / 0.00 | 0.49 | −0.05 (−0.68 to +0.58) |
+| the seats not called, partner known | 1.17 / 0.18 | 0.60 / 0.09 | 0.93 | 0.86 (+0.09 to +1.63) |
+| defenders of a declarer alone | 0.17 / 0.07 | 0.28 / 0.11 | 0.39 | 0.51 (+0.15 to +0.88) |
+| all rows, cost per seat-deal | **+0.53 (+0.29 to +0.76)** | **+0.39 (+0.29 to +0.50)** | | |
+
+Under `tarok-c2` the take-or-keep spots cost nothing measurable: −1.15, −0.01 and +0.26 per spot in the two partner-known rows and the defenders' row. On the real cards (reading 5), the new model's card scores more than `rule-v0`'s card in every row's point estimate (by 0.43 to 1.49 per spot), but every interval crosses 0. It scores more than the highest card in every row (by 0.45 to 2.95); in the last three rows the interval crosses 0.
+
+**Success (criterion 16, D280): not met.**
+
+- Smearing in the two partner-known rows: +4.1 and +7.8. Neither reaches +10. **Missed.**
+- Against `tarok-c2`, the upper end of h's interval is at least 0: +1.00. **Met**; the whole interval is above 0.
+- Against `rule-v0`, the upper end is at least +4.47: +6.09. **Met**; the point estimate +5.80 is above `tarok-c2`'s whole interval.
+
+Of criterion 17's readings, the nearest is "smearing rises, strength unchanged, part 1's cost falls: a partial success". Here strength rose.
+
+**Review (D269).** Bugs, settings, measurement.
+
+- Bugs: none found. The monitors held for the whole run; the push was the same at the end as at the start. Smearing did not rise in the one row where part 1 says it costs most (declarer's side, partner hidden, highest-card loss +2.56). So the push likely did not override the score there (inferred).
+- Settings: w = 1 gave a push of 0.019 per decision in the reward's unit, about 1 point of the score. It was steady over the run. Between checkpoints 500 and 1,000 the partner-known rows moved +2.2 and +1.1, both within noise (about ±2.4). The run does not show whether more updates would raise them.
+- Measurement, the target: the +10 points were set before the run, as a proxy for better team play. Part 1 on the new model says that, at the declarer's side's partner-known spots, the highest card loses 2.05 per spot and the played card 0.63. More smearing there would cost points by this measure, though the yardstick is the new model's own play.
+- Measurement, the takes: the share of takes from a teammate rose in two rows (+10.9 and +9.5), and those spots now cost a little (0.86 and 0.51 per spot). This is criterion 17's warning. A likely cause (inferred, not tested): the potential counts the team's card points. A point card that overtakes a teammate's trick adds the same points to the team as the same card given to it. The shaping cannot tell the two apart; only the next lead differs.
+- The strength gain has a confound: the new model also had 1,000 more updates than `tarok-c2`. `tarok-c2` gained +0.92 over `tarok-c1` from 1,000 updates without shaping, though that run also changed the entropy targets (D211). Only a run with w = 0 and everything else the same can split the gain between the shaping and the extra training. Batch 58 asks for it.
+
+Weights are not in `models/` (criterion 18): Batch 58.

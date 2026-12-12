@@ -66,4 +66,4 @@ Tool and model: ...
 | 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |
 | 036 | [The T0 rule toggles and the rules screen SC-07](036-rule-toggles.md) | approved 2026-12-12 (D285, D286) |
 | 037 | [Odprti berač and barvni valat through training, bots and the app](037-odprti-berac-barvni-valat.md) | approved 2026-12-12 (D286) |
-| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278); parts 1 and 2 built 2026-12-12 (D283) |
+| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278); parts 1 and 2 built 2026-12-12 (D283); run and evaluation 2026-12-12: success missed, strength up (Batch 58 open) |

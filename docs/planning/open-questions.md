@@ -68,6 +68,7 @@
 - 2026-12-12: spec 038 part 2 built; its smoke run passes. Batch 53 answered (D283: the push alone).
 - 2026-12-12: Batches 54 to 56 answered, all as recommended: specs 025, 036 and 037 approved (D284 to D286; the open points are in each spec's table). D287: the sprint-1 file and Monday's talk leave out spec 038.
 - 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
+- 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) is open.
 
 ## Clarifications
 
@@ -84,6 +85,16 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 58 — spec 038: after the run (asked 2026-12-12)
+
+The numbers are in spec 038's Results, part 3. In short: smearing rose +4.1 and +7.8 points in the two partner-known rows, short of the +10 of D280, so the run missed its success criterion. The new model is stronger: +0.75 points per seat-deal against `tarok-c2` (+0.50 to +1.00), +5.80 against `rule-v0` (`tarok-c2` +4.47). Part 1's cost fell from +0.53 to +0.39 per seat-deal, on a yardstick that moved with the model. Takes from a teammate rose in two rows and now cost a little. The new model also had 1,000 more updates, so the gain may be partly the extra training.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | A control run (D208) | (a) yes: `team-shaping-c2.toml` with `shaping_weight = 0.0`, everything else the same, from `tarok-c2`, 1,000 updates (about 2 h 10 min on the GPU); then E1 against `tarok-c2` and the new model, and E7 (about 1 h on the CPU); (b) no: count the gain as the shaping's | (a) | Only this run splits the gain between the shaping and the extra training. It also shows whether the extra takes come from the shaping. Whether the shaping goes into the final agent's run (D267) depends on it. |
+| B | The new model's weights (criterion 18) | (a) release it now as `tarok-c3` in `models/`, f16 with `MODEL.md` and the golden test; spec 036's check run starts from it (D285 A a); (b) after the control run; (c) not at all | (a) | It is the strongest model measured, whatever the cause of the gain. The control run does not change that. |
+| C | How the next team-play step is judged and what it is | (a) chase the smearing target: w = 2 from the new model, 1,000 updates; (b) judge team-play runs by strength and part 1's cost, not by the smearing share; study the takes first with the control run, then, if the shaping causes them, a potential that does not pay for overtaking a teammate; (c) put w = 1 into the final agent's run as it is | (b) | Part 1 on the new model says more smearing at the declarer's side's partner-known spots would cost points (2.05 against 0.63 per spot); at the other partner-known row the two overlap. That yardstick moved with the model. The extra takes now cost a little. Spec 038 stays a miss; this changes only how later runs are judged. |
 
 ## Batch 53 — spec 038: the shaping term before the run (asked 2026-12-12; answered: D283, (b))
 

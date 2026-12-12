@@ -34,7 +34,20 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
   - partner hidden: declarer's side +1.0 (−1.3 to +3.4); the seats not called +3.0 (−0.2 to +6.2);
   - defenders of a declarer alone: 34.4% → 45.2%, +10.8 (+9.2 to +12.4).
   The same deals played out by `rule-v0`: card points of the model's side +0.84 (`tarok-c2` +0.56) with a partner, +1.59 (`tarok-c2` +1.97) with a declarer alone. Not a stop rule (criterion 14). Results in `src/bots/results/eval/team-shaping-c2-500/team-play.json`.
-**Next:** checks and E7 at checkpoint 1,000; then the evaluation (criterion 15).
+- Run finished: 1,000 updates, 35,478,766 decisions in 7,715 s (2 h 9 min), exit 0. Checkpoint 1,000: all early checks pass (entropy per phase 0.79 to 1.15 times `tarok-c2`'s level; `loss/critic` 0.107, limit 0.151; push 0.017 to 0.020).
+- E7 at checkpoint 1,000 (f16 export, seed 33801), `tarok-c2` → 1,000, difference with a 95% interval:
+  - with a partner, declarer's side, partner known: 31.0% → 35.1%, +4.1 (+1.7 to +6.5);
+  - with a partner, the seats not called, partner known: 27.1% → 34.9%, +7.8 (+5.1 to +10.5);
+  - partner hidden: declarer's side −0.5 (−2.8 to +1.8); the seats not called +7.4 (+4.3 to +10.5);
+  - defenders of a declarer alone: 34.4% → 44.5%, +10.1 (+8.5 to +11.8).
+  Both partner-known rows rise, but neither by the 10 points of D280. Card points against `rule-v0`'s play-out: +0.53 with a partner (`tarok-c2` +0.56), +1.54 with a declarer alone (`tarok-c2` +1.97).
+- Evaluation (criterion 15), f32 export, results in `src/bots/results/eval/team-shaping-c2/`:
+  - E1 points per seat-deal: against `rule-v0` +5.80 (+5.51 to +6.09; `tarok-c2` +4.47); against `tarok-c1` +1.46 (`tarok-c2` +0.92); against `tarok-c2` +0.75 (+0.50 to +1.00). Run times 9 to 31 min per opponent.
+  - E8 against `tarok-c2`: the gain sits in solo tri (+5.78 where the new model declared it) and in seats that do not declare (+1.03).
+  - E7 (f32) as at checkpoint 1,000: +4.1 and +7.8 in the partner-known rows. Takes from a teammate: +10.9 points where the seats not called know the partner, +9.5 for the defenders of a declarer alone.
+  - Part 1 on the new model (6,425 s): +0.39 per seat-deal (+0.29 to +0.50), `tarok-c2` +0.53. The take-or-keep spots now cost a little (0.86 and 0.51 per spot in those two rows).
+- Success (criterion 16, D280): missed on smearing; both strength conditions met. Review (D269) in spec 038's Results: no bug found; the smearing target may ask for play that costs points; the takes are likely the shaping's (the potential pays the same for overtaking a teammate with a point card); the strength gain is confounded with 1,000 more updates.
+**Next:** Batch 58 (a control run with w = 0, the release of the weights, how the next team-play step is judged). Meanwhile, per D288: merge `claude/spec-033-rest-0d799b`, rebuild `tarok_env`, run E2 for `tarok-c1`.
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

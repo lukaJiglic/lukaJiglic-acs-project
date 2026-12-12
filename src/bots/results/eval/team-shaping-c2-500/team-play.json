@@ -1,0 +1,527 @@
+{
+  "against_rule_v0_play": {
+    "by_group": [
+      {
+        "card_points_model_minus_rule_v0": {
+          "high": 1.1715798055144764,
+          "low": 0.5174201944855237,
+          "mean": 0.8445,
+          "n": 2000
+        },
+        "card_points_model_play": {
+          "high": 41.36613767855178,
+          "low": 40.486862321448214,
+          "mean": 40.9265,
+          "n": 2000
+        },
+        "card_points_rule_v0_play": {
+          "high": 40.4940978253396,
+          "low": 39.6699021746604,
+          "mean": 40.082,
+          "n": 2000
+        },
+        "deals": 2000,
+        "deals_decided_by_card_points": 2000,
+        "declarer_won_model_minus_rule_v0": {
+          "high": 0.033033053846661185,
+          "low": -0.007033053846661185,
+          "mean": 0.013,
+          "n": 2000
+        },
+        "declarer_won_model_play": {
+          "high": 0.7411508093307552,
+          "low": 0.7018491906692449,
+          "mean": 0.7215,
+          "n": 2000
+        },
+        "declarer_won_rule_v0_play": {
+          "high": 0.7284222727286659,
+          "low": 0.6885777272713342,
+          "mean": 0.7085,
+          "n": 2000
+        },
+        "group": "with a partner"
+      },
+      {
+        "card_points_model_minus_rule_v0": {
+          "high": 1.9267078391538774,
+          "low": 1.2611436794063025,
+          "mean": 1.59392575928009,
+          "n": 1778
+        },
+        "card_points_model_play": {
+          "high": 40.67736857783439,
+          "low": 39.64771578662005,
+          "mean": 40.16254218222722,
+          "n": 1778
+        },
+        "card_points_rule_v0_play": {
+          "high": 39.062682700248686,
+          "low": 38.074550145645574,
+          "mean": 38.56861642294713,
+          "n": 1778
+        },
+        "deals": 1778,
+        "deals_decided_by_card_points": 1778,
+        "declarer_won_model_minus_rule_v0": {
+          "high": 0.05213213373164721,
+          "low": 0.010859992252604755,
+          "mean": 0.031496062992125984,
+          "n": 1778
+        },
+        "declarer_won_model_play": {
+          "high": 0.7060845796364069,
+          "low": 0.6628693011284975,
+          "mean": 0.6844769403824522,
+          "n": 1778
+        },
+        "declarer_won_rule_v0_play": {
+          "high": 0.6751138268699326,
+          "low": 0.6308479279107198,
+          "mean": 0.6529808773903262,
+          "n": 1778
+        },
+        "group": "declarer alone"
+      },
+      {
+        "card_points_model_minus_rule_v0": null,
+        "card_points_model_play": null,
+        "card_points_rule_v0_play": null,
+        "deals": 0,
+        "deals_decided_by_card_points": 0,
+        "declarer_won_model_minus_rule_v0": null,
+        "declarer_won_model_play": null,
+        "declarer_won_rule_v0_play": null,
+        "group": "berac"
+      }
+    ],
+    "engine_version": "0.5.1",
+    "model": "net:../train/runs/team-shaping-c2-transformer-20261212-133909/export-500/model.safetensors:likely-before-play",
+    "seed": 33801,
+    "what": "the model's deal, and the same deal from the first card on with rule-v0 in all seats; card points only in the deals they decide (not valat, barvni valat, berac)"
+  },
+  "deals_played": 3778,
+  "deals_with_a_declarer": 3778,
+  "deals_with_a_partner": 2000,
+  "model_self_play": {
+    "berac_note": "berac has no spots: each seat must beat if it can; its deals count in the comparison with rule-v0 by the declarer's result",
+    "called_leads": [
+      {
+        "count": 287,
+        "leader": "declarer",
+        "trick": 1
+      },
+      {
+        "count": 87,
+        "leader": "declarer",
+        "trick": 2
+      },
+      {
+        "count": 145,
+        "leader": "declarer",
+        "trick": 3
+      },
+      {
+        "count": 145,
+        "leader": "declarer",
+        "trick": 4
+      },
+      {
+        "count": 159,
+        "leader": "declarer",
+        "trick": 5
+      },
+      {
+        "count": 150,
+        "leader": "declarer",
+        "trick": 6
+      },
+      {
+        "count": 121,
+        "leader": "declarer",
+        "trick": 7
+      },
+      {
+        "count": 127,
+        "leader": "declarer",
+        "trick": 8
+      },
+      {
+        "count": 126,
+        "leader": "declarer",
+        "trick": 9
+      },
+      {
+        "count": 98,
+        "leader": "declarer",
+        "trick": 10
+      },
+      {
+        "count": 89,
+        "leader": "declarer",
+        "trick": 11
+      },
+      {
+        "count": 58,
+        "leader": "declarer",
+        "trick": 12
+      },
+      {
+        "count": 41,
+        "leader": "opponent",
+        "trick": 1
+      },
+      {
+        "count": 193,
+        "leader": "opponent",
+        "trick": 2
+      },
+      {
+        "count": 219,
+        "leader": "opponent",
+        "trick": 3
+      },
+      {
+        "count": 195,
+        "leader": "opponent",
+        "trick": 4
+      },
+      {
+        "count": 171,
+        "leader": "opponent",
+        "trick": 5
+      },
+      {
+        "count": 163,
+        "leader": "opponent",
+        "trick": 6
+      },
+      {
+        "count": 155,
+        "leader": "opponent",
+        "trick": 7
+      },
+      {
+        "count": 154,
+        "leader": "opponent",
+        "trick": 8
+      },
+      {
+        "count": 157,
+        "leader": "opponent",
+        "trick": 9
+      },
+      {
+        "count": 124,
+        "leader": "opponent",
+        "trick": 10
+      },
+      {
+        "count": 102,
+        "leader": "opponent",
+        "trick": 11
+      },
+      {
+        "count": 81,
+        "leader": "opponent",
+        "trick": 12
+      },
+      {
+        "count": 95,
+        "leader": "partner",
+        "trick": 1
+      },
+      {
+        "count": 88,
+        "leader": "partner",
+        "trick": 2
+      },
+      {
+        "count": 88,
+        "leader": "partner",
+        "trick": 3
+      },
+      {
+        "count": 95,
+        "leader": "partner",
+        "trick": 4
+      },
+      {
+        "count": 121,
+        "leader": "partner",
+        "trick": 5
+      },
+      {
+        "count": 128,
+        "leader": "partner",
+        "trick": 6
+      },
+      {
+        "count": 131,
+        "leader": "partner",
+        "trick": 7
+      },
+      {
+        "count": 146,
+        "leader": "partner",
+        "trick": 8
+      },
+      {
+        "count": 112,
+        "leader": "partner",
+        "trick": 9
+      },
+      {
+        "count": 96,
+        "leader": "partner",
+        "trick": 10
+      },
+      {
+        "count": 81,
+        "leader": "partner",
+        "trick": 11
+      },
+      {
+        "count": 65,
+        "leader": "partner",
+        "trick": 12
+      }
+    ],
+    "deals": [
+      {
+        "deals": 2000,
+        "group": "with a partner"
+      },
+      {
+        "deals": 1778,
+        "group": "declarer alone"
+      },
+      {
+        "deals": 0,
+        "group": "berac"
+      }
+    ],
+    "engine_version": "0.5.1",
+    "model": "net:../train/runs/team-shaping-c2-transformer-20261212-133909/export-500/model.safetensors:likely-before-play",
+    "seed": 33801,
+    "smearing": [
+      {
+        "chooser": "model",
+        "group": "with a partner",
+        "highest_share": 0.3281566509115463,
+        "mean_points": 2.0770801429300665,
+        "overtake_share": 0.578503095104108,
+        "partner_public": false,
+        "side": "declarer's side",
+        "spots": 3918,
+        "take_or_keep_spots": 1777,
+        "value_spots": 2962
+      },
+      {
+        "chooser": "model",
+        "group": "with a partner",
+        "highest_share": 0.3293759512937595,
+        "mean_points": 1.7818696883852692,
+        "overtake_share": 0.746810598626104,
+        "partner_public": true,
+        "side": "declarer's side",
+        "spots": 5295,
+        "take_or_keep_spots": 1019,
+        "value_spots": 3285
+      },
+      {
+        "chooser": "model",
+        "group": "with a partner",
+        "highest_share": 0.2938322938322938,
+        "mean_points": 1.6922083512699095,
+        "overtake_share": 0.6088154269972452,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 2323,
+        "take_or_keep_spots": 726,
+        "value_spots": 1443
+      },
+      {
+        "chooser": "model",
+        "group": "with a partner",
+        "highest_share": 0.33753558357055713,
+        "mean_points": 1.7266377649325626,
+        "overtake_share": 0.6836734693877551,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 4152,
+        "take_or_keep_spots": 882,
+        "value_spots": 2459
+      },
+      {
+        "chooser": "model",
+        "group": "declarer alone",
+        "highest_share": 0.18421052631578946,
+        "mean_points": 1.4107142857142858,
+        "overtake_share": 0.36363636363636365,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 56,
+        "take_or_keep_spots": 11,
+        "value_spots": 38
+      },
+      {
+        "chooser": "model",
+        "group": "declarer alone",
+        "highest_share": 0.45203998919211025,
+        "mean_points": 1.8411988861204749,
+        "overtake_share": 0.5682539682539682,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 13646,
+        "take_or_keep_spots": 3150,
+        "value_spots": 7402
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "with a partner",
+        "highest_share": 0.5513166779203241,
+        "mean_points": 2.658244002041858,
+        "overtake_share": 0.927405740011255,
+        "partner_public": false,
+        "side": "declarer's side",
+        "spots": 3918,
+        "take_or_keep_spots": 1777,
+        "value_spots": 2962
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "with a partner",
+        "highest_share": 0.5975646879756469,
+        "mean_points": 2.2987724268177527,
+        "overtake_share": 0.8086359175662414,
+        "partner_public": true,
+        "side": "declarer's side",
+        "spots": 5295,
+        "take_or_keep_spots": 1019,
+        "value_spots": 3285
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "with a partner",
+        "highest_share": 0.386001386001386,
+        "mean_points": 1.8562204046491606,
+        "overtake_share": 0.9862258953168044,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 2323,
+        "take_or_keep_spots": 726,
+        "value_spots": 1443
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "with a partner",
+        "highest_share": 0.6039040260268401,
+        "mean_points": 2.1616088631984587,
+        "overtake_share": 0.7664399092970522,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 4152,
+        "take_or_keep_spots": 882,
+        "value_spots": 2459
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "declarer alone",
+        "highest_share": 0.42105263157894735,
+        "mean_points": 1.9285714285714286,
+        "overtake_share": 1.0,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 56,
+        "take_or_keep_spots": 11,
+        "value_spots": 38
+      },
+      {
+        "chooser": "rule-v0",
+        "group": "declarer alone",
+        "highest_share": 0.6426641448257228,
+        "mean_points": 2.1036201084566906,
+        "overtake_share": 0.746031746031746,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 13646,
+        "take_or_keep_spots": 3150,
+        "value_spots": 7402
+      },
+      {
+        "chooser": "random",
+        "group": "with a partner",
+        "highest_share": 0.3333295821141897,
+        "mean_points": 2.099906921250727,
+        "overtake_share": 0.4852468937302926,
+        "partner_public": false,
+        "side": "declarer's side",
+        "spots": 3918,
+        "take_or_keep_spots": 1777,
+        "value_spots": 2962
+      },
+      {
+        "chooser": "random",
+        "group": "with a partner",
+        "highest_share": 0.37217100335821984,
+        "mean_points": 1.8566197520871779,
+        "overtake_share": 0.5321241646805926,
+        "partner_public": true,
+        "side": "declarer's side",
+        "spots": 5295,
+        "take_or_keep_spots": 1019,
+        "value_spots": 3285
+      },
+      {
+        "chooser": "random",
+        "group": "with a partner",
+        "highest_share": 0.36274766274766024,
+        "mean_points": 1.7775782391903847,
+        "overtake_share": 0.47435392889938394,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 2323,
+        "take_or_keep_spots": 726,
+        "value_spots": 1443
+      },
+      {
+        "chooser": "random",
+        "group": "with a partner",
+        "highest_share": 0.38401402041093347,
+        "mean_points": 1.7974066810410707,
+        "overtake_share": 0.5097748623258828,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 4152,
+        "take_or_keep_spots": 882,
+        "value_spots": 2459
+      },
+      {
+        "chooser": "random",
+        "group": "declarer alone",
+        "highest_share": 0.37922932330827064,
+        "mean_points": 1.7913903061224485,
+        "overtake_share": 0.4727272727272727,
+        "partner_public": false,
+        "side": "opponents",
+        "spots": 56,
+        "take_or_keep_spots": 11,
+        "value_spots": 38
+      },
+      {
+        "chooser": "random",
+        "group": "declarer alone",
+        "highest_share": 0.3689612767969993,
+        "mean_points": 1.6880144406946993,
+        "overtake_share": 0.4923158226253463,
+        "partner_public": true,
+        "side": "opponents",
+        "spots": 13646,
+        "take_or_keep_spots": 3150,
+        "value_spots": 7402
+      }
+    ]
+  },
+  "seconds": 198.8374859
+}
