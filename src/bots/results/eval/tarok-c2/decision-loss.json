@@ -1,0 +1,2274 @@
+{
+  "bots_version": "0.1.0",
+  "cap_on_actions": 8,
+  "chosen": "the model's most likely action in the true view",
+  "engine_version": "0.5.1",
+  "finisher": "the model in all four seats, most likely action",
+  "kinds": [
+    {
+      "kind": "bids",
+      "loss": {
+        "high": 9.014157707150657,
+        "low": 5.37792587908953,
+        "mean": 7.196041793120093,
+        "n": 500,
+        "se": 0.9276101602196751
+      },
+      "loss_cross_fitted": {
+        "high": 0.380887836772251,
+        "low": -3.842554427818629,
+        "mean": -1.730833295523189,
+        "n": 500,
+        "se": 1.0774087409670614
+      },
+      "mean_candidates": 7.328,
+      "mean_legal": 7.53,
+      "mean_noise": 8.685900700189908,
+      "positions": 500,
+      "share_chosen_is_best": 0.656,
+      "share_over_5": 0.258,
+      "share_over_5_cross_fitted": 0.126,
+      "worst_ten": [
+        {
+          "best": "Bid(SoloBrez)",
+          "chosen": "Bid(SoloTri)",
+          "deal": 341,
+          "legal": 6,
+          "loss": 286.9791738688946,
+          "loss_cross_fitted": 286.9791738688946,
+          "means": [
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 178.43749932944775
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 246.87500596046448
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 150.6249973550439
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -2093.75
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": 465.4166731983423
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -450.624992325902
+            }
+          ],
+          "noise": 182.56380534894691,
+          "seat": 1,
+          "step": 6
+        },
+        {
+          "best": "Bid(SoloEna)",
+          "chosen": "Bid(SoloTri)",
+          "deal": 186,
+          "legal": 6,
+          "loss": 125.62499791383743,
+          "loss_cross_fitted": 125.62499791383743,
+          "means": [
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 116.24999940395355
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 135.6250014156103
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 241.87499731779099
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -968.75
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -384.9999934434891
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": 100.00000149011612
+            }
+          ],
+          "noise": 68.46969356366228,
+          "seat": 2,
+          "step": 5
+        },
+        {
+          "best": "Bid(SoloBrez)",
+          "chosen": "Bid(SoloTri)",
+          "deal": 202,
+          "legal": 7,
+          "loss": 121.8750037252903,
+          "loss_cross_fitted": -46.562499925494194,
+          "means": [
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 83.12499932944775
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 72.81250013038516
+            },
+            {
+              "action": "Bid(Ena)",
+              "mean": 66.87499964609742
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 14.687500521540642
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -1906.25
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -463.74999210238457
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": 205.00000305473804
+            }
+          ],
+          "noise": 222.15041902116292,
+          "seat": 3,
+          "step": 5
+        },
+        {
+          "best": "Bid(SoloBrez)",
+          "chosen": "Bid(SoloTri)",
+          "deal": 135,
+          "legal": 7,
+          "loss": 116.56250394880772,
+          "loss_cross_fitted": -3.124997764825821,
+          "means": [
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 118.43749955296516
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 131.87499903142452
+            },
+            {
+              "action": "Bid(Ena)",
+              "mean": 105.20833246409893
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 157.18750059604645
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -781.25
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": 235.00000350177288
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -411.24999299645424
+            }
+          ],
+          "noise": 162.84496877963048,
+          "seat": 0,
+          "step": 5
+        },
+        {
+          "best": "Bid(SoloEna)",
+          "chosen": "Bid(SoloTri)",
+          "deal": 55,
+          "legal": 7,
+          "loss": 112.18750365078449,
+          "loss_cross_fitted": 112.18750365078449,
+          "means": [
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 84.68750081956387
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 96.56249918043613
+            },
+            {
+              "action": "Pass",
+              "mean": 66.04166720062494
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 196.87500447034836
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -2093.75
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -2000.0
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": -2000.0
+            }
+          ],
+          "noise": 76.39940364940823,
+          "seat": 1,
+          "step": 4
+        },
+        {
+          "best": "Bid(SoloEna)",
+          "chosen": "Pass",
+          "deal": 198,
+          "legal": 9,
+          "loss": 104.27083224058151,
+          "loss_cross_fitted": 104.27083224058151,
+          "means": [
+            {
+              "action": "Pass",
+              "mean": -16.770833730697632
+            },
+            {
+              "action": "Bid(Dve)",
+              "mean": -29.583334270864725
+            },
+            {
+              "action": "Bid(Ena)",
+              "mean": -25.520833395421505
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -968.75
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": -968.75
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -1000.0
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 87.49999850988388
+            },
+            {
+              "action": "Bid(SoloTri)",
+              "mean": -67.18749953433871
+            }
+          ],
+          "noise": 26.73643987060104,
+          "seat": 0,
+          "step": 0
+        },
+        {
+          "best": "Pass",
+          "chosen": "Bid(Ena)",
+          "deal": 54,
+          "legal": 9,
+          "loss": 82.60417045094073,
+          "loss_cross_fitted": -17.08333338610828,
+          "means": [
+            {
+              "action": "Bid(Ena)",
+              "mean": 29.58333408460021
+            },
+            {
+              "action": "Bid(Dve)",
+              "mean": 37.50000046566129
+            },
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 35.625000298023224
+            },
+            {
+              "action": "Pass",
+              "mean": 112.18750453554094
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 16.562500596046448
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": -42.499999329447746
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -20.000000298023224
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": -25.00000037252903
+            }
+          ],
+          "noise": 44.908336397219955,
+          "seat": 0,
+          "step": 0
+        },
+        {
+          "best": "Pass",
+          "chosen": "Bid(Ena)",
+          "deal": 368,
+          "legal": 8,
+          "loss": 73.43750149011612,
+          "loss_cross_fitted": 17.604166083037853,
+          "means": [
+            {
+              "action": "Bid(Ena)",
+              "mean": -24.062498100101948
+            },
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 21.875000558793545
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 30.937499552965164
+            },
+            {
+              "action": "Pass",
+              "mean": 49.37500339001417
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 38.12499828636646
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -2750.0
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -3875.0
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": -2062.5
+            }
+          ],
+          "noise": 47.0666081235996,
+          "seat": 1,
+          "step": 3
+        },
+        {
+          "best": "Pass",
+          "chosen": "Bid(Ena)",
+          "deal": 133,
+          "legal": 9,
+          "loss": 69.79167088866234,
+          "loss_cross_fitted": 69.79167088866234,
+          "means": [
+            {
+              "action": "Bid(Ena)",
+              "mean": 43.74999925494194
+            },
+            {
+              "action": "Bid(Dve)",
+              "mean": 50.000000186264515
+            },
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 60.93750025611371
+            },
+            {
+              "action": "Pass",
+              "mean": 113.54167014360428
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 41.56249966472387
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": -5.0000011920928955
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -1687.5
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -2468.75
+            }
+          ],
+          "noise": 46.65076090048831,
+          "seat": 3,
+          "step": 0
+        },
+        {
+          "best": "Bid(SoloEna)",
+          "chosen": "Bid(Ena)",
+          "deal": 371,
+          "legal": 8,
+          "loss": 68.43749899417162,
+          "loss_cross_fitted": -43.958333879709244,
+          "means": [
+            {
+              "action": "Bid(Ena)",
+              "mean": 122.49999959021807
+            },
+            {
+              "action": "Bid(SoloTri)",
+              "mean": 110.31249910593033
+            },
+            {
+              "action": "Bid(SoloDve)",
+              "mean": 87.1874999254942
+            },
+            {
+              "action": "Pass",
+              "mean": 87.7083333209157
+            },
+            {
+              "action": "Bid(SoloEna)",
+              "mean": 190.9374985843897
+            },
+            {
+              "action": "Bid(Berac)",
+              "mean": -2187.5
+            },
+            {
+              "action": "Bid(SoloBrez)",
+              "mean": -2093.75
+            },
+            {
+              "action": "Bid(Valat)",
+              "mean": -2093.75
+            }
+          ],
+          "noise": 57.894873203779724,
+          "seat": 0,
+          "step": 3
+        }
+      ]
+    },
+    {
+      "kind": "king calls",
+      "loss": {
+        "high": 10.932460008346192,
+        "low": 8.67795694016973,
+        "mean": 9.805208474257961,
+        "n": 500,
+        "se": 0.5751283337184853
+      },
+      "loss_cross_fitted": {
+        "high": -0.6816956375214867,
+        "low": -3.807887636734951,
+        "mean": -2.244791637128219,
+        "n": 500,
+        "se": 0.7974979589830267
+      },
+      "mean_candidates": 4.0,
+      "mean_legal": 4.0,
+      "mean_noise": 11.420424279774481,
+      "positions": 500,
+      "share_chosen_is_best": 0.424,
+      "share_over_5": 0.494,
+      "share_over_5_cross_fitted": 0.246,
+      "worst_ten": [
+        {
+          "best": "CallKing(Srce)",
+          "chosen": "CallKing(Pik)",
+          "deal": 610,
+          "legal": 4,
+          "loss": 75.833332631737,
+          "loss_cross_fitted": 75.833332631737,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -58.02083248272538
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": -33.4375006146729
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -42.08333306014538
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": 17.812500149011612
+            }
+          ],
+          "noise": 27.46293785223678,
+          "seat": 3,
+          "step": 6
+        },
+        {
+          "best": "CallKing(Srce)",
+          "chosen": "CallKing(Pik)",
+          "deal": 437,
+          "legal": 4,
+          "loss": 63.437501434236765,
+          "loss_cross_fitted": -6.770833441987634,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -40.3125015553087
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 10.833333595655859
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": 23.124999878928065
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -82.81250018626451
+            }
+          ],
+          "noise": 36.38161668331479,
+          "seat": 2,
+          "step": 7
+        },
+        {
+          "best": "CallKing(Karo)",
+          "chosen": "CallKing(Pik)",
+          "deal": 11,
+          "legal": 4,
+          "loss": 63.43750120140612,
+          "loss_cross_fitted": 63.43750120140612,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -9.583334159106016
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": 43.95833341404796
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 44.999999925494194
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": 53.854167042300105
+            }
+          ],
+          "noise": 41.97758244224757,
+          "seat": 1,
+          "step": 5
+        },
+        {
+          "best": "CallKing(Kriz)",
+          "chosen": "CallKing(Pik)",
+          "deal": 308,
+          "legal": 4,
+          "loss": 63.02083330228925,
+          "loss_cross_fitted": 63.02083330228925,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -81.45833341404796
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": -18.43750011175871
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": -35.41666716337204
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -24.79166677221656
+            }
+          ],
+          "noise": 21.99338004903886,
+          "seat": 2,
+          "step": 5
+        },
+        {
+          "best": "CallKing(Kriz)",
+          "chosen": "CallKing(Pik)",
+          "deal": 146,
+          "legal": 4,
+          "loss": 59.166668355464935,
+          "loss_cross_fitted": 59.166668355464935,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -2.9166671447455883
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": 13.125000707805157
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 56.25000121071935
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": 9.895833348855376
+            }
+          ],
+          "noise": 51.38521122581509,
+          "seat": 0,
+          "step": 5
+        },
+        {
+          "best": "CallKing(Kriz)",
+          "chosen": "CallKing(Pik)",
+          "deal": 804,
+          "legal": 4,
+          "loss": 48.854167805984616,
+          "loss_cross_fitted": 48.854167805984616,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -29.37500076368451
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 19.479167042300105
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -26.875000772997737
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": -10.41666604578495
+            }
+          ],
+          "noise": 24.971613287924125,
+          "seat": 2,
+          "step": 5
+        },
+        {
+          "best": "CallKing(Kriz)",
+          "chosen": "CallKing(Pik)",
+          "deal": 106,
+          "legal": 4,
+          "loss": 46.7708345502615,
+          "loss_cross_fitted": 46.7708345502615,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -12.916666828095913
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 33.854167722165585
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": 1.9791665254160762
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -47.50000056810677
+            }
+          ],
+          "noise": 14.661669893488313,
+          "seat": 0,
+          "step": 5
+        },
+        {
+          "best": "CallKing(Kriz)",
+          "chosen": "CallKing(Pik)",
+          "deal": 236,
+          "legal": 4,
+          "loss": 45.62500016763806,
+          "loss_cross_fitted": 45.62500016763806,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -27.291666343808174
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": 18.33333382382989
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": -9.313225746154785e-8
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -35.31249985098839
+            }
+          ],
+          "noise": 22.172970793438797,
+          "seat": 1,
+          "step": 6
+        },
+        {
+          "best": "CallKing(Srce)",
+          "chosen": "CallKing(Pik)",
+          "deal": 690,
+          "legal": 4,
+          "loss": 45.41666794102639,
+          "loss_cross_fitted": 22.81249992083758,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -80.41666818317026
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": -41.562501434236765
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -105.31249921768904
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": -35.00000024214387
+            }
+          ],
+          "noise": 33.15246162247638,
+          "seat": 3,
+          "step": 7
+        },
+        {
+          "best": "CallKing(Karo)",
+          "chosen": "CallKing(Pik)",
+          "deal": 322,
+          "legal": 4,
+          "loss": 43.54166754055768,
+          "loss_cross_fitted": 43.54166754055768,
+          "means": [
+            {
+              "action": "CallKing(Pik)",
+              "mean": -54.47916807606816
+            },
+            {
+              "action": "CallKing(Kriz)",
+              "mean": -30.833333428017795
+            },
+            {
+              "action": "CallKing(Karo)",
+              "mean": -10.93750053551048
+            },
+            {
+              "action": "CallKing(Srce)",
+              "mean": -120.31250055879354
+            }
+          ],
+          "noise": 35.684730432114485,
+          "seat": 3,
+          "step": 7
+        }
+      ]
+    },
+    {
+      "kind": "talon picks",
+      "loss": {
+        "high": 9.829609616053318,
+        "low": 6.527890475048658,
+        "mean": 8.178750045550988,
+        "n": 500,
+        "se": 0.8422752910726172
+      },
+      "loss_cross_fitted": {
+        "high": 0.5644560911660865,
+        "low": -3.4032061332804933,
+        "mean": -1.4193750210572034,
+        "n": 500,
+        "se": 1.0121587307261684
+      },
+      "mean_candidates": 4.408,
+      "mean_legal": 4.408,
+      "mean_noise": 8.778007572237632,
+      "positions": 500,
+      "share_chosen_is_best": 0.576,
+      "share_over_5": 0.314,
+      "share_over_5_cross_fitted": 0.152,
+      "worst_ten": [
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 305,
+          "legal": 2,
+          "loss": 177.81249936670065,
+          "loss_cross_fitted": 177.81249936670065,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": -37.500001303851604
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 140.31249806284904
+            }
+          ],
+          "noise": 80.908859082145,
+          "seat": 1,
+          "step": 6
+        },
+        {
+          "best": "TakePacket(Packet(0))",
+          "chosen": "TakePacket(Packet(1))",
+          "deal": 162,
+          "legal": 2,
+          "loss": 146.56249731779099,
+          "loss_cross_fitted": 146.56249731779099,
+          "means": [
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 37.812500074505806
+            },
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 184.3749973922968
+            }
+          ],
+          "noise": 98.77659748120733,
+          "seat": 2,
+          "step": 6
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 56,
+          "legal": 2,
+          "loss": 126.8750011222437,
+          "loss_cross_fitted": 126.8750011222437,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 68.75000118743628
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 195.62500230967999
+            }
+          ],
+          "noise": 74.7173502544,
+          "seat": 3,
+          "step": 7
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 325,
+          "legal": 2,
+          "loss": 125.62500070780516,
+          "loss_cross_fitted": 125.62500070780516,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 59.062499552965164
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 184.68750026077032
+            }
+          ],
+          "noise": 66.78615749213206,
+          "seat": 2,
+          "step": 6
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 138,
+          "legal": 2,
+          "loss": 105.93750346451998,
+          "loss_cross_fitted": 105.93750346451998,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 6.562498584389687
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 112.50000204890966
+            }
+          ],
+          "noise": 59.694046612365575,
+          "seat": 0,
+          "step": 7
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 179,
+          "legal": 2,
+          "loss": 94.47916597127914,
+          "loss_cross_fitted": 94.47916597127914,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": -34.895833767950535
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 59.58333220332861
+            }
+          ],
+          "noise": 38.28460620516542,
+          "seat": 3,
+          "step": 6
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 4,
+          "legal": 2,
+          "loss": 87.50000037252903,
+          "loss_cross_fitted": 87.50000037252903,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": -45.31249925494194
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 42.18750111758709
+            }
+          ],
+          "noise": 45.78254784582335,
+          "seat": 2,
+          "step": 8
+        },
+        {
+          "best": "TakePacket(Packet(3))",
+          "chosen": "TakePacket(Packet(5))",
+          "deal": 406,
+          "legal": 6,
+          "loss": 81.25000409781933,
+          "loss_cross_fitted": 7.708336133509874,
+          "means": [
+            {
+              "action": "TakePacket(Packet(5))",
+              "mean": -51.04166828095913
+            },
+            {
+              "action": "TakePacket(Packet(2))",
+              "mean": -19.375002291053534
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": -35.416665859520435
+            },
+            {
+              "action": "TakePacket(Packet(4))",
+              "mean": 12.083335127681494
+            },
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 22.291668225079775
+            },
+            {
+              "action": "TakePacket(Packet(3))",
+              "mean": 30.2083358168602
+            }
+          ],
+          "noise": 46.33101136868329,
+          "seat": 3,
+          "step": 8
+        },
+        {
+          "best": "TakePacket(Packet(1))",
+          "chosen": "TakePacket(Packet(0))",
+          "deal": 53,
+          "legal": 2,
+          "loss": 69.6875000372529,
+          "loss_cross_fitted": -0.6250005215406418,
+          "means": [
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 70.00000067055225
+            },
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 139.68750070780516
+            }
+          ],
+          "noise": 48.9588882018486,
+          "seat": 1,
+          "step": 6
+        },
+        {
+          "best": "TakePacket(Packet(0))",
+          "chosen": "TakePacket(Packet(1))",
+          "deal": 480,
+          "legal": 2,
+          "loss": 63.12500201165676,
+          "loss_cross_fitted": 63.12500201165676,
+          "means": [
+            {
+              "action": "TakePacket(Packet(1))",
+              "mean": 182.18749705702066
+            },
+            {
+              "action": "TakePacket(Packet(0))",
+              "mean": 245.31249906867743
+            }
+          ],
+          "noise": 56.60328669370305,
+          "seat": 2,
+          "step": 7
+        }
+      ]
+    },
+    {
+      "kind": "discards",
+      "loss": {
+        "high": 11.474672152964882,
+        "low": 8.524077959706524,
+        "mean": 9.999375056335703,
+        "n": 500,
+        "se": 0.7527026003210097
+      },
+      "loss_cross_fitted": {
+        "high": 0.42086083668885643,
+        "low": -3.078777664281855,
+        "mean": -1.3289584137964994,
+        "n": 500,
+        "se": 0.8927649237170183
+      },
+      "mean_candidates": 7.998,
+      "mean_legal": 10.876,
+      "mean_noise": 10.176681626602722,
+      "positions": 500,
+      "share_chosen_is_best": 0.346,
+      "share_over_5": 0.44,
+      "share_over_5_cross_fitted": 0.214,
+      "worst_ten": [
+        {
+          "best": "Discard(srce kaval)",
+          "chosen": "Discard(kriz 10)",
+          "deal": 369,
+          "legal": 11,
+          "loss": 140.31249964609742,
+          "loss_cross_fitted": -26.25000225380063,
+          "means": [
+            {
+              "action": "Discard(kriz 10)",
+              "mean": 0.31250063329935074
+            },
+            {
+              "action": "Discard(pik dama)",
+              "mean": 0.31250063329935074
+            },
+            {
+              "action": "Discard(karo fant)",
+              "mean": -25.3124987706542
+            },
+            {
+              "action": "Discard(srce kaval)",
+              "mean": 140.62500027939677
+            },
+            {
+              "action": "Discard(pik 8)",
+              "mean": 42.8124999627471
+            },
+            {
+              "action": "Discard(V)",
+              "mean": 12.499999441206455
+            },
+            {
+              "action": "Discard(XIX)",
+              "mean": -19.999999552965164
+            },
+            {
+              "action": "Discard(XVI)",
+              "mean": -12.50000149011612
+            }
+          ],
+          "noise": 92.3055037556545,
+          "seat": 1,
+          "step": 8
+        },
+        {
+          "best": "Discard(karo dama)",
+          "chosen": "Discard(pik 10)",
+          "deal": 11,
+          "legal": 11,
+          "loss": 98.75000230967999,
+          "loss_cross_fitted": 98.75000230967999,
+          "means": [
+            {
+              "action": "Discard(pik 10)",
+              "mean": -0.31250305473804474
+            },
+            {
+              "action": "Discard(karo dama)",
+              "mean": 98.43749925494194
+            },
+            {
+              "action": "Discard(karo 1)",
+              "mean": 23.75000100582838
+            },
+            {
+              "action": "Discard(karo 2)",
+              "mean": 27.187500707805157
+            },
+            {
+              "action": "Discard(IX)",
+              "mean": -24.375000037252903
+            },
+            {
+              "action": "Discard(XIV)",
+              "mean": -59.68749923631549
+            },
+            {
+              "action": "Discard(XVIII)",
+              "mean": -13.124999776482582
+            },
+            {
+              "action": "Discard(XII)",
+              "mean": -85.93750111758709
+            }
+          ],
+          "noise": 68.41433227848958,
+          "seat": 1,
+          "step": 7
+        },
+        {
+          "best": "Discard(srce 2)",
+          "chosen": "Discard(srce fant)",
+          "deal": 95,
+          "legal": 9,
+          "loss": 97.4999981932342,
+          "loss_cross_fitted": 24.999997671693563,
+          "means": [
+            {
+              "action": "Discard(srce fant)",
+              "mean": -18.124999199062586
+            },
+            {
+              "action": "Discard(srce 2)",
+              "mean": 79.37499899417162
+            },
+            {
+              "action": "Discard(karo 2)",
+              "mean": 77.49999910593033
+            },
+            {
+              "action": "Discard(srce 4)",
+              "mean": -50.9374993853271
+            },
+            {
+              "action": "Discard(VI)",
+              "mean": 33.43749959021807
+            },
+            {
+              "action": "Discard(II)",
+              "mean": 16.874998807907104
+            },
+            {
+              "action": "Discard(IV)",
+              "mean": -69.68750478699803
+            },
+            {
+              "action": "Discard(VIII)",
+              "mean": -0.6249984726309776
+            }
+          ],
+          "noise": 94.89906804132504,
+          "seat": 0,
+          "step": 9
+        },
+        {
+          "best": "Discard(karo dama)",
+          "chosen": "Discard(kriz dama)",
+          "deal": 147,
+          "legal": 10,
+          "loss": 95.00000029802322,
+          "loss_cross_fitted": 95.00000029802322,
+          "means": [
+            {
+              "action": "Discard(kriz dama)",
+              "mean": 20.937499403953552
+            },
+            {
+              "action": "Discard(karo dama)",
+              "mean": 115.93749970197678
+            },
+            {
+              "action": "Discard(XIX)",
+              "mean": 24.37499910593033
+            },
+            {
+              "action": "Discard(III)",
+              "mean": -14.37500100582838
+            },
+            {
+              "action": "Discard(XVIII)",
+              "mean": 25.624999031424522
+            },
+            {
+              "action": "Discard(XVI)",
+              "mean": 56.249999441206455
+            },
+            {
+              "action": "Discard(IV)",
+              "mean": 50.93749798834324
+            },
+            {
+              "action": "Discard(VII)",
+              "mean": 69.68750040978193
+            }
+          ],
+          "noise": 89.06692365150847,
+          "seat": 2,
+          "step": 9
+        },
+        {
+          "best": "Discard(kriz 10)",
+          "chosen": "Discard(pik 10)",
+          "deal": 73,
+          "legal": 9,
+          "loss": 94.37500033527613,
+          "loss_cross_fitted": 91.04166682809591,
+          "means": [
+            {
+              "action": "Discard(pik 10)",
+              "mean": 100.31249821186066
+            },
+            {
+              "action": "Discard(pik 8)",
+              "mean": 107.18749947845936
+            },
+            {
+              "action": "Discard(karo kaval)",
+              "mean": 191.9791655614972
+            },
+            {
+              "action": "Discard(kriz 10)",
+              "mean": 194.68749854713678
+            },
+            {
+              "action": "Discard(XV)",
+              "mean": 51.041667722165585
+            },
+            {
+              "action": "Discard(IX)",
+              "mean": 68.43749824911356
+            },
+            {
+              "action": "Discard(II)",
+              "mean": 109.4791667535901
+            },
+            {
+              "action": "Discard(XVI)",
+              "mean": 53.333333507180214
+            }
+          ],
+          "noise": 90.44090495188387,
+          "seat": 1,
+          "step": 9
+        },
+        {
+          "best": "Discard(II)",
+          "chosen": "Discard(kriz dama)",
+          "deal": 47,
+          "legal": 9,
+          "loss": 83.43749828636646,
+          "loss_cross_fitted": 83.43749828636646,
+          "means": [
+            {
+              "action": "Discard(kriz dama)",
+              "mean": 6.56250137835741
+            },
+            {
+              "action": "Discard(karo fant)",
+              "mean": 6.56250137835741
+            },
+            {
+              "action": "Discard(kriz 10)",
+              "mean": 6.56250137835741
+            },
+            {
+              "action": "Discard(pik 10)",
+              "mean": -10.312499292194843
+            },
+            {
+              "action": "Discard(pik fant)",
+              "mean": -10.312499292194843
+            },
+            {
+              "action": "Discard(karo 2)",
+              "mean": -3.7500016391277313
+            },
+            {
+              "action": "Discard(II)",
+              "mean": 89.99999966472387
+            },
+            {
+              "action": "Discard(XVIII)",
+              "mean": 1.8750011920928955
+            }
+          ],
+          "noise": 97.71740345987646,
+          "seat": 2,
+          "step": 8
+        },
+        {
+          "best": "Discard(karo 1)",
+          "chosen": "Discard(kriz dama)",
+          "deal": 155,
+          "legal": 10,
+          "loss": 75.6250009406358,
+          "loss_cross_fitted": 0.9375006426125765,
+          "means": [
+            {
+              "action": "Discard(kriz dama)",
+              "mean": -13.749999227002263
+            },
+            {
+              "action": "Discard(karo 4)",
+              "mean": -8.750000409781933
+            },
+            {
+              "action": "Discard(karo 1)",
+              "mean": 61.87500171363354
+            },
+            {
+              "action": "Discard(kriz 10)",
+              "mean": -35.00000089406967
+            },
+            {
+              "action": "Discard(IX)",
+              "mean": 5.937500391155481
+            },
+            {
+              "action": "Discard(XV)",
+              "mean": -33.75000059604645
+            },
+            {
+              "action": "Discard(XII)",
+              "mean": -18.125000782310963
+            },
+            {
+              "action": "Discard(XX)",
+              "mean": -3.437499050050974
+            }
+          ],
+          "noise": 75.09282443609887,
+          "seat": 1,
+          "step": 7
+        },
+        {
+          "best": "Discard(XVIII)",
+          "chosen": "Discard(pik dama)",
+          "deal": 278,
+          "legal": 11,
+          "loss": 72.1875000745058,
+          "loss_cross_fitted": 72.1875000745058,
+          "means": [
+            {
+              "action": "Discard(pik dama)",
+              "mean": -74.06250033527613
+            },
+            {
+              "action": "Discard(karo kaval)",
+              "mean": -74.06250033527613
+            },
+            {
+              "action": "Discard(pik kaval)",
+              "mean": -74.06250033527613
+            },
+            {
+              "action": "Discard(karo 3)",
+              "mean": -81.56249951571226
+            },
+            {
+              "action": "Discard(pik 7)",
+              "mean": -111.5624993108213
+            },
+            {
+              "action": "Discard(srce 3)",
+              "mean": -52.49999864026904
+            },
+            {
+              "action": "Discard(XVIII)",
+              "mean": -1.875000260770321
+            },
+            {
+              "action": "Discard(VI)",
+              "mean": -25.937500409781933
+            }
+          ],
+          "noise": 37.30216936700729,
+          "seat": 3,
+          "step": 7
+        },
+        {
+          "best": "Discard(XVI)",
+          "chosen": "Discard(pik kaval)",
+          "deal": 55,
+          "legal": 12,
+          "loss": 65.31249843537807,
+          "loss_cross_fitted": 65.31249843537807,
+          "means": [
+            {
+              "action": "Discard(pik kaval)",
+              "mean": 74.06250070780516
+            },
+            {
+              "action": "Discard(karo dama)",
+              "mean": 50.62499940395355
+            },
+            {
+              "action": "Discard(kriz fant)",
+              "mean": 74.06250070780516
+            },
+            {
+              "action": "Discard(kriz 10)",
+              "mean": 72.18750063329935
+            },
+            {
+              "action": "Discard(XVIII)",
+              "mean": 96.25000031664968
+            },
+            {
+              "action": "Discard(II)",
+              "mean": 56.25000037252903
+            },
+            {
+              "action": "Discard(XII)",
+              "mean": 55.31249940395355
+            },
+            {
+              "action": "Discard(XVI)",
+              "mean": 139.37499914318323
+            }
+          ],
+          "noise": 39.81328461599899,
+          "seat": 1,
+          "step": 9
+        },
+        {
+          "best": "Discard(kriz 10)",
+          "chosen": "Discard(pik dama)",
+          "deal": 133,
+          "legal": 12,
+          "loss": 60.729166120290756,
+          "loss_cross_fitted": 60.729166120290756,
+          "means": [
+            {
+              "action": "Discard(pik dama)",
+              "mean": -10.624999832361937
+            },
+            {
+              "action": "Discard(srce 3)",
+              "mean": -10.624999832361937
+            },
+            {
+              "action": "Discard(kriz 10)",
+              "mean": 50.10416628792882
+            },
+            {
+              "action": "Discard(pik 9)",
+              "mean": -10.624999832361937
+            },
+            {
+              "action": "Discard(karo 3)",
+              "mean": 5.416666809469461
+            },
+            {
+              "action": "Discard(V)",
+              "mean": -34.27083323476836
+            },
+            {
+              "action": "Discard(IX)",
+              "mean": -50.10416675359011
+            },
+            {
+              "action": "Discard(XIV)",
+              "mean": -96.1458315141499
+            }
+          ],
+          "noise": 30.9352552671465,
+          "seat": 3,
+          "step": 8
+        }
+      ]
+    },
+    {
+      "kind": "claims and kontras",
+      "loss": {
+        "high": 8.472566177290577,
+        "low": 6.427850682600687,
+        "mean": 7.450208429945633,
+        "n": 500,
+        "se": 0.5216110955841559
+      },
+      "loss_cross_fitted": {
+        "high": 1.2205010201251367,
+        "low": -1.648417647735239,
+        "mean": -0.21395831380505115,
+        "n": 500,
+        "se": 0.7318670071072387
+      },
+      "mean_candidates": 4.928,
+      "mean_legal": 4.928,
+      "mean_noise": 6.547884814972223,
+      "positions": 500,
+      "share_chosen_is_best": 0.504,
+      "share_over_5": 0.402,
+      "share_over_5_cross_fitted": 0.266,
+      "worst_ten": [
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 183,
+          "legal": 5,
+          "loss": 67.5000011920929,
+          "loss_cross_fitted": 67.5000011920929,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 58.43749940395355
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 125.93750059604645
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 97.50000033527613
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 55.937499925494194
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -290.8333271741867
+            }
+          ],
+          "noise": 18.07264217250098,
+          "seat": 1,
+          "step": 20
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 421,
+          "legal": 6,
+          "loss": 64.89583337679505,
+          "loss_cross_fitted": 64.89583337679505,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 26.666667219251394
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 91.56250059604645
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 21.56250043772161
+            },
+            {
+              "action": "Announce(PagatUltimo)",
+              "mean": -120.9374981932342
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": -96.5624978300184
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -3126.2499302625656
+            }
+          ],
+          "noise": 20.14959616771593,
+          "seat": 0,
+          "step": 11
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 446,
+          "legal": 6,
+          "loss": 63.74999945983291,
+          "loss_cross_fitted": 12.499999348074198,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 53.541667480021715
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 117.29166693985462
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 68.12500059604645
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 81.04166742414236
+            },
+            {
+              "action": "Announce(KraljUltimo)",
+              "mean": 74.58333419635892
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -666.6666507720947
+            }
+          ],
+          "noise": 29.90861826195831,
+          "seat": 0,
+          "step": 16
+        },
+        {
+          "best": "Announce(Kralji)",
+          "chosen": "Done",
+          "deal": 438,
+          "legal": 6,
+          "loss": 56.874998612329364,
+          "loss_cross_fitted": -9.166666865348816,
+          "means": [
+            {
+              "action": "Done",
+              "mean": -8.95833307877183
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 30.416665924713016
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 47.916665533557534
+            },
+            {
+              "action": "Announce(KraljUltimo)",
+              "mean": -58.958334499038756
+            },
+            {
+              "action": "Announce(PagatUltimo)",
+              "mean": 0.41666587349027395
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -332.916659116745
+            }
+          ],
+          "noise": 54.272518741397306,
+          "seat": 0,
+          "step": 10
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 236,
+          "legal": 5,
+          "loss": 51.2500015553087,
+          "loss_cross_fitted": 51.2500015553087,
+          "means": [
+            {
+              "action": "Done",
+              "mean": -12.708333460614085
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 38.541668094694614
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": -32.187499455176294
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": -55.312500172294676
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -2915.8332645893097
+            }
+          ],
+          "noise": 40.83744333960849,
+          "seat": 0,
+          "step": 12
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 69,
+          "legal": 6,
+          "loss": 49.791666539385915,
+          "loss_cross_fitted": 49.791666539385915,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 9.583333553746343
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 59.37500009313226
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": -20.83333369810134
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": -34.68750100582838
+            },
+            {
+              "action": "Announce(PagatUltimo)",
+              "mean": -68.33333391696215
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -3082.9165995121
+            }
+          ],
+          "noise": 34.35883524538397,
+          "seat": 1,
+          "step": 13
+        },
+        {
+          "best": "Announce(Kralji)",
+          "chosen": "Done",
+          "deal": 475,
+          "legal": 5,
+          "loss": 49.37500064261258,
+          "loss_cross_fitted": -13.958333479240537,
+          "means": [
+            {
+              "action": "Done",
+              "mean": -19.3750006146729
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": -8.958334475755692
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 30.000000027939677
+            },
+            {
+              "action": "Announce(KraljUltimo)",
+              "mean": -28.12500223517418
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -333.33332538604736
+            }
+          ],
+          "noise": 36.16605128707902,
+          "seat": 1,
+          "step": 11
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 357,
+          "legal": 5,
+          "loss": 49.270833283662796,
+          "loss_cross_fitted": 49.270833283662796,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 51.45833268761635
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 67.6041666418314
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 100.72916597127914
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 76.0416666045785
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -312.08332628011703
+            }
+          ],
+          "noise": 13.997328602656498,
+          "seat": 3,
+          "step": 19
+        },
+        {
+          "best": "Announce(Trula)",
+          "chosen": "Done",
+          "deal": 155,
+          "legal": 5,
+          "loss": 49.06250217463821,
+          "loss_cross_fitted": -7.500000391155481,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 11.874998174607754
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": 60.937500349245965
+            },
+            {
+              "action": "Announce(KraljUltimo)",
+              "mean": -30.937502649612725
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": 57.18749815132469
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -1000.0
+            }
+          ],
+          "noise": 48.693813409346646,
+          "seat": 1,
+          "step": 8
+        },
+        {
+          "best": "Kontra(Game)",
+          "chosen": "Done",
+          "deal": 317,
+          "legal": 5,
+          "loss": 47.604167414829135,
+          "loss_cross_fitted": -4.583333386108279,
+          "means": [
+            {
+              "action": "Done",
+              "mean": 12.812500121071935
+            },
+            {
+              "action": "Kontra(Game)",
+              "mean": 60.41666753590107
+            },
+            {
+              "action": "Announce(Trula)",
+              "mean": -17.39583407761529
+            },
+            {
+              "action": "Announce(Kralji)",
+              "mean": -42.3958346247673
+            },
+            {
+              "action": "Announce(Valat)",
+              "mean": -2540.833279490471
+            }
+          ],
+          "noise": 31.572949785213805,
+          "seat": 1,
+          "step": 10
+        }
+      ]
+    },
+    {
+      "kind": "card plays",
+      "loss": {
+        "high": 4.842619323222396,
+        "low": 2.1561306795529447,
+        "mean": 3.4993750013876705,
+        "n": 500,
+        "se": 0.6853287356299622
+      },
+      "loss_cross_fitted": {
+        "high": 2.6703051712576373,
+        "low": -0.12280520133004313,
+        "mean": 1.273749984963797,
+        "n": 500,
+        "se": 0.7125281562723674
+      },
+      "mean_candidates": 4.088,
+      "mean_legal": 4.328,
+      "mean_noise": 2.344536187011682,
+      "positions": 500,
+      "share_chosen_is_best": 0.466,
+      "share_over_5": 0.156,
+      "share_over_5_cross_fitted": 0.102,
+      "worst_ten": [
+        {
+          "best": "Play(pik 9)",
+          "chosen": "Play(srce dama)",
+          "deal": 396,
+          "legal": 3,
+          "loss": 307.49999582767487,
+          "loss_cross_fitted": 307.49999582767487,
+          "means": [
+            {
+              "action": "Play(srce dama)",
+              "mean": -384.9999964237213
+            },
+            {
+              "action": "Play(srce kralj)",
+              "mean": -382.499997317791
+            },
+            {
+              "action": "Play(pik 9)",
+              "mean": -77.50000059604645
+            }
+          ],
+          "noise": 94.2138522031228,
+          "seat": 1,
+          "step": 58
+        },
+        {
+          "best": "Play(srce 4)",
+          "chosen": "Play(XVII)",
+          "deal": 157,
+          "legal": 3,
+          "loss": 62.49999962747097,
+          "loss_cross_fitted": 62.49999962747097,
+          "means": [
+            {
+              "action": "Play(XVII)",
+              "mean": -64.16666582226753
+            },
+            {
+              "action": "Play(XIX)",
+              "mean": -63.749999180436134
+            },
+            {
+              "action": "Play(srce 4)",
+              "mean": -1.6666661947965622
+            }
+          ],
+          "noise": 10.01619076237083,
+          "seat": 1,
+          "step": 51
+        },
+        {
+          "best": "Play(XXI)",
+          "chosen": "Play(VIII)",
+          "deal": 183,
+          "legal": 4,
+          "loss": 49.06249865889549,
+          "loss_cross_fitted": 49.06249865889549,
+          "means": [
+            {
+              "action": "Play(VIII)",
+              "mean": 163.75000104308128
+            },
+            {
+              "action": "Play(VI)",
+              "mean": 165.00000059604645
+            },
+            {
+              "action": "Play(XXI)",
+              "mean": 212.81249970197678
+            },
+            {
+              "action": "Play(I)",
+              "mean": 181.24999552965164
+            }
+          ],
+          "noise": 4.523520424570905,
+          "seat": 2,
+          "step": 53
+        },
+        {
+          "best": "Play(VII)",
+          "chosen": "Play(XII)",
+          "deal": 382,
+          "legal": 7,
+          "loss": 46.87500149011612,
+          "loss_cross_fitted": 46.87500149011612,
+          "means": [
+            {
+              "action": "Play(XII)",
+              "mean": 169.3750023841858
+            },
+            {
+              "action": "Play(VII)",
+              "mean": 216.2500038743019
+            },
+            {
+              "action": "Play(karo 3)",
+              "mean": 120.00000178813934
+            },
+            {
+              "action": "Play(II)",
+              "mean": 162.50000149011612
+            },
+            {
+              "action": "Play(pik kralj)",
+              "mean": 170.00000327825546
+            },
+            {
+              "action": "Play(karo kralj)",
+              "mean": 207.50000178813934
+            },
+            {
+              "action": "Play(srce kralj)",
+              "mean": 46.24999985098839
+            }
+          ],
+          "noise": 30.258865836904167,
+          "seat": 0,
+          "step": 43
+        },
+        {
+          "best": "Play(karo 3)",
+          "chosen": "Play(pik 8)",
+          "deal": 360,
+          "legal": 10,
+          "loss": 46.6666653752327,
+          "loss_cross_fitted": -88.95833343267441,
+          "means": [
+            {
+              "action": "Play(pik 8)",
+              "mean": -376.6666680574417
+            },
+            {
+              "action": "Play(kriz 9)",
+              "mean": -425.62499940395355
+            },
+            {
+              "action": "Play(kriz 7)",
+              "mean": -416.66666716337204
+            },
+            {
+              "action": "Play(pik 9)",
+              "mean": -455.62500059604645
+            },
+            {
+              "action": "Play(karo 1)",
+              "mean": -373.33333641290665
+            },
+            {
+              "action": "Play(karo 3)",
+              "mean": -330.000002682209
+            },
+            {
+              "action": "Play(srce fant)",
+              "mean": -418.95833164453506
+            },
+            {
+              "action": "Play(karo 2)",
+              "mean": -383.3333358168602
+            }
+          ],
+          "noise": 45.11713083033381,
+          "seat": 0,
+          "step": 37
+        },
+        {
+          "best": "Play(pik kralj)",
+          "chosen": "Play(pik dama)",
+          "deal": 413,
+          "legal": 3,
+          "loss": 44.37499865889549,
+          "loss_cross_fitted": 44.37499865889549,
+          "means": [
+            {
+              "action": "Play(pik dama)",
+              "mean": 60.20833309739828
+            },
+            {
+              "action": "Play(pik 8)",
+              "mean": 69.79166641831398
+            },
+            {
+              "action": "Play(pik kralj)",
+              "mean": 104.58333175629377
+            }
+          ],
+          "noise": 14.983690425709968,
+          "seat": 0,
+          "step": 35
+        },
+        {
+          "best": "Play(srce kralj)",
+          "chosen": "Play(pik 10)",
+          "deal": 104,
+          "legal": 11,
+          "loss": 40.9374974668026,
+          "loss_cross_fitted": -44.7916679084301,
+          "means": [
+            {
+              "action": "Play(pik 10)",
+              "mean": 52.916667610406876
+            },
+            {
+              "action": "Play(karo kralj)",
+              "mean": 31.874999403953552
+            },
+            {
+              "action": "Play(pik 9)",
+              "mean": 11.770833283662796
+            },
+            {
+              "action": "Play(srce kralj)",
+              "mean": 93.85416507720947
+            },
+            {
+              "action": "Play(XX)",
+              "mean": 10.000000894069672
+            },
+            {
+              "action": "Play(XIX)",
+              "mean": -2.4999983608722687
+            },
+            {
+              "action": "Play(III)",
+              "mean": 3.1249992549419403
+            },
+            {
+              "action": "Play(srce kaval)",
+              "mean": 21.145834773778915
+            }
+          ],
+          "noise": 33.00041000500838,
+          "seat": 0,
+          "step": 24
+        },
+        {
+          "best": "Play(karo 4)",
+          "chosen": "Play(XX)",
+          "deal": 376,
+          "legal": 7,
+          "loss": 39.58333320915699,
+          "loss_cross_fitted": 39.58333320915699,
+          "means": [
+            {
+              "action": "Play(XX)",
+              "mean": -44.16666701436043
+            },
+            {
+              "action": "Play(XII)",
+              "mean": -17.18749962747097
+            },
+            {
+              "action": "Play(IV)",
+              "mean": -38.1249999627471
+            },
+            {
+              "action": "Play(X)",
+              "mean": -22.187500074505806
+            },
+            {
+              "action": "Play(skis)",
+              "mean": -44.68750040978193
+            },
+            {
+              "action": "Play(karo 4)",
+              "mean": -4.583333805203438
+            },
+            {
+              "action": "Play(karo fant)",
+              "mean": -16.97916705161333
+            }
+          ],
+          "noise": 11.657238258382774,
+          "seat": 0,
+          "step": 34
+        },
+        {
+          "best": "Play(V)",
+          "chosen": "Play(XV)",
+          "deal": 76,
+          "legal": 6,
+          "loss": 33.750000689178705,
+          "loss_cross_fitted": 28.437500726431608,
+          "means": [
+            {
+              "action": "Play(XV)",
+              "mean": 36.25000035390258
+            },
+            {
+              "action": "Play(V)",
+              "mean": 70.00000104308128
+            },
+            {
+              "action": "Play(karo dama)",
+              "mean": 37.81250063329935
+            },
+            {
+              "action": "Play(XII)",
+              "mean": 35.625000577419996
+            },
+            {
+              "action": "Play(kriz kralj)",
+              "mean": 49.37500059604645
+            },
+            {
+              "action": "Play(II)",
+              "mean": 65.00000115483999
+            }
+          ],
+          "noise": 6.316314945542045,
+          "seat": 2,
+          "step": 40
+        },
+        {
+          "best": "Play(srce kralj)",
+          "chosen": "Play(skis)",
+          "deal": 66,
+          "legal": 10,
+          "loss": 31.562500610016286,
+          "loss_cross_fitted": 24.37500017695129,
+          "means": [
+            {
+              "action": "Play(skis)",
+              "mean": 31.249999394640326
+            },
+            {
+              "action": "Play(XI)",
+              "mean": 53.749998565763235
+            },
+            {
+              "action": "Play(XVI)",
+              "mean": 60.93749850988388
+            },
+            {
+              "action": "Play(XVII)",
+              "mean": 52.499999571591616
+            },
+            {
+              "action": "Play(VIII)",
+              "mean": 54.99999849125743
+            },
+            {
+              "action": "Play(srce kaval)",
+              "mean": 14.374999701976776
+            },
+            {
+              "action": "Play(srce kralj)",
+              "mean": 62.81250000465661
+            },
+            {
+              "action": "Play(pik fant)",
+              "mean": 22.812499408610165
+            }
+          ],
+          "noise": 17.84609418066533,
+          "seat": 1,
+          "step": 24
+        }
+      ]
+    }
+  ],
+  "loss": "best mean minus chosen mean on all redraws (reading 2), never below zero; biased up by picking the best on the same redraws",
+  "loss_cross_fitted": "best picked on one half of the redraws, measured on the other, both ways averaged; biased down",
+  "model": "../train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors",
+  "model_label": "tarok-c2",
+  "noise": "standard error of best minus chosen over the redraws",
+  "part": "E2, spec 033 criteria 5 and 6",
+  "per_kind": 500,
+  "positions_without_enough_redraws": 0,
+  "redraws_per_action": 16,
+  "seconds": 7632.2703354,
+  "seed": 33201,
+  "self_play": {
+    "choice_rule": "likely-before-play",
+    "deals": 1000,
+    "seconds": 34.299458
+  },
+  "unit": "the seat's paper reward x 50: points per deal, E1's unit"
+}

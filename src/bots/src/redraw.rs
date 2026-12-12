@@ -34,13 +34,23 @@
 //! uniform over the states that agree with what the seat saw: a deal and,
 //! for an opponent of the declarer, which cards were put down. A deal with
 //! more such choices weighs more, as it should.
+//!
+//! **Only the seat's view is read** (spec 033, criterion 16): the public
+//! view and the seat's own private view, so the playout bot can redraw at
+//! its own decisions ([`Redrawer::from_view`]). The actions are rebuilt
+//! from the public events: a seat's turn in the round of announcements is
+//! its announcements and kontras, then "done"; the hidden discards are the
+//! seat's own (the declarer) or the drawn ones. The file names the game
+//! only to build and replay the redrawn ones; it never reads another
+//! seat's hand from a game it is given.
 
 use std::collections::HashMap;
 
-use tarok_engine::encode::inference::{shown_voids, suit_cards};
+use tarok_engine::encode::inference::{shown_voids_views, suit_cards};
+use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::talon::NEVER_DISCARDED;
 use tarok_engine::trick::{legal_cards, winner_so_far};
-use tarok_engine::{Action, Card, CardSet, Deal, EventKind, Game, Seat};
+use tarok_engine::{Action, Card, CardSet, Deal, EventKind, Game, Phase, Seat};
 
 use crate::random::mix;
 
@@ -116,9 +126,9 @@ const PLACES: usize = 6;
 
 /// Every card publicly shown so far: played, turned up from the talon,
 /// shown as a discard, and the open hand of odprti berač.
-fn shown(game: &Game) -> CardSet {
+fn shown(public: PublicView<'_>) -> CardSet {
     let mut set = CardSet::EMPTY;
-    for event in game.public().events() {
+    for event in public.events() {
         match event.kind {
             EventKind::Play(card)
             | EventKind::TalonShown(card)
@@ -129,7 +139,7 @@ fn shown(game: &Game) -> CardSet {
             _ => {}
         }
     }
-    if let Some(open) = game.public().shown_hand() {
+    if let Some(open) = public.shown_hand() {
         set = set | open;
     }
     set
@@ -137,8 +147,11 @@ fn shown(game: &Game) -> CardSet {
 
 /// The cards hidden from `seat` (see the module text).
 pub fn hidden(game: &Game, seat: Seat) -> CardSet {
-    let public = game.public();
-    let private = game.private(seat);
+    hidden_from_view(game.public(), game.private(seat))
+}
+
+/// The cards hidden from the seat of `private`.
+pub fn hidden_from_view(public: PublicView<'_>, private: PrivateView<'_>) -> CardSet {
     let mut played = CardSet::EMPTY;
     let mut shown_discards = CardSet::EMPTY;
     for event in public.events() {
@@ -155,15 +168,14 @@ pub fn hidden(game: &Game, seat: Seat) -> CardSet {
     let own = private.hand() | private.discards();
     let open = public.shown_hand().unwrap_or(CardSet::EMPTY);
     let taken_unknown = public.taken_cards() - played - shown_discards - own - open;
-    (CardSet::FULL - own - shown(game)) | taken_unknown
+    (CardSet::FULL - own - shown(public)) | taken_unknown
 }
 
 /// The cards each seat cannot hold now by the duty to beat and the pagat
 /// rule of klop and berač (`trick::legal_cards_negative`). Empty in the
 /// other contracts. A card is banned only if holding it would have made
 /// the card the seat played illegal, so the bans are sound.
-pub fn negative_bans(game: &Game) -> [CardSet; 4] {
-    let public = game.public();
+pub fn negative_bans(public: PublicView<'_>) -> [CardSet; 4] {
     let mut out = [CardSet::EMPTY; 4];
     if !public.contract().is_some_and(|c| c.is_negative()) {
         return out;
@@ -218,7 +230,11 @@ type Filling = [Vec<Card>; PLACES];
 /// The redraw of one position: the classes and the count of fillings are
 /// worked out once, then any number of draws are made.
 pub struct Redrawer<'a> {
-    game: &'a Game,
+    public: PublicView<'a>,
+    /// The hidden discards the seat made itself (the declarer), in card
+    /// order. Their order among the discards does not matter: the discards
+    /// are a set, and only the shown taroks are events.
+    own_hidden_discards: Vec<Card>,
     /// The hidden cards, grouped by the places they may take (a bit per
     /// place).
     classes: Vec<(u8, Vec<Card>)>,
@@ -226,6 +242,8 @@ pub struct Redrawer<'a> {
     room: [u8; PLACES],
     /// The cards that stay where they are, by place now.
     fixed: [CardSet; PLACES],
+    /// The talon: the cards the seat has seen in their places.
+    talon: [Option<Card>; 6],
     /// Talon positions whose card is hidden.
     talon_slots: Vec<usize>,
     /// Count of fillings from class `i` on with room `r`, each class's own
@@ -234,34 +252,52 @@ pub struct Redrawer<'a> {
 }
 
 impl<'a> Redrawer<'a> {
+    /// The redraw of the cards hidden from `seat` in `game`. It reads the
+    /// game through the seat's views only ([`Redrawer::from_view`]).
     pub fn new(game: &'a Game, seat: Seat) -> Redrawer<'a> {
-        let public = game.public();
-        let full = game.full();
-        let hide = hidden(game, seat);
+        Redrawer::from_view(game.public(), game.private(seat))
+    }
+
+    /// The redraw from what the seat of `own` sees: the public view and its
+    /// own private view. This is all a bot has at its decision.
+    pub fn from_view(public: PublicView<'a>, own: PrivateView<'a>) -> Redrawer<'a> {
+        let seat = own.seat();
+        let hide = hidden_from_view(public, own);
         let declarer = public.declarer();
         let taken = public.taken_cards();
-        let voids = shown_voids(game);
-        let bans = negative_bans(game);
-        // Where each hidden card lies now.
-        let mut now = [CardSet::EMPTY; PLACES];
+        let voids = shown_voids_views(public);
+        let bans = negative_bans(public);
+        // The cards each seat holds that the seat sees: its own hand, and
+        // the open hand of odprti berač.
+        let open = public.shown_hand();
+        let mut fixed = [CardSet::EMPTY; PLACES];
         for s in Seat::ALL {
-            now[s.index()] = full.hand(s) & hide;
+            fixed[s.index()] = if s == seat {
+                own.hand()
+            } else if declarer == Some(s) {
+                open.unwrap_or(CardSet::EMPTY)
+            } else {
+                CardSet::EMPTY
+            };
         }
-        now[DISCARDS] = full.discards() & hide;
-        let talon = full.talon();
-        let talon_slots: Vec<usize> = (0..talon.len())
-            .filter(|&i| hide.contains(talon[i]) && !taken.contains(talon[i]))
-            .collect();
-        now[TALON] = talon_slots.iter().map(|&i| talon[i]).collect();
-        let room = now.map(|set| set.len() as u8);
-        let fixed = [
-            full.hand(Seat::ALL[0]) - hide,
-            full.hand(Seat::ALL[1]) - hide,
-            full.hand(Seat::ALL[2]) - hide,
-            full.hand(Seat::ALL[3]) - hide,
-            full.discards() - hide,
-            CardSet::EMPTY,
-        ];
+        fixed[DISCARDS] = own.discards() | public.shown_discards();
+        let mut talon = [None; 6];
+        if let Some(cards) = public.talon() {
+            talon = cards.map(Some);
+        } else {
+            for (i, slot) in talon.iter_mut().enumerate() {
+                *slot = public.klop_gift(i + 1);
+            }
+        }
+        let talon_slots: Vec<usize> = (0..6).filter(|&i| talon[i].is_none()).collect();
+        let mut room = [0u8; PLACES];
+        for s in Seat::ALL {
+            room[s.index()] = (public.hand_size(s) - fixed[s.index()].len()) as u8;
+        }
+        room[DISCARDS] = (public.discards_made() - fixed[DISCARDS].len() as usize) as u8;
+        room[TALON] = talon_slots.len() as u8;
+        let own_hidden_discards: Vec<Card> =
+            (own.discards() - public.shown_discards()).iter().collect();
         let mut by_mask: HashMap<u8, Vec<Card>> = HashMap::new();
         for card in hide {
             let mut mask = 0u8;
@@ -287,10 +323,12 @@ impl<'a> Redrawer<'a> {
         // A fixed order, so a stream gives the same draw every time.
         classes.sort_by_key(|(mask, cards)| (*mask, cards[0].index()));
         Redrawer {
-            game,
+            public,
+            own_hidden_discards,
             classes,
             room,
             fixed,
+            talon,
             talon_slots,
             memo: HashMap::new(),
         }
@@ -411,11 +449,10 @@ impl<'a> Redrawer<'a> {
     }
 
     /// The deal before the first bid for a filling, and the game replayed
-    /// on it, if every action is legal and the public events agree.
+    /// on it, if every action is legal and the game reaches the same point
+    /// with the same public events.
     fn rebuild(&self, filling: &Filling) -> Option<(Game, Deal)> {
-        let game = self.game;
-        let public = game.public();
-        let full = game.full();
+        let public = self.public;
         let place = |p: usize| -> CardSet { self.fixed[p] | filling[p].iter().copied().collect() };
         let mut hands = [0, 1, 2, 3].map(place);
         for event in public.events() {
@@ -428,26 +465,93 @@ impl<'a> Redrawer<'a> {
             let d = declarer.index();
             hands[d] = (hands[d] | discards) - public.taken_cards();
         }
-        let mut talon = full.talon();
+        let mut talon = [Card::PAGAT; 6];
+        for (i, card) in self.talon.iter().enumerate() {
+            if let Some(card) = card {
+                talon[i] = *card;
+            }
+        }
         for (&slot, &card) in self.talon_slots.iter().zip(&filling[TALON]) {
             talon[slot] = card;
         }
         let deal = Deal::new(hands, talon).ok()?;
         let mut new = Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules());
-        // The hidden discards in the order they were put down, renamed one
-        // to one to the drawn ones.
-        let mut drawn = filling[DISCARDS].iter();
-        for action in full.actions() {
-            let action = match action {
-                Action::Discard(card) if !self.fixed[DISCARDS].contains(card) => {
-                    Action::Discard(*drawn.next()?)
-                }
-                other => other,
-            };
-            new.apply(action).ok()?;
-        }
-        (new.public().events() == public.events()).then_some((new, deal))
+        // The hidden discards: the seat's own, or the drawn ones.
+        let hidden_discards: &[Card] = if self.own_hidden_discards.is_empty() {
+            &filling[DISCARDS]
+        } else {
+            &self.own_hidden_discards
+        };
+        replay(&mut new, public, hidden_discards)?;
+        Some((new, deal))
     }
+}
+
+/// The action that makes the public event `event`, outside the round of
+/// announcements and the discards. `None` for an event no action makes.
+fn action_of(event: EventKind) -> Option<Action> {
+    Some(match event {
+        EventKind::Bid(None) => Action::Pass,
+        EventKind::Bid(Some(contract)) | EventKind::Contract(contract) => Action::Bid(contract),
+        EventKind::King(suit) => Action::CallKing(suit),
+        EventKind::TalonTaken(packet) => Action::TakePacket(packet),
+        EventKind::Play(card) => Action::Play(card),
+        _ => return None,
+    })
+}
+
+/// Replays the public play of `public` on `new`, a game on a redrawn deal
+/// at its start. The actions are rebuilt from the events: events the
+/// engine makes by itself (the start, the talon turned up, the klop talon,
+/// the open hand) are skipped; in the round of announcements the seat to
+/// speak says the next event if it is its own announcement, kontra or
+/// raise, and "done" otherwise (a seat gets another turn only after
+/// another seat has said something, so this is exact); in the discards
+/// the hidden ones go first, then the shown taroks. `None` as soon as an
+/// action is illegal or an event differs.
+fn replay(new: &mut Game, public: PublicView<'_>, hidden_discards: &[Card]) -> Option<()> {
+    let target = public.events();
+    let mut hidden = hidden_discards.iter();
+    let mut checked = 0;
+    // Far more actions than a deal has.
+    for _ in 0..4 * tarok_engine::game::MAX_EVENTS {
+        let events = new.public().events();
+        let at = events.len();
+        if at > target.len() || events[checked..] != target[checked..at] {
+            return None;
+        }
+        checked = at;
+        if at == target.len()
+            && new.phase() == public.phase()
+            && new.to_act() == public.to_act()
+            && new.public().discards_made() == public.discards_made()
+        {
+            return Some(());
+        }
+        let next = target.get(at);
+        let action = match new.phase() {
+            Phase::Announcements => match next {
+                Some(e) if e.seat.is_some() && e.seat == new.to_act() => match e.kind {
+                    EventKind::Announce(bonus) => Action::Announce(bonus),
+                    EventKind::Kontra(target) => Action::Kontra(target),
+                    EventKind::BarvniValat => Action::BarvniValat,
+                    _ => Action::Done,
+                },
+                _ => Action::Done,
+            },
+            Phase::Discard => match hidden.next() {
+                Some(&card) => Action::Discard(card),
+                None => match next?.kind {
+                    EventKind::DiscardShown(card) => Action::Discard(card),
+                    _ => return None,
+                },
+            },
+            Phase::Over => return None,
+            _ => action_of(next?.kind)?,
+        };
+        new.apply(action).ok()?;
+    }
+    None
 }
 
 /// Redraws the cards hidden from `seat` (reading 1 of spec 033). The same

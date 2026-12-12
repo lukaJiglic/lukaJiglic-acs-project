@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` and `tarok-c1` 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; E1 and E8 run for `tarok-c2` and `tarok-c1`, E3 and E7 for `tarok-c2`, 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6, E2, E4, E5 and E6 built 2026-12-12; G6 and E2 run for `tarok-c2`, E4 run and E6 written for both models, 2026-12-12. E5 waits for the user's export.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -268,3 +268,109 @@ Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_
 
 The suite's files read the whole game, as the arena does: they measure games and play no seat. Spec 011's test that no bot source names the game now leaves them out, with that reason. The playout bot (D251) plays a seat, so it must redraw from its own view; its step adds a view-based entry to the redraw, in a file the check scans.
 
+### The playout bot and G6: `src/search.rs`, `src/bin/g6.rs` (criteria 16 and 17), built 2026-12-12
+
+- `SearchBot` with a `Budget` (redraws per action, a cap on actions). The name is `search:R:K`. At each decision with more than one legal action it takes `rule-v0`'s choice first, then asks `rule-v0` again with the earlier answers removed until the cap is reached (slot order when there are no more than the cap). Each candidate is played out by `rule-v0` in all four seats on the same redraws. It takes the best mean of its seat's paper reward; a tie goes to the earlier candidate. A single legal action is played without a search. To ask `rule-v0` again on a narrowed set, `rule_v0::decide` gives its answer without the legality check of `act`; an answer outside the set ends the list in slot order. The debug build's check fired there; release play did not change.
+- Departure: criterion 16 names `BotKind::Search`. The bot is a separate type (`SearchBot`, `SearchMaker` for the arena) instead. The training binding matches `BotKind` without a catch-all arm, so a new variant would break its build. This is for the user to confirm.
+- The redraw now reads only the seat's views: `Redrawer::from_view(public, private)`. `Redrawer::new(game, seat)` calls it with the game's views. The replay of the public actions is rebuilt from the public event list (the seat's own hidden discards first, then the shown ones). A fingerprint test keeps the draws of the first version: 14,255 draws, the same hash before and after.
+- Departure from the note under E7: the redraw and the bot are not in the strict scan of spec 011, because they build and replay their own redrawn games. A new test (`c16_the_playout_bot_never_reads_the_full_view`) bans any call of the full view in both files. Two tests check that two true games that look the same to the seat give the same draws and the same choice.
+- Tests: `src/bots/tests/search.rs`, 6 tests (about 2 s): no illegal action in 1,000 seeded deals at budget 2:3 against `rule-v0` and random seats, including berač, odprti berač, valat and klop (8,321 searched decisions); the same seed gives the same play; the best mean is checked against the referee's own playout (`team_cost::playout_value`); candidates stay within the cap with `rule-v0`'s choice first; the choice ignores swapped hidden cards; the budget name. The part "passes more than `rule-v0` on the test hands" is in `tests/test_hands/main.rs` with E4.
+- Planted faults: the worst mean taken instead of the best fails `c16_it_takes_the_best…` and the 1,000-deal test; playouts scored for the next seat fail `c16_it_takes_the_best…`; the first legal action first instead of `rule-v0`'s fails the candidate test.
+- Cost: about 40 µs per `rule-v0` playout on one thread.
+
+**G6 for `tarok-c2`** (2026-12-12; 1,000 deals × 8 seatings, seed 33601, 6 threads, engine 0.5.1, model choice rule `likely-before-play`; `src/bots/results/eval/tarok-c2/g6-search-*.json`). h is `tarok-c2` minus the playout bot (D158):
+
+| Budget | h | interval | points per deal | time per searched decision | run time |
+|---|---|---|---|---|---|
+| 32 redraws, cap 8 | +0.237 | +0.088 to +0.385 | +11.8 | 4.4 ms | 336 s |
+| 128 redraws, cap 8 | +0.223 | +0.066 to +0.380 | +11.1 | 14.9 ms | 710 s |
+
+- `tarok-c2` is ahead of the playout bot at both budgets. Four times the redraws does not close the gap. For scale: in E1 `tarok-c2` is +4.5 points per deal ahead of `rule-v0` itself (seed 33103). The two matches differ in seed and size, so this is no direct comparison, but the playout bot does not look stronger than `rule-v0`.
+- The time per decision is wall time on one thread; six threads ran at once. About 222,000 searched decisions per run; no decision lacked a redraw; 80 of 80 exported records replay.
+- The playout bot plays more contracts than `tarok-c2`: berač in 3% of its declarer games (63% to 65% won), solo dve 3% to 4%, solo ena, solo brez. It says kontra 1.9 times per game, `tarok-c2` 0.6. A likely cause, inferred and not measured: `rule-v0` as the finisher defends berač and answers kontras weakly, so the playouts overrate both.
+
+
+### E2: `src/decision_loss.rs`, `src/bin/decision_loss.rs` (criteria 5 and 6), built 2026-12-12
+
+- Positions: 1,000 deals of the model's self-play (choice rule `likely-before-play`), 500 positions per kind drawn from them with a fixed seed. The chosen action is the model's most likely one in the true view. The candidates are the chosen one and the model's most likely others, at most 8 (`--cap`). Each candidate is played out on the same 16 redraws (`--draws`), the model in all four seats with its most likely action. The value is the seat's paper reward × 50, E1's unit.
+- Two readings of the loss per position. The loss: the best mean minus the chosen mean on all redraws (reading 2). It is never below zero and biased up, since the best is picked on the same redraws. The cross-fitted loss: the best picked on one half of the redraws and measured on the other, both ways, averaged. It is biased down and can be below zero. The interval is ±1.96 SE, the SE clustered by deal. Each deal gives at most one position per kind, so here it equals the plain SE.
+- Departure: criterion 5 names "redraws and playouts per action" as arguments. There is one playout per redraw: the finisher is the model's most likely action, so a second playout on the same redraw gives the same score. The arguments are `--per-kind`, `--draws`, `--cap`, `--seed` and `--deals`. This is for the user to confirm.
+- Tests: `src/bots/tests/decision_loss.rs`, 7 tests (under 1 s, `rule-v0` as the finisher). Planted faults: the loss taken against the worst action (criterion 19) fails `c05_the_loss_is_the_best_mean…`, the cross-fitted test and the playout test; a standard error not clustered by deal fails `c06_a_kind_gives_its_interval_shares_and_ten_worst` (a guard for later runs with several positions per deal).
+
+**E2 for `tarok-c2`** (2026-12-12; the f32 export; seed 33201, 500 positions per kind, 16 redraws, cap 8, engine 0.5.1; `src/bots/results/eval/tarok-c2/decision-loss.json`). Points per deal:
+
+| Kind | legal (mean) | candidates (mean) | loss | interval | cross-fitted | interval | over 5 | over 5, cross-fitted | chosen is best | noise (mean SE) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bids | 7.5 | 7.3 | 7.20 | 5.38 to 9.01 | -1.73 | -3.84 to +0.38 | 25.8% | 12.6% | 65.6% | 8.7 |
+| king calls | 4.0 | 4.0 | 9.81 | 8.68 to 10.93 | -2.24 | -3.81 to -0.68 | 49.4% | 24.6% | 42.4% | 11.4 |
+| talon picks | 4.4 | 4.4 | 8.18 | 6.53 to 9.83 | -1.42 | -3.40 to +0.56 | 31.4% | 15.2% | 57.6% | 8.8 |
+| discards | 10.9 | 8.0 | 10.00 | 8.52 to 11.47 | -1.33 | -3.08 to +0.42 | 44.0% | 21.4% | 34.6% | 10.2 |
+| claims and kontras | 4.9 | 4.9 | 7.45 | 6.43 to 8.47 | -0.21 | -1.65 to +1.22 | 40.2% | 26.6% | 50.4% | 6.5 |
+| card plays | 4.3 | 4.1 | 3.50 | 2.16 to 4.84 | +1.27 | -0.12 to +2.67 | 15.6% | 10.2% | 46.6% | 2.3 |
+
+- No position lacked redraws. The noise is the SE of best minus chosen over the 16 redraws. It is zero where the chosen action is the best, so its mean is diluted by those zeros.
+- Reading, inferred and not measured: at 16 redraws the loss is about as large as the noise. For five kinds the cross-fitted loss is at or below zero: the gap between the model's choice and the best candidate is within the playout noise. For king calls it is below zero with its whole interval: a king picked on 8 redraws does worse on the other 8 than the model's own call. Card plays are the only kind with a positive cross-fitted loss, +1.3 (interval -0.1 to +2.7). So E2 at this size gives a band, not a point. In expectation, the loss among the candidates (with the model as finisher) lies between the cross-fitted and the plain loss: about 0 to 10 points per deal per decision for the first five kinds, about 1 to 3.5 for card plays. A tighter number needs more redraws per position, not more positions.
+- The worst positions (ten per kind are in the file). A card play in deal 396 (step 58, late in the play): srce dama chosen, pik 9 best, loss 307 (noise 94); both srce cards end near -383, pik 9 near -78. A bid in deal 341: solo tri chosen, solo brez best, loss 287 (noise 183). Most of the worst ten lie within three noise SEs of zero, except card plays: half of those are over 3 SEs (deals 183, 157, 76, 376), and three claims and kontras (deals 183, 421, 357). Loss over noise is inflated by picking the best of up to 8. They are candidates for a look, not proven errors.
+- Run time: 7,632 s (2 h 7 min) on 6 threads, 2.5 s of wall time per position; self-play 34 s. The CPU was shared for part of it: the E4 model check (4 threads, 18 min) ran during it, and the spec 038 GPU run may have overlapped it. The time is noisier for that.
+- The file names the model by its path in the repository, from `src/bots`: `../train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors`. The run read the same file from the main checkout; the absolute path was replaced after the run.
+- Run (cmd, from `src\bots`):
+
+```
+set RAYON_NUM_THREADS=6
+target\release\decision_loss --model ..\train\runs\finetune-c1-early-transformer-20261208-234949\export-f32\model.safetensors --label tarok-c2 --per-kind 500 --draws 16 --cap 8 --seed 33201 --out results\eval\tarok-c2\decision-loss.json
+```
+
+### E4: `src/bots/tests/test_hands/`, `src/bin/test_hands.rs` (criteria 8 and 9), built 2026-12-12
+
+- 20 hands in `src/bots/tests/test_hands/hands.txt`, written by Claude for the user to read (D257): five talon picks, two king calls, three discards, four claims and kontras, one bid, five card plays. Each names one action and gives its reason from the engine's rules (`score.rs`, spec 005, 009, 010). The format is in `src/test_hands.rs`. The builder deals the cards no line names at random (seeded by the hand's id) until every action replays as legal. It refuses a hand without a reason, with an illegal action, with a named action that is not legal, or with an acting seat that does not list twelve different cards.
+- The check (criterion 8): each hand's named action beats every other legal action by at least 2 points per deal, on 1,024 redraws (criterion: at least 64), the deal finished by `rule-v0` in all four seats. All 20 pass. The lowest margins: C3 +2.7 (paired SE 0.4), D2 +4.0 (SE 0.5), A1 +5.5 (SE 0.1). The test prints every margin with its SE (`cargo test --release --test test_hands -- --nocapture`, about 3 s).
+- The same check with `tarok-c2` (the f32 export) as the finisher, 128 redraws, is an ignored test run by hand (18 min on 4 threads, with E2 running): 16 of 20 pass the 2-point bar. Close to the bar, with a large SE: C3 +2.2 (SE 1.3), C5 +2.2 (SE 2.3), D3 +2.1 (SE 1.8), D1 +4.7 (SE 6.0). Four fail:
+
+| Hand | named | margin with `tarok-c2` finishing | what wins instead | margin with `rule-v0` finishing |
+|---|---|---|---|---|
+| A1 announce trula | trula | -0.8 (SE 1.3) | pagat ultimo, by 0.8 | +5.5 |
+| A2 kontra on an ena (opponent) | kontra | -1,134 (SE 273) | announce valat, mean +1,263 | +19.7 |
+| A3 kontra (opponent) | kontra | -659 (SE 246) | announce valat, mean +776 | +18.1 |
+| B1 bid berač | berač | -970 (SE 4.7) | pass, -26; every bid from solo ena up is near -970 | +95.2 |
+
+- Reading, inferred and not measured: when the model plays out a deal after an action it rarely sees, the scores swing by hundreds of points. In A2 and A3 an opponent's announced valat is mostly made against the model's declarer side. In B1 every high bid ends near -970 for the bidder, so the model in some seat (the bidder at the contract choice, or a kontra chain) turns a high contract into a large loss. These are weaknesses of the model's play, not of the hands; the criterion's check stays the one with `rule-v0` finishing. A1 is a near tie under the model's play and stays in for the user to judge.
+- Changes after the review: B2 (bid valat with the twelve highest taroks) is out. A valat may be announced in every normal contract, so "solo ena, then announce valat" is worth as much; B2 passed only because `rule-v0` as finisher never announces valat. A replacement (discard the lone dama in dve) failed the check, since `rule-v0` puts the dama down as the second discard anyway, and is not in the file. C3 and C4 now list all twelve cards of the acting seat; before, most came from the random fill. C2 and C5 say "II", not "pagat". C5's reason now says the reward is the seat's own: a partner's mondfang raises it. A2's reason now gives the order of the round of announcements (the declarer first). Each hand has its own redraw stream (a hash of its id).
+- For the user to read (D257): the 20 hands with their reasons in `hands.txt`. Two need care. B1 (berač with II to V and two low cards per suit) is passed with `rule-v0` finishing, and `rule-v0` defends berač weakly (see G6). C3 is the closest to the bar.
+
+**E4 for `tarok-c2` and `tarok-c1`** (2026-12-12; `src/bots/results/eval/<model>/test-hands.json`; playout bot seed 33400, engine 0.5.1). A hand is passed if the bot's choice is the named action (the model: its most likely action):
+
+| Kind | hands | `tarok-c2` | `tarok-c1` | `rule-v0` | playout bot 32:8 | playout bot 128:8 |
+|---|---|---|---|---|---|---|
+| talon picks | 5 | 4 | 4 | 5 | 5 | 5 |
+| king calls | 2 | 2 | 2 | 2 | 2 | 2 |
+| discards | 3 | 2 | 1 | 3 | 3 | 3 |
+| claims and kontras | 4 | 3 | 2 | 1 | 4 | 4 |
+| bids | 1 | 0 | 0 | 0 | 1 | 1 |
+| card plays | 5 | 4 | 3 | 4 | 5 | 5 |
+| all | 20 | 15 | 12 | 15 | 20 | 20 |
+
+- Model files: `tarok-c2` is the f32 export (`src/train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors`, untracked), as for E2 and G6. The f16 release file `models/tarok-c2/model.safetensors` gives the same choice on all 20 hands; the probabilities differ by at most 0.0004. `tarok-c1` is `models/tarok-c1/model.safetensors`.
+- `tarok-c2` fails T5 (talon), D1 (discard the lone dama in ena), A4 (announce valat with the twelve highest taroks), C2 (keep the mond from the skis) and B1 (berač). `tarok-c1` fails these but C2, and also C3, C5, A1 and D3.
+- The playout bot passes all 20. That is expected and says little: the hands were checked with the same `rule-v0` playouts the bot uses. Criterion 16's part ("more than `rule-v0`") holds: 20 against 15.
+- The bin runs in under 1 s. Run (cmd, from `src\bots`): `target\release\test_hands --model <model.safetensors> --label tarok-c2 --out results\eval\tarok-c2\test-hands.json`.
+
+### E5: "Izvozi zapise iger" and `src/bin/user_games.rs` (criteria 10 and 11), built 2026-12-12
+
+- App (criterion 10): Settings has a new group "Zapisi iger" with the button "Izvozi zapise iger". It saves one JSON file, `tarok-zapisi-iger-YYYY-MM-DD.json`: the format name `tarok-trener-zapisi-iger`, format version 1, app and engine version, the time, and every kept session (the current one too, once) as the app stores it. A status line says how many sessions were saved, or that the export failed. The button is disabled while it runs. Files: `src/app/src/lib/records.ts`, `src/app/src/views/SettingsView.vue`, `keptRecords()` in `src/app/src/stores/game.ts`, five strings in `src/app/src/i18n/sl.ts`. No other app change. Tests: `src/app/tests/unit/records.test.ts`, 7 tests (planted faults: the store's immediate throw not caught, the double-tap guard removed, the button never disabled; each fails one test); the whole app suite passes (vitest, lint, typecheck, style check). Not checked in a browser: the preview needed an approval that was not given in this session.
+- `src/bots/src/user_games.rs` and `src/bin/user_games.rs` (criterion 11): read the export, replay every finished deal's record (D59) with the engine, and give E2's loss for every move. The chosen action is the recorded one; the other candidates are the model's most likely actions (cap 8); the deal is finished by the model in all seats, on 16 redraws per action. A record that does not replay is named and left out; a file that is not an export is refused.
+- Tables per kind: the agent (the bot seats of sessions at the level "net"), the user (seat 0, all levels), the bots of the levels "rules" and "random" apart, and the user per level. Departure, for the user to confirm: criterion 11 says "the agent's seats"; at the levels "rules" and "random" the bot seats are not the agent, so they are kept out of the agent's table. The file lists the model and temperature each "net" session was played with, and every deal's id, session and engine version. The model given should be the one in those sessions.
+- Tests: `src/bots/tests/user_games.rs`, 7 tests. Planted faults: the user flag swapped fails `c11_every_move_is_the_users_or_the_agents…`; the model's choice used in place of the recorded action fails `c11_the_loss_of_a_move…`; the current session dropped from the export fails the app's records test.
+- Not run: it needs the user's own export from the deployed app. Run (cmd, from `src\bots`, after saving the file from Settings):
+
+```
+set RAYON_NUM_THREADS=6
+target\release\user_games --model ..\..\models\tarok-c1\model.safetensors --label tarok-c1 --records zapisi-iger.json --draws 16 --cap 8 --seed 33501 --out results\eval\tarok-c1\user-games.json
+```
+
+### E6: `tools/eval_report.py` (criteria 12 and 18), built 2026-12-12
+
+- Reads `src/bots/results/eval/<model>/` and writes `docs/eval/<model>.md`: one section per part (E1, E8, E2, E3, E4, E5, E7, G6), each table with its seed, size and engine version, and a table of run times with the total of the parts run. A part without its file is named as not run. Standard library only.
+- Written for `tarok-c2` (`docs/eval/tarok-c2.md`) and `tarok-c1` (`docs/eval/tarok-c1.md`). Run (cmd, from the repository root): `python tools\eval_report.py tarok-c2`.
+- Tests: `tools/tests/test_eval_report.py`, 8 tests (CI runs them with the other tool tests). They check each table's rows (E8's two sides, E3's two bots side by side, E5's agent, user and other bots apart, E7's called leads), a missing number, a missing part and the run times.
+- Run times (criterion 18), `tarok-c2`, as each file records them: E1 1 h 4 min (E8 from E1's deals), E2 2 h 7 min, E3 3 min 48 s, E4 under 1 s, E7 1 min 38 s, G6 17 min 25 s (both budgets). Total of the parts run: 3 h 34 min. E5 is not run. The parts ran on different thread counts (E2 and G6 on 6), some while the GPU trained (D232), so the total is a measure of this run, not a fixed cost.
+- `tarok-c1` has E1, E8 and E4 (1 h 2 min); E2, E3, E7 and G6 are not run for it.

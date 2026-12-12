@@ -1,12 +1,14 @@
-<!-- SC-09 Settings (criteria 55, 56). No language row in this slice (D176 G). -->
+<!-- SC-09 Settings (criteria 55, 56). No language row in this slice (D176 G).
+     "Izvozi zapise iger": spec 033, criterion 10 (D258). -->
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import { t, type Key } from '../i18n'
+import { downloadRecords, recordsFile } from '../lib/records'
 import { useSettings } from '../lib/settings'
 import { SPEED_ORDER } from '../lib/speed'
-import { useGameStore } from '../stores/game'
+import { keptRecords, useGameStore } from '../stores/game'
 import { APP_VERSION, REPO_URL } from '../version'
 
 const { speed, confirmPlay } = useSettings()
@@ -20,6 +22,26 @@ const modelText = computed(() => {
   if (m.state === 'ready' && m.name) return t('model.name', { name: m.name })
   return t(m.state === 'failed' ? 'model.failed' : 'model.loading')
 })
+
+/** Spec 033, criterion 10: the kept sessions in one JSON file. */
+const exportStatus = ref('')
+const exporting = ref(false)
+async function exportRecords() {
+  if (exporting.value) return
+  exporting.value = true
+  exportStatus.value = ''
+  try {
+    const { kept, current } = await keptRecords()
+    const at = new Date()
+    const file = recordsFile(kept, current, { appVersion: APP_VERSION, engineVersion: game.engineVersion, at })
+    downloadRecords(file, at)
+    exportStatus.value = t('settings.exportDone', { n: file.sessions.length })
+  } catch {
+    exportStatus.value = t('settings.exportFailed')
+  } finally {
+    exporting.value = false
+  }
+}
 
 /** Criterion 32: the agent's last move time and the session's median and p95, in ms. */
 const moveText = computed(() => {
@@ -64,6 +86,22 @@ const moveText = computed(() => {
             <small>{{ t('settings.confirmHint') }}</small>
           </span>
         </label>
+      </section>
+
+      <section class="group" data-test="records">
+        <h2>{{ t('settings.records') }}</h2>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-test="export-records"
+          :disabled="exporting"
+          @click="exportRecords"
+        >
+          {{ t('settings.export') }}
+        </button>
+        <small class="hint">{{ t('settings.exportHint') }}</small>
+        <!-- Always in the page, so a screen reader announces each new text. -->
+        <small class="hint" data-test="export-status" role="status">{{ exportStatus }}</small>
       </section>
 
       <section class="group" data-test="about">
@@ -149,6 +187,12 @@ h2 {
   background: var(--navy);
   color: var(--on-navy);
   font-weight: 700;
+}
+
+/* The export's hint and status, small and soft. */
+.hint {
+  color: var(--text-soft);
+  font-size: var(--t-s);
 }
 
 /* The confirm switch: the real checkbox covers the whole row (a 48 px

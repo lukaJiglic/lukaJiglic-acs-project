@@ -1,0 +1,221 @@
+# The fixed test hands of spec 033, criterion 8 (E4; D257: written by
+# Claude, read by the user). One block per hand; the format is in
+# `src/test_hands.rs`. Each hand names one action as clearly best and says
+# why in `source`. The test `tests/test_hands/main.rs` checks each by
+# playouts on 1,024 redraws with rule-v0 finishing the deal: the named
+# action beats every other legal action by at least 2 points per deal. The
+# same check with the model finishing is an ignored test; its results are
+# in spec 033's Results (E4).
+#
+# Rules are the engine's (spec 005, 009, 010; pagat.com, Slovenian Tarok,
+# with the user's table, D118, D141). Seats 0 to 3; with dealer 3, seat 0
+# is forehand and the auction opens with seat 1. Card names: I to XXI,
+# skis, "srce kralj", "pik 7", "karo 1".
+
+## T2 ena: take the mond from the talon
+kind: talon pick
+source: A mond left in the talon goes to the opponents and the declarer pays the mondfang, -20 (score.rs, D133). Taking it also gives 5 card points. The other five talon cards are worth 1 each.
+dealer: 3
+seat: 1
+hand 1: XX, XVIII, XVI, XIV, XI, IX, VI, karo kralj, karo dama, pik kralj, kriz kaval, srce fant
+talon: pik 9, karo 4, XXI, kriz 8, srce 4, II
+actions: bid ena, pass, pass, pass, bid ena, king srce
+best: packet 2
+
+## T3 dve: the packet with two kings
+kind: talon pick
+source: Packets of two in dve. Packet 0 holds two kings, 10 card points; the others hold 2 points each. A packet not taken goes to the opponents.
+dealer: 3
+seat: 1
+hand 1: skis, XX, XIX, XVII, XIV, XIII, VIII, V, srce dama, srce 1, kriz 10, karo fant
+talon: pik kralj, kriz kralj, karo 4, pik 7, III, karo 2
+actions: bid dve, pass, pass, pass, bid dve, king srce
+best: packet 0
+
+## T4 solo tri: the packet with the skis
+kind: talon pick
+source: Packet 0 holds the skis, a tarok and a king, 11 card points; packet 1 three low cards. The declarer already holds the mond, so with the skis no mondfang can hit it and the opponents lose their best tarok.
+dealer: 3
+seat: 1
+hand 1: XXI, XX, XIX, XVIII, XVI, XV, XIV, srce kralj, karo kralj, pik dama, kriz fant, srce 2
+talon: skis, XVII, pik kralj, karo 4, kriz 7, srce 3
+actions: bid solo tri, pass, pass, pass, bid solo tri
+best: packet 0
+
+## T5 solo dve: take the mond, not the low packets
+kind: talon pick
+source: Packets of two in solo dve. Packet 1 holds the mond; a mond left in the talon costs the declarer the mondfang, -20, and its 5 card points go to the opponents (score.rs, D133).
+dealer: 3
+seat: 1
+hand 1: XX, XIX, XVIII, XVII, XVI, XV, XIV, srce kralj, karo kralj, pik kralj, kriz dama, srce 2
+talon: karo 4, pik 7, XXI, kriz 8, srce 3, III
+actions: bid solo dve, pass, pass, pass, bid solo dve
+best: packet 1
+
+## K1 holding three kings, call the fourth
+kind: king call
+source: Calling a king the declarer holds makes it play alone, one against three (engine rule, spec 005). With srce, karo and pik kralj in hand, only kriz gives a partner.
+dealer: 3
+seat: 1
+hand 1: XX, XVIII, XV, XII, IX, VII, srce kralj, karo kralj, pik kralj, srce dama, kriz 9, karo 1
+actions: bid dve, pass, pass, pass, bid dve
+best: king kriz
+
+## K2 holding three kings in ena, call the fourth
+kind: king call
+source: As K1, in ena with srce, karo and kriz kralj in hand: only pik gives a partner, and the declarer holds two low piks for the partner's king.
+dealer: 3
+seat: 2
+hand 2: XXI, XIX, XVII, XVI, XIII, XI, VIII, srce kralj, karo kralj, kriz kralj, pik 7, pik 8
+actions: pass, bid ena, pass, pass, bid ena
+best: king pik
+
+## D1 ena: put down the lone dama
+kind: discard
+source: Discarded cards count for the declarer (spec 005). The lone pik dama banks 4 card points that an opponent's pik kralj could take, and leaves a void in pik for the taroks. Every other card that may be put down is worth 1.
+dealer: 3
+seat: 1
+hand 1: XXI, XIX, XVIII, XVI, XV, XIII, X, VII, pik dama, srce 4, srce 3, srce 2
+talon: IV, kriz 8, karo 3, pik 9, kriz 9, srce 1
+actions: bid ena, pass, pass, pass, bid ena, king karo, packet 0
+best: discard pik dama
+
+## D2 solo ena: put down the lone kaval
+kind: discard
+source: As D1 in solo ena: the lone kriz kaval banks 3 card points and leaves a void in kriz. The other cards that may be put down are worth 1 (low karo cards and taroks, which would be shown).
+dealer: 3
+seat: 1
+hand 1: skis, XXI, XX, XIX, XVIII, XVII, XVI, XIV, kriz kaval, karo 4, karo 3, karo 2
+talon: XII, pik 8, srce 3, kriz 7, pik 10, srce 2
+actions: bid solo ena, pass, pass, pass, bid solo ena, packet 0
+best: discard kriz kaval
+
+## A3 kontra on a dve the opponents will win
+kind: claim or kontra
+source: Kontra doubles the game and the difference (score.rs). Seat 2 is an opponent of a dve declarer and holds skis, mond, six more high taroks and three kings: the declarer's side is very likely to lose, so the doubled loss is the opponents' gain.
+dealer: 3
+seat: 2
+hand 2: skis, XXI, XX, XIX, XVIII, XVII, XVI, XV, karo kralj, pik kralj, kriz kralj, kriz dama
+hand 1: XIV, XIII, XII, XI, X, IX, srce dama, srce kaval, karo dama, pik dama, kriz 10, kriz 9
+talon: II, III, karo 4, pik 7, srce 2, kriz 8
+actions: bid dve, pass, pass, pass, bid dve, king srce, packet 0, discard kriz 10, discard kriz 9, done
+best: kontra game
+
+## A4 announce valat with the twelve highest taroks
+kind: claim or kontra
+source: With skis and XXI to XI the declarer wins every trick: it trumps every suit and no tarok beats its own. Announced valat is 500 against 250 silent (score.rs).
+dealer: 3
+seat: 1
+hand 1: skis, XXI, XX, XIX, XVIII, XVII, XVI, XV, XIV, XIII, XII, XI
+talon: pik 7, karo 4, kriz 8, srce 2, pik 9, kriz 9
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard pik 7
+best: announce valat
+
+## C1 solo tri, last to a pik trick: take it with the king
+kind: card play
+source: The declarer plays last to a trick of pik dama, pik kaval and pik 7, all from opponents. The pik kralj takes 13 card points; the pik 8 gives 9 to the opponents.
+dealer: 3
+seat: 3
+hand 3: XXI, XX, XIX, XVIII, XVII, XVI, XV, pik kralj, pik 8, srce kralj, karo kralj, srce 2
+talon: kriz 7, kriz 8, karo 4, III, IV, srce 4
+actions: pass, pass, bid solo tri, pass, bid solo tri, packet 1, discard srce 2, discard srce 4, discard III, round
+actions: play 0: pik dama, play 1: pik kaval, play 2: pik 7
+best: play 3: pik kralj
+
+## C2 keep the mond out of reach of the skis
+kind: card play
+source: A tarok is led and the seat holds only the mond and II as taroks; the skis is still out. A mond in one trick with the skis costs its player 20 (mondfang, score.rs) and its 5 points go to the skis's side. The II costs at most a low tarok trick.
+dealer: 3
+seat: 1
+hand 1: XXI, II, srce dama, srce kaval, srce 3, karo 1, karo 2, pik 9, pik 10, kriz fant, kriz 9, kriz 10
+hand 3: XX, XIX, XVIII, XVII, XVI, XV, XIV, srce kralj, karo kralj, pik kralj, kriz kralj, pik 7
+talon: karo 4, pik 8, kriz 7, III, IV, srce 4
+actions: pass, pass, bid solo tri, pass, bid solo tri, packet 1, discard srce 4, discard pik 7, discard III, round
+actions: play 0: XII
+best: play 1: II
+
+## C3 the partner wins the trick: give it the dama
+kind: card play
+source: Seat 3 holds the called king, so it knows the declarer is its partner. The declarer's pik kralj wins the trick and seat 3 plays last: the pik dama gives the side 4 card points now, the pik 9 gives 1 and leaves the dama to be lost later. Smearing (D263).
+dealer: 3
+seat: 3
+hand 3: srce kralj, pik dama, pik 9, XIV, XIII, XII, X, karo 1, karo 3, kriz 10, kriz fant, srce 3
+hand 1: XXI, XX, XIX, XVIII, XVII, XVI, XV, pik kralj, karo kralj, karo dama, kriz kaval, srce fant
+talon: II, karo 4, kriz 8, srce 2, kriz 7, kriz 9
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard srce fant, round
+actions: play 0: pik 7, play 1: pik kralj, play 2: pik 8
+best: play 3: pik dama
+
+## C5 do not put the skis on the partner's mond
+kind: card play
+source: The mondfang is paid by the mond's player whoever wins the trick, also to the partner's skis (score.rs, S22 a). The declarer's mond already wins the trick and seat 2, the partner (it holds the called king), holds the skis. The II keeps the trick with the side and the skis for a later trick, where it can take an opponent's tarok. The measure is the seat's own reward, where a partner's mondfang raises it by 20/3; the II is still best by more than 6 points (inferred: the skis is worth more later).
+dealer: 3
+seat: 2
+hand 2: skis, II, srce kralj, srce dama, karo 3, karo 2, pik 9, pik 10, kriz 10, kriz 9, kriz 8, pik fant
+hand 1: XXI, XIX, XVIII, XVII, XVI, XV, XIV, karo kralj, karo dama, pik kralj, kriz kaval, srce fant
+talon: III, karo 4, kriz 7, srce 2, pik 7, pik 8
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard srce fant, round
+actions: play 0: XX, play 1: XXI
+best: play 2: II
+
+## T1 ena: take the skis to go with the mond
+kind: talon pick
+source: The declarer holds the mond. The skis is worth 5 card points, is the one tarok that beats the mond, and in the declarer's hand can never catch it (mondfang, -20, score.rs). The other five talon cards are worth 1 each.
+dealer: 3
+seat: 1
+hand 1: XXI, XX, XVIII, XVI, XIV, XI, IX, karo kralj, karo dama, pik kralj, kriz kaval, srce fant
+talon: pik 9, karo 4, kriz 8, srce 4, skis, II
+actions: bid ena, pass, pass, pass, bid ena, king srce
+best: packet 4
+
+## A1 announce trula with all three trula cards and no valat in sight
+kind: claim or kontra
+source: Announced trula is 20 against 10 silent (score.rs). The declarer holds skis, mond and pagat and six more taroks, so it can keep the pagat back until the opponents' taroks are gone. Its low srce and karo cards rule out a valat.
+dealer: 3
+seat: 1
+hand 1: skis, XXI, I, XX, XIX, XVIII, XVII, XVI, srce 4, srce 3, karo 4, pik 7
+talon: II, karo 3, kriz 8, srce 2, pik 9, kriz 9
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard pik 7
+best: announce trula
+
+## A2 kontra on an ena the opponents will win
+kind: claim or kontra
+source: As A3 in ena, in the round of announcements (the declarer speaks first, then the seats in turn): seat 3 does not hold the called king, so it is an opponent, and it holds skis, mond, six more high taroks and three kings. Kontra doubles the game and the difference (score.rs).
+dealer: 3
+seat: 3
+hand 3: skis, XXI, XX, XIX, XVIII, XVII, XVI, XV, karo kralj, pik kralj, kriz kralj, pik dama
+hand 1: XIV, XIII, XII, XI, X, IX, srce dama, srce kaval, karo dama, kriz dama, kriz 10, kriz 9
+talon: II, karo 4, pik 7, srce 2, kriz 8, pik 8
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard kriz 10, done, done
+best: kontra game
+
+## B1 bid berac with the lowest cards
+kind: bid
+source: Four low taroks and the two lowest cards of each suit: the declarer can play under almost every trick. Berac is 70 flat (score.rs, score_high); with no high card any other contract is likely lost.
+dealer: 3
+seat: 1
+hand 1: II, III, IV, V, srce 4, srce 3, karo 4, karo 3, pik 7, pik 8, kriz 7, kriz 8
+best: bid berac
+
+## C4 an opponent last to a trick the declarer wins: take it with the king
+kind: card play
+source: Seat 3 does not hold the called king and the talon does not show it, so seat 3 is an opponent. The declarer's pik dama wins so far; the pik kralj takes 13 card points for seat 3's side, the pik 8 leaves 9 with the declarer's side (1 + 4 + 3 + 1).
+dealer: 3
+seat: 3
+hand 3: pik kralj, pik 8, XIV, XIII, XII, X, karo 1, karo 3, kriz 10, kriz fant, srce 3, srce 4
+hand 2: srce kralj, pik kaval
+hand 1: XXI, XX, XIX, XVIII, XVII, XVI, XV, pik dama, karo kralj, karo dama, kriz kaval, srce fant
+talon: II, karo 4, kriz 8, srce 2, kriz 7, kriz 9
+actions: bid ena, pass, pass, pass, bid ena, king srce, packet 0, discard srce fant, round
+actions: play 0: pik 7, play 1: pik dama, play 2: pik kaval
+best: play 3: pik kralj
+
+## D3 ena from seat 2: put down the lone dama
+kind: discard
+source: As D1 with the lone srce dama: it banks 4 card points and leaves a void in srce. Every other card that may be put down is worth 1.
+dealer: 3
+seat: 2
+hand 2: XXI, XX, XIX, XVII, XVI, XIV, XII, VIII, srce dama, kriz 9, kriz 8, kriz 7
+talon: V, pik 8, karo 3, pik 9, karo 2, srce 1
+actions: pass, bid ena, pass, pass, bid ena, king karo, packet 0
+best: discard srce dama

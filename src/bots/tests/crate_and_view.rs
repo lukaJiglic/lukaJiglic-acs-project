@@ -91,8 +91,11 @@ fn c04_the_scan_finds_the_forbidden_names() {
 /// Criterion 4: no file under `src` outside the arena names the game,
 /// the full view, the deal or another seat's private view. The evaluation
 /// suite of spec 033 is a referee like the arena: it measures finished or
-/// stopped games and plays no seat, so its files are left out too. A bot
-/// built on the redraw (the playout bot) must redraw from its own view.
+/// stopped games and plays no seat, so its files are left out too. The
+/// playout bot (spec 033, criterion 16) and the redraw it uses build and
+/// play their own redrawn games, so they name the game, the deal and the
+/// private views of those games; they get the seat's views only and are
+/// held to the full view's ban ([`c16_the_playout_bot_never_reads_the_full_view`]).
 #[test]
 fn c04_no_bot_source_names_the_game_or_the_deal() {
     let src = crate_dir().join("src");
@@ -101,8 +104,10 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
     let arena = [
         src.join("arena.rs"),
         src.join("bin").join("arena.rs"),
-        // Spec 033, the evaluation suite.
+        // Spec 033, criterion 16: scanned by the next test.
         src.join("redraw.rs"),
+        src.join("search.rs"),
+        // Spec 033, the evaluation suite.
         src.join("eval_tables.rs"),
         src.join("team_play.rs"),
         src.join("bin").join("contract_table.rs"),
@@ -110,6 +115,15 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 038, part 1: measures games, plays no seat.
         src.join("team_cost.rs"),
         src.join("bin").join("team_cost.rs"),
+        // Spec 033, E2: measures games, plays no seat.
+        src.join("decision_loss.rs"),
+        src.join("bin").join("decision_loss.rs"),
+        // Spec 033, E4: builds the test hands' games, plays no seat.
+        src.join("test_hands.rs"),
+        src.join("bin").join("test_hands.rs"),
+        // Spec 033, E5: replays the user's records, plays no seat.
+        src.join("user_games.rs"),
+        src.join("bin").join("user_games.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();
@@ -125,6 +139,25 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         }
     }
     assert!(scanned >= 4, "scanned {scanned} files");
+    assert!(hits.is_empty(), "{hits:#?}");
+}
+
+/// Spec 033, criterion 16: the playout bot and the redraw read a game only
+/// through a seat's public and private views. They build and replay their
+/// own redrawn games, but never call the full view of any game.
+#[test]
+fn c16_the_playout_bot_never_reads_the_full_view() {
+    let src = crate_dir().join("src");
+    let mut hits = Vec::new();
+    for file in [src.join("redraw.rs"), src.join("search.rs")] {
+        let text = fs::read_to_string(&file).unwrap();
+        assert!(text.len() > 1_000, "{}", file.display());
+        for (number, line) in text.lines().enumerate() {
+            if forbidden(line).contains(&".full(") {
+                hits.push(format!("{}:{}", file.display(), number + 1));
+            }
+        }
+    }
     assert!(hits.is_empty(), "{hits:#?}");
 }
 

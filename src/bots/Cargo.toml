@@ -97,3 +97,40 @@ required-features = ["arena"]
 [[bin]]
 name = "team_cost"
 required-features = ["arena"]
+
+# Spec 033, criterion 16: the playout bot (D251).
+[[test]]
+name = "search"
+required-features = ["arena"]
+
+[[bin]]
+name = "g6"
+required-features = ["arena"]
+
+# Spec 033, criteria 5 and 6 (E2).
+[[test]]
+name = "decision_loss"
+required-features = ["arena"]
+
+[[bin]]
+name = "decision_loss"
+required-features = ["arena"]
+
+# Spec 033, criteria 8 and 9 (E4).
+[[test]]
+name = "test_hands"
+path = "tests/test_hands/main.rs"
+required-features = ["arena"]
+
+[[bin]]
+name = "test_hands"
+required-features = ["arena"]
+
+# Spec 033, criterion 11 (E5).
+[[test]]
+name = "user_games"
+required-features = ["arena"]
+
+[[bin]]
+name = "user_games"
+required-features = ["arena"]

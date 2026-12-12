@@ -226,19 +226,26 @@ fn legal_cards(legal: ActionSet) -> CardSet {
         .collect_set()
 }
 
+/// rule-v0's answer without the check that it is legal. The playout bot
+/// (spec 033) asks again on a narrowed set of actions, where a line may
+/// name an action outside the set; it checks the answer itself.
+pub(crate) fn decide(view: &BotView<'_>) -> Choice {
+    let decided = match view.public().phase() {
+        Phase::Bidding => Some(bidding(view)),
+        Phase::ContractChoice => contract_choice(view),
+        Phase::KingCall => king_call(view),
+        Phase::TalonPick => talon_pick(view),
+        Phase::Discard => discard(view),
+        Phase::Announcements => Some(announcements(view)),
+        Phase::Play => card_play(view),
+        Phase::Over => None,
+    };
+    decided.unwrap_or_else(|| fallback(view))
+}
+
 impl Bot for RuleBot {
     fn act(&mut self, view: &BotView<'_>) -> Choice {
-        let decided = match view.public().phase() {
-            Phase::Bidding => Some(bidding(view)),
-            Phase::ContractChoice => contract_choice(view),
-            Phase::KingCall => king_call(view),
-            Phase::TalonPick => talon_pick(view),
-            Phase::Discard => discard(view),
-            Phase::Announcements => Some(announcements(view)),
-            Phase::Play => card_play(view),
-            Phase::Over => None,
-        };
-        let choice = decided.unwrap_or_else(|| fallback(view));
+        let choice = decide(view);
         debug_assert!(view.legal().contains(choice.action), "{choice:?}");
         choice
     }
