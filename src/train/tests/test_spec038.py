@@ -4,6 +4,7 @@ D274: the shaping enters only the policy's advantage, as its own term with no cr
 S_k = sum over j >= k of lambda^(j-k) F_j, with F_k = Phi_{k+1} - Phi_k and Phi after
 the seat's last decision set to 0. The critic, the value heads, the Q head and the
 realised return stay unshaped. D275: Phi = w x potential / 50, w = 1.0 for the run.
+D283: the advantage gains S + Phi, the push, not S.
 
 The name of each test starts with its criterion. Tests that need the engine module are
 skipped where it is not built, as in test_spec006.py.
@@ -103,14 +104,21 @@ def test_c8c_the_weight_scales_the_terms():
     np.testing.assert_allclose(s2, 2 * s1, atol=1e-7)
 
 
-def test_c8_with_weight_one_the_advantage_gains_s_and_nothing_else_changes():
+def test_c8_with_weight_one_the_advantage_gains_the_push_and_nothing_else_changes():
+    """D283: the advantage gains S + Phi, the push alone, not S."""
     potential, lengths = random_potentials(seed=3)
     plain = deals_with(potential, lengths)
     shaped = deals_with(potential, lengths)
     ppo.prepare(plain, cfg(0.0))
     ppo.prepare(shaped, cfg(1.0))
     _, s = ppo.shaping_terms(shaped.potential, shaped.valid, 1.0, 0.95)
-    np.testing.assert_allclose(shaped.advantage, plain.advantage + s, atol=1e-6)
+    phi = np.where(shaped.valid, potential / 50.0, 0.0)
+    np.testing.assert_allclose(shaped.advantage, plain.advantage + s + phi, atol=1e-6)
+    np.testing.assert_allclose((shaped.advantage - plain.advantage)[~shaped.valid], 0.0, atol=0)
+    double = deals_with(potential, lengths)  # the weight reaches Phi too
+    ppo.prepare(double, cfg(2.0))
+    _, s2 = ppo.shaping_terms(double.potential, double.valid, 2.0, 0.95)
+    np.testing.assert_allclose(double.advantage, plain.advantage + s2 + 2.0 * phi, atol=1e-6)
     assert np.array_equal(shaped.lambda_return, plain.lambda_return)  # the critic's target is unshaped
     assert s[shaped.valid].any()
 

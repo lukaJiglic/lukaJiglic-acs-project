@@ -68,8 +68,10 @@ def realised_return(valid, reward, gamma):
 def prepare(deals: SeatDeals, cfg_ppo: dict) -> None:
     """Compute advantages and return targets of a batch of finished seat-deals, once per update.
 
-    With `shaping_weight` w above 0 (spec 038, D274), the policy's advantage gains the shaping
-    term S of `shaping_terms`. The critic's target and the realised return stay unshaped.
+    With `shaping_weight` w above 0 (spec 038, D274, D283), the policy's advantage gains the push
+    S + Phi: the shaping term S of `shaping_terms` without its part -Phi, which depends on the
+    state alone; its expected gradient is 0 before normalisation and clipping. The critic's
+    target and the realised return stay unshaped.
     """
     value = torch.from_numpy(deals.value)
     valid = torch.from_numpy(deals.valid)
@@ -84,9 +86,14 @@ def prepare(deals: SeatDeals, cfg_ppo: dict) -> None:
         if deals.potential is None:
             raise ValueError("shaping_weight is above 0 but the seat-deals carry no potential")
         f, s = shaping_terms(deals.potential, deals.valid, weight, cfg_ppo["gamma"] * cfg_ppo["gae_lambda"])
-        phi = np.where(deals.valid, np.asarray(deals.potential, dtype=np.float64) * (weight / 50.0), 0.0)
+        phi = shaping_phi(deals.potential, deals.valid, weight)
         deals.shaping = (f, s, phi)
-        deals.advantage = (deals.advantage + s).astype(deals.advantage.dtype)
+        deals.advantage = (deals.advantage + s + phi).astype(deals.advantage.dtype)  # D283
+
+
+def shaping_phi(potential, valid, weight: float):
+    """Phi = weight x potential / 50 on the decisions, 0 on padding; (G, S) float64."""
+    return np.where(np.asarray(valid, dtype=bool), np.asarray(potential, dtype=np.float64) * (weight / 50.0), 0.0)
 
 
 def shaping_terms(potential, valid, weight: float, lam: float):
@@ -98,7 +105,7 @@ def shaping_terms(potential, valid, weight: float, lam: float):
     and gamma is 1). Returns (F, S), both (G, S) float64, zero on padding.
     """
     valid = np.asarray(valid, dtype=bool)
-    phi = np.where(valid, np.asarray(potential, dtype=np.float64) * (weight / 50.0), 0.0)
+    phi = shaping_phi(potential, valid, weight)
     after = np.zeros_like(phi)
     after[:, :-1] = phi[:, 1:]  # padding past the last decision is 0: Phi after it is 0
     f = np.where(valid, after - phi, 0.0)
@@ -115,9 +122,9 @@ def shaping_stats(deals: SeatDeals) -> dict:
 
     shaping/mean_abs: the mean |F| over the decisions. shaping/sum_abs_max: the largest
     |sum of F| of a seat-deal (0 when Phi at a seat's first decision is 0). shaping/adv_mean_abs:
-    the mean |shaped advantage - unshaped advantage|, that is the mean |S|. shaping/push_mean_abs:
-    the mean |S + Phi|. S holds -Phi, a term of the state alone that moves no expected gradient
-    (reading 9 b); what is left is the push. With lambda 1 it is 0.
+    the mean |S|, the term of reading 9 b. shaping/push_mean_abs: the mean |S + Phi|, the term
+    the advantage gains (D283): S without its part -Phi, which depends on the state alone and
+    moves no expected gradient. With lambda 1 the push is 0.
     """
     shaping = getattr(deals, "shaping", None)
     if shaping is None:
