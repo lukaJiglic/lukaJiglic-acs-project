@@ -319,3 +319,37 @@ The suite's files read the whole game, as the arena does: they measure games and
 set RAYON_NUM_THREADS=6
 target\release\decision_loss --model ..\train\runs\finetune-c1-early-transformer-20261208-234949\export-f32\model.safetensors --label tarok-c2 --per-kind 500 --draws 16 --cap 8 --seed 33201 --out results\eval\tarok-c2\decision-loss.json
 ```
+
+### E4: `src/bots/tests/test_hands/`, `src/bin/test_hands.rs` (criteria 8 and 9), built 2026-12-12
+
+- 20 hands in `src/bots/tests/test_hands/hands.txt`, written by Claude for the user to read (D257): five talon picks, two king calls, three discards, four claims and kontras, one bid, five card plays. Each names one action and gives its reason from the engine's rules (`score.rs`, spec 005, 009, 010). The format is in `src/test_hands.rs`. The builder deals the cards no line names at random (seeded by the hand's id) until every action replays as legal. It refuses a hand without a reason, with an illegal action, with a named action that is not legal, or with an acting seat that does not list twelve different cards.
+- The check (criterion 8): each hand's named action beats every other legal action by at least 2 points per deal, on 1,024 redraws (criterion: at least 64), the deal finished by `rule-v0` in all four seats. All 20 pass. The lowest margins: C3 +2.7 (paired SE 0.4), D2 +4.0 (SE 0.5), A1 +5.5 (SE 0.1). The test prints every margin with its SE (`cargo test --release --test test_hands -- --nocapture`, about 3 s).
+- The same check with `tarok-c2` (the f32 export) as the finisher, 128 redraws, is an ignored test run by hand (18 min on 4 threads, with E2 running): 16 of 20 pass the 2-point bar. Close to the bar, with a large SE: C3 +2.2 (SE 1.3), C5 +2.2 (SE 2.3), D3 +2.1 (SE 1.8), D1 +4.7 (SE 6.0). Four fail:
+
+| Hand | named | margin with `tarok-c2` finishing | what wins instead | margin with `rule-v0` finishing |
+|---|---|---|---|---|
+| A1 announce trula | trula | -0.8 (SE 1.3) | pagat ultimo, by 0.8 | +5.5 |
+| A2 kontra on an ena (opponent) | kontra | -1,134 (SE 273) | announce valat, mean +1,263 | +19.7 |
+| A3 kontra (opponent) | kontra | -659 (SE 246) | announce valat, mean +776 | +18.1 |
+| B1 bid berač | berač | -970 (SE 4.7) | pass, -26; every bid from solo ena up is near -970 | +95.2 |
+
+- Reading, inferred and not measured: when the model plays out a deal after an action it rarely sees, the scores swing by hundreds of points. In A2 and A3 an opponent's announced valat is mostly made against the model's declarer side. In B1 every high bid ends near -970 for the bidder, so the model in some seat (the bidder at the contract choice, or a kontra chain) turns a high contract into a large loss. These are weaknesses of the model's play, not of the hands; the criterion's check stays the one with `rule-v0` finishing. A1 is a near tie under the model's play and stays in for the user to judge.
+- Changes after the review: B2 (bid valat with the twelve highest taroks) is out. A valat may be announced in every normal contract, so "solo ena, then announce valat" is worth as much; B2 passed only because `rule-v0` as finisher never announces valat. A replacement (discard the lone dama in dve) failed the check, since `rule-v0` puts the dama down as the second discard anyway, and is not in the file. C3 and C4 now list all twelve cards of the acting seat; before, most came from the random fill. C2 and C5 say "II", not "pagat". C5's reason now says the reward is the seat's own: a partner's mondfang raises it. A2's reason now gives the order of the round of announcements (the declarer first). Each hand has its own redraw stream (a hash of its id).
+- For the user to read (D257): the 20 hands with their reasons in `hands.txt`. Two need care. B1 (berač with II to V and two low cards per suit) is passed with `rule-v0` finishing, and `rule-v0` defends berač weakly (see G6). C3 is the closest to the bar.
+
+**E4 for `tarok-c2` and `tarok-c1`** (2026-12-12; `src/bots/results/eval/<model>/test-hands.json`; playout bot seed 33400, engine 0.5.1). A hand is passed if the bot's choice is the named action (the model: its most likely action):
+
+| Kind | hands | `tarok-c2` | `tarok-c1` | `rule-v0` | playout bot 32:8 | playout bot 128:8 |
+|---|---|---|---|---|---|---|
+| talon picks | 5 | 4 | 4 | 5 | 5 | 5 |
+| king calls | 2 | 2 | 2 | 2 | 2 | 2 |
+| discards | 3 | 2 | 1 | 3 | 3 | 3 |
+| claims and kontras | 4 | 3 | 2 | 1 | 4 | 4 |
+| bids | 1 | 0 | 0 | 0 | 1 | 1 |
+| card plays | 5 | 4 | 3 | 4 | 5 | 5 |
+| all | 20 | 15 | 12 | 15 | 20 | 20 |
+
+- Model files: `tarok-c2` is the f32 export (`src/train/runs/finetune-c1-early-transformer-20261208-234949/export-f32/model.safetensors`, untracked), as for E2 and G6. The f16 release file `models/tarok-c2/model.safetensors` gives the same choice on all 20 hands; the probabilities differ by at most 0.0004. `tarok-c1` is `models/tarok-c1/model.safetensors`.
+- `tarok-c2` fails T5 (talon), D1 (discard the lone dama in ena), A4 (announce valat with the twelve highest taroks), C2 (keep the mond from the skis) and B1 (berač). `tarok-c1` fails these but C2, and also C3, C5, A1 and D3.
+- The playout bot passes all 20. That is expected and says little: the hands were checked with the same `rule-v0` playouts the bot uses. Criterion 16's part ("more than `rule-v0`") holds: 20 against 15.
+- The bin runs in under 1 s. Run (cmd, from `src\bots`): `target\release\test_hands --model <model.safetensors> --label tarok-c2 --out results\eval\tarok-c2\test-hands.json`.

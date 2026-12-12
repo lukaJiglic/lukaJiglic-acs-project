@@ -115,3 +115,13 @@ required-features = ["arena"]
 [[bin]]
 name = "decision_loss"
 required-features = ["arena"]
+
+# Spec 033, criteria 8 and 9 (E4).
+[[test]]
+name = "test_hands"
+path = "tests/test_hands/main.rs"
+required-features = ["arena"]
+
+[[bin]]
+name = "test_hands"
+required-features = ["arena"]
