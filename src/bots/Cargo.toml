@@ -97,3 +97,13 @@ required-features = ["arena"]
 [[bin]]
 name = "team_cost"
 required-features = ["arena"]
+
+# Spec 033, criterion 16: the playout bot (D251).
+[[test]]
+name = "search"
+required-features = ["arena"]
+
+[[bin]]
+name = "g6"
+required-features = ["arena"]
+

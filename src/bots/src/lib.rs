@@ -3,6 +3,8 @@
 //!
 //! - [`RandomBot`]: `random` and `silent-random`.
 //! - [`RuleBot`]: the rule bot v0, the numbered heuristics of spec 011.
+//! - [`SearchBot`]: the playout bot of spec 033 (D251): `rule-v0`
+//!   playouts on redrawn deals, at a fixed [`Budget`] per decision.
 //! - [`arena`] (feature `arena`): seeded deals in the eight seatings of
 //!   D25, compared by half the paired difference (D158).
 //!
@@ -13,6 +15,7 @@ pub mod net;
 pub mod random;
 pub mod redraw;
 pub mod rule_v0;
+pub mod search;
 pub mod view;
 
 #[cfg(feature = "arena")]
@@ -27,6 +30,7 @@ pub mod team_play;
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;
+pub use search::{Budget, SearchBot, SearchMaker};
 pub use view::{Bot, BotView, Choice};
 
 /// The version of this crate, written into the arena's summary files.

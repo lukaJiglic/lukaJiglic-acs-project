@@ -445,3 +445,118 @@ fn c01_every_seat_redraws_along_whole_deals_of_every_contract() {
     assert!(negative > 2_000, "{negative}");
     assert!(most <= 20, "{most} tries");
 }
+
+/// FNV-1a over the redrawn deals: each hand's bits and the talon's cards
+/// in order.
+fn fnv(hash: &mut u64, x: u64) {
+    for b in x.to_le_bytes() {
+        *hash ^= u64::from(b);
+        *hash = hash.wrapping_mul(0x0000_0100_0000_01B3);
+    }
+}
+
+/// The draws of the positions of [`positions`]: the seat to act with
+/// stream i, and every fifth position one more seat with stream i + 7.
+fn fingerprint_of_draws() -> (u64, usize) {
+    let mut hash = 0xCBF2_9CE4_8422_2325u64;
+    let mut n = 0;
+    for (i, game) in positions().iter().enumerate() {
+        let mut seats = vec![(game.to_act().unwrap(), i as u64)];
+        if i % 5 == 0 {
+            seats.push((Seat::ALL[(i / 5) % 4], i as u64 + 7));
+        }
+        for (seat, stream) in seats {
+            let deal = Redrawer::new(game, seat).draw(stream).expect("a draw").deal;
+            for hand in deal.hands() {
+                fnv(&mut hash, hand.bits());
+            }
+            for card in deal.talon() {
+                fnv(&mut hash, u64::from(card.index()));
+            }
+            n += 1;
+        }
+    }
+    (hash, n)
+}
+
+/// Spec 033, criterion 16 (the playout bot redraws from its own view): the
+/// redraw was rebuilt to read only the seat's public and private views.
+/// The draws must stay the same as those of the first version, so the
+/// results of E7 and spec 038 part 1 are reproduced. The fingerprint was
+/// taken from the first version before the change.
+#[test]
+fn c16_the_redraw_from_the_view_keeps_the_draws_of_the_first_version() {
+    let (hash, n) = fingerprint_of_draws();
+    eprintln!("{n} draws, fingerprint {hash:#018x}");
+    assert!(n >= 12_000, "{n}");
+    assert_eq!(hash, FIRST_VERSION_FINGERPRINT, "{n} draws");
+}
+
+const FIRST_VERSION_FINGERPRINT: u64 = 0x8996_daa3_c0f8_1b04;
+
+/// Spec 033, criterion 16: the playout bot redraws from its own view. Two
+/// true games that look the same to the seat (two cards it cannot see
+/// swapped in the deal) give the same draws from the seat's views.
+#[cfg(feature = "arena")]
+#[test]
+fn c16_the_redraw_from_a_view_does_not_depend_on_cards_the_seat_cannot_see() {
+    use tarok_bots::team_play::start_deal;
+    let mut compared = 0;
+    let mut phases = BTreeSet::new();
+    for (i, game) in positions().iter().enumerate().step_by(3) {
+        let seat = Seat::ALL[i % 4];
+        let deal = start_deal(game);
+        let hide: Vec<Card> = hidden(game, seat).iter().collect();
+        if hide.len() < 2 {
+            continue;
+        }
+        let x = hide[i % hide.len()];
+        let y = hide[(i / 7 + 1 + i % (hide.len() - 1)) % hide.len()];
+        if x == y {
+            continue;
+        }
+        let swap = |c: Card| {
+            if c == x {
+                y
+            } else if c == y {
+                x
+            } else {
+                c
+            }
+        };
+        let hands = deal
+            .hands()
+            .map(|h| h.iter().map(swap).collect::<CardSet>());
+        let Ok(other_deal) = Deal::new(hands, deal.talon().map(swap)) else {
+            continue;
+        };
+        let p = game.public();
+        let mut other = Game::with_rules(&other_deal, p.dealer(), p.radelci(), p.rules());
+        let replayed = game.full().actions().all(|a| other.apply(a).is_ok());
+        if !replayed
+            || other.public().events() != p.events()
+            || other.private(seat).hand() != game.private(seat).hand()
+            || other.private(seat).discards() != game.private(seat).discards()
+        {
+            continue;
+        }
+        let mut a = Redrawer::from_view(game.public(), game.private(seat));
+        let mut b = Redrawer::from_view(other.public(), other.private(seat));
+        for stream in [i as u64, i as u64 + 1_000_003] {
+            let (ra, rb) = (a.draw(stream), b.draw(stream));
+            assert_eq!(
+                ra.as_ref().map(|r| r.deal).ok(),
+                rb.as_ref().map(|r| r.deal).ok(),
+                "position {i}: swapping {x} and {y} changed the draw"
+            );
+            if let (Ok(ra), Ok(rb)) = (ra, rb) {
+                assert_eq!(ra.game.public().events(), rb.game.public().events());
+            }
+        }
+        phases.insert(format!("{:?}", game.phase()));
+        compared += 1;
+    }
+    eprintln!("{compared} positions compared, phases {phases:?}");
+    assert!(compared >= 2_000, "{compared}");
+    assert!(phases.len() >= 6, "{phases:?}");
+}

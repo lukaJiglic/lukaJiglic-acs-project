@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` and `tarok-c1` 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260).
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; run for `tarok-c2` and `tarok-c1` 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6 built and run 2026-12-12.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -267,4 +267,25 @@ E8 against `tarok-c2` (seed 33105), relative column:
 Planted faults (criterion 19): E8 grouped by B's contract for A fails `test_c15_grouped…`; a spot counted when an opponent wins the trick fails `c13_a_spot_is_exactly…`; teams only with a partner fails 2 tests; berač counted as a declarer alone fails 3. Two review passes (Opus subagents); their findings are fixed.
 
 The suite's files read the whole game, as the arena does: they measure games and play no seat. Spec 011's test that no bot source names the game now leaves them out, with that reason. The playout bot (D251) plays a seat, so it must redraw from its own view; its step adds a view-based entry to the redraw, in a file the check scans.
+
+### The playout bot and G6: `src/search.rs`, `src/bin/g6.rs` (criteria 16 and 17), built 2026-12-12
+
+- `SearchBot` with a `Budget` (redraws per action, a cap on actions). The name is `search:R:K`. At each decision with more than one legal action it takes `rule-v0`'s choice first, then asks `rule-v0` again with the earlier answers removed until the cap is reached (slot order when there are no more than the cap). Each candidate is played out by `rule-v0` in all four seats on the same redraws. It takes the best mean of its seat's paper reward; a tie goes to the earlier candidate. A single legal action is played without a search. To ask `rule-v0` again on a narrowed set, `rule_v0::decide` gives its answer without the legality check of `act`; an answer outside the set ends the list in slot order. The debug build's check fired there; release play did not change.
+- Departure: criterion 16 names `BotKind::Search`. The bot is a separate type (`SearchBot`, `SearchMaker` for the arena) instead. The training binding matches `BotKind` without a catch-all arm, so a new variant would break its build. This is for the user to confirm.
+- The redraw now reads only the seat's views: `Redrawer::from_view(public, private)`. `Redrawer::new(game, seat)` calls it with the game's views. The replay of the public actions is rebuilt from the public event list (the seat's own hidden discards first, then the shown ones). A fingerprint test keeps the draws of the first version: 14,255 draws, the same hash before and after.
+- Departure from the note under E7: the redraw and the bot are not in the strict scan of spec 011, because they build and replay their own redrawn games. A new test (`c16_the_playout_bot_never_reads_the_full_view`) bans any call of the full view in both files. Two tests check that two true games that look the same to the seat give the same draws and the same choice.
+- Tests: `src/bots/tests/search.rs`, 6 tests (about 2 s): no illegal action in 1,000 seeded deals at budget 2:3 against `rule-v0` and random seats, including berač, odprti berač, valat and klop (8,321 searched decisions); the same seed gives the same play; the best mean is checked against the referee's own playout (`team_cost::playout_value`); candidates stay within the cap with `rule-v0`'s choice first; the choice ignores swapped hidden cards; the budget name. The part "passes more than `rule-v0` on the test hands" is in `tests/test_hands/main.rs` with E4.
+- Planted faults: the worst mean taken instead of the best fails `c16_it_takes_the_best…` and the 1,000-deal test; playouts scored for the next seat fail `c16_it_takes_the_best…`; the first legal action first instead of `rule-v0`'s fails the candidate test.
+- Cost: about 40 µs per `rule-v0` playout on one thread.
+
+**G6 for `tarok-c2`** (2026-12-12; 1,000 deals × 8 seatings, seed 33601, 6 threads, engine 0.5.1, model choice rule `likely-before-play`; `src/bots/results/eval/tarok-c2/g6-search-*.json`). h is `tarok-c2` minus the playout bot (D158):
+
+| Budget | h | interval | points per deal | time per searched decision | run time |
+|---|---|---|---|---|---|
+| 32 redraws, cap 8 | +0.237 | +0.088 to +0.385 | +11.8 | 4.4 ms | 336 s |
+| 128 redraws, cap 8 | +0.223 | +0.066 to +0.380 | +11.1 | 14.9 ms | 710 s |
+
+- `tarok-c2` is ahead of the playout bot at both budgets. Four times the redraws does not close the gap. For scale: in E1 `tarok-c2` is +4.5 points per deal ahead of `rule-v0` itself (seed 33103). The two matches differ in seed and size, so this is no direct comparison, but the playout bot does not look stronger than `rule-v0`.
+- The time per decision is wall time on one thread; six threads ran at once. About 222,000 searched decisions per run; no decision lacked a redraw; 80 of 80 exported records replay.
+- The playout bot plays more contracts than `tarok-c2`: berač in 3% of its declarer games (63% to 65% won), solo dve 3% to 4%, solo ena, solo brez. It says kontra 1.9 times per game, `tarok-c2` 0.6. A likely cause, inferred and not measured: `rule-v0` as the finisher defends berač and answers kontras weakly, so the playouts overrate both.
 
