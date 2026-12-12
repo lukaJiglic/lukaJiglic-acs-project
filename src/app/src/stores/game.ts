@@ -67,6 +67,21 @@ export function setSessionStore(s: SessionStore): void {
   sessions = s
 }
 
+/**
+ * The sessions kept and the unfinished one, for "Izvozi zapise iger" (spec
+ * 033, criterion 10). Without IndexedDB there are none.
+ */
+export async function keptRecords(): Promise<{ kept: StoredSession[]; current: StoredSession | undefined }> {
+  // Through a promise, so a store that throws at once is caught too.
+  const kept = await Promise.resolve()
+    .then(() => sessions.kept())
+    .catch(() => [] as StoredSession[])
+  const current = await Promise.resolve()
+    .then(() => sessions.loadCurrent())
+    .catch(() => undefined)
+  return { kept, current }
+}
+
 export function setSleep(f: (ms: number) => Promise<void>): void {
   sleep = f
 }

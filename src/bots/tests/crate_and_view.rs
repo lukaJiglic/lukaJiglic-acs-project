@@ -121,6 +121,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 033, E4: builds the test hands' games, plays no seat.
         src.join("test_hands.rs"),
         src.join("bin").join("test_hands.rs"),
+        // Spec 033, E5: replays the user's records, plays no seat.
+        src.join("user_games.rs"),
+        src.join("bin").join("user_games.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

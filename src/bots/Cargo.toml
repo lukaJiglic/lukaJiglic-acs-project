@@ -125,3 +125,12 @@ required-features = ["arena"]
 [[bin]]
 name = "test_hands"
 required-features = ["arena"]
+
+# Spec 033, criterion 11 (E5).
+[[test]]
+name = "user_games"
+required-features = ["arena"]
+
+[[bin]]
+name = "user_games"
+required-features = ["arena"]

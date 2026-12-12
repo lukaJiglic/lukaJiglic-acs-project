@@ -30,6 +30,8 @@ pub mod team_cost;
 pub mod team_play;
 #[cfg(feature = "arena")]
 pub mod test_hands;
+#[cfg(feature = "arena")]
+pub mod user_games;
 
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use random::{Key, Letter, RandomBot};
