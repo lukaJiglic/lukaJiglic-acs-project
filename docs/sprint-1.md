@@ -2,7 +2,7 @@
 
 Milestone deliverable for the sprint-1 checkpoint. Sun 13 Dec 2026: sprint-1 milestone self-submitted. Mon 14 Dec: a 5-minute lightning talk and this written deliverable (`docs/planning/course-requirements.md`). Content as decided in D84.
 
-**Draft 2, 2026-12-12.** Counts and files at commit `7a8a029`. Decisions D279 to D282 (12 Dec) were committed just after it, in `763d22a`. This is the refresh of 12 Dec (D193); the numbers are frozen after it. Draft 1 (5 Dec, state at `32e31c1`) is in the git history.
+**Draft 2, 2026-12-12.** Counts and files at commit `7a8a029`. The team-play work begun on 11 Dec (spec 038) is left out (D287). This is the refresh of 12 Dec (D193); the numbers are frozen after it. Draft 1 (5 Dec, state at `32e31c1`) is in the git history.
 
 How to read the numbers. Every number names the file it comes from. "Not measured" means no file holds a measurement.
 
@@ -14,18 +14,17 @@ Terms used below:
 - **Flow A, B, C**: the engine's rule set in three steps. A: six normal contracts. B: adds announcements and kontra. C: adds klop, berač, solo brez, valat and radelci (specs 005, 009, 010).
 - **Default preset**: the rule set of the first model (D43). **T0 toggles**: the 12 rule switches of tier 0 (`docs/planning/rule-switches.md`).
 - **`likely-before-play`**: the agent takes its most likely action before the first card and draws from its policy in card play (D204, D217). Every match since spec 032 uses it unless named otherwise.
-- **Seat-deal**: one seat in one deal (spec 038).
+- **Seat-deal**: one seat in one deal (spec 033, E8).
 
 ## 1. Summary
 
 - Aim for this checkpoint (D84): order-of-work steps 0 to 3 of D82 (`docs/planning/plan.md`, section 5), shown as it stands.
 - Reached: steps 0 to 4; step 1 except 11 of the 12 T0 toggles and the speed gate. Steps 6 and 9 are started: the network's signals are measured (spec 024) and four parts of the evaluation suite run (spec 033).
-- 27 of 30 spec files are done; 035 is built; 033 and 038 are being built (`docs/specs/README.md`).
+- 27 of 30 spec files are done; 035 is built; 033 is being built; one more is approved (`docs/specs/README.md`).
 - The app on GitHub Pages plays against the trained network `tarok-c1` as the level "Agent", in three strength steps. The user's phone test passed on 6 Dec: p95 move time 121 ms online, 99 ms offline (D194). Builds after spec 032 and the new look are not timed on the phone.
 - The second release, `tarok-c2` (a fine-tune of `tarok-c1`), beats every opponent in the ladder. Against the rule bot: +4.47 points per deal (+4.17 to +4.76) on 10,000 deals. Against `tarok-c1`: +0.52 to +0.92 on two seeds (`src/bots/results/eval/tarok-c2/ladder.json`; `src/bots/results/eval/tarok-c1/ladder.json`).
 - Two new runs with the spec 034 changes lost to `tarok-c2`. The 6 × 256 net lost by 4.8 points per deal; the 4 × 256 check run (`tarok-c1`'s size) by 5.8 (spec 034 Results). Neither is released.
-- The models are weak in team play. `tarok-c2` gives a winning teammate its highest-point card a little less often than random play (spec 033, E7). Those errors cost +0.53 points per seat-deal (+0.29 to +0.76) (spec 038 Results). A first team-play fine-tune is approved; it starts once part 2's tests and a 20-update smoke run pass (D281).
-- The standing goal since 12 Dec is the best tarok model possible, with no shortcuts (D282).
+- The models are weak in team play. `tarok-c2` gives a winning teammate its highest-point card a little less often than random play (spec 033, E7).
 - Not started: explanations in the app, Learn, the adviser, the search benchmark of G6.
 
 ## 2. Order of work (D82) against what exists
@@ -45,7 +44,7 @@ Terms used below:
 
 Note on step 5, a reading by Claude: D107 trains every phase from the first run, so the stage-2 phases are already in training. D107 replaces the curriculum of D21; it does not name step 5. G5's ranges "set in stage 2" are not set.
 
-Work outside the D82 steps, decided by the user: training changes to make the agent stronger (specs 032, 034, 038; D205, D229, D266). Since D266 (11 Dec) the work on the agent runs beside the evaluation suite. The final agent is frozen on 5 Jan (D268).
+Work outside the D82 steps, decided by the user: training changes to make the agent stronger (specs 032 and 034; D205, D229, D266). Since D266 (11 Dec) the work on the agent runs beside the evaluation suite. The final agent is frozen on 5 Jan (D268).
 
 Sprint 1 started on Mon 23 Nov (`plan.md`, section 7). Specs 001 to 007 and 013 were done by 12 Nov. Spec 008 ran on 12 Nov and was committed on 23 Nov (`docs/progress.md`). 186 of the 237 commits are from 23 Nov on (`git rev-list --count --since=2026-11-23 7a8a029`).
 
@@ -75,13 +74,13 @@ Goal text: `README.md`. Status words: met, partly met, not met, not measured, no
 
 - **Engine** (`src/engine`, crate `tarok-engine` 0.5.1). Four-player rules of the Default preset with every contract: klop, tri to solo ena, berač, solo brez and valat. Also the round of announcements and kontra, radelci and scoring. A card-point win at 35 points plus a card (spec 031, D197). A training-only penalty for the announcer of a failed claim; the paper score is unchanged (spec 032 part 2, D210). Seeded deals, JSON records with replay, the encoding of `docs/encoding.md` and a vectorised environment. Encoding version 2 maps suits to a canonical order (spec 034, D238). Odprti berač and barvni valat sit behind one switch, off. Source: `docs/architecture.md`; specs 031, 032, 034.
 - **Bots and arena** (`src/bots`, crate `tarok-bots`). `random`, `silent-random`, the rule bot `rule-v0` with 34 numbered lines, the net bot, and a duplicate arena in eight seatings (D25). Four choice rules and temperature steps for the net bot (spec 032). A bot sees only its own view. Source: specs 011, 022, 032.
-- **Evaluation** (`src/bots`, `tools/eval_ladder.py`). A redraw of hidden cards that keeps everything a seat has seen. Parts built: the strength ladder (E1), the contract and claim table (E3), the team-play measure (E7) and a paired comparison per contract (E8). Also the cost of team-play errors (spec 038 part 1). Source: specs 033, 038.
+- **Evaluation** (`src/bots`, `tools/eval_ladder.py`). A redraw of hidden cards that keeps everything a seat has seen. Parts built: the strength ladder (E1), the contract and claim table (E3), the team-play measure (E7) and a paired comparison per contract (E8). Source: spec 033.
 - **Training** (`src/train`). A PyO3 binding to the engine. A transformer (3,767,590 parameters) and an MLP control. PPO with a full-information critic and aligned collection (spec 016). An entropy controller per phase. Fine-tuning from a checkpoint (`--init-from`). Suit symmetry, `rule-v0` seats in the opponent pool and learning-rate decay (spec 034). Source: specs 007, 008, 012, 016, 032, 034.
 - **Forward pass in Rust and WASM.** The networks by hand in Rust, and a safetensors weight format. Golden tests against PyTorch and an ONNX cross-check. An export that runs a golden check and a play check. WASM equals native bit for bit. Source: spec 020.
 - **Releases** in `models/`. `tarok-c1`: transformer 12 at update 6,000, f16, in the app. `tarok-c2`: `tarok-c1` fine-tuned for 1,000 updates with lower early entropy targets and the failed-claim penalty, f16, in `models/` only (D226, D227). Source: `models/tarok-c1/MODEL.md`; `models/tarok-c2/MODEL.md`.
 - **App** (`src/app`, version 0.1.0). A Vue 3 PWA on GitHub Pages (`https://lukajiglic.github.io/lukaJiglic-acs-project/`). Levels Naključni, Pravila and Agent; Agent has three steps with a measured line each (D222). The network runs in a worker from precached weights and plays offline. At the end of a deal a review shows the score lines, bidding, talon, tricks and hands; earlier deals open from the session table (spec 023). The look follows template C3-B: one font, Atkinson Hyperlegible, navy and white (spec 035). Source: specs 019, 022, 023, 032, 035.
 - **Report tooling** (`report/`, `tools/`). The ERK skeleton with nine section files. Scripts generate the counts, the model table, the goals and the signals from the repo, check coverage and build the PDF. Source: spec 021; spec 024 criterion 20.
-- **Process.** 30 spec files, 282 decisions, seven CI workflows (`app`, `bots`, `ci`, `engine`, `forward`, `report`, `train`). Sources: `docs/specs/`; `docs/planning/decisions.md`; `.github/workflows/`.
+- **Process.** 30 spec files, 278 decisions, seven CI workflows (`app`, `bots`, `ci`, `engine`, `forward`, `report`, `train`). Sources: `docs/specs/`; `docs/planning/decisions.md`; `.github/workflows/`.
 
 ## 5. Measurements
 
@@ -145,7 +144,6 @@ Hours for spec 012's runs are hours of updates. Note on the 6 × 256 run. Spec 0
 - Contracts (E3, 10,000 deals of self-play): ena 63.6%, solo tri 36.4%, one solo dve; never klop, tri or dve. `rule-v0` plays dve in 32.6%.
 - Per contract (E8, relative column against `rule-v0`): ahead in every group but its own dve (340 seat-deals, −10.8 points). Ahead also where it did not declare (+4.9).
 - Team play (E7): it gives a winning teammate its highest-point card in 26.4% to 34.4% of spots with a choice of value. Random play: 34.2% to 37.9%. `rule-v0`: 37.2% to 65.9%.
-- Cost of team-play errors (spec 038 part 1, 2,000 spots, 32 redraws each): +0.53 points per seat-deal (+0.29 to +0.76). Of that, +0.41 is where the partner is known. Measured on the f32 export of `tarok-c2`. Caveat: on the real cards the played card beats `rule-v0`'s card by 0.91 points per spot (0.15 to 1.66), so the redraw may misjudge the model's card.
 - King calls (`docs/specs/034-training-improvements.md` Results, 4,000 deals): `tarok-c1` calls the king of pik in 86.5%, `tarok-c2` in 98.8%. With suit symmetry the 6 × 256 net calls each king in 24.1% to 25.6%.
 
 **The network's signals** (`tarok-c1`, 5,000 held-out deals; spec 024 Results): partner head and card-location head as in G8 and G9. Q overrates actions the network plays with π under 1% by +58.4 relative points against playouts. From π 1% up, the playout interval contains 0. There, Q gaps are 4.3 to 12.3 points larger than the playout loss.
@@ -171,7 +169,7 @@ Hours for spec 012's runs are hours of updates. Note on the 6 × 256 run. Spec 0
 | App browser runs, Chromium and WebKit | 90, 2 skipped | `docs/progress.md`, 2026-12-10 (spec 035) |
 | Report tools | 108 | `docs/progress.md`, 2026-12-08 (spec 032 part 2) |
 
-Tests added later by spec 033 (redraw 9, ladder 10, E3 4, E7 7) and spec 038 (11) are counted in their specs, not in a suite total.
+Tests added later by spec 033 (redraw 9, ladder 10, E3 4, E7 7) are counted in their spec, not in a suite total.
 
 ## 6. What broke
 
@@ -198,8 +196,8 @@ Each item names its entry in `docs/progress.md` or its spec.
 - **King of pik.** `tarok-c1` calls it in 86.5% of king calls; the fine-tune raised it to 98.8%. A suit-fair patch at play time lost 0.99 points per deal, so the fix went into training as suit symmetry (spec 034).
 - **`tarok-c2` is a mixed result.** It beats `tarok-c1` directly but scores 0.37 points per deal less against `rule-v0` (spec 032 part 3; section 5). The user released it and kept `tarok-c1` in the app (D226, D227).
 - **The bigger network lost.** The 6 × 256 run with the spec 034 improvements lost to `tarok-c2` by 4.8 points per deal. It never bid solo tri; in that match `tarok-c2` plays it in 21% of deals and wins 80% (spec 034 Results). Its f16 export failed the golden check (0.00237 against 2e-3).
-- **The check run lost too and stopped.** The 4 × 256 check run took up solo tri but lost by 5.8 points per deal at checkpoint 2,500. It stopped at update 2,540; the cause was not seen. Size alone does not explain the loss (spec 034 Results). Its checkpoints 1,500 and 2,000 lost by 10.7 and 7.2 points per deal. No run has followed yet; D281 approves the next one.
-- **Team play.** The models do not cooperate (section 5). The user asked for it first (D245, D266). Spec 038 measures the cost and prepares a fine-tune with reward shaping (D271).
+- **The check run lost too and stopped.** The 4 × 256 check run took up solo tri but lost by 5.8 points per deal at checkpoint 2,500. It stopped at update 2,540; the cause was not seen. Size alone does not explain the loss (spec 034 Results). Its checkpoints 1,500 and 2,000 lost by 10.7 and 7.2 points per deal. No run has followed yet.
+- **Team play.** The models do not cooperate (section 5). The user asked for it first (D245, D266).
 - **A paused run lost work.** The trainer ignores Ctrl-C, so a pause closed its terminal and lost the updates since the last checkpoint (spec 034 Results).
 - **Export and evaluation scripts.** The first `tarok-c2` export failed its play check: the new engine file made the Python module look stale. An evaluation script stopped with exit code 4 and no message; the cause is not known (`docs/progress.md`, 2026-12-09).
 - **Flaky and stale tests.** `net-store.test.ts` fails about one run in three in engine teardown. Spec 012's `machine` test c14 fails since engine 0.5.0; its reference names 0.4.0. Rows 22 and 23 of `scripts/check-tests.mjs` no longer match `net.rs`. None of the three is fixed (`docs/progress.md`, 2026-12-08 and 2026-12-10). WebKit races in spec 019's tests were fixed in the tests (specs 022, 023).
@@ -209,7 +207,7 @@ Each item names its entry in `docs/progress.md` or its spec.
 
 Fixed points: sprint review Mon 21 Dec; report, code and demo Mon 11 Jan (`plan.md`, section 7). The exam is on Mon 4 Jan (`docs/planning/course-requirements.md`). The final agent is frozen on 5 Jan (D268). From 5 to 7 Jan it goes into the app. From 8 to 10 Jan E1 to E6 run again for the report.
 
-- Agent: spec 038 part 2 (reward shaping for team play), then a 1,000-update fine-tune of `tarok-c2`, about 2 h (D272, D281). Success is fixed before the run (D273, D280).
+- Agent: team play first (D245, D266), then the rule toggles and the extra contracts.
 - The final agent has team play, the rule toggles and odprti berač with barvni valat (D267). The app must read encoding version 2 before it goes in (D267). Each training run is planned with a hypothesis and early checks, and asked first (D208, D269).
 - Spec 033: the playout bot and G6, then E2, E4, E5, E6 (D260).
 - Specs in order after 033 (D261):
@@ -235,7 +233,7 @@ From `docs/planning/ai-log.md`: 65 rows. 54 of them are sub-rows, and 44 sub-row
 | 11w | 2026-12-07 | `claude-opus-5-5` | Measured the claims of `tarok-c1`; drafted spec 032 and Batch 39 | Reported failed opponent claims; withdrew Batch 37 (D203) |
 | 12d | 2026-12-09 | `claude-opus-5-5` | Released `tarok-c2`; measured the king-call bias; searched the literature; chose a canonical suit order (D238); built spec 034 | Asked Claude to find the form of suit symmetry by thinking, measurement or research |
 | 12f | 2026-12-10 | `claude-opus-5-5` | Paused, resumed and evaluated the 6 × 256 run; an Opus review fixed three wrong statements | "pause training"; "continue"; "Do the evaluation" |
-| 12j | 2026-12-11 | `claude-opus-5-5` | Widened E7 to every team; ran E1, E3, E7, E8; drafted spec 038 | Set a condition on spec 033's departures (D262, D263); the rule for training runs (D269) |
+| 12j | 2026-12-11 | `claude-opus-5-5` | Widened E7 to every team; ran E1, E3, E7, E8 | Set a condition on spec 033's departures (D262, D263); the rule for training runs (D269) |
 
 Models by tag (`tools/report_data.py`, 2026-12-12). Dates come from the AI log; commit counts are up to `7a8a029`:
 
@@ -245,7 +243,7 @@ Models by tag (`tools/report_data.py`, 2026-12-12). Dates come from the AI log; 
 | `claude-fable-5-2` | 2026-11-10 | 2026-11-25 | 79 |
 | `claude-opus-5-5` | 2026-11-25 | 2026-12-11 | 147 |
 
-No commit says `Produced-by: user`. At least 24 of 282 decisions went against Claude's recommendation. 18 rows say "Claude had recommended" (`tools/report_data.py`, 2026-12-12). D125, D126 and D128 also went against it (`open-questions.md`, Batch 11; ai-log row 6). So did D223, D229 and D241, in other words (`decisions.md`).
+No commit says `Produced-by: user`. At least 24 of 278 decisions went against Claude's recommendation. 18 rows say "Claude had recommended" (`tools/report_data.py`, 2026-12-12). D125, D126 and D128 also went against it (`open-questions.md`, Batch 11; ai-log row 6). So did D223, D229 and D241, in other words (`decisions.md`).
 
 ## 9. The talk: one live thing
 
@@ -260,7 +258,7 @@ Answered by the user on 5 Dec ("All recommended").
 3. **Language of the talk notes** (D192): English.
 4. **When the numbers are frozen** (D193): refreshed on 12 Dec, then frozen.
 
-The counts above come from this command, run in cmd from the repo root. `--out` keeps the generated files out of `report/`:
+The counts above come from this command, run in cmd from the repo root. `--out` keeps the generated files out of `report/`. The script reads `decisions.md` and `docs/specs/` as they are now; the 278 decisions and 30 spec files are the counts at `7a8a029` (`git show 7a8a029:docs/planning/decisions.md`).
 
 ```bat
 python tools\report_data.py --until 7a8a029 --out %TEMP%\report-data
@@ -269,8 +267,8 @@ python tools\report_data.py --until 7a8a029 --out %TEMP%\report-data
 ## 11. Talk notes (5 minutes, English, D192)
 
 1. **What it is** (30 s). Tarok trener: a Slovenian tarok agent trained by self-play, and a phone app around it. The agent plays; later it is to explain and coach.
-2. **How it is built** (60 s). Rust engine, PPO with a transformer on one GTX 1660 SUPER, the forward pass in WASM in a PWA. Agents write specs, code and tests; the user decides each item: 282 decisions so far.
+2. **How it is built** (60 s). Rust engine, PPO with a transformer on one GTX 1660 SUPER, the forward pass in WASM in a PWA. Agents write specs, code and tests; the user decides each item: 278 decisions so far.
 3. **Live** (90 s). A deal against "Agent" on the phone at the Pages address. Point at the strength line on the setup sheet and the review after the deal.
 4. **Numbers** (60 s). `tarok-c2` beats the rule bot by 4.47 points per deal on 10,000 deals. Phone move time p95 121 ms against a 500 ms goal. 236 of 237 commits carry the model trailer.
-5. **What broke** (40 s). Two new training runs lost to `tarok-c2`. The agent gives a winning teammate its best card less often than random play. That costs about half a point per seat-deal.
-6. **Next** (20 s). A team-play fine-tune with reward shaping; the rule toggles; explanations; the final agent frozen on 5 Jan.
+5. **What broke** (40 s). Two new training runs lost to `tarok-c2`. The agent gives a winning teammate its best card less often than random play.
+6. **Next** (20 s). Team play; the rule toggles; explanations; the final agent frozen on 5 Jan.
