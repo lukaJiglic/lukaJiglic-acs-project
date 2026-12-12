@@ -47,7 +47,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
   - E7 (f32) as at checkpoint 1,000: +4.1 and +7.8 in the partner-known rows. Takes from a teammate: +10.9 points where the seats not called know the partner, +9.5 for the defenders of a declarer alone.
   - Part 1 on the new model (6,425 s): +0.39 per seat-deal (+0.29 to +0.50), `tarok-c2` +0.53. The take-or-keep spots now cost a little (0.86 and 0.51 per spot in those two rows).
 - Success (criterion 16, D280): missed on smearing; both strength conditions met. Review (D269) in spec 038's Results: no bug found; the smearing target may ask for play that costs points; the takes are likely the shaping's (the potential pays the same for overtaking a teammate with a point card); the strength gain is confounded with 1,000 more updates.
-**Next:** Batch 58 (a control run with w = 0, the release of the weights, how the next team-play step is judged). Meanwhile, per D288: merge `claude/spec-033-rest-0d799b`, rebuild `tarok_env`, run E2 for `tarok-c1`.
+- Merged `claude/spec-033-rest-0d799b` into `main` (D288 E; commit bdfcaf8) and rebuilt `tarok_env`. Tests after the merge: bots 30 suites, tools 126, app 207 (2 skipped), spec 038 and 016 tests 77, check_skeleton 10/10. Commit b7d1f45 has a wrong `Spec:` trailer: `docs/specs/021-report-data.md`, the real file is `021-report-skeleton.md`. It is pushed and stays as it is.
+- Batch 58 answered (D289 to D291), all as recommended: a control run with w = 0; the release as `tarok-c3`; team-play runs judged by strength and part 1's cost.
+- E2 for `tarok-c1` (D288 D; seed 33201, 500 positions per kind, 16 redraws, 6,519 s): card plays cross-fitted +0.85 (+0.40 to +1.31); king calls +0.35 (`tarok-c2` −2.24). Table in spec 033's Results; `docs/eval/tarok-c1.md` regenerated.
+- `tarok-c3` released in `models/tarok-c3/` (D290): f16, golden check passed (release limits; same most likely action in 99.99% of 10,003 states), play check h +0.0012 (−0.0036 to +0.0059). The file is byte for byte the f16 export E7 ran on.
+- Run log, `team-control-c2` (D289): started 2026-12-12 20:45 on the GPU, from `tarok-c2`'s checkpoint. Config `src/train/configs/team-control-c2.toml` (seed 38, `shaping_weight = 0.0`). Run folder `src/train/runs/team-control-c2-transformer-20261212-204510`; log `src/train/runs/team-control-c2.log`. Plan and readings in spec 038 part 4, written during the first 100 updates.
+- Update 100: shaping monitors all 0; `loss/critic` mean 0.098, `loss/critic_difference` 0.006; no NaN. About 7.2 s per update. Update 643: criterion 13's checks pass (entropy per phase 0.87 to 1.22 times `tarok-c2`'s level; `loss/critic` 0.98 to 1.06 times).
+**Next:** the control run ends about 22:50. Then its f32 export and evaluation: E1 against `tarok-c2` (seed 33105) and `rule-v0` (33103); `tarok-c3` against the control (seed 38901); E7 (seed 33801).
+- After that: spec 038 part 4's reading, and a batch on the next team-play step (D291).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

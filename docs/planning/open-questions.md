@@ -68,7 +68,7 @@
 - 2026-12-12: spec 038 part 2 built; its smoke run passes. Batch 53 answered (D283: the push alone).
 - 2026-12-12: Batches 54 to 56 answered, all as recommended: specs 025, 036 and 037 approved (D284 to D286; the open points are in each spec's table). D287: the sprint-1 file and Monday's talk leave out spec 038.
 - 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
-- 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) is open.
+- 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) answered, all as recommended (D289 to D291).
 
 ## Clarifications
 
@@ -86,7 +86,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 58 — spec 038: after the run (asked 2026-12-12)
+## Batch 58 — spec 038: after the run (asked 2026-12-12, answered the same day: "Sprejmem"; see D289 to D291)
 
 The numbers are in spec 038's Results, part 3. In short: smearing rose +4.1 and +7.8 points in the two partner-known rows, short of the +10 of D280, so the run missed its success criterion. The new model is stronger: +0.75 points per seat-deal against `tarok-c2` (+0.50 to +1.00), +5.80 against `rule-v0` (`tarok-c2` +4.47). Part 1's cost fell from +0.53 to +0.39 per seat-deal, on a yardstick that moved with the model. Takes from a teammate rose in two rows and now cost a little. The new model also had 1,000 more updates, so the gain may be partly the extra training.
 

@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; E1 and E8 run for `tarok-c2` and `tarok-c1`, E3 and E7 for `tarok-c2`, 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6, E2, E4, E5 and E6 built 2026-12-12; G6 and E2 run for `tarok-c2`, E4 run and E6 written for both models, 2026-12-12. E5 waits for the user's export.
+Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; E1 and E8 run for `tarok-c2` and `tarok-c1`, E3 and E7 for `tarok-c2`, 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6, E2, E4, E5 and E6 built 2026-12-12; G6 and E2 run for `tarok-c2`, E2 for `tarok-c1` (D288 D), E4 run and E6 written for both models, 2026-12-12. E5 waits for the user's export.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -367,10 +367,39 @@ set RAYON_NUM_THREADS=6
 target\release\user_games --model ..\..\models\tarok-c1\model.safetensors --label tarok-c1 --records zapisi-iger.json --draws 16 --cap 8 --seed 33501 --out results\eval\tarok-c1\user-games.json
 ```
 
+**E2 for `tarok-c1`** (2026-12-12, D288 D). The f32 export of update 6,000 of `full-c-transformer`. The same settings and seed as `tarok-c2`'s E2. File: `src/bots/results/eval/tarok-c1/decision-loss.json`. Points per deal:
+
+| Kind | legal (mean) | candidates (mean) | loss | interval | cross-fitted | interval | over 5 | over 5, cross-fitted | chosen is best | noise (mean SE) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| bids | 7.6 | 7.4 | 5.14 | 3.82 to 6.45 | -2.02 | -3.77 to -0.27 | 22.4% | 12.0% | 71.0% | 5.7 |
+| king calls | 4.0 | 4.0 | 12.32 | 10.95 to 13.69 | +0.35 | -1.42 to +2.12 | 52.0% | 28.6% | 36.4% | 12.3 |
+| talon picks | 4.3 | 4.3 | 4.43 | 3.58 to 5.28 | -2.08 | -3.26 to -0.90 | 24.6% | 10.8% | 66.0% | 5.2 |
+| discards | 10.8 | 8.0 | 9.35 | 7.74 to 10.96 | -0.12 | -1.84 to +1.60 | 46.4% | 23.2% | 33.2% | 8.2 |
+| claims and kontras | 5.0 | 5.0 | 7.20 | 6.10 to 8.29 | +0.57 | -0.88 to +2.02 | 37.8% | 28.8% | 52.0% | 5.0 |
+| card plays | 4.4 | 4.2 | 2.94 | 2.45 to 3.43 | +0.85 | +0.40 to +1.31 | 19.0% | 11.8% | 39.6% | 2.4 |
+
+- No position lacked redraws. The positions come from each model's own self-play, and each model finishes its own playouts. So the two tables are not paired: the same seed gives different positions.
+- Card plays: the cross-fitted loss is +0.85, with the whole interval above 0. For `tarok-c2` it is +1.27, with an interval that crosses 0. The two intervals overlap.
+- King calls: `tarok-c1`'s cross-fitted loss is +0.35 (-1.42 to +2.12); `tarok-c2`'s is -2.24, below 0. For context only, not a measured cause: `tarok-c2` calls the king of pik in 98.8% of its calls, `tarok-c1` in 86.5% (spec 034).
+- In the cross-fitted loss the other kinds are within the noise of each other. In the plain loss, two kinds have intervals apart: talon picks are lower for `tarok-c1` (4.43 against 8.18), king calls higher (12.32 against 9.81). As for `tarok-c2`, E2 at this size gives a band, not a point.
+- Run time: 6,519 s (1 h 48 min) on 6 threads; self-play 25 s. In its last 50 minutes the spec 038 control run (D289) shared the CPU.
+- The f32 export, written first (cmd, from `src\train`):
+
+```
+python -m tarok_train.export --checkpoint runs\full-c-transformer-20261201-160545\checkpoint-006000.pt --out runs\full-c-transformer-20261201-160545\export-f32 --dtype f32 --name tarok-c1
+```
+
+- Run (cmd, from `src\bots`):
+
+```
+set RAYON_NUM_THREADS=6
+target\release\decision_loss --model ..\train\runs\full-c-transformer-20261201-160545\export-f32\model.safetensors --label tarok-c1 --per-kind 500 --draws 16 --cap 8 --seed 33201 --out results\eval\tarok-c1\decision-loss.json
+```
+
 ### E6: `tools/eval_report.py` (criteria 12 and 18), built 2026-12-12
 
 - Reads `src/bots/results/eval/<model>/` and writes `docs/eval/<model>.md`: one section per part (E1, E8, E2, E3, E4, E5, E7, G6), each table with its seed, size and engine version, and a table of run times with the total of the parts run. A part without its file is named as not run. Standard library only.
 - Written for `tarok-c2` (`docs/eval/tarok-c2.md`) and `tarok-c1` (`docs/eval/tarok-c1.md`). Run (cmd, from the repository root): `python tools\eval_report.py tarok-c2`.
 - Tests: `tools/tests/test_eval_report.py`, 8 tests (CI runs them with the other tool tests). They check each table's rows (E8's two sides, E3's two bots side by side, E5's agent, user and other bots apart, E7's called leads), a missing number, a missing part and the run times.
 - Run times (criterion 18), `tarok-c2`, as each file records them: E1 1 h 4 min (E8 from E1's deals), E2 2 h 7 min, E3 3 min 48 s, E4 under 1 s, E7 1 min 38 s, G6 17 min 25 s (both budgets). Total of the parts run: 3 h 34 min. E5 is not run. The parts ran on different thread counts (E2 and G6 on 6), some while the GPU trained (D232), so the total is a measure of this run, not a fixed cost.
-- `tarok-c1` has E1, E8 and E4 (1 h 2 min); E2, E3, E7 and G6 are not run for it.
+- `tarok-c1` has E1, E8, E4 and E2 (2 h 51 min with E2); E3, E7 and G6 are not run for it.

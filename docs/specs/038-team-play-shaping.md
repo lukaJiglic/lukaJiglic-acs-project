@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met; Batch 58 open.
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met. Batch 58 answered (D289 to D291): released as `tarok-c3`; control run (part 4) running.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -212,3 +212,37 @@ Of criterion 17's readings, the nearest is "smearing rises, strength unchanged, 
 - The strength gain has a confound: the new model also had 1,000 more updates than `tarok-c2`. `tarok-c2` gained +0.92 over `tarok-c1` from 1,000 updates without shaping, though that run also changed the entropy targets (D211). Only a run with w = 0 and everything else the same can split the gain between the shaping and the extra training. Batch 58 asks for it.
 
 Weights are not in `models/` (criterion 18): Batch 58.
+
+### Part 4 (2026-12-12): the control run (D289) and its plan (D269)
+
+Batch 58 answered (D289 to D291). The new model is released as `tarok-c3` (D290, criterion 18).
+
+**Run.** `src/train/configs/team-control-c2.toml`: `team-shaping-c2.toml` key by key, except the name and `shaping_weight = 0.0`. Same seed (38), same start (`tarok-c2`), 1,000 updates. Started 2026-12-12 20:45, folder `src/train/runs/team-control-c2-transformer-20261212-204510`. This plan was written during its first 100 updates.
+
+**What it tests.** Spec 038's gain has two possible causes: the shaping, and 1,000 more updates. The control run has only the second.
+
+**Early checks.** Criterion 13's checks, read at update 100 and at each checkpoint, with one change: the shaping monitors (`shaping/push_mean_abs`, `shaping/adv_mean_abs`, `shaping/mean_abs`, `shaping/sum_abs_max`) are 0 at every update. Each phase's entropy stays within half and twice `tarok-c2`'s level. `loss/critic` stays under 1.5 times `tarok-c2`'s level. No NaN. A failed check stops the run. For comparison, spec 038's run had 100-update window means of `loss/critic` 0.087 to 0.113 and `loss/critic_difference` 0.005 to 0.007.
+
+Checks so far (update 643): shaping monitors 0; entropy per phase 0.87 to 1.22 times `tarok-c2`'s level; `loss/critic` 0.98 to 1.06 times (window means 0.097 to 0.109); `loss/critic_difference` window means 0.005 to 0.007; no NaN.
+
+**Evaluation**, f32 export of checkpoint 1,000, all 10,000 deals × 8 seatings:
+
+- E1 against `tarok-c2` on spec 038's deals (seed 33105) and against `rule-v0` (seed 33103; added to D289's list): the control's numbers beside `tarok-c3`'s.
+- `tarok-c3` against the control, new seed 38901: the direct test of the shaping.
+- E7, seed 33801: smearing and take shares beside `tarok-c2` and `tarok-c3`.
+
+**What each result means.**
+
+"Near" means the 95% interval of the difference covers 0, on the same E7 deals. There is one run per arm. Same seed and start do not give the same path once the gradients differ. So a gap between the two runs also holds run-to-run training noise; each reading below is consistent with its cause, not a proof of it.
+
+| Result | Reading |
+|---|---|
+| `tarok-c3` against the control: interval of h above 0 | Consistent with the shaping adding strength beyond the extra updates. |
+| interval across 0, and the control against `tarok-c2` well above 0 (near `tarok-c3`'s +0.75) | No strength from the shaping shown; the gain is consistent with the extra training. |
+| interval across 0, and the control against `tarok-c2` near 0 | Inconclusive: neither cause is shown. |
+| interval below 0 | The shaping is consistent with costing strength. If the control is also above `tarok-c2`, the gain came from the extra updates despite the shaping. |
+| control's take shares near `tarok-c2`'s | The extra takes are consistent with the shaping causing them; next variant per D291: a potential that does not pay for overtaking a teammate. |
+| control's take shares near `tarok-c3`'s | The extra takes are consistent with more training, not the shaping. |
+| control's smearing near `tarok-c3`'s | The smearing rise is not shown to be the shaping's. |
+| control's smearing near `tarok-c2`'s | The smearing rise is consistent with the shaping's. |
+| in between (near neither) | Both causes may add to it; reported as it is. |

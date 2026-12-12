@@ -12,14 +12,14 @@ Each part's run time as its file records it (criterion 18). The runs used differ
 |---|---|---|
 | E1 | Strength ladder | 1 h 2 min |
 | E8 | A paired comparison per contract | from E1's deals |
-| E2 | Decision loss per kind | not run |
+| E2 | Decision loss per kind | 1 h 48 min |
 | E3 | Contract and claim table | not run |
 | E4 | Fixed test hands | under 1 s |
 | E5 | The user's games | not run |
 | E7 | Team play | not run |
 | G6 | The model against the playout bot | not run |
 
-Total of the parts run: 1 h 2 min. Not run: E2, E3, E5, E7, G6.
+Total of the parts run: 2 h 51 min. Not run: E3, E5, E7, G6.
 
 ## E1. Strength ladder
 
@@ -79,7 +79,39 @@ Against tarok-c2, declared by tarok-c2 (seed 33105, 10,000 deals, 40,000 pairs, 
 
 ## E2. Decision loss per kind
 
-Not run for this model: `decision-loss.json` is missing.
+Positions from the model's self-play (1,000 deals), 500 per kind, seed 33201, engine 0.5.1. 16 redraws per action, at most 8 actions (the chosen one and the model's most likely others), one playout per redraw. The loss is the best mean minus the chosen one's in points per deal (reading 2), biased up; the cross-fitted loss is biased down. Positions without enough redraws: 0.
+
+| Kind | positions | loss | interval | cross-fitted | over 5 points | chosen is best |
+|---|---|---|---|---|---|---|
+| bids | 500 | 5.14 | +3.82 to +6.45 | -2.02 | 22.4% | 71.0% |
+| king calls | 500 | 12.32 | +10.95 to +13.69 | +0.35 | 52.0% | 36.4% |
+| talon picks | 500 | 4.43 | +3.58 to +5.28 | -2.08 | 24.6% | 66.0% |
+| discards | 500 | 9.35 | +7.74 to +10.96 | -0.12 | 46.4% | 33.2% |
+| claims and kontras | 500 | 7.20 | +6.10 to +8.29 | +0.57 | 37.8% | 52.0% |
+| card plays | 500 | 2.94 | +2.45 to +3.43 | +0.85 | 19.0% | 39.6% |
+
+The three worst positions per kind:
+
+| Kind | deal | step | seat | chosen | best | loss |
+|---|---|---|---|---|---|---|
+| bids | 119 | 5 | 2 | Bid(SoloTri) | Bid(SoloBrez) | 159.69 |
+| bids | 135 | 5 | 0 | Bid(SoloTri) | Bid(SoloBrez) | 156.25 |
+| bids | 284 | 4 | 3 | Bid(Ena) | Bid(Berac) | 136.04 |
+| king calls | 342 | 7 | 3 | CallKing(Pik) | CallKing(Srce) | 91.25 |
+| king calls | 130 | 5 | 0 | CallKing(Pik) | CallKing(Kriz) | 88.54 |
+| king calls | 361 | 5 | 3 | CallKing(Pik) | CallKing(Kriz) | 79.38 |
+| talon picks | 331 | 6 | 0 | TakePacket(Packet(1)) | TakePacket(Packet(0)) | 77.81 |
+| talon picks | 244 | 7 | 1 | TakePacket(Packet(0)) | TakePacket(Packet(4)) | 62.40 |
+| talon picks | 371 | 6 | 0 | TakePacket(Packet(0)) | TakePacket(Packet(1)) | 62.19 |
+| discards | 52 | 8 | 1 | Discard(srce fant) | Discard(karo 3) | 257.92 |
+| discards | 146 | 7 | 0 | Discard(karo 2) | Discard(srce 4) | 160.94 |
+| discards | 362 | 7 | 0 | Discard(srce kaval) | Discard(pik 7) | 100.31 |
+| claims and kontras | 78 | 10 | 2 | Announce(PagatUltimo) | Announce(Trula) | 104.38 |
+| claims and kontras | 52 | 9 | 1 | Done | Announce(KraljUltimo) | 98.02 |
+| claims and kontras | 192 | 10 | 1 | Done | Announce(Trula) | 82.50 |
+| card plays | 5 | 44 | 0 | Play(kriz kralj) | Play(karo 4) | 50.62 |
+| card plays | 433 | 44 | 0 | Play(kriz kralj) | Play(srce fant) | 41.87 |
+| card plays | 415 | 51 | 2 | Play(srce dama) | Play(pik 8) | 35.00 |
 
 ## E3. Contract and claim table
 
