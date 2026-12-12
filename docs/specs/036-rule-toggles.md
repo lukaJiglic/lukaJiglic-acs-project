@@ -1,0 +1,218 @@
+# 036 — the T0 rule toggles and the rules screen SC-07
+
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208).
+
+Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
+
+## Goal
+
+Every T0 rule toggle can be set per session. That holds in the engine, the training environment, the binding, the bots, the arena, the records, the WASM build and the app. The rules screen SC-07 sets the toggles, with presets. A check fine-tune shows that the network reads the toggles and loses nothing under any preset. The final agent's run (D267) then trains with the toggles drawn the same way.
+
+The toggles are the eleven of D248 and S40's other value (C14, D248):
+
+| Group | Toggle | Default (D44) | Other values |
+|---|---|---|---|
+| Play-changing | S14 discarding taroks | a, allowed, shown | b, only when the hand forces it |
+| Play-changing | S18 kontra levels | a, four (×16) | b, two (×4) |
+| Play-changing | S40 trula in one trick | a, the pagat wins only if it falls last (D131) | b, the pagat wins in any order |
+| Scoring (G1, D47) | S15 kralj ultimo | a, 10 / 20 | b, 10 / 20 by the partner, 25 / 50 by the declarer |
+| Scoring | S22 mond in a trula trick | a, mondfang applies | b, no mondfang |
+| Scoring | S25 rounding | a, nearest 5, klop too | b, exact |
+| Scoring | S26 partner's share | a, the same as the declarer | b, half |
+| Scoring | S28 klop "full" | b, 35 or more | a, more than 35 |
+| Scoring | S29 mondfang | a, −20 | b, −21 |
+| Scoring | S31 solo brez | a, 80 flat | b, 80 plus the difference |
+| Scoring | S32 radelc triggers | a, klop, berač and up, any valat (D164) | b, klop only; c, off |
+| Scoring | S33 radelc cancellation | a, only on a win | b, after the seat's next game as declarer, won or lost |
+
+S6 and S7 (odprti berač and barvni valat, one switch, D247) are spec 037. This spec gives the switch its record field, its G2 slot and its row on SC-07. Spec 037 takes it through training, bots and play.
+
+## Why
+
+- D80: T0 is "the engine on the Default preset with the 12 T0 toggles". D33 and the screen spec put SC-07 in T0.
+- D248 (Batch 46 G): the other values of the 11 toggles in the engine, bots and app; SC-07 with presets; a fine-tune with the 9 scoring toggles drawn, as D47 says; S14 and S18 off the Default and S40 b carry the D98 note.
+- D267: the final agent has the toggles. D282: the best model possible, no shortcuts. Open point B asks whether the play-changing toggles are trained too, so the D98 note can be lifted where a measurement allows it.
+- D48: presets set every toggle; dependent toggles are greyed with the reason; a warning lists what a preset leaves unspecified. The share code stays T1 (D39).
+
+## What exists (checked in the code, 2026-12-12)
+
+- `src/engine/src/rules.rs`: `Rules` has one field, `extra_contracts` (spec 010, criteria 46 to 60). `Rules::DEFAULT` has it off. `Game::with_rules` takes it; `Game::with_radelci` and `Game::from_seed` use the Default.
+- Every T0 rule is fixed in the code at its Default value:
+  - `src/engine/src/score.rs`: `MONDFANG = -20` (S29 a); `rounded_difference` rounds to 5 (S25 a); the partner writes the declarer's entry (S26 a); `score_klop` with "35 or more" (S28 b) and rounded entries; solo brez flat in `score_high` (S31 a); `apply_radelci` gives radelci after klop, the high contracts and any valat (S32 a, D164) and cancels one on a win (S33 a); kralj ultimo 10 / 20 (S15 a); the mondfang also in a trick the pagat wins (S22 a, D118).
+  - `src/engine/src/talon.rs` and `game.rs`: any tarok but the trula may be discarded, shown (S14 a).
+  - `src/engine/src/announce.rs`: the kontra slots 82 to 87 are six targets; each use raises that target's level by one, up to `MORT = 4`; `multiplier` is 2 to the level (S18 a).
+  - `src/engine/src/trick.rs`: the pagat wins a trula trick only if it falls last (S40 a, D131). `winner_so_far` is used by normal play, by the duty to beat (`legal_cards_negative`) and by a tarok lead in barvni valat (`winner_colour`).
+- `src/engine/src/encode/mod.rs`: `SCORING_TOGGLES` lists the 9 scoring toggles with their Default option; `PRESET = "default"`. `encode/state.rs` writes G1 (19 slots, 1346 to 1364) as the Default one-hot for every row. G2 (13 slots, 1365 to 1377) is reserved and stays zero, also with the switch on (spec 010, reading 6). `docs/encoding.md` section 9: a meaning for a reserved slot keeps the version.
+- `src/engine/src/record.rs`: a record has `preset` and `toggles` (the 9 scoring toggles). `Record::of_game` refuses a deal with the switch on (spec 010, reading 10). A record whose preset or toggles differ from the engine's is refused. `RECORD_VERSION = 1`.
+- `src/engine/src/vecenv.rs`: `Tables::new(tables, base_seed, threads)`; every table plays the Default. A table plays runs of `DEALS_PER_RUN = 24` deals with the radelci carried; they reset at a new run. `deal_seed(base_seed, table, run, deal)` seeds each deal.
+- `src/engine/src/encode/potential.rs` (spec 038 part 2, being built in the main session, uncommitted on 2026-12-12): Φ uses the difference part's formula on the unrounded lead (spec 038, readings 6 and 7).
+- `src/train/tarok_env/src/lib.rs`: `VecEnv(tables, seed, threads)`, `play_deal`, `record_json`, `replay_record`; no rules argument.
+- `src/train/tarok_train/train.py`: `--init-from` starts a fine-tune; the engine version may differ (spec 032, criterion 14). `LATER_KEYS` lets older checkpoints resume past a new config key. `model.py`: the transformer's state vector enters through `state_proj` (a linear layer); the MLP's through the first layer of `trunk`; the critic is an MLP over the same state. `Heads` has a linear `policy` and a linear `q` over the 160 slots.
+- `src/bots`: `rule_v0.rs` (lines 1 to 34, written for the Default; `wins_now` uses `winner_so_far`), `random.rs`, `net.rs`, `redraw.rs` (already keeps `public.rules()`), `arena.rs` (no rules flag).
+- `src/app/engine-wasm/src/table.rs`, `session.rs`, `review.rs`, `wasm.rs`: games start with `Game::with_radelci` (Default). `wasm.rs` refuses a model of encoding version other than 1.
+- `src/app/src`: `PlayView.vue` shows "Pravila igre: Default" with "V tej različici velja samo Default." (`i18n/sl.ts`). `HomeView.vue` has a "Pravila" link with no target. The table menu shows "Pravila: Default". The level of `rule-v0` is also called "Pravila" (`level.rules`).
+- Spec 033's tools: `tools/eval_ladder.py` (E1, E8), `src/bots/src/bin/contract_table.rs` (E3), `team_play.rs` (E7); all play the Default.
+
+## Readings (Claude's, to be confirmed)
+
+1. **A session fixes the rules.** In the app a session has one set of rules (SC-07). In the environment a table's run of 24 deals is its session. Its rules are drawn at the start of the run from `(base_seed, table, run)`. A resumed run draws the same rules without new state.
+2. **S14 b.** A discard is one card per action. Under S14 b a tarok (not the trula) is legal at a discard step only when no other card may go. That is, the hand holds no suit card but kings. A discarded tarok is shown, as under a.
+3. **S15 b.** When the partner wins the last trick with the called king, the declarer's side writes 10 silent or 20 announced, as under a. When the declarer wins it with the called king, the side writes 25 silent or 50 announced. That covers its own king called and the king taken from the talon (D118). A failed kralj ultimo costs the amount of the seat that held the king (Claude's reading: Tarok.net gives the values of a win only).
+4. **S18 b.** Two levels: kontra and re, multiplier at most 4. A target's kontra slot is not legal once that target's level is 2.
+5. **S22 b.** In a trick that the pagat wins as a trula trick, the seat that played the mond pays no mondfang. Every other capture of the mond pays as under a.
+6. **S25 b.** The difference is card points minus 35 from the count of `points.rs` (rounded once from the thirds), with no rounding to 5. A win at 35 1/3 has difference 0 (D197). Klop entries are minus the exact points.
+7. **S26 b.** The partner writes half of the declarer's entry (open point E for the rounding). The mondfang stays the payer's own. The radelc doubling applies first, then the half.
+8. **S28 a.** "More than 35" in the whole points of the klop count: full at 36 or more.
+9. **S31 b.** Solo brez scores as a normal contract of value 80. Won: 80 plus the difference. Lost: −80 minus the difference's size. Both are multiplied by kontra. The threshold is as now (D197).
+10. **S32 b and c.** Under b only klop gives radelci. Under c no deal gives one; G3 stays zero and S33 has no effect (greyed on SC-07, D48).
+11. **S33 b.** A radelc is used up by the seat's next game as declarer, won or lost, one per game. A klop won with a radelc still writes +140 and cancels one (D161). In training a cancelled radelc adds +70 in part 9 (D117 B), also when the game was lost. D117 B's reason holds: the seat loses the doubling it would have had.
+12. **S40 b.** The pagat wins a trick with the škis and the mond in any order (D113's reading of the sources). It applies wherever `winner_so_far` decides: normal play, the duty to beat in klop and the berač contracts, and a tarok lead in barvni valat.
+13. **The network's inputs.** G1 holds the one-hot of the table's scoring toggles. Four G2 slots get a meaning: 1365 S14 b, 1366 S18 b, 1367 S40 b, 1368 the switch of spec 037. Each is 1 when that value is in force. The encoding version stays 1 (2 for a suit-ordered network); `docs/encoding.md` is amended.
+14. **What a model was trained on, and what was measured.** A weight file and `MODEL.md` hold two lists. `trained_rules`: the rule values the run's plan could draw. `measured_rules`: the play-changing values and the switch that passed criterion 31. A bot or the app feeds a value outside `trained_rules` as its Default input. The legal actions and the score still follow the rules in force. So `tarok-c1` and `tarok-c2` see exactly the inputs they were trained on.
+15. **The D98 note.** A scoring value carries it when it is outside `trained_rules` (D47: a trained network covers the scoring toggles). A play-changing value and the switch carry it when they are outside `measured_rules` (D98).
+16. **The switch before spec 037.** Until spec 037 lands, every preset sets the switch off, and pagat.com's and Majority's warnings say so. A network never takes slot 10 or 89 unless its `trained_rules` holds the switch: `net.rs` and the WASM agent mask both slots. So no model plays an untrained, random output there.
+17. **The base model reads Default inputs.** In every comparison the base model of part 5 reads Default inputs (reading 14). That is how the app plays it today.
+18. **The spec 038 potential.** Φ uses the unrounded lead, so S25 does not change it. S26 b halves the partner's share of Φ. Under S31 b solo brez counts the difference, so its lead enters Φ as in a solo; under S31 a it stays as spec 038 built it.
+19. **Presets** (open point F). Each sets every T0 toggle. A "?" cell of `rule-switches.md` section 4 falls back to the Default. The switch follows S6, from spec 037 on (reading 16). Each preset has a warning with two lists, taken from `rule-switches.md` section 4: its "?" cells, and its T1 or T2 values that differ from the Default ("not in the app; the Default holds"). For pagat.com the second list is S1 a, S24 a, S34 a and S35 a.
+
+| Toggle | Default | pagat.com | Majority | Tarok.net (open point F) |
+|---|---|---|---|---|
+| S6/S7 switch | off | on (from 037) | on (from 037) | off |
+| S14 | a | a | b | b |
+| S15 | a | a | a | b |
+| S18 | a | a | a | b |
+| S22 | a | a | a (? → Default) | a (? → Default) |
+| S25 | a | a | b | b |
+| S26 | a | a | a | b |
+| S28 | b | a | b | b |
+| S29 | a | a | b | b |
+| S31 | a | a | a (? → Default) | b |
+| S32 | a | a | a | a |
+| S33 | a | a | a | a |
+| S40 | a | b | b | b (D113) |
+
+## Acceptance criteria
+
+Tests are written from these criteria before the code (D73). Every value of every toggle gets a scenario test. The planted-error run of spec 010 (criteria 43 and 60) gets one wrong rule per value (D62, D72).
+
+### Part 1: the rules in the engine (CPU)
+
+Starts only after spec 038 part 2 is committed. Both change `vecenv.rs` and `encode/` (D109).
+
+1. `Rules` holds every T0 toggle as its own typed field, plus `extra_contracts`. `Rules::DEFAULT` is the user's table (D44, D131, D197). `Rules::preset(name)` gives the presets of reading 19. A text form `S14=b,S25=b,...` parses and prints. An unknown toggle or letter is an error naming it.
+2. With `Rules::DEFAULT` every existing test passes unchanged. The golden record is unchanged and the golden forward-pass test passes.
+3. Each value of readings 2 to 12 is built, with a scenario test per value. Each test is a deal or a scoring case written out by hand. Its legal actions or entries differ from the Default's exactly as the reading says. Where a value leaves a case unchanged, a second case shows that too. S40 b gets three cases: normal play, the duty to beat in klop, and a tarok lead in barvni valat.
+4. The planted-error run: one wrong rule per value of criterion 3, put into the code one at a time. Each is caught by at least one test. The table of wrong rules and failed tests goes into the Results, as in spec 010.
+5. Property tests: 2,000 random deals per rule set, for the presets and 16 rule sets drawn from a fixed seed. Every deal ends. Cards are conserved; the 70 points hold. The rewards sum to zero within the bound of `docs/encoding.md` section 4. Every legal action maps to a slot of the current phase.
+6. `encode/state.rs` writes G1 and the four G2 slots of reading 13 from the game's rules. A test per toggle: two otherwise equal games differ in exactly that toggle's slots. `docs/encoding.md` is amended (sections 3 and 9).
+7. The second scorer (`tests/flow_c_second_scorer.rs`) takes the rules. It agrees with `score.rs` on 6,000 random deals per preset and per rule set of criterion 5.
+8. The spec 038 potential follows reading 18, with a test for S26 b and S31 b and one showing S25 b changes nothing.
+9. Records: `RECORD_VERSION` 2. A record holds the preset name ("default", "pagat", "majority", "taroknet" or "custom") and every T0 toggle with its letter, the switch included. A record of version 1 reads as the Default. `Record::of_game` records a deal under any rules; the refusal of spec 010 reading 10 goes. `replay` plays under the record's rules and must come out the same. A record with an unknown toggle or letter is refused with the name. Tests: a round trip per preset; a version 1 file; a planted record whose toggles do not match its entries fails.
+10. The engine version rises to 0.6.0, in `Cargo.toml` and `docs/architecture.md`. The checkpoint guard of D148 still refuses a `--resume` across versions; `--init-from` takes it (spec 032).
+
+### Part 2: environment, binding and trainer (CPU)
+
+11. `Tables::new` takes a rules plan: the Default for every run (the old behaviour), or a draw per run (reading 1). With probability `default_share` a run is exactly the Default. Otherwise each scoring toggle is drawn uniformly over its values. Each play-changing toggle then takes its other value with probability `play_share`, on its own (open points B and C). The switch stays off until spec 037. Tests: the same seeds give the same rules; `set_state` gives the same rules; over 10,000 runs each share is within 1% of the plan.
+12. `get_state` and `set_state` round-trip. An old state without a plan reads as the Default plan.
+13. The binding: `VecEnv(tables, seed, threads, rules=None)`, where `rules` is the plan of criterion 11 as a dict. `play_deal`, `record_json` and `replay_record` take rules. `pytest` covers each argument and the error for an unknown toggle.
+14. The trainer: a config section `[rules]` with `default_share`, `play_share` and the list of toggles drawn. Every existing config gets `default_share = 1.0`, so its runs are unchanged. The keys go into `LATER_KEYS` with those values, so older checkpoints resume. The run logs per update the share of seat-deals under each toggle value, and the trained seats' mean reward in the Default runs.
+15. A checkpoint and an export hold `trained_rules` and `measured_rules` (reading 14). For `tarok-c1` and `tarok-c2` both hold the Default only; a test reads them from both.
+16. A tool `tarok_train/rule_inputs.py` sets the rule inputs of a checkpoint as open point D says. For each toggle, every non-Default G1 value's column is copied from its Default value's column. The four G2 columns are set to zero. This holds for the transformer's `state_proj`, the MLP's first `trunk` layer and the critic's first layer. Test: on 500 stored states the actor's and the critic's outputs are equal within 1e-6 under the Default and under each preset.
+
+### Part 3: bots, arena, records and evaluation (CPU)
+
+17. Every bot chooses a legal action under any rules. A property test plays 2,000 deals per rule set of criterion 5, each bot in all seats. `rule-v0`'s lines stay as written. Where a line reads a rule (the kontra levels, the tarok discard, who wins a trick in `wins_now`), it reads the rules in force.
+18. `net.rs` fills G1 and G2 by reading 14 and masks slots 10 and 89 by reading 16. Tests: `tarok-c2` under the pagat.com preset reads the Default inputs; a model whose `trained_rules` holds S25 b reads S25 b.
+19. `arena` and `tools/eval_ladder.py` take `--rules PRESET|SPEC` (default: the Default). The output names the rules. `contract_table` (E3) and `team_play` (E7) take the same flag.
+20. A probe `src/bots/src/bin/rule_probe.rs`. It takes 2,000 positions per phase from self-play of a model under random rules. For each toggle it sets that toggle's input to each value, the rest unchanged, and records the most likely action. Output, per toggle and phase: the share of positions whose action changes, and for S31 the share of solo brez bids under a and b. Tests: a model whose rule columns are copies (criterion 16) changes nothing; a seeded run gives the same file twice.
+
+### Part 4: WASM and the rules screen SC-07 (app)
+
+21. The WASM session takes the rules and keeps them for the session. The snapshot holds them (format version raised; an old snapshot reads as the Default). The review replays a deal under its record's rules. The record export of D258 holds them. The WASM agent applies readings 14 to 16.
+22. SC-07 is titled "Pravila igre", since the level of `rule-v0` is already "Pravila". It has:
+    - a preset picker with the presets of open point F; a changed preset shows "Po meri";
+    - the toggle groups of `rule-switches.md`: dealing, bidding, talon, announcements, play, scoring, session. Each toggle has a one-line description in Slovenian and its values. T0 toggles can be changed. Later-tier toggles show the value the app plays and the tag "še ni na voljo". The 3-player toggles (S36 to S39) are not listed;
+    - dependencies (D48): S33 is greyed with the reason when S32 is c. S6 and S7 are one row (D247), shown off and greyed with "pride kmalu" until spec 037;
+    - the D98 note "agent ni učen s tem pravilom" by reading 15, read from the loaded model, not from a fixed list;
+    - each preset's warning (reading 19);
+    - a slot for the rule cards (D101), filled by spec 028.
+23. SC-07 is reached from the "Pravila" link of Home, from the rules line of the Play setup, and from the table menu (read-only during a session). The rules line shows the preset name or "Po meri". A change applies to the next session, and the setup sheet says so. The chosen rules persist between visits.
+24. The level lines on the setup sheet (D218) are measured on the Default. Under other rules the sheet says so, unless part 5 measured them under that preset.
+25. Tests: unit tests for the store (a preset sets every toggle; a change gives "Po meri"; S32 c greys S33; persistence). A Playwright test picks pagat.com, starts a session, checks the rules line and the menu, reloads and finds the same rules. WASM tests: under S18 b a target's kontra slot is never offered at level 2; under S14 b a tarok discard is offered only when forced. The look follows spec 035. Screenshots of SC-07 on 360 × 800 go into the Results.
+
+### Part 5: the check fine-tune (GPU; asked separately, D208)
+
+26. **Config** `src/train/configs/toggles-check.toml`: the base model's config key by key, except the run name, a new seed, the `[rules]` section (open points B and C) and the comments. Every other key follows the base, `shaping_weight` included if the base is spec 038's model. Started with `--init-from` on the base (open point A), after `rule_inputs.py` (criterion 16, open point D). 1,000 updates, about 2 hours for a 4 × 256 network at 7.1 to 7.3 s per update. Its run log goes to `docs/progress.md` (D79).
+27. **Hypothesis.** The network reads G1 and G2. It changes its choices where the rules change the payoff or the legal set, most of all in bidding. It loses nothing under the Default. Under the other presets it is at least as strong as the base, which reads Default inputs there. A gain under other presets is likely small in 1,000 updates, so it is reported, not required.
+28. **Checks that catch a broken run early**, at update 0, 100 and every checkpoint:
+    - at update 0, the actor's and the critic's outputs equal the base's under every preset, on 500 states (criterion 16);
+    - no NaN; the deal sums of the reward zero; no illegal action;
+    - each phase's entropy within half and twice the base's mean over the last 100 updates of its run;
+    - each part's value loss under 1.5 times that same level of the base (as spec 038, criterion 13). The critic's targets change under S26, S31 and S32, and this catches a rule input the critic does not read;
+    - the trained seats' mean reward in the Default runs, over updates 51 to 100 and each later 100: not below zero by more than three standard errors. The pool starts as copies of the base;
+    - the cumulative share of each plan value lies within three binomial standard errors of its planned share.
+    A failed check stops the run and is reported.
+29. **Evaluation of checkpoint 1,000**, f32 export, on the CPU, 10,000 deals × 8 seatings per match:
+    - E1 against the base under the Default;
+    - E1 against the base under each other preset;
+    - E1 against `rule-v0` under each preset;
+    - E3 per preset;
+    - the probe of criterion 20 for the new model;
+    - for each play-changing value trained (open point B): E1 against `rule-v0` and against the base under the Default with only that value changed.
+    That is 12 to 16 matches by open points B and F. Their CPU time is measured on the first and given before the rest start.
+30. **Success**, all three:
+    - under the Default, the upper end of the interval of h against the base is at least 0;
+    - under each other preset, the same;
+    - the probe: for S26, S31 and S32, at least 1% of bidding positions change their action; under S31 b the share of solo brez bids rises. The other toggles are reported; rare ones (S15, S22, S29) may not move in 1,000 updates.
+31. **The D98 note is lifted** for a play-changing value only under two conditions, both measured by criterion 29 with that value in force. Against `rule-v0` the interval of h lies above zero. Against the base its upper end is at least 0. Those values go into `measured_rules`. Every other play-changing value keeps the note.
+32. **What each result means**, written now:
+    - All met: the toggles train without harm. The final run draws the rules by the same plan.
+    - Default strength falls: the draws take too much of the training. Next: a higher `default_share`, or a longer run.
+    - Other presets fall behind the base: a rule input pushes decisions the wrong way. Read the probe for that toggle; check criterion 16's tool first (a bug).
+    - The probe moves nothing: the rule inputs do not reach the decisions. Check the tool and the inputs first (a bug), then the first layer's learning.
+    - A play-changing value loses to `rule-v0`: it keeps the D98 note. Its share in the final run is asked in the batch after this run.
+    - Any miss: a written review of bugs, settings and measurement before the next variant (D269).
+33. Results: the run log, the numbers and the reading in this spec. Weights go to `models/` only after a separate decision.
+
+### All parts
+
+34. Tests pass: `cargo test` (engine, bots, engine-wasm), `pytest`, the app's unit and Playwright tests, `python tools/check_skeleton.py`. A separate review pass over each part's diff before its commit. CI green after the push.
+
+## Place in the plan to the final agent
+
+The final agent is frozen on 5 Jan (D268). It has team play (spec 038), these toggles and the two contracts (spec 037) (D267). The user's goal is the best model possible, with no shortcut (D282). So each change gets its own check run first, and the final run combines what passed. A failure then shows in a 2-hour run, not in the final one.
+
+The twelve toggles share one check run. They enter the network by one path, the rule inputs drawn per session. Twelve runs would take a day of GPU time for little: the probe and the per-preset matches already show each toggle's effect. Spec 037's switch gets its own run, because it adds new actions and a new trick rule.
+
+Proposed order (open point G):
+
+| When (estimate) | GPU | CPU and code |
+|---|---|---|
+| 12 to 13 Dec | spec 038's run (about 2 h) and its evaluation | spec 038 part 2 is committed; then 036 parts 1 to 3 start |
+| 13 to 17 Dec | free | 036 parts 1 to 3 (about 20 criteria); 037 part 1 after them (shared files) |
+| about 17 Dec | 036's check run, from the base of open point A | 037 part 1; 036's evaluation (CPU, hours measured) |
+| about 19 Dec | 037's check run | 036 part 4 (SC-07) |
+| from about 21 Dec | the final agent's run. Its own batch decides from scratch or a fine-tune (D272), with team play if 038 passed, the rules plan and the switch | 037 part 2 (WASM and app); specs 025 and 026 |
+| to 5 Jan | a second final run if the first misses (D269), evaluation | the app reads encoding version 2 (D267, outside this spec); the final agent into the app 5 to 7 Jan |
+
+The final run starts about two weeks before the freeze. That leaves room for one review and a second run if the first misses. The dates are estimates; a later 038 or a failed check moves them.
+
+What carries over to a final run from scratch, and what does not: the rules plan, the G2 meanings and the evaluation carry over. The column copy of criterion 16 is for a fine-tune only. A run from scratch learns every input from the start, so its `default_share` may be lower; its batch asks that.
+
+## Open points
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Base of the check run (amends D248, which names `tarok-c2`) | (a) the better of `tarok-c2` and spec 038's model, by 038's success criteria; (b) `tarok-c2` always | (a) | The check should start from the model the final run would build on. If 038 fails, (a) is `tarok-c2`. |
+| B | The play-changing toggles in training (amends D248, which trains the 9 scoring toggles only) | (a) S14 b, S18 b and S40 b are drawn too (`play_share` 0.5 in the non-Default runs); the D98 note is lifted only where criterion 31 measures it; (b) the scoring toggles only; S14 b, S18 b and S40 b keep the note | (a) | D267 and D282 ask for the best agent with the toggles. Every preset but the Default uses S14 b, S18 b or S40 b, so under (b) they all carry the note. The G2 slots exist: no new shape. |
+| C | How much of the training stays the Default | (a) half the runs exactly the Default, the rest drawn; (b) every run drawn uniformly; (c) a quarter the Default | (a) | The Default is what the user plays. Drawn uniformly, the exact Default is 1 run in 768 for the scoring toggles alone. |
+| D | The start of the rule inputs | (a) before the fine-tune, the columns of the non-Default G1 values copied from the Default's, the G2 columns zero: the model starts as the base under every preset; (b) as trained: those columns never got a gradient and hold their first random values | (a) | Under (b) a non-Default value adds an untrained push to every decision at update 0. (a) gives an exact start and a clean base comparison. |
+| E | S26 b: the partner's half | (a) half, rounded to a whole point, halves away from zero; (b) half, then rounded to 5 under S25 a | (a) | No source covers half with rounding to 5. (b) needs its own tie rule: 12.5 is equally near 10 and 15. |
+| F | Presets on SC-07 | (a) the three of the screen spec: Default, pagat.com, Majority; (b) also Tarok.net | (b) | Tarok.net is the only preset with S15 b, S18 b, S26 b and S31 b. It costs one column of data and two more matches. |
+| G | Order (amends D261: 036, 025, 026, 037, 027 to 030) | (a) as the table above: 036 parts 1 to 3, then 037 part 1, before 025 and 026; the app parts after; (b) D261 as decided | (a) | The final run needs the training side of both specs. Under (b) 037 lands after 025 and 026, too late for a final run with room for a second try. |
+| H | The failed-claim penalty (D210) under S26 b | (a) the value the declarer writes for the bonus; (b) the value the announcer's own seat writes | (a) | One value per claim, whichever seat made it. Under (b) a partner's failed claim would cost half, which weakens D210's push for the partner alone. |
+| I | The criteria and readings 1 to 19 | (a) approve; (b) correct by number | (a) | They follow D44, D47, D48, D98, D248 and `rule-switches.md`. Readings 2 to 12 are Claude's where the sources leave a gap; reading 3's failed kralj ultimo has no source. |
+
+## Results
+
+None yet.

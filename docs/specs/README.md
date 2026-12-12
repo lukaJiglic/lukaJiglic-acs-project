@@ -58,9 +58,12 @@ Tool and model: ...
 | 022 | [The trained network as a level in the app](022-network-level-in-app.md) | done 2026-12-06 |
 | 023 | [The deal record at the end of a deal](023-deal-record-at-the-end.md) | done 2026-12-06 |
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
+| 025 | [The explanation panel, layers 1 and 2](025-explanation-panel.md) | approved 2026-12-12 (D284) |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
 | 033 | [The evaluation suite](033-evaluation-suite.md) | approved 2026-12-10 (D255 to D260); redraw, E1, E3, E7, E8 built 2026-12-10 |
 | 034 | [The training improvements](034-training-improvements.md) | done 2026-12-10 (built 2026-12-09; the 6 × 256 run loses to `tarok-c2`, not released) |
 | 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |
-| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278) |
+| 036 | [The T0 rule toggles and the rules screen SC-07](036-rule-toggles.md) | approved 2026-12-12 (D285, D286) |
+| 037 | [Odprti berač and barvni valat through training, bots and the app](037-odprti-berac-barvni-valat.md) | approved 2026-12-12 (D286) |
+| 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278); parts 1 and 2 built 2026-12-12 (D283) |
