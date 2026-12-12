@@ -64,6 +64,7 @@
 - 2026-12-11: Batch 50 answered (D270 to D273): measure the cost of team-play errors first, then a fine-tune of `tarok-c2` with potential-based shaping, with success criteria fixed before the run. Spec 038 is drafted; its criteria and open points are Batch 51.
 - 2026-12-11: Batch 51 answered (D274 to D278): spec 038 approved, the shaping in the policy's advantage only, w = 1.0, gate at 0.5 points per seat-deal. Part 1 is being built.
 - 2026-12-12: spec 038 part 1 measured: +0.53 points per seat-deal (+0.29 to +0.76). Batch 52 (the gate, the success criteria, the run) is open.
+- 2026-12-12: Batch 52 answered (D279 to D281): the gate is met, success judged on the two partner-known rows, the run starts after part 2's checks. D282: the goal is the best tarok model possible; no shortcuts; other parts of the app continue in parallel.
 
 ## Clarifications
 
@@ -81,7 +82,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 52 — spec 038: the gate after part 1 (asked 2026-12-12)
+## Batch 52 — spec 038: the gate after part 1 (asked 2026-12-12, answered the same day: "Sprejmem"; see D279 to D281)
 
 Part 1's numbers are in spec 038's Results. In short: the errors at team spots cost +0.53 points per seat-deal (+0.29 to +0.76). About three quarters of it is where the partner is known. It is in which card the seat gives when the trick's winner is fixed, not in taking a teammate's trick. `rule-v0`'s card is level with the played card. The highest card is clearly worse where the partner is hidden and level where the partner is known. On the real cards the played card beats `rule-v0`'s card and the highest card by about 0.9 points per spot, so the redraw may misjudge the model's card.
 

@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277).
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -66,8 +66,8 @@ Find out how many points `tarok-c2`'s team-play errors cost (part 1). Then test 
 13. **Checks that catch a broken run early**, read at update 100 and at each checkpoint: `shaping/sum_abs_max` at most 1e-6; the deal sums of the reward 0; `shaping/adv_mean_abs` above 0; no NaN; each phase's entropy within half and twice of `tarok-c2`'s mean over its last 100 updates. Under (b) the value loss of each part also stays under 1.5 times that same level (the critic's targets do not change). Under (a) the difference part's value loss jumps at the start; it must fall back under twice `tarok-c2`'s level by update 200. A failed check stops the run and is reported.
 14. **E7 at checkpoints 500 and 1,000** (about 2 min each on the CPU), to see the direction during the run. Not a stop rule.
 15. **Evaluation of checkpoint 1,000**, f32 export: E1 against `rule-v0` (seed 33103, the deals of `tarok-c2`'s E1) and against `tarok-c2` (10,000 deals × 8 seatings, new seed); E7 (seed 33801, as for `tarok-c2`); E8 against `tarok-c2`; part 1's measurement on the new model.
-16. **Success (D273)**, all three:
-    - in each of E7's five rows of the smearing table, the share rises by 10 percentage points or more;
+16. **Success (D273, amended by D280)**, all three:
+    - in E7's two rows where the partner is known, the smearing share rises by 10 percentage points or more; the other three rows are reported (D280, amends D273);
     - against `tarok-c2`, the upper end of the interval of h is at least 0;
     - against `rule-v0`, the upper end of the new model's interval is at least +4.47.
 17. **What each result means**, written now:
