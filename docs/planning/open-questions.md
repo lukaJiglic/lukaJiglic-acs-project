@@ -65,6 +65,7 @@
 - 2026-12-11: Batch 51 answered (D274 to D278): spec 038 approved, the shaping in the policy's advantage only, w = 1.0, gate at 0.5 points per seat-deal. Part 1 is being built.
 - 2026-12-12: spec 038 part 1 measured: +0.53 points per seat-deal (+0.29 to +0.76). Batch 52 (the gate, the success criteria, the run) is open.
 - 2026-12-12: Batch 52 answered (D279 to D281): the gate is met, success judged on the two partner-known rows, the run starts after part 2's checks. D282: the goal is the best tarok model possible; no shortcuts; other parts of the app continue in parallel.
+- 2026-12-12: spec 038 part 2 built; its smoke run passes. Batch 53 (the shaping term) is open before the run.
 
 ## Clarifications
 
@@ -81,6 +82,14 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 53 — spec 038: the shaping term before the run (asked 2026-12-12)
+
+The review of part 2 found this. With lambda 0.95, the shaping term is S_k = −Φ_k + 0.05 × Σ 0.95^(j−k) Φ_(j+1) (reading 9 b). The first part, −Φ_k, depends only on the state at decision k. It moves no expected gradient, but it adds noise to every advantage. The advantages are normalised per minibatch, so that noise also shrinks the real signal. Φ reaches about 0.5 at a lead of 35 points, the size of a typical advantage. The second part is the push. In the smoke run the mean |S| was 0.048, of which the push alone was 0.019.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Which term enters the advantage | (a) S as approved (D274), with −Φ_k; (b) S + Φ_k: the push alone | (b) | The same expected gradient with less noise. The critic already counts the lead; −Φ_k counts it a second time. The run then tests the push, not the push plus noise. |
 
 ## Batch 52 — spec 038: the gate after part 1 (asked 2026-12-12, answered the same day: "Sprejmem"; see D279 to D281)
 

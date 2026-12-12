@@ -122,6 +122,7 @@ SCHEMA = {
         "collection": str,
         "lr_decay_share": float,
         "lr_final_factor": float,
+        "shaping_weight": float,
     },
     "opponents": {
         "past_share": float,
@@ -199,6 +200,7 @@ LATER_KEYS = {
     ("opponents", "rule_share"): 0.0,  # spec 034: the runs before it had no rule-v0 seats
     ("opponents", "max_rule_seats"): 3,
     ("model", "encoding_version"): 1,  # spec 034: the runs before it read encoding version 1
+    ("ppo", "shaping_weight"): 0.0,  # spec 038: the runs before it had no shaping
 }
 
 # The cards (by number) on which this process has set a limit on PyTorch's allocator. A limit
@@ -350,6 +352,10 @@ def validate_config(cfg: dict) -> None:
         raise ConfigError("lr_decay_share in [ppo] must be between 0 and 1")
     if not 0.0 < cfg["ppo"]["lr_final_factor"] <= 1.0:
         raise ConfigError("lr_final_factor in [ppo] must be above 0 and at most 1")
+    if cfg["ppo"]["shaping_weight"] < 0.0:
+        raise ConfigError("shaping_weight in [ppo] must be 0 or more")
+    if cfg["ppo"]["shaping_weight"] > 0.0 and cfg["ppo"]["gamma"] != 1.0:
+        raise ConfigError("shaping_weight above 0 needs gamma = 1.0 in [ppo] (spec 038: F has no discount)")
     opp = cfg["opponents"]
     if not 0.0 <= opp["rule_share"] <= 1.0 - opp["past_share"]:
         raise ConfigError("rule_share in [opponents] must be between 0 and 1 - past_share: a deal has rule seats or frozen seats, not both")
@@ -662,6 +668,7 @@ class Trainer:
                 critic_extra=obs_rows["critic"][keep, C.STATE_FEATURES :],
                 partner_target=obs_rows["partner_target"][keep],
                 card_target=obs_rows["card_target"][keep],
+                potential=obs_rows["potential"][keep],
                 action=action[keep],
                 logp=logp[keep],
                 value=value,

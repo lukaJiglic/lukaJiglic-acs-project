@@ -128,3 +128,21 @@ The cost column uses the expected loss. With the played card's loss it is nearly
 **Gate (D277).** The point estimate, +0.53, is at the gate of 0.5. The interval reaches down to +0.29, and the true-deal check says the redraw may misjudge the model's card. Whether the gate is met is a reading the user makes: Batch 52.
 
 **What this means for the hypothesis (criterion 12) and for success (criterion 16).** Giving the highest card is clearly costly where the partner is hidden and level or slightly better where the partner is known. D273's smearing condition asks for a rise in all five rows, including the hidden-partner rows where smearing costs. The shaping uses the true teams while the partner is hidden too (reading 6), so it also pushes there. The take share that criterion 17 reads beside smearing costs nothing measurable now. Batch 52 asks whether the success criteria change.
+
+### Part 2 (2026-12-12): the shaping in training
+
+Built: `src/engine/src/encode/potential.rs` (the lead and the potential), a new observation field `potential` in `src/engine/src/vecenv.rs` and the binding `src/train/tarok_env/src/lib.rs`, the rollout field and `ppo.shaping_terms` / `ppo.shaping_stats` in `src/train/tarok_train/`, the key `shaping_weight` in every config (0.0) and in `LATER_KEYS`, and the run config `src/train/configs/team-shaping-c2.toml` (criterion 11: `finetune-c1-early.toml` with another name, seed 38 and w = 1.0).
+
+Tests written first: 7 Rust tests (5 in `potential.rs`, 1 in `src/engine/tests/vecenv.rs`) and 20 Python tests in `src/train/tests/test_spec038.py`. Planted faults, each caught: another seat's potential in the observation; valat counted as a card-point contract; only the declarer's tricks counted; the partner left out; Φ after the last decision left out; the potential dropped in `train.py`.
+
+Departures from the criteria as written:
+
+- Criterion 6 asked for each seat's 6L, 4 integers per table. The engine gives one float per table instead: the acting seat's potential, reading 7's formula already applied. The trainer needs only that seat's Φ, and the formula is tested once in Rust.
+- Criterion 6's hand-written dve deal is replaced by a count by hand on 300 seeded deals of tri, dve, ena and solo tri, after tricks 1, 4, 8 and 12. The count uses its own card values and finds the partner from the dealt hands, not from the engine's teams.
+- Odprti berač and barvni valat cannot be reached while their switch is off (D44, D247). Their zero is in the code (`counts_card_points`) but not reached by a test; klop, berač and valat are.
+- Criterion 9 has one more monitor, `shaping/push_mean_abs`: the mean |S + Φ|. S holds −Φ, a term of the state alone that moves no expected gradient (reading 9 b). So `shaping/adv_mean_abs` stays above 0 even with no push; criterion 17's "push too weak or gone" is read from `push_mean_abs`.
+- A config with w above 0 must have gamma 1.0: F has no discount.
+
+Smoke run (criterion 10): `team-shaping-c2.toml` with `--init-from` `tarok-c2`'s checkpoint, 20 updates on the GPU, 707,003 decisions in 145 s, run folder `src/train/runs/smoke-team-shaping-c2-transformer-20261212-124647`. No error, no illegal action. `shaping/sum_abs_max` at most 1.1e-16; the deal sums of the reward at most 7.2e-7 (spec 012's check). `shaping/mean_abs` 0.028; `shaping/adv_mean_abs` 0.046 to 0.050; `shaping/push_mean_abs` 0.018 to 0.020. So about 60% of |S| is the −Φ term. The difference part's critic loss fell from 0.0099 to 0.0044 over the 20 updates.
+
+The review pass (Opus) found 8 points. Fixed: the test of spec 016 that lists config names; the missing tests of criterion 6; a lost potential that would switch the shaping off unseen (now a test and an error in `prepare`); gamma; the precision of `sum_abs_max`. Point 4, the −Φ term in S, is a choice for the user: Batch 53.

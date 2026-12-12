@@ -20,6 +20,11 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Full run (seed 38100, f32 export of `tarok-c2`, 400 spots per E7 row, 32 draws): 2,000 spots in 4,542 s. Cost of team-play errors: +0.53 points per seat-deal in E1's unit (+0.29 to +0.76); +0.41 of it where the partner is known. The cost is in which card the seat gives when the trick's winner is fixed; taking a teammate's trick costs nothing measurable. `rule-v0`'s card is level with the played card; the highest card is worse only where the partner is hidden. On the real cards the played card beats `rule-v0`'s card by 0.91 points per spot (0.15 to 1.66). Details in spec 038's Results.
 **Broken:** nothing known. The true-deal check says the redraw may misjudge the model's card; written in the Results.
 **Next:** Batch 52 (the gate, the success criteria, the run). Then part 2 and the run if the user says so.
+- Batch 52 answered (D279 to D281): the gate is met; success judged on E7's two partner-known rows; yes for the run after part 2's checks. D282: the goal is the best tarok model possible, no shortcuts; app work goes on in parallel sessions (sprint-1 file, specs 025, 036 and 037 drafted, spec 033's rest in a worktree).
+- Part 2 built: the potential in the engine and the binding, the shaping in `ppo.prepare`, `shaping_weight` in every config, the run config `team-shaping-c2.toml`. 7 Rust and 20 Python tests, six planted faults caught. An Opus review found 8 points; 7 fixed, 1 is Batch 53.
+- Tests: engine all pass, clippy 0 warnings; Python 518 pass, 1 fails: `test_spec012` c14 (marked machine, failing since engine 0.5.0, not run in CI).
+- Smoke run (20 updates, GPU, 145 s): `shaping/sum_abs_max` 1.1e-16, deal sums 7.2e-7, push 0.019 of a mean |S| of 0.048. Details in spec 038's Results.
+**Next:** Batch 53 (the shaping term); then the run (D281).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

@@ -37,6 +37,7 @@ ROW_FIELDS = {
     "logp": np.float32,
     "value": np.float32,
     "version": np.int32,  # the number of updates done when the action was taken
+    "potential": np.float32,  # spec 038: the acting seat's potential in points (0 where none is given)
 }
 
 
@@ -87,6 +88,7 @@ class SeatDeals:
     logp: np.ndarray
     value: np.ndarray  # (G, S, parts) the critic's value when the action was taken
     version: np.ndarray  # (G, S) updates done when the action was taken
+    potential: np.ndarray = None  # (G, S) spec 038: the seat's potential in points at each decision
     advantage: np.ndarray = None  # set by ppo.prepare
     lambda_return: np.ndarray = None
     realised: np.ndarray = None
@@ -147,6 +149,7 @@ class Rollout:
         arguments are the ROW_FIELDS, each with n rows.
         """
         rows.setdefault("version", np.zeros(len(rows["tables"]), dtype=np.int32))
+        rows.setdefault("potential", np.zeros(len(rows["tables"]), dtype=np.float32))
         if set(rows) != set(ROW_FIELDS):
             raise ValueError(f"rows must have exactly the fields {tuple(ROW_FIELDS)} and tokens")
         tables = np.asarray(rows["tables"])
@@ -288,4 +291,5 @@ class Rollout:
             logp=padded("logp"),
             value=padded("value"),
             version=padded("version", fill=-1),
+            potential=padded("potential"),
         )

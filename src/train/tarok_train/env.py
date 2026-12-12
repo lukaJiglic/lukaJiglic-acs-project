@@ -17,6 +17,7 @@ The arrays are those of docs/encoding.md, one row per table:
     critic (N, 1656) float32   the state, then the 274 hidden features
     partner_target (N,) int64  relative seat of the one team-mate, 1 to 3; 0 = none
     card_target (N, 54) int64  1 to 3 = that other seat holds the card; 0 = any other place
+    potential (N,) float32     spec 038: the acting seat's potential in points; training only
 
 `step` returns done (N,) bool, reward (N, 4) float32 and parts (N, 4, 10) float32 by
 absolute seat; the last two are zero where the deal goes on.
@@ -75,6 +76,7 @@ OBSERVATION_ARRAYS = {
     "critic": ((C.CRITIC_FEATURES,), np.float32),
     "partner_target": ((), np.int64),
     "card_target": ((C.N_CARDS,), np.int64),
+    "potential": ((), np.float32),
 }
 # The arrays of a step's result, in the engine's order.
 RESULT_ARRAYS = {

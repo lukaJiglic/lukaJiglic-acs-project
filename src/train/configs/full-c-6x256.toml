@@ -61,6 +61,7 @@ normalise_advantage = true   # as mock.toml (spec 007)
 collection = "aligned"   # spec 016 (D146): one deal per table per round; a table whose deal has ended waits; every played deal of a trained seat is trained on
 lr_decay_share = 0.3333333333333333 # D235: fixed for the first two thirds, then linear down
 lr_final_factor = 0.1     # D235: down to a tenth of learning_rate at the last update
+shaping_weight = 0.0      # spec 038: no reward shaping
 
 [opponents]
 past_share = 0.2          # as mock.toml (D14)

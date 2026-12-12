@@ -146,8 +146,8 @@ def test_c01_every_config_has_the_key_and_the_configs_that_existed_are_rolling()
     for path in files:
         cfg = train.load_config(path)  # validates: a file without the key is refused
         # Later runs are aligned (D159): the training check of spec 010 (check-c-*), the full run of spec 012 (full-c-*)
-        # and the fine-tune of spec 032 (finetune-*) too.
-        wanted = "aligned" if path.name.startswith(("aligned-", "check-c-", "full-c-", "finetune-")) else "rolling"
+        # and the fine-tune of spec 032 (finetune-*) too, and the team-play fine-tune of spec 038 (team-*).
+        wanted = "aligned" if path.name.startswith(("aligned-", "check-c-", "full-c-", "finetune-", "team-")) else "rolling"
         assert cfg["ppo"]["collection"] == wanted, path.name
 
 
@@ -179,6 +179,11 @@ def test_c02_rolling_gives_the_statistics_of_the_code_before_this_spec(kind):
         # Spec 034 added two tags; off, they read no rule seats and the fixed rate. Every other number stays.
         assert new.pop("opponents/rule_share") == 0.0
         assert new.pop("ppo/learning_rate") == pytest.approx(cfg["ppo"]["learning_rate"])
+        # Spec 038 added five tags: the four shaping monitors, 0 while shaping is off, and the
+        # critic's loss on the difference part alone, a monitor that enters no total.
+        for tag in ("shaping/mean_abs", "shaping/sum_abs_max", "shaping/adv_mean_abs", "shaping/push_mean_abs"):
+            assert new.pop(tag) == 0.0
+        assert new.pop("loss/critic_difference") >= 0.0
         assert sorted(new) == sorted(old), f"update {update}: other tags"
         for key, value in old.items():
             assert new[key] == pytest.approx(value, rel=1e-5, abs=1e-7), f"update {update}, {key}"

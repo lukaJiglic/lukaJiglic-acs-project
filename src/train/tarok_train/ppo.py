@@ -66,7 +66,11 @@ def realised_return(valid, reward, gamma):
 
 
 def prepare(deals: SeatDeals, cfg_ppo: dict) -> None:
-    """Compute advantages and return targets of a batch of finished seat-deals, once per update."""
+    """Compute advantages and return targets of a batch of finished seat-deals, once per update.
+
+    With `shaping_weight` w above 0 (spec 038, D274), the policy's advantage gains the shaping
+    term S of `shaping_terms`. The critic's target and the realised return stay unshaped.
+    """
     value = torch.from_numpy(deals.value)
     valid = torch.from_numpy(deals.valid)
     parts = torch.from_numpy(deals.parts)
@@ -74,6 +78,58 @@ def prepare(deals: SeatDeals, cfg_ppo: dict) -> None:
     deals.advantage = advantage.sum(dim=-1).numpy()  # the policy uses the sum over the score parts
     deals.lambda_return = lambda_return.numpy()
     deals.realised = realised_return(valid, parts, cfg_ppo["gamma"]).numpy()
+    weight = float(cfg_ppo.get("shaping_weight", 0.0))
+    deals.shaping = None
+    if weight != 0.0:
+        if deals.potential is None:
+            raise ValueError("shaping_weight is above 0 but the seat-deals carry no potential")
+        f, s = shaping_terms(deals.potential, deals.valid, weight, cfg_ppo["gamma"] * cfg_ppo["gae_lambda"])
+        phi = np.where(deals.valid, np.asarray(deals.potential, dtype=np.float64) * (weight / 50.0), 0.0)
+        deals.shaping = (f, s, phi)
+        deals.advantage = (deals.advantage + s).astype(deals.advantage.dtype)
+
+
+def shaping_terms(potential, valid, weight: float, lam: float):
+    """The shaping of spec 038 (readings 7 to 9, D274, D275) for padded seat-deals.
+
+    potential (G, S): the seat's potential in points at each decision; valid (G, S): a prefix
+    of each row. Phi = weight x potential / 50; Phi after the seat's last decision is 0.
+    F_k = Phi_{k+1} - Phi_k; S_k = sum over j >= k of lam^(j-k) F_j (lam is gamma x lambda,
+    and gamma is 1). Returns (F, S), both (G, S) float64, zero on padding.
+    """
+    valid = np.asarray(valid, dtype=bool)
+    phi = np.where(valid, np.asarray(potential, dtype=np.float64) * (weight / 50.0), 0.0)
+    after = np.zeros_like(phi)
+    after[:, :-1] = phi[:, 1:]  # padding past the last decision is 0: Phi after it is 0
+    f = np.where(valid, after - phi, 0.0)
+    s = np.zeros_like(f)
+    running = np.zeros(f.shape[0])
+    for k in reversed(range(f.shape[1])):
+        running = f[:, k] + lam * running
+        s[:, k] = np.where(valid[:, k], running, 0.0)
+    return f, s
+
+
+def shaping_stats(deals: SeatDeals) -> dict:
+    """The monitors of spec 038, criterion 9, after `prepare`. All 0 without shaping.
+
+    shaping/mean_abs: the mean |F| over the decisions. shaping/sum_abs_max: the largest
+    |sum of F| of a seat-deal (0 when Phi at a seat's first decision is 0). shaping/adv_mean_abs:
+    the mean |shaped advantage - unshaped advantage|, that is the mean |S|. shaping/push_mean_abs:
+    the mean |S + Phi|. S holds -Phi, a term of the state alone that moves no expected gradient
+    (reading 9 b); what is left is the push. With lambda 1 it is 0.
+    """
+    shaping = getattr(deals, "shaping", None)
+    if shaping is None:
+        return {"shaping/mean_abs": 0.0, "shaping/sum_abs_max": 0.0, "shaping/adv_mean_abs": 0.0, "shaping/push_mean_abs": 0.0}
+    f, s, phi = shaping
+    v = deals.valid
+    return {
+        "shaping/mean_abs": float(np.abs(f[v]).mean()),
+        "shaping/sum_abs_max": float(np.abs(f.sum(axis=1)).max()),
+        "shaping/adv_mean_abs": float(np.abs(s[v]).mean()),
+        "shaping/push_mean_abs": float(np.abs(s[v] + phi[v]).mean()),
+    }
 
 
 # --------------------------------------------------------------------------
@@ -194,13 +250,23 @@ def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy
         "partner": partner_loss(out.partner[v], batch.partner_target[v])[0],
         "cards": card_location_loss(out.cards[v], batch.card_target[v], batch.unseen[v])[0],
     }
+    # Spec 038, criterion 9: the critic's loss on the difference part alone (a monitor, not a term).
+    critic_difference = value_error(
+        value[v][:, C.DIFFERENCE_PART], batch.lambda_return[v][:, C.DIFFERENCE_PART], form, delta
+    ).mean()
     weighted = {
         name: sign * (1.0 if key is None else cfg_ppo[key]) * terms[name] for name, (sign, key) in TERMS.items()
     }
     if entropy_weights is not None:
         per_decision = entropy_weights.to(entropy)[phase_of(batch.state[v])]
         weighted["entropy"] = -(per_decision * entropy).mean()
-    return {**terms, "total": sum(weighted.values()), "weighted": weighted, "logp": logp}
+    return {
+        **terms,
+        "total": sum(weighted.values()),
+        "weighted": weighted,
+        "logp": logp,
+        "critic_difference": critic_difference,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -245,7 +311,7 @@ def update(
     """
     net.train()
     critic.train()
-    names = ("total", *TERMS)
+    names = ("total", *TERMS, "critic_difference")
     sums = torch.zeros(len(names) + 2, device=device)  # the loss parts, then KL and clipped decisions
     # Per phase: entropy sum and decisions; then the same over the decisions with two or more legal slots.
     phases = torch.zeros(4, len(C.PHASES), device=device)
@@ -451,6 +517,7 @@ def rollout_stats(deals: SeatDeals, updates_done: int) -> dict:
         "rollout/decision_age_max": float(age.max()),
         "rollout/decision_age_mean": float(age.mean()),
     }
+    stats.update(shaping_stats(deals))  # spec 038: all 0 without shaping
     # Spec 008, criterion 12: the length of a seat-deal in decisions and in tokens (at its last decision).
     lengths = v.sum(axis=1)
     tokens = deals.points.max(axis=1)

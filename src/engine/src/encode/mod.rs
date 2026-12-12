@@ -24,6 +24,7 @@
 
 pub mod critic;
 pub mod inference;
+pub mod potential;
 pub mod reward;
 pub mod state;
 pub mod suits;

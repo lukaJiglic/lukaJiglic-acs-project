@@ -711,6 +711,7 @@ fn tables_write_into_arrays_of_the_caller_and_check_their_sizes() {
     let mut mask = vec![false; 3 * 160];
     let mut critic = vec![0f32; 3 * 1656];
     let mut cards = vec![0i64; 3 * 54];
+    let mut potential = vec![0f32; 3];
     tables
         .observe_into(ObservationBuffers {
             seat: &mut seat,
@@ -722,6 +723,7 @@ fn tables_write_into_arrays_of_the_caller_and_check_their_sizes() {
             critic: &mut critic,
             partner_target: &mut partner,
             card_target: &mut cards,
+            potential: &mut potential,
         })
         .unwrap();
     assert_eq!(state, reference.observe().state);
@@ -743,6 +745,7 @@ fn tables_write_into_arrays_of_the_caller_and_check_their_sizes() {
                 critic: &mut critic,
                 partner_target: &mut partner,
                 card_target: &mut cards,
+                potential: &mut potential,
             },
             ResultBuffers {
                 done: &mut done,
@@ -772,6 +775,7 @@ fn tables_write_into_arrays_of_the_caller_and_check_their_sizes() {
                 critic: &mut critic,
                 partner_target: &mut partner,
                 card_target: &mut cards,
+                potential: &mut potential,
             },
             ResultBuffers {
                 done: &mut done,
@@ -1046,4 +1050,39 @@ fn c51_holding_never_changes_what_a_table_plays() {
     // The run with holds did wait: it needed more steps for its deals.
     let deals = |played: &[Vec<PlayedDeal>]| played.iter().map(Vec::len).sum::<usize>();
     assert!(deals(&held) * 500 < deals(&plain) * 900);
+}
+
+// ---------------------------------------------------------------------
+// Spec 038, criterion 6: the potential of the seat to act (D271, D274)
+// ---------------------------------------------------------------------
+
+/// Every observation carries the potential of the seat to act, as
+/// `encode::potential::potential` gives it for the game at that table.
+/// It is 0 at a seat's first decision (every seat bids before the first
+/// trick) and not 0 in some decisions of the card play.
+#[test]
+fn c038_every_observation_carries_the_potential_of_the_seat_to_act() {
+    use tarok_engine::encode::potential::potential;
+    const TABLES: usize = 16;
+    let mut env = VecEnv::new(TABLES, 38, 2).unwrap();
+    let mut choices = Choices(38);
+    let (mut nonzero, mut checked) = (0, 0);
+    for _ in 0..4_000 {
+        let observations = env.observe();
+        assert_eq!(observations.potential.len(), TABLES);
+        for table in 0..TABLES {
+            let game = env.game(table).unwrap();
+            let seat = Seat::ALL[observations.seat[table] as usize];
+            let want = potential(game, seat);
+            assert_eq!(observations.potential[table], want, "table {table}");
+            if game.public().tricks().is_empty() {
+                assert_eq!(want, 0.0);
+            }
+            nonzero += usize::from(want != 0.0);
+            checked += 1;
+        }
+        let actions = random_actions(env.observe(), &mut choices);
+        env.step(&actions).unwrap();
+    }
+    assert!(nonzero > checked / 20, "{nonzero} of {checked}");
 }

@@ -60,6 +60,7 @@ normalise_advantage = true   # as mock.toml (spec 007)
 collection = "rolling"   # spec 016 (D146): the collection this run was made with, as in specs 007 and 008
 lr_decay_share = 0.0      # spec 034: no decay; the learning rate stays fixed
 lr_final_factor = 1.0     # spec 034: unused while lr_decay_share is 0
+shaping_weight = 0.0      # spec 038: no reward shaping
 
 [opponents]
 past_share = 0.2          # as mock.toml (D14)

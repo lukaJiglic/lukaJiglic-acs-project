@@ -100,7 +100,7 @@ fn readable<'a, T: Element, D: Dimension>(
     Ok(array.as_slice()?)
 }
 
-/// The nine observation arrays of `n` tables as slices, each checked.
+/// The ten observation arrays of `n` tables as slices, each checked.
 #[allow(clippy::too_many_arguments)]
 fn observation_buffers<'a>(
     n: usize,
@@ -113,6 +113,7 @@ fn observation_buffers<'a>(
     critic: &'a mut PyReadwriteArray2<'_, f32>,
     partner_target: &'a mut PyReadwriteArray1<'_, i64>,
     card_target: &'a mut PyReadwriteArray2<'_, i64>,
+    potential: &'a mut PyReadwriteArray1<'_, f32>,
 ) -> PyResult<ObservationBuffers<'a>> {
     Ok(ObservationBuffers {
         seat: writable("seat", seat, &[n])?,
@@ -128,6 +129,7 @@ fn observation_buffers<'a>(
         critic: writable("critic", critic, &[n, encode::CRITIC_FEATURES])?,
         partner_target: writable("partner_target", partner_target, &[n])?,
         card_target: writable("card_target", card_target, &[n, 54])?,
+        potential: writable("potential", potential, &[n])?,
     })
 }
 
@@ -216,6 +218,7 @@ impl Tables {
         mut critic: PyReadwriteArray2<'_, f32>,
         mut partner_target: PyReadwriteArray1<'_, i64>,
         mut card_target: PyReadwriteArray2<'_, i64>,
+        mut potential: PyReadwriteArray1<'_, f32>,
     ) -> PyResult<()> {
         let buffers = observation_buffers(
             self.inner.len(),
@@ -228,6 +231,7 @@ impl Tables {
             &mut critic,
             &mut partner_target,
             &mut card_target,
+            &mut potential,
         )?;
         let inner = &self.inner;
         py.detach(|| inner.observe_into(buffers)).map_err(env_error)
@@ -245,7 +249,7 @@ impl Tables {
     #[allow(clippy::too_many_arguments)]
     #[pyo3(signature = (
         actions, seat, deal, tokens, n_tokens, state, mask, critic, partner_target,
-        card_target, done, reward, parts, entries, hold=None
+        card_target, potential, done, reward, parts, entries, hold=None
     ))]
     fn step_into(
         &mut self,
@@ -260,6 +264,7 @@ impl Tables {
         mut critic: PyReadwriteArray2<'_, f32>,
         mut partner_target: PyReadwriteArray1<'_, i64>,
         mut card_target: PyReadwriteArray2<'_, i64>,
+        mut potential: PyReadwriteArray1<'_, f32>,
         mut done: PyReadwriteArray1<'_, bool>,
         mut reward: PyReadwriteArray2<'_, f32>,
         mut parts: PyReadwriteArray3<'_, f32>,
@@ -283,6 +288,7 @@ impl Tables {
             &mut critic,
             &mut partner_target,
             &mut card_target,
+            &mut potential,
         )?;
         let result = result_buffers(n, &mut done, &mut reward, &mut parts, &mut entries)?;
         let inner = &mut self.inner;
@@ -312,6 +318,7 @@ impl Tables {
         mut critic: PyReadwriteArray2<'_, f32>,
         mut partner_target: PyReadwriteArray1<'_, i64>,
         mut card_target: PyReadwriteArray2<'_, i64>,
+        mut potential: PyReadwriteArray1<'_, f32>,
         mut done: PyReadwriteArray1<'_, bool>,
         mut reward: PyReadwriteArray2<'_, f32>,
         mut parts: PyReadwriteArray3<'_, f32>,
@@ -329,6 +336,7 @@ impl Tables {
             &mut critic,
             &mut partner_target,
             &mut card_target,
+            &mut potential,
         )?;
         let result = result_buffers(n, &mut done, &mut reward, &mut parts, &mut entries)?;
         let inner = &mut self.inner;

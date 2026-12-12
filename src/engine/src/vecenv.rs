@@ -157,6 +157,9 @@ pub struct Observations {
     pub partner_target: Vec<i64>,
     /// 54 per table: 1 to 3 if that other seat holds the card, else 0.
     pub card_target: Vec<i64>,
+    /// The potential of the seat to act, in points (spec 038, readings 6
+    /// and 7): for training only, it reads the true teams.
+    pub potential: Vec<f32>,
 }
 
 /// What a step gives back, one row per table.
@@ -251,6 +254,7 @@ pub struct ObservationBuffers<'a> {
     pub critic: &'a mut [f32],
     pub partner_target: &'a mut [i64],
     pub card_target: &'a mut [i64],
+    pub potential: &'a mut [f32],
 }
 
 /// The result arrays of one step as slices to write into: the same layout
@@ -275,6 +279,7 @@ impl ObservationBuffers<'_> {
             ("critic", self.critic.len(), CRITIC_FEATURES),
             ("partner_target", self.partner_target.len(), 1),
             ("card_target", self.card_target.len(), 54),
+            ("potential", self.potential.len(), 1),
         ];
         check_sizes(&sizes, tables)
     }
@@ -317,6 +322,7 @@ struct ObservationRow<'a> {
     critic: &'a mut [f32],
     partner_target: &'a mut i64,
     card_target: &'a mut [i64],
+    potential: &'a mut f32,
 }
 
 /// Writes the observation of the seat to act at a table.
@@ -338,6 +344,7 @@ fn encode_table(table: &Table, row: ObservationRow<'_>) {
     for (target, place) in row.card_target.iter_mut().zip(cards) {
         *target = i64::from(place);
     }
+    *row.potential = encode::potential::potential(game, seat);
 }
 
 /// What a run of random steps did. See [`Tables::run_random`].
@@ -462,6 +469,7 @@ impl Tables {
                 out.critic.par_chunks_mut(CRITIC_FEATURES),
                 out.partner_target.par_iter_mut(),
                 out.card_target.par_chunks_mut(54),
+                out.potential.par_iter_mut(),
             )
                 .into_par_iter()
                 .with_min_len(TABLES_PER_TASK)
@@ -477,6 +485,7 @@ impl Tables {
                         critic,
                         partner_target,
                         card_target,
+                        potential,
                     )| {
                         encode_table(
                             table,
@@ -490,6 +499,7 @@ impl Tables {
                                 critic,
                                 partner_target,
                                 card_target,
+                                potential,
                             },
                         );
                     },
@@ -613,6 +623,7 @@ impl Tables {
                     critic: &mut *observations.critic,
                     partner_target: &mut *observations.partner_target,
                     card_target: &mut *observations.card_target,
+                    potential: &mut *observations.potential,
                 },
                 ResultBuffers {
                     done: &mut *result.done,
@@ -653,6 +664,7 @@ impl Tables {
                 observations.critic.par_chunks_mut(CRITIC_FEATURES),
                 observations.partner_target.par_iter_mut(),
                 observations.card_target.par_chunks_mut(54),
+                observations.potential.par_iter_mut(),
             );
             let results = (
                 result.done.par_iter_mut(),
@@ -675,6 +687,7 @@ impl Tables {
                         critic,
                         partner_target,
                         card_target,
+                        potential,
                     ) = row;
                     // The action is a legal one: checked by `step_into`, or
                     // drawn from the legal set.
@@ -713,6 +726,7 @@ impl Tables {
                             critic,
                             partner_target,
                             card_target,
+                            potential,
                         },
                     );
                 });
@@ -867,6 +881,7 @@ impl Observations {
             critic: vec![0.0; tables * CRITIC_FEATURES],
             partner_target: vec![0; tables],
             card_target: vec![0; tables * 54],
+            potential: vec![0.0; tables],
         }
     }
 
@@ -881,6 +896,7 @@ impl Observations {
             critic: &mut self.critic,
             partner_target: &mut self.partner_target,
             card_target: &mut self.card_target,
+            potential: &mut self.potential,
         }
     }
 }

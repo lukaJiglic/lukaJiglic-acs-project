@@ -356,6 +356,7 @@ class MockEnv:
             "critic": np.concatenate([state, hidden], axis=1),
             "partner_target": partner.copy(),
             "card_target": location.copy(),
+            "potential": np.zeros(n, dtype=np.float32),  # spec 038: the mock has no card points
             "suit_order": np.zeros(n, dtype=np.int64),  # spec 034: the mock's suits stay as they are
         }
 

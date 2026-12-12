@@ -85,6 +85,7 @@ def test_c20_arrays_have_the_documented_shapes_and_types():
         "partner_target": ((n,), np.int64),
         "card_target": ((n, 54), np.int64),
         "suit_order": ((n,), np.int64),  # spec 034: the suit order of each row's seat, 0 to 23
+        "potential": ((n,), np.float32),  # spec 038: the acting seat's potential, training only
     }
     assert set(obs) == set(expected)
     for name, (shape, dtype) in expected.items():
@@ -371,7 +372,9 @@ def test_c22_observation_keys_shapes_types_and_ranges(kind):
         assert set(obs) == {
             "seat", "deal", "tokens", "n_tokens", "state", "mask", "critic", "partner_target", "card_target",
             "suit_order",  # spec 034
+            "potential",  # spec 038
         }
+        assert obs["potential"].shape == (n,) and obs["potential"].dtype == np.float32
         assert obs["seat"].shape == (n,) and obs["seat"].dtype == np.int64
         assert obs["deal"].shape == (n,) and obs["deal"].dtype == np.int64
         assert obs["tokens"].shape == (n, C.MAX_TOKENS, 5) and obs["tokens"].dtype == np.int16

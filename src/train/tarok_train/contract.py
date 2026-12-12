@@ -180,3 +180,4 @@ SCORE_PARTS = (
     "radelc",
 )
 N_SCORE_PARTS = len(SCORE_PARTS)
+DIFFERENCE_PART = SCORE_PARTS.index("difference")  # spec 038: its critic loss is a monitor
