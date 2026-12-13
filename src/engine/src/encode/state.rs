@@ -6,7 +6,9 @@
 //! seat" blocks have three: next, across, previous.
 //!
 //! The features read the public view and the observer's private view only.
-//! Block G2 (reserved rule slots) stays zero (reading 6 of spec 010). D3
+//! G1 holds the one-hot of the game's scoring toggles. Four G2 slots
+//! hold the play-changing toggles and the switch (spec 036, reading 13);
+//! the other nine stay zero. D3
 //! (barvni valat) is set only when the switch of [`crate::Rules`] is on
 //! and the declarer raised. A8 (the klop talon) and G3
 //! (radelci) are filled since spec 010.
@@ -19,6 +21,7 @@ use crate::contract::Contract;
 use crate::deal::Seat;
 use crate::game::{Game, Phase, PrivateView, PublicPartner, PublicView};
 use crate::points;
+use crate::rules::{KontraLevels, TarokDiscard, TrulaTrick};
 use crate::talon::{KINGS, TRULA};
 
 use super::inference::{self, Knowledge, TAROKS, suit_cards};
@@ -60,6 +63,7 @@ const F4: usize = 1222;
 const F5: usize = 1276;
 const F6: usize = 1330;
 const G1: usize = 1346;
+const G2: usize = 1365;
 const G3: usize = 1378;
 
 /// Sets the bit of each card, from `offset`.
@@ -273,10 +277,24 @@ pub fn write_state_views(public: PublicView<'_>, private: PrivateView<'_>, out: 
     write_inference(public, private, &known, out);
 
     // --- G: rules -----------------------------------------------------------
+    let rules = public.rules();
     let mut offset = G1;
-    for (_, chosen, options) in SCORING_TOGGLES {
-        out[offset + chosen] = 1.0;
+    for (name, _, options) in SCORING_TOGGLES {
+        let letter = rules.letter(name).expect("a scoring toggle");
+        out[offset + (letter as usize - 'a' as usize)] = 1.0;
         offset += options;
+    }
+    // G2 (spec 036, reading 13): S14 b, S18 b, S40 b and the switch.
+    let flags = [
+        rules.discard_taroks != TarokDiscard::Allowed,
+        rules.kontra_levels != KontraLevels::Four,
+        rules.trula_trick != TrulaTrick::PagatLast,
+        rules.extra_contracts,
+    ];
+    for (i, on) in flags.into_iter().enumerate() {
+        if on {
+            out[G2 + i] = 1.0;
+        }
     }
     // G3: each seat's radelci at the start of the deal / 3, capped at 1
     // (spec 010, criterion 31). They are public.

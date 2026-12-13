@@ -15,9 +15,10 @@
 //!
 //! The tests compare it with `Game::score` on random deals.
 
+use tarok_engine::rules::{KraljUltimo, MondInTrula, MondfangValue, Rounding, TrulaTrick};
 use tarok_engine::{Bonus, Card, CardSet, Contract, Game, Seat, Suit, Target, points};
 
-use super::{kralj, reference_winner};
+use super::{kralj, reference_winner_rules};
 
 /// The eight parts of one seat's entry, in the order of the spec: game,
 /// difference, trula, kralji, kralj ultimo, pagat ultimo, valat, mondfang.
@@ -86,6 +87,15 @@ pub fn second_score(game: &Game) -> Second {
     let tricks = public.tricks();
     assert_eq!(tricks.len(), 12, "the deal is over");
     let with_declarer = |seat: Seat| seat == declarer || Some(seat) == partner;
+    // Spec 036: the rules in force. Each value is applied below where its
+    // reading says.
+    let rules = public.rules();
+    let any_order = rules.trula_trick == TrulaTrick::AnyOrder;
+    let mondfang = if rules.mondfang == MondfangValue::TwentyOne {
+        -21
+    } else {
+        -20
+    };
 
     // --- The piles (criteria 21, 23-25, 29) -----------------------------
     let talon: Vec<Card> = public.talon().expect("the talon was shown").to_vec();
@@ -150,6 +160,12 @@ pub fn second_score(game: &Game) -> Second {
         if trick.cards.contains(&Card::SKIS)
             && let Some(position) = trick.cards.iter().position(|&c| c == Card::MOND)
         {
+            // S22 b (reading 5): not when the pagat takes this trick.
+            let taken_by = reference_winner_rules(trick.cards, any_order);
+            let pagat_takes_it = trick.cards[taken_by] == Card::PAGAT;
+            if rules.mond_in_trula == MondInTrula::NoMondfang && pagat_takes_it {
+                continue;
+            }
             mond_loser = Some(seat_at(trick.leader, position));
         }
     }
@@ -206,7 +222,13 @@ pub fn second_score(game: &Game) -> Second {
         } else {
             -value
         }) * times(Target::Game);
-        side[1] = nearest_five(declarer_points) * times(Target::Game);
+        // S25 b (reading 6): the exact difference.
+        let difference = if rules.rounding == Rounding::Exact {
+            i32::from(declarer_points) - 35
+        } else {
+            nearest_five(declarer_points)
+        };
+        side[1] = difference * times(Target::Game);
 
         // Trula: all three with one side. Kralji: all four with one side.
         let trula = [Card::SKIS, Card::MOND, Card::PAGAT];
@@ -248,7 +270,24 @@ pub fn second_score(game: &Game) -> Second {
         };
 
         let last = &tricks[11];
-        let taker = seat_at(last.leader, reference_winner(last.cards));
+        let taker = seat_at(last.leader, reference_winner_rules(last.cards, any_order));
+        // S15 b (reading 3): 25 and 50 when the declarer held the called
+        // king, found from the trick it was played to.
+        let declarer_held_king = called_king.is_some_and(|king| {
+            tricks.iter().any(|trick| {
+                trick
+                    .cards
+                    .iter()
+                    .position(|&c| c == king)
+                    .is_some_and(|at| seat_at(trick.leader, at) == declarer)
+            })
+        });
+        let (silent_ultimo, loud_ultimo) =
+            if rules.kralj_ultimo == KraljUltimo::DeclarerHigher && declarer_held_king {
+                (25, 50)
+            } else {
+                (10, 20)
+            };
         // Kralj ultimo: the called king in the last trick; the side that
         // wins the trick decides the sign (spec 005 criterion 38).
         let king_in_last = called_king.is_some_and(|king| last.cards.contains(&king));
@@ -262,15 +301,15 @@ pub fn second_score(game: &Game) -> Second {
                 announced(
                     sign,
                     king_in_last && with_declarer(taker),
-                    20,
+                    loud_ultimo,
                     Target::KraljUltimo,
                 )
             }
             None if king_in_last => {
                 if with_declarer(last.winner) {
-                    10
+                    silent_ultimo
                 } else {
-                    -10
+                    -silent_ultimo
                 }
             }
             None => 0,
@@ -313,7 +352,7 @@ pub fn second_score(game: &Game) -> Second {
             parts[seat.index()] = side;
         }
         if mond_loser == Some(seat) {
-            parts[seat.index()][7] = -20;
+            parts[seat.index()][7] = mondfang;
         }
     }
     Second {

@@ -1,4 +1,4 @@
-//! The JSON game record, first version (D59, narrowed by D120).
+//! The JSON game record, version 2 (D59, narrowed by D120; spec 036).
 //!
 //! A record holds what is needed to play a deal again: the seed of the
 //! cards, the dealer, the rules in force, and per decision the acting
@@ -8,14 +8,14 @@
 //!
 //! ```json
 //! {
-//!   "record_version": 1,
+//!   "record_version": 2,
 //!   "encoding_version": 1,
-//!   "engine_version": "0.5.1",
+//!   "engine_version": "0.6.0",
 //!   "seed": "42",
 //!   "dealer": 3,
 //!   "radelci": [0, 0, 0, 0],
 //!   "preset": "default",
-//!   "toggles": {"S15": "a", "S22": "a"},
+//!   "toggles": {"S14": "a", "S15": "a", "S6": "b"},
 //!   "decisions": [{"seat": 1, "legal": [0, 3, 4, 5, 6, 7], "chosen": 0}],
 //!   "entries": [0, 0, 0, 0],
 //!   "parts": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
@@ -37,6 +37,13 @@
 //! 0.4.0, is read with four zeros. `entries` are the paper entries; the
 //! tenth part is the +70 of a cancelled radelc in training (D117 B).
 //!
+//! **The rules (spec 036, criterion 9).** `preset` is "default",
+//! "pagat", "majority", "taroknet" or "custom". `toggles` holds every T0
+//! toggle of [`Rules::TOGGLES`] with its letter, the switch S6 included. A
+//! named preset must match its toggles. The replay plays under these
+//! rules. A record of version 1 held the nine scoring toggles of the
+//! Default; it reads as the Default.
+//!
 //! **Another engine version (D135).** `engine_version` names the engine
 //! that wrote the record. The rules can differ between versions, so a
 //! record of another version may not replay. The replay does not refuse it
@@ -54,9 +61,13 @@ use crate::action::Action;
 use crate::deal::Seat;
 use crate::encode::{self, ENCODING_VERSION, N_SCORE_PARTS, PRESET, SCORING_TOGGLES};
 use crate::game::{Game, Phase};
+use crate::rules::Rules;
 
 /// The version of this record format.
-pub const RECORD_VERSION: u32 = 1;
+pub const RECORD_VERSION: u32 = 2;
+
+/// The first version: the Default rules only (spec 006).
+pub const RECORD_VERSION_1: u32 = 1;
 
 /// One decision of a deal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -178,7 +189,65 @@ impl fmt::Display for RecordError {
 
 impl std::error::Error for RecordError {}
 
-/// The option letters of the scoring toggles in force.
+/// Every T0 toggle of `rules` with its letter (version 2).
+fn toggles_of(rules: Rules) -> BTreeMap<String, String> {
+    Rules::TOGGLES
+        .iter()
+        .map(|&id| {
+            let letter = rules.letter(id).expect("a listed toggle");
+            (id.to_string(), letter.to_string())
+        })
+        .collect()
+}
+
+/// The rules a record of version 2 names. Every toggle must be known, have
+/// a known letter and be present; the preset must be a known name and, if
+/// it is not "custom", match the toggles.
+fn rules_of(preset: &str, toggles: &BTreeMap<String, String>) -> Result<Rules, RecordError> {
+    let mut rules = Rules::DEFAULT;
+    for (name, letter) in toggles {
+        let Some(letters) = Rules::letters(name) else {
+            return Err(RecordError::Header(format!(
+                "toggle {name} is not known to this engine"
+            )));
+        };
+        let mut chars = letter.chars();
+        let one = match (chars.next(), chars.next()) {
+            (Some(one), None) if letters.contains(one) => one,
+            _ => {
+                return Err(RecordError::Header(format!(
+                    "toggle {name} has no value \"{letter}\""
+                )));
+            }
+        };
+        rules = rules
+            .with(name, one)
+            .map_err(|error| RecordError::Header(error.to_string()))?;
+    }
+    if let Some(name) = Rules::TOGGLES.iter().find(|&&id| !toggles.contains_key(id)) {
+        return Err(RecordError::Header(format!("toggle {name} is missing")));
+    }
+    if preset != "custom" {
+        let Some(named) = Rules::preset(preset) else {
+            return Err(RecordError::Header(format!(
+                "preset \"{preset}\" is not one of default, pagat, majority, taroknet or custom"
+            )));
+        };
+        if let Some(id) = Rules::TOGGLES
+            .iter()
+            .find(|&&id| named.letter(id) != rules.letter(id))
+        {
+            return Err(RecordError::Header(format!(
+                "preset \"{preset}\" does not match the toggles: {id} is \"{}\"",
+                toggles[*id]
+            )));
+        }
+    }
+    Ok(rules)
+}
+
+/// The option letters of the scoring toggles of the Default: what a
+/// record of version 1 must hold.
 fn toggles() -> BTreeMap<String, String> {
     SCORING_TOGGLES
         .iter()
@@ -198,19 +267,12 @@ impl Record {
         if game.phase() != Phase::Over {
             return Err(RecordError::NotFinished);
         }
-        // A record has no field for the rule switches (reading 10 of spec
-        // 010): a deal played with odprti berač and barvni valat switched
-        // on is refused, not recorded as a Default deal.
-        if game.public().rules() != crate::Rules::DEFAULT {
-            return Err(RecordError::Header(
-                "the deal was played with the switch for odprti berac and barvni valat on; \
-                 records hold Default deals only"
-                    .to_string(),
-            ));
-        }
+        // Any rules, the switch included (spec 036, criterion 9; the
+        // refusal of spec 010 reading 10 is gone).
+        let rules = game.public().rules();
         let dealer = game.public().dealer();
         let radelci = game.public().radelci();
-        let mut replay = Game::with_radelci(&crate::Deal::from_seed(seed), dealer, radelci);
+        let mut replay = Game::with_rules(&crate::Deal::from_seed(seed), dealer, radelci, rules);
         let mut decisions = Vec::new();
         for (index, action) in game.full().actions().enumerate() {
             let Some(seat) = replay.to_act() else {
@@ -248,8 +310,8 @@ impl Record {
             seed: seed.to_string(),
             dealer: dealer.index() as u8,
             radelci,
-            preset: PRESET.to_string(),
-            toggles: toggles(),
+            preset: rules.preset_name().to_string(),
+            toggles: toggles_of(rules),
             decisions,
             entries: rewards.entries,
             parts: rewards.entry_parts,
@@ -267,10 +329,16 @@ impl Record {
     /// does not replay, the error is [`RecordError::OtherEngine`] with both
     /// versions and the fault inside.
     pub fn replay(&self) -> Result<Game, RecordError> {
-        for (field, found, expected) in [
-            ("record_version", self.record_version, RECORD_VERSION),
-            ("encoding_version", self.encoding_version, ENCODING_VERSION),
-        ] {
+        if self.record_version != RECORD_VERSION && self.record_version != RECORD_VERSION_1 {
+            return Err(RecordError::Version {
+                field: "record_version",
+                found: self.record_version,
+                expected: RECORD_VERSION,
+            });
+        }
+        for (field, found, expected) in
+            [("encoding_version", self.encoding_version, ENCODING_VERSION)]
+        {
             if found != expected {
                 return Err(RecordError::Version {
                     field,
@@ -294,15 +362,39 @@ impl Record {
             })?;
         let dealer = Seat::new(self.dealer)
             .ok_or_else(|| RecordError::Header(format!("dealer {} is not a seat", self.dealer)))?;
+        let rules = if self.record_version == RECORD_VERSION_1 {
+            self.check_version_1()?;
+            Rules::DEFAULT
+        } else {
+            rules_of(&self.preset, &self.toggles)?
+        };
+
+        let same_engine = self.engine_version == crate::VERSION;
+        self.replay_decisions(seed, dealer, same_engine, rules)
+            .map_err(|error| {
+                if same_engine {
+                    error
+                } else {
+                    RecordError::OtherEngine {
+                        recorded: self.engine_version.clone(),
+                        running: crate::VERSION.to_string(),
+                        error: Box::new(error),
+                    }
+                }
+            })
+    }
+
+    /// A record of version 1 holds the Default: the preset "default" and
+    /// its nine scoring toggles.
+    fn check_version_1(&self) -> Result<(), RecordError> {
         if self.preset != PRESET {
             return Err(RecordError::Header(format!(
-                "preset \"{}\"; this engine plays \"{PRESET}\"",
+                "preset \"{}\"; a record of version 1 plays \"{PRESET}\"",
                 self.preset
             )));
         }
-        // The engine plays one set of rules. A record made under other
-        // toggles would replay to other entries, so it is refused here,
-        // with the toggle named.
+        // A record made under other toggles would replay to other
+        // entries, so it is refused here, with the toggle named.
         let in_force = toggles();
         for (name, option) in &in_force {
             match self.toggles.get(name) {
@@ -323,29 +415,23 @@ impl Record {
             .find(|name| !in_force.contains_key(*name))
         {
             return Err(RecordError::Header(format!(
-                "toggle {name} is not known to this engine"
+                "toggle {name} is not in a record of version 1"
             )));
         }
-
-        let same_engine = self.engine_version == crate::VERSION;
-        self.replay_decisions(seed, dealer, same_engine)
-            .map_err(|error| {
-                if same_engine {
-                    error
-                } else {
-                    RecordError::OtherEngine {
-                        recorded: self.engine_version.clone(),
-                        running: crate::VERSION.to_string(),
-                        error: Box::new(error),
-                    }
-                }
-            })
+        Ok(())
     }
 
-    /// The decisions played on the deal of `seed`, and the entries
-    /// compared. `strict` also compares the legal slots of every decision.
-    fn replay_decisions(&self, seed: u64, dealer: Seat, strict: bool) -> Result<Game, RecordError> {
-        let mut game = Game::with_radelci(&crate::Deal::from_seed(seed), dealer, self.radelci);
+    /// The decisions played on the deal of `seed` under `rules`, and the
+    /// entries compared. `strict` also compares the legal slots of every
+    /// decision.
+    fn replay_decisions(
+        &self,
+        seed: u64,
+        dealer: Seat,
+        strict: bool,
+        rules: Rules,
+    ) -> Result<Game, RecordError> {
+        let mut game = Game::with_rules(&crate::Deal::from_seed(seed), dealer, self.radelci, rules);
         for (index, decision) in self.decisions.iter().enumerate() {
             let Some(seat) = game.to_act() else {
                 return Err(RecordError::Mismatch {

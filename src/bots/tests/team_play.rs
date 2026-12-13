@@ -61,6 +61,7 @@ fn random_game(seed: u64, extra: bool) -> Game {
     let deal = Deal::from_seed(seed);
     let rules = Rules {
         extra_contracts: extra,
+        ..Rules::DEFAULT
     };
     let mut game = Game::with_rules(&deal, Seat::ALL[(seed % 4) as usize], [0; 4], rules);
     let mut bots: Vec<_> = (0..4)

@@ -15,7 +15,7 @@ use common::encoding::{block, card_bits, features, relative};
 use common::flow::{A, B, C, D, act, finish, play_scripted, whole_deal};
 use common::{court, tarok};
 use tarok_engine::encode::{self, observe};
-use tarok_engine::record::{Record, RecordError};
+use tarok_engine::record::Record;
 use tarok_engine::{
     Action, Card, CardSet, Contract, Deal, EventKind, Game, Phase, Rank, Rules, Seat, Suit, Target,
     trick,
@@ -23,6 +23,7 @@ use tarok_engine::{
 
 const ON: Rules = Rules {
     extra_contracts: true,
+    ..Rules::DEFAULT
 };
 
 fn on(deal: &Deal) -> Game {
@@ -152,7 +153,8 @@ fn c46_slots_10_11_and_89_never_legal_with_the_switch_off() {
 #[test]
 fn c46_c47_c51_with_the_switch_on() {
     // Slot 10 comes up in the bidding and the contract choice, slot 89 at
-    // the raise, slot 11 never. The G2 slots stay zero (reading 6).
+    // the raise, slot 11 never. G2 holds the switch in slot 1368 and
+    // nothing else (spec 036, reading 13, which replaces reading 6 here).
     let g2 = block("G2");
     let mut seen = [0u32; 2];
     let mut contracts = [0u32; 12];
@@ -168,7 +170,10 @@ fn c46_c47_c51_with_the_switch_on() {
             }
             if let Some(seat) = game.to_act() {
                 let observation = observe(game, seat);
-                assert!(observation.state[g2.clone()].iter().all(|&x| x == 0.0));
+                for slot in g2.clone() {
+                    let want = if slot == 1368 { 1.0 } else { 0.0 };
+                    assert_eq!(observation.state[slot], want, "slot {slot}");
+                }
             }
         });
         contracts[game.public().contract().unwrap().index()] += 1;
@@ -812,14 +817,14 @@ fn c58_barvni_valat_has_no_silent_valat_bonus_or_difference() {
 // --- Records ------------------------------------------------------------------
 
 #[test]
-fn a_record_holds_default_rules_only() {
-    // Reading 10 (spec 010 Results): a record has no field for the switch,
-    // so a deal played with it on is refused, not recorded wrongly.
+fn a_record_holds_the_switch() {
+    // Reading 10 (spec 010 Results) refused a deal with the switch on.
+    // Spec 036, criterion 9: a record of version 2 holds S6, and the deal
+    // replays under it.
     let game = random_deal(3, ON, |_| {});
-    assert!(matches!(
-        Record::of_game(3, &game),
-        Err(RecordError::Header(_))
-    ));
+    let record = Record::of_game(3, &game).expect("any rules are recorded");
+    assert_eq!(record.toggles["S6"], "a");
+    assert_eq!(record.replay().as_ref(), Ok(&game));
 }
 
 #[test]

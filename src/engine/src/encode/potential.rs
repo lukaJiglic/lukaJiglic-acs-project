@@ -12,11 +12,16 @@
 //! then own − mean of the other three. With a partner that is ±(2/3)·L; in
 //! a solo the declarer gets L and each defender −L/3. It is in points;
 //! the trainer multiplies by w / 50. The four potentials sum to zero.
+//!
+//! Under the rules (spec 036, reading 18): the lead is not rounded, so S25
+//! changes nothing. Under S26 b the partner enters L / 2, as it writes half.
+//! Solo brez counts its lead under both values of S31.
 
 use crate::contract::Contract;
 use crate::deal::Seat;
 use crate::game::Game;
 use crate::points::thirds;
+use crate::rules::PartnerShare;
 
 /// Card points decide the score of the contract.
 pub fn counts_card_points(contract: Contract) -> bool {
@@ -63,7 +68,20 @@ pub fn potential(game: &Game, seat: Seat) -> f32 {
         return 0.0;
     }
     let full = game.full();
-    let entry = |s: Seat| if full.on_declarer_side(s) { l } else { 0.0 };
+    let declarer = game.public().declarer();
+    let partner_share = match game.public().rules().partner_share {
+        PartnerShare::Same => 1.0,
+        PartnerShare::Half => 0.5,
+    };
+    let entry = |s: Seat| {
+        if Some(s) == declarer {
+            l
+        } else if full.on_declarer_side(s) {
+            l * partner_share
+        } else {
+            0.0
+        }
+    };
     let total: f64 = Seat::ALL.iter().map(|&s| entry(s)).sum();
     let own = entry(seat);
     (own - (total - own) / 3.0) as f32

@@ -117,7 +117,7 @@ All features are 0 or 1 unless a divisor is given. "Per seat" means four entries
 | F6 derived counts | 16 | 1330–1345 | taroks unseen / 22 (1); unseen per suit / 8 (4); king unseen (4); škis, mond, pagat unseen (3); card points unseen / 70 (1); most taroks each other seat can still hold / 12 (3) |
 | **G. Rules and session** | **36** | | |
 | G1 scoring toggles (D47) | 19 | 1346–1364 | S15 (2), S22 (2), S25 (2), S26 (2), S28 (2), S29 (2), S31 (2), S32 (3), S33 (2), one-hot each |
-| G2 reserved rule slots | 13 | 1365–1377 | for the later rule vector (D20) |
+| G2 rule slots | 13 | 1365–1377 | 1365 S14 b, 1366 S18 b, 1367 S40 b, 1368 the switch of odprti berač and barvni valat; 1369–1377 reserved (D20; spec 036, reading 13) |
 | G3 radelci per seat / 3, capped | 4 | 1378–1381 | see open point C |
 | **Total** | **1382** | | flat features 919, exact inference bits 463 |
 
@@ -132,7 +132,7 @@ This is larger than the roughly 620 features sketched in research/06, because D3
 
 Spec 006 found places where sections 3 to 7 left a detail open. The user fixed each one (Batch 12). No size and no id changes. The code marks each place with "Reading B12-n".
 
-- **G1.** The engine has no toggles yet. The 19 bits hold the one-hot of the Default preset's values.
+- **G1.** The 19 bits hold the one-hot of the game's scoring toggles. Before spec 036 the engine had no toggles and wrote the Default preset's values; a game on the Default writes the same bits as before.
 - **Critic, true partner seat.** The declarer's true partner, relative to the observing seat, like B6. Zero if there is none.
 - **Partner target.** "None" when the acting seat has no single team-mate: the declarer alone, an opponent in a one-against-three game, every seat during the bidding. The loss skips these decisions. An opponent in a two-against-two game has the other opponent as target.
 - **F5.** Every own card that no unseen card of its suit beats. King and queen in hand: both.
@@ -176,8 +176,8 @@ Both come with one switch (`Rules::extra_contracts`), off in the Default preset,
 
 - **Odprti berač.** Bid and chosen with slot 10, played like berač. After the first trick the declarer's hand is laid open: one token `HAND_SHOWN` (267) with the declarer's seat and trick 1 (reading 7). From then on F3 of the declarer's seat holds its remaining cards and F2 every other card. The cards stay unseen in F4.
 - **Barvni valat.** Reached by slot 89, never by a bid (slot 11 stays never legal). Slot 89 is legal for the declarer of solo tri, dve or ena as the first action of the round (reading 8). It writes token 158 with the declarer's seat and sets D3. The talon stays shown and the packet stays taken. The round goes on with kontra on the game only.
-- **G2.** The rule slots stay zero with the switch on too (reading 6).
-- **Records.** A game record has no field for the switch. A deal played with it on is refused.
+- **G2.** Slot 1368 is 1 when the switch is on (spec 036, reading 13, which replaces reading 6).
+- **Records.** A game record of version 2 holds the switch as S6 (spec 036, criterion 9). A deal played with it on is recorded and replays.
 
 ## 5. Actions (160 slots)
 
@@ -259,6 +259,7 @@ Kontra and radelc doubling multiply the parts they apply to. The engine emits `r
 - Amended on 2026-11-24 with deal flow B (spec 009): the readings of section 4b. Tokens 146 to 156, slots 77 to 88, the phase entry 5 and block D1 and D2 are in use. The version stays 1.
 - Amended on 2026-11-29 with deal flow C (spec 010): the readings of section 4c, and the rounding bound of section 4 names the largest part too. Tokens 213 to 266, blocks A8 and G3, and score parts 8 and 9 are in use. The version stays 1.
 - Amended on 2026-11-30 with odprti berač and barvni valat (spec 010, criteria 46 to 60): section 4d. Token 158 and 267, slot 89 and block D3 get a meaning, used only with the switch on. The version stays 1.
+- Amended on 2026-12-13 with the T0 rule toggles (spec 036): G1 holds the game's scoring toggles, and G2 slots 1365 to 1368 hold S14 b, S18 b, S40 b and the switch. A game on the Default writes the same state as before. The version stays 1.
 - The Rust engine exports the sizes (288, 1382, 160, 128, and 10 score parts) as constants; a test on each side checks them against this file.
 - Version 2 (spec 034, D238): section 9a. The arrays of this document are version 1. A checkpoint and a weight file say which version their network reads. Game records stay version 1: they hold actions, not observations.
 

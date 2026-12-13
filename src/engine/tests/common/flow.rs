@@ -4,7 +4,8 @@
 //! play, and D deals. With seat 3 as the dealer, A is seat 0.
 
 use tarok_engine::{
-    Action, Bonus, Card, CardSet, Contract, Deal, Game, Packet, Phase, Rank, Seat, Suit, Target,
+    Action, Bonus, Card, CardSet, Contract, Deal, Game, Packet, Phase, Rank, Rules, Seat, Suit,
+    Target,
 };
 
 use super::{court, kralj, pip, tarok};
@@ -362,7 +363,16 @@ fn play_random_with(
     speak: bool,
     mut before: impl FnMut(&Game),
 ) -> Game {
-    play_random_full(seed, dealer, [0; 4], choices, speak, false, &mut before)
+    play_random_full(
+        seed,
+        dealer,
+        [0; 4],
+        choices,
+        speak,
+        false,
+        Rules::DEFAULT,
+        &mut before,
+    )
 }
 
 /// As [`play_random_b`], on the whole ladder of spec 010: klop, berač,
@@ -375,9 +385,21 @@ pub fn play_random_c(
     choices: &[u8],
     mut before: impl FnMut(&Game),
 ) -> Game {
-    play_random_full(seed, dealer, radelci, choices, true, true, &mut before)
+    play_random_full(
+        seed,
+        dealer,
+        radelci,
+        choices,
+        true,
+        true,
+        Rules::DEFAULT,
+        &mut before,
+    )
 }
 
+// Eight arguments: each of the callers sets a different one (spec 036
+// added the rules).
+#[allow(clippy::too_many_arguments)]
 fn play_random_full(
     seed: u64,
     dealer: Seat,
@@ -385,9 +407,10 @@ fn play_random_full(
     choices: &[u8],
     speak: bool,
     flow_c: bool,
+    rules: Rules,
     before: &mut dyn FnMut(&Game),
 ) -> Game {
-    let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, radelci);
+    let mut game = Game::with_rules(&Deal::from_seed(seed), dealer, radelci, rules);
     let mut script = if speak {
         Vec::new()
     } else {
@@ -497,6 +520,35 @@ pub fn seeded_game_b_with(seed: u64, before: impl FnMut(&Game)) -> Game {
 /// the seed and the radelci only.
 pub fn seeded_game_c(seed: u64, radelci: [u8; 4]) -> Game {
     seeded_game_c_with(seed, radelci, |_| {})
+}
+
+/// As [`seeded_game_c`], under `rules` (spec 036). The same seed takes
+/// the same choices; under other rules they may pick other actions.
+pub fn seeded_game_c_rules(seed: u64, radelci: [u8; 4], rules: Rules) -> Game {
+    let choices = seed_choices(seed);
+    let dealer = Seat::ALL[(seed % 4) as usize];
+    play_random_full(
+        seed,
+        dealer,
+        radelci,
+        &choices,
+        true,
+        true,
+        rules,
+        &mut |_| {},
+    )
+}
+
+fn seed_choices(seed: u64) -> Vec<u8> {
+    let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    (0..191)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 24) as u8
+        })
+        .collect()
 }
 
 /// As [`seeded_game_c`]; `before` sees the game before each action.

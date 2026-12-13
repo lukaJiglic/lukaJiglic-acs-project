@@ -7,11 +7,14 @@
 //!   and solo dve, six of one in ena and solo ena.
 //! - The declarer takes one packet and then puts down the same number of
 //!   cards. Kings and the trula (škis, mond, pagat) may never be put down.
-//!   Other taroks may (S14 a); a discarded tarok is shown to all.
+//!   Other taroks may (S14 a); a discarded tarok is shown to all. Under
+//!   S14 b a tarok may go only when no other card may (spec 036,
+//!   reading 2).
 
 use crate::action::Packet;
 use crate::card::{Card, Rank, Suit};
 use crate::cardset::CardSet;
+use crate::rules::TarokDiscard;
 
 /// Cards in the talon.
 pub const TALON_SIZE: usize = 6;
@@ -47,9 +50,22 @@ pub fn packet_cards(talon: &[Card; TALON_SIZE], size: usize, packet: Packet) -> 
     talon.get(first..first.checked_add(size)?)
 }
 
-/// The cards of a hand that may be discarded.
+/// The cards of a hand that may be discarded under S14 a, the Default.
 pub const fn discardable(hand: CardSet) -> CardSet {
     hand.difference(NEVER_DISCARDED)
+}
+
+/// The cards of a hand that may be discarded under a value of S14. Under
+/// b a tarok may go only when the hand holds no suit card but kings
+/// (spec 036, reading 2). A discard is one card per action, so this is
+/// asked again before each card.
+pub const fn discardable_under(hand: CardSet, rule: TarokDiscard) -> CardSet {
+    let free = discardable(hand);
+    let suit_cards = free.difference(CardSet::TAROKS);
+    match rule {
+        TarokDiscard::OnlyForced if !suit_cards.is_empty() => suit_cards,
+        _ => free,
+    }
 }
 
 #[cfg(test)]

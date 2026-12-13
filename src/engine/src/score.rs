@@ -54,6 +54,9 @@ use crate::contract::Contract;
 use crate::deal::Seat;
 use crate::play::Trick;
 use crate::points;
+use crate::rules::{
+    KraljUltimo, MondInTrula, PartnerShare, RadelcCancel, RadelcTriggers, Rules, SoloBrez,
+};
 use crate::talon::{KINGS, TRULA};
 
 /// Silent trula and silent kralji.
@@ -61,6 +64,8 @@ pub const SILENT_TRULA: i32 = 10;
 pub const SILENT_KRALJI: i32 = 10;
 /// Silent kralj ultimo.
 pub const SILENT_KRALJ_ULTIMO: i32 = 10;
+/// Silent kralj ultimo under S15 b when the declarer held the king.
+pub const SILENT_KRALJ_ULTIMO_DECLARER: i32 = 25;
 /// Silent pagat ultimo.
 pub const SILENT_PAGAT_ULTIMO: i32 = 25;
 /// Silent valat: all twelve tricks.
@@ -72,6 +77,8 @@ pub const ANNOUNCED_TRULA: i32 = 20;
 pub const ANNOUNCED_KRALJI: i32 = 20;
 /// Announced kralj ultimo.
 pub const ANNOUNCED_KRALJ_ULTIMO: i32 = 20;
+/// Announced kralj ultimo under S15 b when the declarer held the king.
+pub const ANNOUNCED_KRALJ_ULTIMO_DECLARER: i32 = 50;
 /// Announced pagat ultimo.
 pub const ANNOUNCED_PAGAT_ULTIMO: i32 = 50;
 /// Announced valat.
@@ -97,7 +104,8 @@ pub struct ScoreParts {
     /// Plus the game value for a win, minus it for a loss. Times 2, 4, 8
     /// or 16 under a kontra on the game.
     pub game: i32,
-    /// Card points minus 35, rounded to the nearest 5. Negative in a loss.
+    /// Card points minus 35, rounded to the nearest 5 under S25 a, exact
+    /// under S25 b. Negative in a loss.
     /// Multiplied with the game.
     pub difference: i32,
     /// The four bonuses: silent, or announced and then times its own
@@ -258,6 +266,18 @@ pub const fn rounded_difference(points: u8) -> i32 {
     (exact + 2).div_euclid(5) * 5
 }
 
+/// Card points minus 35 under a value of S25: rounded to 5 under a, exact
+/// under b (spec 036, reading 6).
+pub const fn difference_under(points: u8, rounding: crate::rules::Rounding) -> i32 {
+    rounding.apply(points as i32 - 35)
+}
+
+/// The count of a pile in thirds, rounded once as `points::count` does.
+const fn count_of_thirds(thirds: u16) -> u8 {
+    debug_assert!(thirds <= 210, "a pile holds at most 210 thirds");
+    ((thirds + 1) / 3) as u8
+}
+
 /// The game part and the difference part for a normal contract and the
 /// pile of the declarer's side in thirds of a point (`points::thirds`).
 ///
@@ -270,6 +290,15 @@ pub const fn rounded_difference(points: u8) -> i32 {
 /// The difference is taken from the count, rounded once from the thirds
 /// as `points::count` does. `None` for a contract that is not normal.
 pub const fn game_and_difference(contract: Contract, thirds: u16) -> Option<(i32, i32)> {
+    game_and_difference_under(contract, thirds, crate::rules::Rounding::Nearest5)
+}
+
+/// [`game_and_difference`] under a value of S25.
+pub const fn game_and_difference_under(
+    contract: Contract,
+    thirds: u16,
+    rounding: crate::rules::Rounding,
+) -> Option<(i32, i32)> {
     let Some(value) = contract.game_value() else {
         return None;
     };
@@ -278,10 +307,7 @@ pub const fn game_and_difference(contract: Contract, thirds: u16) -> Option<(i32
     } else {
         -value
     };
-    // The count of `points::count`: at most 210 thirds, so it fits a u8.
-    debug_assert!(thirds <= 210, "a pile holds at most 210 thirds");
-    let points = ((thirds + 1) / 3) as u8;
-    Some((game, rounded_difference(points)))
+    Some((game, difference_under(count_of_thirds(thirds), rounding)))
 }
 
 /// What the scoring needs to know about a finished deal.
@@ -303,6 +329,8 @@ pub(crate) struct Outcome<'a> {
     pub round: &'a Round,
     /// Each seat's radelci at the start of the deal.
     pub radelci: [u8; 4],
+    /// The rules in force.
+    pub rules: Rules,
 }
 
 /// The seat that played `card` in a trick it is in.
@@ -375,7 +403,9 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     } else {
         // A kontra on the game multiplies the game value and the rounded
         // difference, and nothing else (criterion 26).
-        if let Some((game, difference)) = game_and_difference(outcome.contract, declarer_thirds) {
+        if let Some((game, difference)) =
+            game_and_difference_under(outcome.contract, declarer_thirds, outcome.rules.rounding)
+        {
             let times = announce::multiplier(round.level(Target::Game));
             side.game = game * times;
             side.difference = difference * times;
@@ -416,6 +446,23 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
             let king_in_it = outcome
                 .called_king
                 .is_some_and(|king| last.cards.contains(&king));
+            // S15 b (spec 036, reading 3): 25 silent and 50 announced when
+            // the declarer held the called king, its own or one taken
+            // from the talon; 10 and 20 when the partner held it.
+            let declarer_held_it = outcome.called_king.is_some_and(|king| {
+                outcome
+                    .tricks
+                    .iter()
+                    .find_map(|trick| player_of(trick, king))
+                    == Some(declarer)
+            });
+            let (silent_ultimo, loud_ultimo) = match outcome.rules.kralj_ultimo {
+                KraljUltimo::DeclarerHigher if declarer_held_it => (
+                    SILENT_KRALJ_ULTIMO_DECLARER,
+                    ANNOUNCED_KRALJ_ULTIMO_DECLARER,
+                ),
+                _ => (SILENT_KRALJ_ULTIMO, ANNOUNCED_KRALJ_ULTIMO),
+            };
             side.kralj_ultimo = if owner(Bonus::KraljUltimo).is_some() {
                 // Announced (criterion 21): +20 when the king is played to
                 // the last trick and the declarer's side takes that trick,
@@ -426,15 +473,15 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
                 announced(
                     true,
                     king_in_it && declarers_take_it,
-                    ANNOUNCED_KRALJ_ULTIMO,
+                    loud_ultimo,
                     Target::KraljUltimo,
                 )
             } else if !king_in_it {
                 0
             } else if declarers_take_it {
-                SILENT_KRALJ_ULTIMO
+                silent_ultimo
             } else {
-                -SILENT_KRALJ_ULTIMO
+                -silent_ultimo
             };
             // Pagat ultimo: the pagat in the last trick. The bonus follows
             // the side, as kralj ultimo does (D126): the declarer's side
@@ -468,19 +515,14 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
     // Mondfang: škis and mond in one trick. The mond's player pays, whoever
     // wins the trick, also to the partner's škis and in a trick the pagat
     // wins (S22 a, S30 a). A valat does not cancel it (D125), and no kontra
-    // multiplies it (spec 009, criterion 28).
-    for trick in outcome.tricks {
-        if trick.cards.contains(&Card::SKIS)
-            && let Some(player) = player_of(trick, Card::MOND)
-        {
-            parts[player.index()].mondfang = MONDFANG;
-        }
-    }
+    // multiplies it (spec 009, criterion 28). S22 b and S29: see
+    // [`charge_mondfang`].
+    charge_mondfang(&mut parts, outcome.tricks, outcome.rules);
     // The mond left in the talon and lost with it: the declarer pays. Not
     // in the declarer's valat, where the packets not taken are won
     // (D133); the set is then empty.
     if outcome.talon_with_opponents.contains(Card::MOND) {
-        parts[declarer.index()].mondfang = MONDFANG;
+        parts[declarer.index()].mondfang = outcome.rules.mondfang.entry();
     }
 
     for seat in Seat::ALL {
@@ -495,8 +537,8 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
         wins_on_card_points(declarer_thirds)
     };
     let won_on_a_card = side.valat == 0 && declarer_thirds == THIRDS_TO_WIN;
-    // Any valat, announced or silent, gives radelci (D164).
-    let gives = side.valat != 0;
+    // Any valat, announced or silent, gives radelci (D164), under S32 a.
+    let gives = side.valat != 0 && outcome.rules.radelc_triggers == RadelcTriggers::KlopHighValat;
     let mut score = apply_radelci(
         Score {
             parts,
@@ -509,9 +551,83 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
         Some(declarer),
         outcome.partner,
         gives,
+        outcome.rules,
     );
+    if outcome.rules.partner_share == PartnerShare::Half
+        && let Some(partner) = outcome.partner
+        && partner != declarer
+    {
+        let declarers = score.parts[declarer.index()];
+        score.parts[partner.index()] = halved(score.parts[partner.index()], declarers);
+    }
     charge_failed_claims(&mut score, round, declarer, on_declarer_side);
     score
+}
+
+/// S26 b (spec 036, reading 7, open point E): the partner writes half the
+/// declarer's entry, the mondfang left out, a half rounded away from zero.
+/// The radelc doubling is in `declarers` already. Each part is halved
+/// toward zero; what the rounding leaves goes into the first part that is
+/// not zero, in the order game, difference, the bonuses, valat. The
+/// partner keeps its own mondfang, radelc and failed claims.
+fn halved(own: ScoreParts, declarers: ScoreParts) -> ScoreParts {
+    let whole = declarers.entry() - declarers.mondfang;
+    let target = if whole >= 0 {
+        (whole + 1) / 2
+    } else {
+        -((-whole + 1) / 2)
+    };
+    let whole_parts = [
+        declarers.game,
+        declarers.difference,
+        declarers.trula,
+        declarers.kralji,
+        declarers.kralj_ultimo,
+        declarers.pagat_ultimo,
+        declarers.valat,
+    ];
+    let mut half = whole_parts.map(|part| part / 2);
+    let rest = target - half.iter().sum::<i32>();
+    // All parts zero means a whole of zero and nothing left over.
+    if let Some(first) = whole_parts.iter().position(|&part| part != 0) {
+        half[first] += rest;
+    }
+    let [
+        game,
+        difference,
+        trula,
+        kralji,
+        kralj_ultimo,
+        pagat_ultimo,
+        valat,
+    ] = half;
+    ScoreParts {
+        game,
+        difference,
+        trula,
+        kralji,
+        kralj_ultimo,
+        pagat_ultimo,
+        valat,
+        ..own
+    }
+}
+
+/// The mondfang of the tricks: the škis and the mond in one trick, the
+/// mond's player pays the value of S29. Under S22 b not in a trick the
+/// pagat takes as a trula trick (spec 036, reading 5).
+fn charge_mondfang(parts: &mut [ScoreParts; 4], tricks: &[Trick], rules: Rules) {
+    for trick in tricks {
+        if trick.cards.contains(&Card::SKIS)
+            && let Some(player) = player_of(trick, Card::MOND)
+        {
+            let pagat_takes_it = player_of(trick, Card::PAGAT) == Some(trick.winner);
+            if rules.mond_in_trula == MondInTrula::NoMondfang && pagat_takes_it {
+                continue;
+            }
+            parts[player.index()].mondfang = rules.mondfang.entry();
+        }
+    }
 }
 
 /// The failed-claim penalty (spec 032, D206, D210), after the radelci, so
@@ -574,6 +690,7 @@ pub(crate) fn apply_radelci(
     declarer: Option<Seat>,
     partner: Option<Seat>,
     gives: bool,
+    rules: Rules,
 ) -> Score {
     let mut radelci = score.radelci_after;
     match declarer {
@@ -581,7 +698,9 @@ pub(crate) fn apply_radelci(
             for seat in [Some(declarer), partner].into_iter().flatten() {
                 score.parts[seat.index()] = score.parts[seat.index()].doubled();
             }
-            if score.won {
+            // S33 b (spec 036, reading 11): the next game as declarer uses
+            // a radelc, won or lost.
+            if score.won || rules.radelc_cancel == RadelcCancel::NextGame {
                 radelci[declarer.index()] -= 1;
                 score.parts[declarer.index()].radelc = RADELC_CANCELLED;
             }
@@ -626,10 +745,16 @@ pub const fn klop_rounded(points: u8) -> i32 {
 /// The score of a klop (spec 010, criteria 11 to 14). `piles` are each
 /// seat's cards at the end, talon cards included; `tricks_won` how many
 /// tricks each seat took. Radelci as in [`apply_radelci`].
-pub(crate) fn score_klop(piles: [CardSet; 4], tricks_won: [usize; 4], radelci: [u8; 4]) -> Score {
+pub(crate) fn score_klop(
+    piles: [CardSet; 4],
+    tricks_won: [usize; 4],
+    radelci: [u8; 4],
+    rules: Rules,
+) -> Score {
     let mut parts = [ScoreParts::default(); 4];
     let points = piles.map(points::count);
-    let full = points.map(|p| p >= KLOP_FULL_POINTS);
+    // S28 (reading 8) and S25 (reading 6).
+    let full = points.map(|p| p >= rules.klop_full.from_points());
     let empty = tricks_won.map(|t| t == 0);
     let someone = full.iter().chain(empty.iter()).any(|&x| x);
     for seat in 0..4 {
@@ -640,7 +765,7 @@ pub(crate) fn score_klop(piles: [CardSet; 4], tricks_won: [usize; 4], radelci: [
         } else if someone {
             0
         } else {
-            klop_rounded(points[seat])
+            -rules.rounding.apply(points[seat] as i32)
         };
     }
     apply_radelci(
@@ -654,7 +779,8 @@ pub(crate) fn score_klop(piles: [CardSet; 4], tricks_won: [usize; 4], radelci: [
         },
         None,
         None,
-        true,
+        rules.radelc_triggers != RadelcTriggers::Off,
+        rules,
     )
 }
 
@@ -668,14 +794,16 @@ pub(crate) struct HighOutcome<'a> {
     pub declarer_pile: CardSet,
     pub round: &'a Round,
     pub radelci: [u8; 4],
+    pub rules: Rules,
 }
 
 /// The score of berač, solo brez, odprti berač, barvni valat or valat
 /// (spec 010, criteria 18, 21, 22 and 24). The declarer alone writes the
 /// flat value for a win, minus it for a loss, in the game part, times the
-/// kontra on the game (D162). No difference, no bonus. A mond lost to the
-/// škis in play costs 20 in solo brez only; a mond in the talon costs
-/// nothing.
+/// kontra on the game (D162). No bonus. No difference, but under S31 b
+/// solo brez adds one, as a normal contract of value 80 (spec 036,
+/// reading 9). A mond lost to the škis in play costs the S29 value (20 or
+/// 21) in solo brez only; a mond in the talon costs nothing.
 pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
     let contract = outcome.contract;
     let declarer = outcome.declarer;
@@ -700,13 +828,14 @@ pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
     let mut parts = [ScoreParts::default(); 4];
     parts[declarer.index()].game = if won { value } else { -value } * times;
     if contract == Contract::SoloBrez {
-        for trick in outcome.tricks {
-            if trick.cards.contains(&Card::SKIS)
-                && let Some(player) = player_of(trick, Card::MOND)
-            {
-                parts[player.index()].mondfang = MONDFANG;
-            }
+        // S31 b (spec 036, reading 9): 80 and the difference, as a normal
+        // contract of value 80, both times the kontra.
+        if outcome.rules.solo_brez == SoloBrez::PlusDifference {
+            let points = count_of_thirds(points::thirds(outcome.declarer_pile));
+            parts[declarer.index()].difference =
+                difference_under(points, outcome.rules.rounding) * times;
         }
+        charge_mondfang(&mut parts, outcome.tricks, outcome.rules);
     }
     apply_radelci(
         Score {
@@ -719,7 +848,8 @@ pub(crate) fn score_high(outcome: &HighOutcome<'_>) -> Score {
         },
         Some(declarer),
         None,
-        true,
+        outcome.rules.radelc_triggers == RadelcTriggers::KlopHighValat,
+        outcome.rules,
     )
 }
 

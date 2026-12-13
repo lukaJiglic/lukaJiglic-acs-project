@@ -349,7 +349,7 @@ def test_c21_a_record_made_in_python_replays_in_rust():
     seed, dealer = 77, 2
     entries, decisions, slots = tarok_env.play_deal(seed, dealer, list(range(100)))
     text = tarok_env.record_json(seed, dealer, slots)
-    assert f'"seed":"{seed}"' in text and '"record_version":1' in text
+    assert f'"seed":"{seed}"' in text and '"record_version":2' in text
     assert tarok_env.replay_record(text) == entries
     with pytest.raises(ValueError, match="decision 5"):
         broken = list(slots)

@@ -158,6 +158,13 @@ pub fn suit_cards() -> Vec<Card> {
 /// (`suit_high_to_low`, `taroks_low_to_high`), not by card index. Returns the
 /// position (0-3) in the order of play.
 pub fn reference_winner(cards: [Card; 4]) -> usize {
+    reference_winner_rules(cards, false)
+}
+
+/// [`reference_winner`] with S40 written in: `any_order` is S40 b, where
+/// the pagat takes a trick with the škis and the mond whatever the order
+/// (spec 036, reading 12).
+pub fn reference_winner_rules(cards: [Card; 4], any_order: bool) -> usize {
     let position_of = |wanted: Card| cards.iter().position(|&c| c == wanted);
 
     // Škis, mond and pagat in one trick: the pagat wins if it is the last
@@ -171,6 +178,9 @@ pub fn reference_winner(cards: [Card; 4]) -> usize {
             .unwrap();
         if cards[last_of_the_three] == Card::PAGAT {
             return last_of_the_three;
+        }
+        if any_order {
+            return position_of(Card::PAGAT).unwrap();
         }
     }
 
@@ -265,4 +275,31 @@ pub fn built_hands() -> [CardSet; 4] {
     let seat3: Vec<Card> = (5..=16).map(tarok).collect();
 
     [set(&seat0), set(&seat1), set(&seat2), set(&seat3)]
+}
+
+/// Spec 036, criterion 5: the four presets and 16 rule sets drawn from
+/// seed 36, each toggle's letter uniform, the switch off. Each with a label
+/// for failure messages.
+pub fn rule_sets() -> Vec<(String, tarok_engine::Rules)> {
+    use tarok_engine::Rules;
+    let mut sets: Vec<(String, Rules)> = Rules::PRESETS
+        .iter()
+        .map(|name| (name.to_string(), Rules::preset(name).unwrap()))
+        .collect();
+    let mut state: u64 = 36u64.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    let mut below = |n: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % n as u64) as usize
+    };
+    for i in 0..16 {
+        let mut rules = Rules::DEFAULT;
+        for id in &Rules::TOGGLES[1..] {
+            let letters: Vec<char> = Rules::letters(id).unwrap().chars().collect();
+            rules = rules.with(id, letters[below(letters.len())]).unwrap();
+        }
+        sets.push((format!("drawn {i}: {rules}"), rules));
+    }
+    sets
 }

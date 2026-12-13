@@ -13,9 +13,13 @@
 //!
 //! The tests compare it with `Game::score` on random deals.
 
-use tarok_engine::{Card, CardSet, Contract, Game, Seat, Target, points};
+use tarok_engine::rules::{
+    KlopFull, MondInTrula, MondfangValue, PartnerShare, RadelcCancel, RadelcTriggers, Rounding,
+    SoloBrez, TrulaTrick,
+};
+use tarok_engine::{Card, CardSet, Contract, Game, Rules, Seat, Target, points};
 
-use super::reference_winner;
+use super::reference_winner_rules;
 use super::second_scorer::{second_score, wins_on_points};
 
 /// The ten parts of one seat, in the order of `docs/encoding.md` section
@@ -46,11 +50,35 @@ fn seat_at(leader: Seat, position: usize) -> Seat {
 
 /// The winner of each finished trick, found from the cards.
 fn winners(game: &Game) -> Vec<Seat> {
+    let any_order = game.public().rules().trula_trick == TrulaTrick::AnyOrder;
     game.public()
         .tricks()
         .iter()
-        .map(|trick| seat_at(trick.leader, reference_winner(trick.cards)))
+        .map(|trick| seat_at(trick.leader, reference_winner_rules(trick.cards, any_order)))
         .collect()
+}
+
+/// Spec 036, S32 (reading 10): does this deal give every seat a radelc?
+/// `klop` for a klop, `other` for a high contract or a valat.
+fn gives(rules: Rules, klop: bool, other: bool) -> bool {
+    match rules.radelc_triggers {
+        RadelcTriggers::KlopHighValat => klop || other,
+        RadelcTriggers::KlopOnly => klop,
+        RadelcTriggers::Off => false,
+    }
+}
+
+/// Spec 036, S33 (reading 11): does the declarer's game use a radelc?
+fn uses_radelc(rules: Rules, won: bool) -> bool {
+    won || rules.radelc_cancel == RadelcCancel::NextGame
+}
+
+/// The mondfang under S29 (spec 036).
+fn mondfang_value(rules: Rules) -> i32 {
+    match rules.mondfang {
+        MondfangValue::Twenty => -20,
+        MondfangValue::TwentyOne => -21,
+    }
 }
 
 /// The multiple of 5 nearest to `points`, found by trying them all. A
@@ -111,7 +139,13 @@ fn klop(game: &Game, start: [u8; 4]) -> SecondC {
     assert_eq!(all.len(), 54, "every card is in a pile");
     let pts = piles.map(points::count);
 
-    let full = |seat: usize| pts[seat] >= 35;
+    let rules = public.rules();
+    // S28 (reading 8): a seat is full at 35 or more under b, more than 35
+    // under a.
+    let full = |seat: usize| match rules.klop_full {
+        KlopFull::AtLeast35 => pts[seat] >= 35,
+        KlopFull::MoreThan35 => pts[seat] > 35,
+    };
     let empty = |seat: usize| won[seat] == 0;
     let any_extreme = (0..4).any(|s| full(s) || empty(s));
 
@@ -129,8 +163,12 @@ fn klop(game: &Game, start: [u8; 4]) -> SecondC {
                 0
             }
         } else {
-            // Criterion 13.
-            -nearest_five(pts[seat])
+            // Criterion 13; S25 b (reading 6): exact.
+            if rules.rounding == Rounding::Exact {
+                -i32::from(pts[seat])
+            } else {
+                -nearest_five(pts[seat])
+            }
         };
         if entry == 70 && start[seat] >= 1 {
             // Criterion 30, D161: doubled, one radelc cancelled, +70 in
@@ -142,9 +180,11 @@ fn klop(game: &Game, start: [u8; 4]) -> SecondC {
             parts[seat][8] = entry;
         }
     }
-    // Criterion 26: every seat gets a radelc after a klop.
-    for r in &mut radelci {
-        *r += 1;
+    // Criterion 26: every seat gets a radelc after a klop (S32 a and b).
+    if gives(rules, true, false) {
+        for r in &mut radelci {
+            *r += 1;
+        }
     }
     SecondC {
         parts,
@@ -159,6 +199,8 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
     let tricks = public.tricks();
     let winners = winners(game);
     let declarer_tricks = winners.iter().filter(|&&w| w == declarer).count();
+    let rules = public.rules();
+    let mut difference = 0;
 
     let mut parts = [[0; 10]; 4];
     let (value, won) = match contract {
@@ -189,8 +231,29 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
                 if trick.cards.contains(&Card::SKIS)
                     && let Some(position) = trick.cards.iter().position(|&c| c == Card::MOND)
                 {
-                    parts[seat_at(trick.leader, position).index()][7] = -20;
+                    // S22 b: not when the pagat takes the trick.
+                    let any_order = rules.trula_trick == TrulaTrick::AnyOrder;
+                    let taken_by = reference_winner_rules(trick.cards, any_order);
+                    if rules.mond_in_trula == MondInTrula::NoMondfang
+                        && trick.cards[taken_by] == Card::PAGAT
+                    {
+                        continue;
+                    }
+                    parts[seat_at(trick.leader, position).index()][7] = mondfang_value(rules);
                 }
+            }
+            // S31 b (reading 9): 80 and the difference, as a normal
+            // contract of value 80.
+            if rules.solo_brez == SoloBrez::PlusDifference {
+                let exact = i32::from(points::count(pile)) - 35;
+                difference = if rules.rounding == Rounding::Exact {
+                    exact
+                } else {
+                    (-7..=7)
+                        .map(|k| 5 * k)
+                        .min_by_key(|m: &i32| (m - exact).abs())
+                        .unwrap()
+                };
             }
             (80, wins_on_points(pile))
         }
@@ -208,21 +271,26 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
     // Criterion 25a: the kontra on the game multiplies part 0.
     let times = kontra_times(public.kontra_level(Target::Game));
     let mut game_part = (if won { value } else { -value }) * times;
+    let mut difference_part = difference * times;
     let mut radelci = start;
     let d = declarer.index();
     // Criteria 27 and 28: a radelc doubles once; criterion 29: a win
-    // cancels one and adds +70 in part 9.
+    // cancels one and adds +70 in part 9 (S33 b: a loss too).
     if start[d] >= 1 {
         game_part *= 2;
-        if won {
+        difference_part *= 2;
+        if uses_radelc(rules, won) {
             radelci[d] -= 1;
             parts[d][9] = 70;
         }
     }
     parts[d][0] = game_part;
-    // Criterion 26.
-    for r in &mut radelci {
-        *r += 1;
+    parts[d][1] = difference_part;
+    // Criterion 26 (S32 a only).
+    if gives(rules, false, true) {
+        for r in &mut radelci {
+            *r += 1;
+        }
     }
     SecondC {
         parts,
@@ -262,14 +330,39 @@ fn normal(game: &Game, start: [u8; 4]) -> SecondC {
                 *part *= 2;
             }
         }
-        // Criterion 29.
-        if won {
+        // Criterion 29 (S33 b: a loss too).
+        if uses_radelc(public.rules(), won) {
             radelci[d] -= 1;
             parts[d][9] = 70;
         }
     }
-    // Criterion 26 with D164: any valat, announced or silent, won or lost.
-    if valat != 0 {
+    // S26 b (reading 7, open point E): the partner writes half of the
+    // declarer's entry without the mondfang, after the radelc, a half
+    // rounded away from zero. Split over the parts: each halved toward
+    // zero, the rest of the rounding in the first part the declarer has.
+    if public.rules().partner_share == PartnerShare::Half
+        && let Some(p) = partner.map(|p| p.index())
+        && p != d
+    {
+        let whole: i32 = parts[d][..7].iter().sum();
+        let half = if whole >= 0 {
+            (whole + 1) / 2
+        } else {
+            (whole - 1) / 2
+        };
+        let mut split = [0; 7];
+        for i in 0..7 {
+            split[i] = parts[d][i] / 2;
+        }
+        let rest = half - split.iter().sum::<i32>();
+        if let Some(i) = (0..7).find(|&i| parts[d][i] != 0) {
+            split[i] += rest;
+        }
+        parts[p][..7].copy_from_slice(&split);
+    }
+    // Criterion 26 with D164: any valat, announced or silent, won or lost
+    // (S32 a only).
+    if valat != 0 && gives(public.rules(), false, true) {
         for r in &mut radelci {
             *r += 1;
         }

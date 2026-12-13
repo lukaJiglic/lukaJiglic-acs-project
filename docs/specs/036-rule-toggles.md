@@ -1,6 +1,6 @@
 # 036 — the T0 rule toggles and the rules screen SC-07
 
-Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208).
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Part 1 built 2026-12-13 (Results); criterion 3 for the scoring values is Batch 60.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -215,4 +215,51 @@ What carries over to a final run from scratch, and what does not: the rules plan
 
 ## Results
 
-None yet.
+### Part 1: the rules in the engine (2026-12-13, ai-log row 12j)
+
+Built in `src/engine` on the Default-only engine 0.5.1; the crate is now 0.6.0. Parts 2 to 5 are not started.
+
+| # | Evidence | Result |
+|---|---|---|
+| 1 | `tests/rules_toggles.rs` (10 tests): the Default, the four presets, the text form both ways, unknown toggles and letters named in the error | pass |
+| 2 | every test of the engine, the bots, the binding, the WASM crate and Python passes under `Rules::DEFAULT`. `tests/golden/record_seed_42.json` differs from the version 1 file (kept as `record_seed_42_v1.json`) only in the header: record version, engine version, the four new toggles. Every decision, entry and part is the same. Existing tests edited, and why: the engine version 0.5.1 → 0.6.0 in `tests/record.rs`, `tests/flow_c.rs` and the WASM golden files (`parity.json`, `net-parity.json`: only the version string changed); the record version 1 → 2 in `tests/record.rs` (the toggle list) and `test_spec006.py`; the G2 check of `c46_c47_c51_with_the_switch_on` (reading 13); `a_record_holds_default_rules_only` (criterion 9); the arena files of `test_spec012.py` (below) | pass |
+| 3 | `tests/toggles_play.rs` (12 tests: S14; S18 in a normal and in the high contracts; S40 with its three cases) and `tests/toggles_scoring.rs` (16 tests: S15, S22, S25, S26, S28, S29, S31, S32, S33), each value with a case it changes and a case it leaves alone | pass |
+| 4 | the wrong rules below | 14 wrong rules, 14 caught |
+| 5 | `tests/toggles_properties.rs`: 20 rule sets (the four presets and 16 drawn from seed 36) × 2,000 deals. Every deal ends; 54 cards are conserved; the 70 points hold; the rewards sum to zero within the bound; every legal action maps to a slot of its phase; no kontra level passes the top of S18 | pass |
+| 6 | `tests/toggles_encoding.rs` (3 tests): per toggle, two games that differ only in it differ only in its G1 or G2 slots; `docs/encoding.md` amended (the G2 row of section 3, the G1 and G2 notes of section 4d, the switch notes, section 9) | pass |
+| 7 | `tests/flow_c_second_scorer.rs`, `second_scorer_agrees_under_every_rule_set`: 6,000 deals per rule set of criterion 5, every part and the radelci after the deal | pass |
+| 8 | `tests/toggles_potential.rs` (2 tests): S26 b halves the partner's share; S25 b and S31 b change nothing | pass |
+| 9 | `tests/toggles_record.rs` (6 tests): version 2, a round trip per rule set, the switch, a version 1 file read as the Default, a planted record whose toggles do not match its entries, bad headers named | pass |
+| 10 | `Cargo.toml` and `docs/architecture.md` at 0.6.0. The guard of D148 is `check_engine_version` in `train.py`, unchanged; its tests in `test_spec032.py` pass | pass |
+
+**Choices made while building** (no decision changed; for the user to read):
+
+- **Criterion 3, the scoring values: a departure, open for the user.** The criterion asks for a deal or scoring case written out by hand. The scoring tests (S15, S22, S25, S26, S28, S29, S31, S32, S33) do not write deals card by card. Each takes the first 25 seeded flow C deals that show the case, replays each under the Default and under the value with the same actions, and checks every part of every seat and the radelci against the reading. The play values (S14, S18, S40) have hands written out by hand. With one deal per case the S22 b wrong rule was caught only by the second scorer; with 25 the scenario test catches it too.
+- **S26 b, how the half is split over the parts.** Reading 7 and open point E fix the partner's entry: half the declarer's entry without the mondfang, after the radelc doubling, rounded away from zero. The parts need a split too. Each part is halved toward zero; what is left of the rounding goes into the declarer's first nonzero part in the order game, difference, trula, kralji, kralj ultimo, pagat ultimo, valat. The second scorer computes the partner's whole half on its own, but its split copies this rule: the split is a choice, not a reading.
+- **S15 b, who held the king.** "The declarer held the called king" is read from the trick in which the king was played: the declarer played it. That covers a king taken from the talon (D118).
+- **The failed-claim penalty under S26 b** (open point H, a): `charge_failed_claims` reads the declarer's value, so a partner's failed claim costs the declarer's full amount.
+- **`flow_c_extra.rs`, `c46_c47_c51_with_the_switch_on`.** It expected every G2 slot to be zero with the switch on (spec 010, reading 6). Reading 13 gives the switch slot 1368, so the test now expects slot 1368 at 1 and the rest at zero.
+- **`a_record_holds_default_rules_only`** (spec 010, reading 10) is now `a_record_holds_the_switch`: the deal is recorded and replays.
+- **The arena files of spec 012.** Two Python tests compare a match with arena files written on the running engine version. The arena was run again on 0.6.0 into `rule-v0-vs-random-1101-e060` and `rule-v0-vs-silent-random-1102-e060`. Every deal and every summary number equals the `-e051` files; each record differs only in its header (record version, engine version, the toggles). `test_spec012.py` now reads the `-e060` files.
+
+### Wrong rules (criterion 4)
+
+**14 wrong rules, each put into the code alone. 14 caught. None was missed.** How: as in spec 010. A copy of `src/engine` outside the repo, with `docs/encoding.md` next to it and its own target folder. One rule at a time, as a text replacement; the whole `cargo test`; the file restored after. The clean copy passes every test before the first rule and after the last. No rule failed to compile. This is the second run. The first (13 rules) was on the code before the review. There the S22 b rule was caught only by the second scorer, and nothing tested the kontra rule of the high contracts. The review fixes added 25 deals per scoring case, a test of S18 b in the high contracts and a kontra check in the property test; rule 4 is new. The second run used the code after the review, before the last comment-only edits.
+
+| # | Value | Wrong rule | Tests that failed |
+|---|---|---|---|
+| 1 | S14 b | A tarok may be discarded freely | `s14_b_keeps_taroks_while_a_suit_card_may_go`, `s14_discardable_under_each_value` |
+| 2 | S15 b | 25 and 50 when the partner held the called king | `s15_b_keeps_10_and_20_when_the_partner_held_the_king`, `s15_b_pays_25_and_50_when_the_declarer_held_the_king`, `second_scorer_agrees_under_every_rule_set` |
+| 3 | S18 b | Three kontra levels, not two | `s18_b_stops_at_re`, `s18_b_stops_at_re_in_the_high_contracts` |
+| 4 | S18 b | In the high contracts kontra goes on to mort under b | `every_rule_set_plays_whole_deals`, `s18_b_stops_at_re_in_the_high_contracts` |
+| 5 | S22 b | No mondfang in any trick with the trula | `s22_b_keeps_any_other_mondfang`, `second_scorer_agrees_under_every_rule_set` |
+| 6 | S25 b | The difference still rounded to 5 | `s25_b_writes_exact_klop_entries`, `s25_b_writes_the_exact_difference`, `second_scorer_agrees_under_every_rule_set` |
+| 7 | S26 b | A negative half rounded toward zero | `s26_b_the_partner_writes_half`, `second_scorer_agrees_under_every_rule_set` |
+| 8 | S28 a | Full at 35 under a | `s28_a_is_full_from_36`, `second_scorer_agrees_under_every_rule_set` |
+| 9 | S29 b | Mondfang -20 under b | `s29_b_the_mondfang_is_21`, `second_scorer_agrees_under_every_rule_set`, `the_toggles_must_match_the_entries` |
+| 10 | S31 b | The solo brez difference not times the kontra | `s31_b_solo_brez_adds_the_difference`, `second_scorer_agrees_under_every_rule_set` |
+| 11 | S32 b | A high contract gives radelci under b | `s32_who_gives_radelci`, `second_scorer_agrees_under_every_rule_set` |
+| 12 | S32 c | Klop gives radelci under c | `s32_who_gives_radelci`, `second_scorer_agrees_under_every_rule_set` |
+| 13 | S33 b | A lost game keeps its radelc under b | `s33_b_a_lost_game_uses_a_radelc`, `second_scorer_agrees_under_every_rule_set` |
+| 14 | S40 b | Under b a led pagat does not win the trula trick | `s40_b_in_normal_play`, `s40_winner_of_the_trick`, `second_scorer_agrees_under_every_rule_set` |
+

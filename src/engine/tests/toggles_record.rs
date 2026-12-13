@@ -1,0 +1,136 @@
+//! Spec 036, criterion 9: records of version 2 hold the preset name and
+//! every T0 toggle with its letter, the switch included. A record of
+//! version 1 reads as the Default. Any rules are recorded and replayed.
+
+mod common;
+
+use std::path::Path;
+
+use common::flow::seeded_game_c_rules;
+use common::rule_sets;
+use tarok_engine::record::{RECORD_VERSION, Record, RecordError};
+use tarok_engine::rules::MondfangValue;
+use tarok_engine::{Rules, Seat};
+
+fn header(record: &Record) -> String {
+    match record.replay() {
+        Err(RecordError::Header(why)) => why,
+        other => panic!("not a header error: {other:?}"),
+    }
+}
+
+#[test]
+fn the_version_is_2() {
+    assert_eq!(RECORD_VERSION, 2);
+}
+
+#[test]
+fn a_record_round_trips_under_each_preset_and_rule_set() {
+    for (label, rules) in rule_sets() {
+        for seed in 0..20u64 {
+            let game = seeded_game_c_rules(seed, [0, 1, 0, 2], rules);
+            let record = Record::of_game(seed, &game).unwrap_or_else(|e| panic!("{label}: {e}"));
+            assert_eq!(record.record_version, 2);
+            assert_eq!(record.preset, rules.preset_name(), "{label}");
+            assert_eq!(record.toggles.len(), Rules::TOGGLES.len());
+            for id in Rules::TOGGLES {
+                let letter = rules.letter(id).unwrap().to_string();
+                assert_eq!(record.toggles[id], letter, "{label}: {id}");
+            }
+            let text = record.to_json();
+            let parsed = Record::from_json(&text).unwrap();
+            assert_eq!(parsed, record);
+            let replayed = parsed
+                .replay()
+                .unwrap_or_else(|e| panic!("{label}, seed {seed}: {e}"));
+            assert_eq!(replayed.public().rules(), rules);
+            assert_eq!(replayed.score(), game.score(), "{label}, seed {seed}");
+            let pretty = Record::from_json(&record.to_json_pretty()).unwrap();
+            assert_eq!(pretty, record);
+        }
+    }
+    // The presets by name, a drawn set as "custom".
+    let names: Vec<String> = rule_sets()
+        .iter()
+        .map(|(_, rules)| rules.preset_name().to_string())
+        .collect();
+    assert_eq!(&names[..4], ["default", "pagat", "majority", "taroknet"]);
+    assert!(names[4..].iter().all(|name| name == "custom"), "{names:?}");
+}
+
+#[test]
+fn a_record_with_the_switch_on_replays() {
+    let rules = Rules::parse("S6=a").unwrap();
+    for seed in 0..50u64 {
+        let game = seeded_game_c_rules(seed, [0; 4], rules);
+        let record = Record::of_game(seed, &game).unwrap();
+        assert_eq!(record.toggles["S6"], "a");
+        assert_eq!(record.preset, "custom");
+        assert_eq!(record.replay().unwrap().score(), game.score());
+    }
+}
+
+#[test]
+fn a_version_1_file_reads_as_the_default() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/record_seed_42_v1.json");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let record = Record::from_json(&text).unwrap();
+    assert_eq!(record.record_version, 1);
+    assert_eq!(record.toggles.len(), 9);
+    // Written by engine 0.5.1: replayed as another engine version (D135).
+    let game = record.replay().expect("a version 1 record replays");
+    assert_eq!(game.public().rules(), Rules::DEFAULT);
+    assert_eq!(game.score().unwrap().entries(), record.entries);
+}
+
+#[test]
+fn the_toggles_must_match_the_entries() {
+    // A deal with a mondfang, recorded under the Default, then planted
+    // with S29 b and a custom preset: the replay writes −21 and fails.
+    let seed = (0..500u64)
+        .find(|&seed| {
+            let game = seeded_game_c_rules(seed, [0; 4], Rules::DEFAULT);
+            let score = game.score().unwrap();
+            Seat::ALL.iter().any(|&s| score.parts(s).mondfang != 0)
+        })
+        .expect("a deal with a mondfang");
+    let game = seeded_game_c_rules(seed, [0; 4], Rules::DEFAULT);
+    let mut planted = Record::of_game(seed, &game).unwrap();
+    planted.preset = "custom".to_string();
+    planted.toggles.insert("S29".to_string(), "b".to_string());
+    assert_eq!(
+        Rules::DEFAULT.with("S29", 'b').unwrap().mondfang,
+        MondfangValue::TwentyOne
+    );
+    assert!(matches!(planted.replay(), Err(RecordError::Entries { .. })));
+}
+
+#[test]
+fn bad_headers_are_refused_with_the_name() {
+    let game = seeded_game_c_rules(7, [0; 4], Rules::DEFAULT);
+    let record = Record::of_game(7, &game).unwrap();
+    assert!(record.replay().is_ok());
+
+    let mut unknown = record.clone();
+    unknown.toggles.insert("S99".to_string(), "a".to_string());
+    assert!(header(&unknown).contains("S99"));
+
+    let mut letter = record.clone();
+    letter.toggles.insert("S25".to_string(), "c".to_string());
+    let why = header(&letter);
+    assert!(why.contains("S25") && why.contains("\"c\""), "{why}");
+
+    let mut missing = record.clone();
+    missing.toggles.remove("S40");
+    assert!(header(&missing).contains("S40"));
+
+    let mut preset = record.clone();
+    preset.preset = "tournament".to_string();
+    assert!(header(&preset).contains("tournament"));
+
+    // A named preset whose toggles differ is refused, naming the toggle.
+    let mut mismatch = record.clone();
+    mismatch.toggles.insert("S14".to_string(), "b".to_string());
+    let why = header(&mismatch);
+    assert!(why.contains("default") && why.contains("S14"), "{why}");
+}

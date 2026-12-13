@@ -93,6 +93,7 @@ fn deal_with_search(
 fn c16_the_playout_bot_never_chooses_an_illegal_action() {
     let extra = Rules {
         extra_contracts: true,
+        ..Rules::DEFAULT
     };
     let mut counts = BTreeMap::new();
     for d in 0..1_000u64 {

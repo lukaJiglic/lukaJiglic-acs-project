@@ -13,6 +13,7 @@ use std::fmt;
 use crate::card::Card;
 use crate::cardset::CardSet;
 use crate::deal::{Deal, Seat};
+use crate::rules::TrulaTrick;
 use crate::{points, trick};
 
 /// Tricks in a deal.
@@ -74,6 +75,8 @@ pub struct PlayState {
     negative: bool,
     /// Barvni valat: taroks do not beat the led suit.
     colour: bool,
+    /// S40: when the pagat takes a trick with the škis and the mond.
+    trula: TrulaTrick,
     /// Klop: the talon cards, one given to each of the first six tricks.
     /// Only the first `n_gifts` entries count: 6 in klop, else 0.
     gifts: [Card; 6],
@@ -110,6 +113,7 @@ impl PlayState {
             tricks_done: 0,
             negative: false,
             colour: false,
+            trula: TrulaTrick::PagatLast,
             gifts: [NO_CARD; 6],
             n_gifts: 0,
         })
@@ -127,6 +131,13 @@ impl PlayState {
     /// play.
     pub fn colour(mut self) -> PlayState {
         self.colour = true;
+        self
+    }
+
+    /// The same play under a value of S40 (spec 036, reading 12). The
+    /// Default is a.
+    pub fn with_trula(mut self, trula: TrulaTrick) -> PlayState {
+        self.trula = trula;
         self
     }
 
@@ -205,7 +216,7 @@ impl PlayState {
         }
         let hand = self.hands[self.to_move().index()];
         if self.negative {
-            trick::legal_cards_negative(hand, self.current_trick())
+            trick::legal_cards_negative_under(hand, self.current_trick(), self.trula)
         } else {
             trick::legal_cards(hand, self.current_trick().first().copied())
         }
@@ -244,9 +255,9 @@ impl PlayState {
     fn finish_trick(&mut self) {
         let cards = self.table;
         let position = if self.colour {
-            trick::winner_colour(&cards)
+            trick::winner_colour_under(&cards, self.trula)
         } else {
-            trick::winner(&cards)
+            trick::winner_under(&cards, self.trula)
         };
         let winner = self.leader.plus(position);
         for card in cards {

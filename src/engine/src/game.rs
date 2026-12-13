@@ -364,7 +364,10 @@ impl Game {
             }
             Phase::Discard => {
                 if let Some(declarer) = self.declarer {
-                    legal = ActionSet::discards(talon::discardable(self.hand(declarer)));
+                    legal = ActionSet::discards(talon::discardable_under(
+                        self.hand(declarer),
+                        self.rules.discard_taroks,
+                    ));
                 }
             }
             Phase::Announcements => legal = self.round_actions(),
@@ -429,7 +432,9 @@ impl Game {
             // declarer.
             let level = self.round.level(Target::Game);
             let for_the_owner = announce::next_is_for_the_owner(level);
-            if level < announce::MORT && for_the_owner == (self.declarer == Some(seat)) {
+            if level < self.rules.kontra_levels.max_level()
+                && for_the_owner == (self.declarer == Some(seat))
+            {
                 legal.insert(Action::Kontra(Target::Game));
             }
             return legal;
@@ -475,7 +480,8 @@ impl Game {
             let level = self.round.level(target);
             // Kontra and sub by the other side, re and mort by the owner.
             let for_the_owner = announce::next_is_for_the_owner(level);
-            if level < announce::MORT && for_the_owner == (own_side == owner) {
+            if level < self.rules.kontra_levels.max_level() && for_the_owner == (own_side == owner)
+            {
                 legal.insert(Action::Kontra(target));
             }
         }
@@ -673,7 +679,8 @@ impl Game {
                         _ => self.dealer.next(),
                     };
                     let mut play = PlayState::new(self.hands, leader)
-                        .expect("four separate hands of twelve after the exchange");
+                        .expect("four separate hands of twelve after the exchange")
+                        .with_trula(self.rules.trula_trick);
                     if self.contract.is_some_and(Contract::is_negative) {
                         play = play.negative();
                     }
@@ -729,7 +736,12 @@ impl Game {
             for trick in play.trick_history() {
                 tricks_won[trick.winner.index()] += 1;
             }
-            return Some(score::score_klop(piles, tricks_won, self.radelci));
+            return Some(score::score_klop(
+                piles,
+                tricks_won,
+                self.radelci,
+                self.rules,
+            ));
         }
         let full = self.full();
         if contract.is_high() {
@@ -740,6 +752,7 @@ impl Game {
                 declarer_pile: full.declarer_pile(),
                 round: &self.round,
                 radelci: self.radelci,
+                rules: self.rules,
             }));
         }
         let talon_with_opponents = if full.talon_rest_won() {
@@ -757,6 +770,7 @@ impl Game {
             talon_with_opponents,
             round: &self.round,
             radelci: self.radelci,
+            rules: self.rules,
         }))
     }
 
@@ -847,6 +861,7 @@ impl Game {
                 let play = PlayState::new(self.hands, self.dealer.next())
                     .expect("four separate hands of twelve")
                     .negative()
+                    .with_trula(self.rules.trula_trick)
                     .with_gifts(self.talon);
                 self.play = Some(play);
                 self.phase = Phase::Play;

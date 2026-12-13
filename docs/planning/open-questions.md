@@ -70,6 +70,7 @@
 - 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
 - 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) answered, all as recommended (D289 to D291).
 - 2026-12-13: the control run (D289) evaluated. `tarok-c3` against the control: −0.07 (−0.33 to +0.19). Part 1's cost +0.39 for both, each on its own yardstick. The shaping showed no gain on D291's yardstick; the extra takes are consistent with it. Batch 59 answered (D292 to D294): team play paused; spec 036 part 1 next; its check run (part 5) starts from `tarok-c3`.
+- 2026-12-13: spec 036 part 1 built (engine 0.6.0, records version 2). Batch 60 asks about criterion 3's test method for the scoring values. Next: spec 036 part 2.
 
 ## Clarifications
 
@@ -86,6 +87,14 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 60 — spec 036: the test method for the scoring toggles (asked 2026-12-13)
+
+Criterion 3 asks for each value's test to be "a deal or a scoring case written out by hand". The play values (S14, S18, S40) are tested that way. The nine scoring values are not. Each test takes the first 25 seeded deals that show its case, plays each again under the Default and under the value with the same actions, and checks every part of every seat. The planted-error run caught all 14 wrong rules. Details in spec 036's Results.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The test method for the scoring values | (a) accept the replayed seeded deals as written; amend criterion 3 for the scoring values; (b) also add one deal written out card by card per scoring value (about 10 deals, half a day) | (a) | Each case is checked on 25 deals, and the second scorer checks 6,000 deals per rule set on its own. A written deal would add a readable example but no check that is not already there. |
 
 ## Batch 59 — team play after the control run (asked 2026-12-13, answered the same day: "Sprejmem"; see D292 to D294)
 

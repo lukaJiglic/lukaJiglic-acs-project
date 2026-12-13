@@ -5,7 +5,8 @@
 
 mod common;
 
-use common::flow::seeded_game_c;
+use common::flow::{seeded_game_c, seeded_game_c_rules};
+use common::rule_sets;
 use common::second_scorer_c::{engine_parts_c, second_score_c};
 use tarok_engine::{Contract, Phase, Seat, Target};
 
@@ -101,5 +102,44 @@ fn second_scorer_agrees_on_flow_c() {
             counts[contract.index()] > 0,
             "{contract} never occurs in {DEALS} deals"
         );
+    }
+}
+
+/// Spec 036, criterion 7: the second scorer takes the rules and agrees
+/// with `score.rs` on 6,000 random deals per preset and per rule set of
+/// criterion 5.
+#[test]
+fn second_scorer_agrees_under_every_rule_set() {
+    for (label, rules) in rule_sets() {
+        let mut contracts = [0usize; 12];
+        for seed in 0..6_000u64 {
+            let radelci = start_radelci(seed);
+            let game = seeded_game_c_rules(seed, radelci, rules);
+            assert_eq!(game.phase(), Phase::Over, "{label}, seed {seed}");
+            let contract = game.public().contract().expect("a contract");
+            contracts[contract.index()] += 1;
+            let second = second_score_c(&game);
+            let score = game.score().expect("the deal is over");
+            for seat in Seat::ALL {
+                assert_eq!(
+                    engine_parts_c(&game, seat),
+                    second.parts[seat.index()],
+                    "{label}, seed {seed}, {contract}, radelci {radelci:?}, seat {}: \
+                     engine left, second scorer right",
+                    seat.index()
+                );
+            }
+            assert_eq!(
+                score.radelci_after(),
+                second.radelci_after,
+                "{label}, seed {seed}, {contract}: radelci after the deal"
+            );
+        }
+        for contract in Contract::PLAYED {
+            assert!(
+                contracts[contract.index()] > 0,
+                "{label}: {contract} never played"
+            );
+        }
     }
 }

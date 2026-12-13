@@ -56,6 +56,7 @@ fn position(seed: u64, steps: usize) -> Game {
 fn positions() -> Vec<Game> {
     let extra = Rules {
         extra_contracts: true,
+        ..Rules::DEFAULT
     };
     let mut out = Vec::new();
     for seed in 0..2_500u64 {
@@ -412,6 +413,7 @@ fn c01_every_seat_redraws_along_whole_deals_of_every_contract() {
     // every sixth step otherwise. 1,500 random deals.
     let extra = Rules {
         extra_contracts: true,
+        ..Rules::DEFAULT
     };
     let mut redraws = 0u64;
     let mut most = 0;

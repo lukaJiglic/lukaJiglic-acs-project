@@ -201,6 +201,7 @@ pub fn build(spec: &Spec) -> Result<TestHand, String> {
     let rules = if spec.extra_contracts {
         Rules {
             extra_contracts: true,
+            ..Rules::DEFAULT
         }
     } else {
         Rules::DEFAULT
