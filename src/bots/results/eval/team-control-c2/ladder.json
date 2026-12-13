@@ -1,0 +1,72 @@
+{
+  "model": "src\\train\\runs\\team-control-c2-transformer-20261212-204510\\export-1000-f32\\model.safetensors",
+  "label": "team-control-c2",
+  "choice": "likely-before-play",
+  "rows": [
+    {
+      "opponent": "random",
+      "h": 26.268048516297434,
+      "h_low": 25.972614309190963,
+      "h_high": 26.563482723403904,
+      "points_per_deal": 1313.4024258148718,
+      "points_low": 1298.6307154595481,
+      "points_high": 1328.1741361701952,
+      "seed": 33101,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 522.5631051
+    },
+    {
+      "opponent": "silent-random",
+      "h": 6.19682953420626,
+      "h_low": 6.14841932119025,
+      "h_high": 6.24523974722227,
+      "points_per_deal": 309.841476710313,
+      "points_low": 307.4209660595125,
+      "points_high": 312.2619873611135,
+      "seed": 33102,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 468.7023662
+    },
+    {
+      "opponent": "rule-v0",
+      "h": 0.11639583485950716,
+      "h_low": 0.1104096948343005,
+      "h_high": 0.12238197488471382,
+      "points_per_deal": 5.819791742975358,
+      "points_low": 5.520484741715025,
+      "points_high": 6.119098744235691,
+      "seed": 33103,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 881.6619019
+    },
+    {
+      "opponent": "tarok-c1",
+      "h": 0.02398375064888969,
+      "h_low": 0.01868601433724607,
+      "h_high": 0.02928148696053331,
+      "points_per_deal": 1.1991875324444845,
+      "points_low": 0.9343007168623034,
+      "points_high": 1.4640743480266656,
+      "seed": 33104,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 1799.0422585
+    },
+    {
+      "opponent": "tarok-c2",
+      "h": 0.015679166886676102,
+      "h_low": 0.010434360515204064,
+      "h_high": 0.02092397325814814,
+      "points_per_deal": 0.7839583443338051,
+      "points_low": 0.5217180257602032,
+      "points_high": 1.046198662907407,
+      "seed": 33105,
+      "deals": 10000,
+      "engine_version": "0.5.1",
+      "seconds": 1799.4996914
+    }
+  ]
+}

@@ -69,6 +69,7 @@
 - 2026-12-12: Batches 54 to 56 answered, all as recommended: specs 025, 036 and 037 approved (D284 to D286; the open points are in each spec's table). D287: the sprint-1 file and Monday's talk leave out spec 038.
 - 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
 - 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) answered, all as recommended (D289 to D291).
+- 2026-12-13: the control run (D289) evaluated. `tarok-c3` against the control: −0.07 (−0.33 to +0.19). Part 1's cost +0.39 for both, each on its own yardstick. The shaping showed no gain on D291's yardstick; the extra takes are consistent with it. Batch 59 is open.
 
 ## Clarifications
 
@@ -85,6 +86,25 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 59 — team play after the control run (asked 2026-12-13)
+
+The numbers are in spec 038's part 4 results. In short:
+
+- Strength: `tarok-c3` against the control (w = 0): −0.07 points per seat-deal (−0.33 to +0.19), no difference shown. Against `tarok-c2` the control has +0.78, `tarok-c3` +0.75.
+- Part 1's cost: +0.39 for both, each on its own yardstick; no difference shown.
+- E7: in two rows `tarok-c3` takes more from a teammate than both other models, and in two it smears more. This is consistent with the shaping. No difference in points is shown.
+- So the shaping at w = 1 showed no gain on D291's yardstick.
+
+D291 named the next variant if the shaping causes the takes: a potential that does not pay for overtaking a teammate. The takes are consistent with the shaping, so D291 points to that variant. A asks again because of the new fact: the shaping showed no gain in points at all. The take-or-keep spots are not shown to cost more under `tarok-c3`, but the intervals are wide.
+
+Part 1 measures only card play where a teammate already wins the trick, and its losses come out low by design (reading 2). So +0.39 is a low estimate of what team play costs. It does not show that the room is small.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The next team-play step | (a) Build D291's variant as spec 039. Cost: about 1 day of work, a 2 h run (its own D208 yes), about 3.5 h of CPU evaluation (E1, E7, part 1). Spec 036 part 1 moves back about a day (D286). (b) Close the line: spec 038 is done as a miss, no shaping in the final agent's run. Amends D267: the final agent gets no team-play fix; E7 and part 1 are measured on it and reported. (c) Pause, not close: specs 036 and 037 part 1 first (D286). Then, if time is left before 5 Jan (D268), a team-play batch from the review's improvements: one shared yardstick, a wider cost measure, then a variant. (d) A wider cost measure now (leads, partner finding, the king call), before any new run; about 1 to 2 days | (c) | The shaping at w = 1 bought nothing measured, and D291's variant only removes its side effect. The final agent needs specs 036 and 037 by 5 Jan. (c) keeps team play open (D269, D282) without delaying them. The risk: if time runs short, the final agent goes in without a team-play fix, as in (b). |
+| B | Where spec 036's check run starts (D285 A a, D290) | (a) `tarok-c3`, as decided; (b) the control: release it as `tarok-c4` (f16, `MODEL.md`, golden check) and start from it | (a) | The two are level in strength (no difference shown). (a) keeps D290 and costs nothing. (b) costs a release; in exchange it starts from a model without `tarok-c3`'s extra takes. Those takes stay in `tarok-c3`'s weights when the push stops, but they are not shown to cost points. |
+| C | The control's weights | (a) keep them in the run folder only: `src/train/runs/` is untracked, so they exist only on this PC; the results stay in `src/bots/results/eval/team-control-c2/`; (b) release as in B (b) | (a) | Under B (a) nothing uses them. Its E1 runs could not be repeated from the repo alone. If that matters, (b). |
 
 ## Batch 58 — spec 038: after the run (asked 2026-12-12, answered the same day: "Sprejmem"; see D289 to D291)
 

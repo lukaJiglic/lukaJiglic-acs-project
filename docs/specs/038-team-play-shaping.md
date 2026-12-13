@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met. Batch 58 answered (D289 to D291): released as `tarok-c3`; control run (part 4) running.
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met. Batch 58 answered (D289 to D291): released as `tarok-c3`. Control run (part 4) done 2026-12-12, evaluated 2026-12-13: no strength and no lower part 1 cost from the shaping shown; the extra takes are consistent with the shaping. Batch 59 open.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -223,7 +223,7 @@ Batch 58 answered (D289 to D291). The new model is released as `tarok-c3` (D290,
 
 **Early checks.** Criterion 13's checks, read at update 100 and at each checkpoint, with one change: the shaping monitors (`shaping/push_mean_abs`, `shaping/adv_mean_abs`, `shaping/mean_abs`, `shaping/sum_abs_max`) are 0 at every update. Each phase's entropy stays within half and twice `tarok-c2`'s level. `loss/critic` stays under 1.5 times `tarok-c2`'s level. No NaN. A failed check stops the run. For comparison, spec 038's run had 100-update window means of `loss/critic` 0.087 to 0.113 and `loss/critic_difference` 0.005 to 0.007.
 
-Checks so far (update 643): shaping monitors 0; entropy per phase 0.87 to 1.22 times `tarok-c2`'s level; `loss/critic` 0.98 to 1.06 times (window means 0.097 to 0.109); `loss/critic_difference` window means 0.005 to 0.007; no NaN.
+Checks at update 643: shaping monitors 0; entropy per phase 0.87 to 1.22 times `tarok-c2`'s level; `loss/critic` 0.98 to 1.06 times (window means 0.097 to 0.109); `loss/critic_difference` window means 0.005 to 0.007; no NaN.
 
 **Evaluation**, f32 export of checkpoint 1,000, all 10,000 deals × 8 seatings:
 
@@ -246,3 +246,84 @@ Checks so far (update 643): shaping monitors 0; entropy per phase 0.87 to 1.22 t
 | control's smearing near `tarok-c3`'s | The smearing rise is not shown to be the shaping's. |
 | control's smearing near `tarok-c2`'s | The smearing rise is consistent with the shaping's. |
 | in between (near neither) | Both causes may add to it; reported as it is. |
+
+### Part 4 results (2026-12-13)
+
+**Run.** Finished 2026-12-12 at 22:52 with exit 0: 1,000 updates, 35,435,115 decisions in 7,621 s (2 h 7 min). Final checks over the last 100 updates, against `tarok-c2`'s last 100: entropy ratio per phase 0.90 (bidding), 0.97 (contract choice), 0.94 (king call), 1.06 (talon pick), 0.96 (discard), 1.00 (announcements), 0.92 (play); `loss/critic` 0.109, 1.08 times; shaping monitors 0 at every update; no NaN. All pass.
+
+**Strength.** f32 export of checkpoint 1,000 (`src/train/runs/team-control-c2-transformer-20261212-204510/export-1000-f32/model.safetensors`, not in `models/`). Results in `src/bots/results/eval/team-control-c2/`.
+
+E1, points per seat-deal with a 95% interval:
+
+| Opponent | Seed | control | `tarok-c3` |
+|---|---|---|---|
+| random | 33101 | +1,313.4 (+1,298.6 to +1,328.2) | +1,338.3 (+1,323.4 to +1,353.2) |
+| silent-random | 33102 | +309.8 (+307.4 to +312.3) | +315.3 (+312.9 to +317.7) |
+| `rule-v0` | 33103 | +5.82 (+5.52 to +6.12) | +5.80 (+5.51 to +6.09) |
+| `tarok-c1` | 33104 | +1.20 (+0.93 to +1.46) | +1.46 (+1.19 to +1.74) |
+| `tarok-c2` | 33105 | **+0.78 (+0.52 to +1.05)** | +0.75 (+0.50 to +1.00) |
+
+`tarok-c3` against the control (seed 38901, 10,000 deals × 8 seatings, 1,800 s): h −0.0014 (−0.0066 to +0.0037), that is **−0.07 points per seat-deal (−0.33 to +0.19)**. No difference shown. 80 of 80 exported records replay to the same entries.
+
+E8 against `tarok-c2` (seed 33105, relative unit, by the contract the control declared): solo tri +4.11 (+0.85 to +7.38), ena +2.05 (+0.84 to +3.26), no contract +1.23 (+0.72 to +1.75). `tarok-c3`'s gain sat in the same places: solo tri +5.78, ena +1.39, no contract +1.03.
+
+**E7** (seed 33801, f32). Shares of the model's choices; each difference with a 95% interval for two independent shares. The deal seeds are the same, but each model bids its own contracts, so the spots differ in number and kind. One deal gives several spots, so the true intervals are somewhat wider. Two calls of "not near" below are close to the edge: smearing at the declarer's side, partner known (+1.2 at the low end), and takes at the seats not called, partner known (+1.5).
+
+Smearing (the highest-point card given to a winning teammate):
+
+| Row | `tarok-c2` | control | `tarok-c3` | control − `tarok-c2` | `tarok-c3` − control |
+|---|---|---|---|---|---|
+| declarer's side, partner known | 31.0% | 31.5% | 35.1% | +0.5 (−2.0 to +2.9) | +3.7 (+1.2 to +6.2) |
+| the seats not called, partner known | 27.1% | 33.8% | 35.0% | +6.7 (+3.9 to +9.4) | +1.2 (−1.8 to +4.1) |
+| declarer's side, partner hidden | 31.8% | 27.1% | 31.3% | −4.7 (−6.9 to −2.5) | +4.2 (+2.1 to +6.3) |
+| the seats not called, partner hidden | 26.4% | 32.6% | 33.7% | +6.2 (+3.1 to +9.3) | +1.2 (−2.0 to +4.3) |
+| defenders of a declarer alone | 34.4% | 38.5% | 44.5% | +4.1 (+2.4 to +5.9) | +6.0 (+4.1 to +7.8) |
+
+Takes from a teammate (at spots where some card takes the trick and some leaves it):
+
+| Row | `tarok-c2` | control | `tarok-c3` | control − `tarok-c2` | `tarok-c3` − control |
+|---|---|---|---|---|---|
+| declarer's side, partner known | 80.8% | 74.2% | 76.0% | −6.6 (−10.8 to −2.5) | +1.9 (−2.5 to +6.3) |
+| the seats not called, partner known | 58.0% | 62.3% | 68.9% | +4.3 (−0.7 to +9.3) | +6.6 (+1.5 to +11.6) |
+| declarer's side, partner hidden | 66.5% | 57.0% | 66.1% | −9.6 (−12.7 to −6.4) | +9.2 (+6.1 to +12.2) |
+| the seats not called, partner hidden | 58.9% | 62.1% | 59.7% | +3.1 (−1.8 to +8.1) | −2.4 (−7.1 to +2.4) |
+| defenders of a declarer alone | 51.9% | 52.9% | 61.4% | +1.1 (−1.8 to +3.9) | +8.4 (+5.6 to +11.3) |
+
+Card points of the model's side against the same deals played out by `rule-v0`: with a partner +0.86 (+0.53 to +1.19), with a declarer alone +1.84 (+1.42 to +2.26). `tarok-c3`: +0.53 (+0.22 to +0.85) and +1.53 (+1.16 to +1.90). `tarok-c2`: +0.56 (+0.22 to +0.89) and +1.97 (+1.57 to +2.36).
+
+**Reading, by part 4's table.**
+
+- Strength: the interval of `tarok-c3` against the control crosses 0. The control against `tarok-c2` is +0.78, near `tarok-c3`'s +0.75. Row 2 applies: no strength from the shaping shown; the gain is consistent with the extra 1,000 updates.
+- Takes, the two rows where `tarok-c3`'s takes rose (the seats not called with the partner known; the defenders of a declarer alone): the control is near `tarok-c2` and below `tarok-c3`. Row 5 applies: the extra takes are consistent with the shaping causing them. By D291 the next variant is then a potential that does not pay for overtaking a teammate.
+- Takes, the other rows. Declarer's side, partner known: the control is near `tarok-c3`, so by row 6 this fall is consistent with more training. Declarer's side, partner hidden: the control fell to 57.0%, below both models (66.5% and 66.1%); no row of the table covers this. The seats not called, partner hidden: the control is near both; no reading applies.
+- Smearing, the two partner-known rows of criterion 16. At the declarer's side the control is near `tarok-c2`: the rise is consistent with the shaping's. At the seats not called the control is near `tarok-c3`: the rise is not shown to be the shaping's.
+- Smearing, the other rows. The seats not called, partner hidden: near `tarok-c3`. The defenders: in between (near neither), so both causes may add to it. Declarer's side, partner hidden: the control fell below both models; no row of the table covers this.
+- In short: the shaping at w = 1 showed no strength gain. In two rows `tarok-c3` smears more than both other models, and in two it takes more from a teammate than both. This is consistent with the shaping. In a third row (declarer's side, partner hidden) the control fell below both. The control showed no strength difference from `tarok-c3` (−0.07, −0.33 to +0.19). Whether the shaping lowered part 1's cost is read from the control's own measurement below; part 3's numbers were measured with `tarok-c3`'s own play.
+
+**Part 1's cost on the control** (`team_cost`, as in part 3: 400 spots per row, 32 draws, seed 38100; 2,000 spots in 4,158 s; output `src/bots/results/eval/team-control-c2/team-cost.json`). The spots came from 500 deals of self-play (`tarok-c3`: 1,000); the tool stops once every row is full. Each model is measured on spots from its own self-play, with its own playouts. So each column has its own yardstick; the columns are not one scale.
+
+| Row | `tarok-c3`: expected loss / cost | control: expected loss / cost | control: loss of the highest card | control: played loss at take-or-keep spots (spots) | `tarok-c3`: the same |
+|---|---|---|---|---|---|
+| declarer's side, partner hidden | 0.41 / 0.06 | 0.48 / 0.10 | 2.64 | 0.68 (−0.09 to +1.46) (136) | 0.00 (−0.56 to +0.56) (167) |
+| declarer's side, partner known | 0.69 / 0.13 | 0.64 / 0.11 | 1.42 | 0.53 (−1.01 to +2.08) (75) | 0.82 (−0.02 to +1.65) (88) |
+| the seats not called, partner hidden | 0.00 / 0.00 | 0.05 / 0.01 | 0.51 | −0.38 (−0.90 to +0.13) (118) | −0.05 (−0.68 to +0.58) (113) |
+| the seats not called, partner known | 0.60 / 0.09 | 0.70 / 0.10 | 1.24 | 1.01 (+0.18 to +1.84) (81) | 0.86 (+0.09 to +1.63) (67) |
+| defenders of a declarer alone | 0.28 / 0.11 | 0.24 / 0.08 | 0.27 | 0.36 (−0.07 to +0.79) (116) | 0.51 (+0.15 to +0.88) (94) |
+| all rows, cost per seat-deal | **+0.39 (+0.29 to +0.50)** | **+0.39 (+0.24 to +0.55)** | | | |
+
+`tarok-c2` measured +0.53 (+0.29 to +0.76) on its own yardstick.
+
+**Reading, with part 1's cost (D291: strength and part 1's cost).**
+
+- Both models measure +0.39 per seat-deal, each on its own yardstick. No difference is shown. Both are below `tarok-c2`'s +0.53, but the intervals overlap, so no fall is shown either.
+- At the take-or-keep spots no difference is shown between the models. The intervals are wide (67 to 167 spots per row); a difference of the size seen in part 3 would not be detected.
+- On D291's yardstick the shaping at w = 1 showed no gain. E7's shares differ between the two runs, but no difference in points is shown. With one run per arm, the run-to-run spread of E7's shares is not known; the control itself moved up to 9.6 points from `tarok-c2`.
+
+**Review (D269).** Bugs: none found. The control's shaping monitors were 0, its checks passed, and 80 of 80 records replay. Settings: one weight (w = 1) and one run per arm; a different w or a longer run is not tested. Measurement: the own-play yardstick differs between the arms, so the cost columns are not one scale. The E7 intervals treat spots as independent, though one deal gives several. Improvements this suggests:
+
+- Measure both models' costs on one shared set of spots with one fixed finisher, so the columns are one scale.
+- A second seed per arm, to size the run-to-run spread of E7's shares and of strength.
+- E7 intervals clustered by deal.
+- Part 1 covers only card play where a teammate already wins the trick. Leads, partner finding, the king call and bidding are not measured. A wider cost measure would show where the room for team play is.
+
+These are options for Batch 59, not decided.
