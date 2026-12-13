@@ -67,8 +67,10 @@ pub struct RulesPlan {
 impl Eq for RulesPlan {}
 
 /// SplitMix64's step: the stream of numbers of one run's draw.
+#[cfg(feature = "vecenv")]
 struct Stream(u64);
 
+#[cfg(feature = "vecenv")]
 impl Stream {
     fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -147,7 +149,8 @@ impl RulesPlan {
     }
 
     /// The rules of run `run` at table `table` of an environment with this
-    /// base seed.
+    /// base seed. Behind the feature "vecenv": the seed is the environment's.
+    #[cfg(feature = "vecenv")]
     pub fn draw(&self, base_seed: u64, table: u64, run: u64) -> Rules {
         if self.is_default() {
             return Rules::DEFAULT;

@@ -32,6 +32,11 @@ vecenv = ["dep:rayon"]
 name = "vecenv"
 required-features = ["vecenv"]
 
+# Spec 036 part 2: the rules plan is drawn in the environment.
+[[test]]
+name = "rules_plan"
+required-features = ["vecenv"]
+
 # Spec 020, criterion 35: the native speed of the forward pass on a thread pool.
 [[bin]]
 name = "net_bench"
