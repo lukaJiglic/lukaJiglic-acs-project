@@ -59,7 +59,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Part 1's cost on the control (seed 38100, 2,000 spots in 4,158 s): +0.39 per seat-deal (+0.24 to +0.55); `tarok-c3` +0.39 on its own yardstick; no difference shown. No difference shown at the take-or-keep spots either; the intervals are wide. On D291's yardstick the shaping showed no gain. Review (D269) in spec 038's part 4 results.
 - Two separate Opus review passes over the part 4 write-up and Batch 59: numbers all correct. 13 and 14 points on the reading, dates, units, the batch's options and sentence length, all fixed.
 - Batch 59 written (the team-play line, the start of spec 036's check run, the control's weights).
-**Next:** Batch 59. Then spec 036 part 1 (D286).
+- Batch 59 answered ("Sprejmem"): D292 to D294. Team play is paused, not closed; spec 036's check run starts from `tarok-c3`; the control's weights stay in `src/train/runs/team-control-c2-transformer-20261212-204510/` only.
+- CI for `8190979`: the app job failed on one test (`net.spec.ts`, the throttled real-time test timed out waiting for the level picker). The commit touched no app file. The failed job was run again.
+**Next:** spec 036 part 1 (D286). Spec 036's check run (part 5) needs its own yes (D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

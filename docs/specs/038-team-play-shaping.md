@@ -1,6 +1,6 @@
 # 038 — team play: what its errors cost, and a first run with reward shaping
 
-Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met. Batch 58 answered (D289 to D291): released as `tarok-c3`. Control run (part 4) done 2026-12-12, evaluated 2026-12-13: no strength and no lower part 1 cost from the shaping shown; the extra takes are consistent with the shaping. Batch 59 open.
+Status: **approved** (2026-12-11, D274 to D278), from Batch 50 (D270 to D273). Open points: A (b), the shaping in the policy's advantage only (D274); w = 1.0 (D275); 400 spots per row and 32 redraws if the timing allows (D276); the gate at 0.5 points per seat-deal (D277). Batch 52 (2026-12-12): the gate is met (D279); success amended (D280); yes for the run after part 2's checks (D281). Run and evaluation done 2026-12-12: success (criterion 16) missed on smearing, both strength conditions met. Batch 58 answered (D289 to D291): released as `tarok-c3`. Control run (part 4) done 2026-12-12, evaluated 2026-12-13: no strength and no lower part 1 cost from the shaping shown; the extra takes are consistent with the shaping. Batch 59 answered (D292 to D294): team play paused, not closed; spec 036 starts from `tarok-c3`; the control's weights stay unreleased.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -326,4 +326,4 @@ Card points of the model's side against the same deals played out by `rule-v0`: 
 - E7 intervals clustered by deal.
 - Part 1 covers only card play where a teammate already wins the trick. Leads, partner finding, the king call and bidding are not measured. A wider cost measure would show where the room for team play is.
 
-These are options for Batch 59, not decided.
+These were options for Batch 59. Batch 59 decided (D292): a team-play batch from these follows if time is left before 5 Jan.

@@ -69,7 +69,7 @@
 - 2026-12-12: Batches 54 to 56 answered, all as recommended: specs 025, 036 and 037 approved (D284 to D286; the open points are in each spec's table). D287: the sprint-1 file and Monday's talk leave out spec 038.
 - 2026-12-12: Batch 57 (spec 033's rest) answered, all as recommended (D288). The user still reads the test hands (D257) and exports the app's games for E5.
 - 2026-12-12: spec 038's run evaluated. Success (D280) missed: smearing +4.1 and +7.8 in the partner-known rows. Strength rose: +0.75 against `tarok-c2`, +5.80 against `rule-v0`. Batch 58 (control run, release, next step) answered, all as recommended (D289 to D291).
-- 2026-12-13: the control run (D289) evaluated. `tarok-c3` against the control: −0.07 (−0.33 to +0.19). Part 1's cost +0.39 for both, each on its own yardstick. The shaping showed no gain on D291's yardstick; the extra takes are consistent with it. Batch 59 is open.
+- 2026-12-13: the control run (D289) evaluated. `tarok-c3` against the control: −0.07 (−0.33 to +0.19). Part 1's cost +0.39 for both, each on its own yardstick. The shaping showed no gain on D291's yardstick; the extra takes are consistent with it. Batch 59 answered (D292 to D294): team play paused; spec 036 part 1 next; its check run (part 5) starts from `tarok-c3`.
 
 ## Clarifications
 
@@ -87,7 +87,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 59 — team play after the control run (asked 2026-12-13)
+## Batch 59 — team play after the control run (asked 2026-12-13, answered the same day: "Sprejmem"; see D292 to D294)
 
 The numbers are in spec 038's part 4 results. In short:
 
