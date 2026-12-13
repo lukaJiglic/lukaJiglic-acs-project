@@ -9,7 +9,7 @@ export interface EngineModule {
   /** The review of a finished deal from its JSON record (spec 023). */
   review(record: string): string
   Session: {
-    new (seed: bigint, level: string): SessionHandle
+    new (seed: bigint, level: string, rules?: string): SessionHandle
     restore(snapshot: string): SessionHandle
     startWithModel(
       seed: bigint,
@@ -18,6 +18,7 @@ export interface EngineModule {
       name: string,
       sha256: string,
       temperature: number,
+      rules?: string,
     ): SessionHandle
     restoreWithModel(snapshot: string, model: ModelHandle, name: string, sha256: string): SessionHandle
   }
@@ -27,6 +28,8 @@ export interface EngineModule {
 /** A loaded network in the module. */
 export interface ModelHandle {
   kind(): string
+  /** The rule lists of the weight file, as JSON (spec 036, reading 14). */
+  rules(): string
   free(): void
 }
 
@@ -75,8 +78,9 @@ export class EngineHost {
     } catch (err) {
       throw new HostError(err instanceof Error ? err.message : String(err), 'noModel')
     }
-    this.model = { handle, info: { name, sha256 } }
-    return { name, sha256 }
+    const rules = JSON.parse(handle.rules()) as ModelInfo['rules']
+    this.model = { handle, info: { name, sha256, rules } }
+    return { name, sha256, rules }
   }
 
   /** A copy: the reply is cloned to the page. */
@@ -137,8 +141,9 @@ export class EngineHost {
                   m.info.name,
                   m.info.sha256,
                   temperature,
+                  req.rules,
                 )
-              : new this.mod.Session(BigInt(req.seed), req.level),
+              : new this.mod.Session(BigInt(req.seed), req.level, req.rules),
           )
           return this.state(this.live())
         }

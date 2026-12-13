@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use tarok_bots::Model;
 use tarok_bots::net::MAX_TEMPERATURE_HUNDREDTHS;
-use tarok_engine::Seat;
+use tarok_engine::{Rules, Seat};
 
 use crate::seeds::first_dealer;
 use crate::table::{BotMove, Level, Net, Table, TableError};
@@ -30,6 +30,14 @@ pub const SNAPSHOT_VERSION_NET: u32 = 3;
 /// temperature (spec 022, reading 4). Still read, as T = 1 (spec 032,
 /// reading 7).
 pub const SNAPSHOT_VERSION_NET_2: u32 = 2;
+
+/// A snapshot of the levels "random" and "rules" under rules other than
+/// the Default: version 1 with the rules (spec 036, criterion 21).
+pub const SNAPSHOT_VERSION_RULES: u32 = 4;
+
+/// A snapshot of the level "net" under rules other than the Default:
+/// version 3 with the rules.
+pub const SNAPSHOT_VERSION_NET_RULES: u32 = 5;
 
 /// The temperature a version-2 snapshot is read with: T = 1, what the
 /// level played from spec 032 part 1 to part 1b.
@@ -179,6 +187,11 @@ pub struct Snapshot {
     /// hundredths (spec 032, criterion 30).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperature: Option<u16>,
+    /// Versions 4 and 5: the rules of the session in the text form, every
+    /// toggle (spec 036, criterion 21). The earlier versions, which never
+    /// hold it, are sessions under the Default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<String>,
 }
 
 impl Snapshot {
@@ -199,6 +212,8 @@ pub struct Session {
     /// for the other levels. The session keeps it for all its deals (spec
     /// 032, reading 6).
     temperature: Option<u16>,
+    /// The rules of every deal of the session (spec 036, reading 1).
+    rules: Rules,
     rows: Vec<DealRow>,
     table: Table,
     ended: Option<Settlement>,
@@ -232,6 +247,18 @@ impl Session {
         model: Option<LoadedModel>,
         temperature: u16,
     ) -> Result<Session, SessionError> {
+        Session::new_under(seed, level, model, temperature, Rules::DEFAULT)
+    }
+
+    /// [`Session::new_with`] under `rules`, kept for the whole session
+    /// (spec 036, criterion 21).
+    pub fn new_under(
+        seed: u64,
+        level: Level,
+        model: Option<LoadedModel>,
+        temperature: u16,
+        rules: Rules,
+    ) -> Result<Session, SessionError> {
         let (model, temperature) = if level == Level::Net {
             if temperature > MAX_TEMPERATURE_HUNDREDTHS {
                 return Err(SessionError::Temperature(temperature));
@@ -240,13 +267,14 @@ impl Session {
         } else {
             (None, None)
         };
-        let table = Table::try_new_with(
+        let table = Table::try_new_under(
             seed,
             1,
             first_dealer(seed),
             [0; 4],
             levels(level),
             net_of(model.as_ref(), temperature),
+            rules,
         )
         .map_err(SessionError::Table)?;
         Ok(Session {
@@ -254,6 +282,7 @@ impl Session {
             level,
             model,
             temperature,
+            rules,
             rows: Vec::new(),
             table,
             ended: None,
@@ -264,6 +293,11 @@ impl Session {
     /// levels.
     pub fn temperature(&self) -> Option<u16> {
         self.temperature
+    }
+
+    /// The rules of the session.
+    pub fn rules(&self) -> Rules {
+        self.rules
     }
 
     /// The model of the level "net".
@@ -373,13 +407,14 @@ impl Session {
         self.book();
         let deal = self.table.deal() + 1;
         let dealer = first_dealer(self.seed).plus((deal - 1) as usize);
-        self.table = Table::try_new_with(
+        self.table = Table::try_new_under(
             self.seed,
             deal,
             dealer,
             self.radelci(),
             levels(self.level),
             net_of(self.model.as_ref(), self.temperature),
+            self.rules,
         )
         .expect("the session holds the model its level needs");
         Ok(())
@@ -408,11 +443,15 @@ impl Session {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        // Under the Default the format is that of before spec 036, so an
+        // older app still reads the session.
+        let default = self.rules == Rules::DEFAULT;
         Snapshot {
-            snapshot_version: if self.model.is_some() {
-                SNAPSHOT_VERSION_NET
-            } else {
-                SNAPSHOT_VERSION
+            snapshot_version: match (self.model.is_some(), default) {
+                (true, true) => SNAPSHOT_VERSION_NET,
+                (false, true) => SNAPSHOT_VERSION,
+                (true, false) => SNAPSHOT_VERSION_NET_RULES,
+                (false, false) => SNAPSHOT_VERSION_RULES,
             },
             engine_version: tarok_engine::VERSION.to_string(),
             seed: self.seed.to_string(),
@@ -427,6 +466,7 @@ impl Session {
             ended: self.ended,
             model: self.model.as_ref().map(LoadedModel::reference),
             temperature: self.temperature,
+            rules: (!default).then(|| self.rules.to_string()),
         }
     }
 
@@ -452,10 +492,30 @@ impl Session {
         let level =
             Level::from_name(&s.level).ok_or_else(|| SessionError::Snapshot("level".into()))?;
         let net = level == Level::Net;
+        // The rules: held by versions 4 and 5 only; the others are the
+        // Default.
+        let with_rules = matches!(
+            s.snapshot_version,
+            SNAPSHOT_VERSION_RULES | SNAPSHOT_VERSION_NET_RULES
+        );
+        let rules = match (&s.rules, with_rules) {
+            (None, false) => Rules::DEFAULT,
+            (Some(text), true) => {
+                Rules::parse(text).map_err(|e| SessionError::Snapshot(format!("rules: {e}")))?
+            }
+            _ => {
+                return Err(SessionError::Snapshot(format!(
+                    "snapshot version {} and rules {:?}",
+                    s.snapshot_version, s.rules
+                )));
+            }
+        };
         let temperature = match (s.snapshot_version, net, &s.model, s.temperature) {
-            (SNAPSHOT_VERSION, false, None, None) => None,
+            (SNAPSHOT_VERSION | SNAPSHOT_VERSION_RULES, false, None, None) => None,
             (SNAPSHOT_VERSION_NET_2, true, Some(_), None) => Some(VERSION_2_TEMPERATURE),
-            (SNAPSHOT_VERSION_NET, true, Some(_), Some(t)) if t <= MAX_TEMPERATURE_HUNDREDTHS => {
+            (SNAPSHOT_VERSION_NET | SNAPSHOT_VERSION_NET_RULES, true, Some(_), Some(t))
+                if t <= MAX_TEMPERATURE_HUNDREDTHS =>
+            {
                 Some(t)
             }
             (version, _, _, t) => {
@@ -500,13 +560,14 @@ impl Session {
         if s.current.radelci != before.last().map_or([0; 4], |r| r.radelci_after) {
             return Err(SessionError::Snapshot("radelci".into()));
         }
-        let table = Table::replay_with(
+        let table = Table::replay_under(
             seed,
             s.current.deal,
             dealer,
             s.current.radelci,
             levels(level),
             net_of(model.as_ref(), temperature),
+            rules,
             &s.current.actions,
         )
         .map_err(|e| {
@@ -525,6 +586,7 @@ impl Session {
             level,
             model,
             temperature,
+            rules,
             rows: s.rows.clone(),
             table,
             ended: s.ended,

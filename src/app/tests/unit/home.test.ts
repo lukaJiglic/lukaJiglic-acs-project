@@ -45,9 +45,11 @@ describe('criterion 28: header, tiles and links', () => {
     }
   })
 
-  it('has the links Pravila, Stopnje (dimmed) and Nastavitve (live)', () => {
+  it('has the links Pravila (live, spec 036), Stopnje (dimmed) and Nastavitve (live)', async () => {
     const w = mountHome()
-    expect(w.find('[data-test=link-rules]').attributes('aria-disabled')).toBe('true')
+    expect(w.find('[data-test=link-rules]').attributes('aria-disabled')).toBeUndefined()
+    await w.find('[data-test=link-rules]').trigger('click')
+    expect(window.location.hash).toBe('#/pravila')
     expect(w.find('[data-test=link-levels]').attributes('aria-disabled')).toBe('true')
     expect(w.find('[data-test=link-settings]').attributes('aria-disabled')).toBeUndefined()
   })
@@ -68,7 +70,7 @@ describe('criterion 28: header, tiles and links', () => {
 describe('criterion 29: the "Nadaljuj" card', () => {
   it('shows mode, deal number and the user\'s score; a tap resumes', async () => {
     const game = useGameStore()
-    game.resumable = { mode: 'play', deal: 4, score: 35 }
+    game.resumable = { mode: 'play', deal: 4, score: 35, rules: '' }
     const w = mountHome()
     const card = w.find('[data-test=resume]')
     expect(card.exists()).toBe(true)
@@ -89,11 +91,11 @@ describe('criterion 30: footer; spec 022, criterion 21: the model', () => {
     expect(footer()).toContain(APP_VERSION)
     expect(footer()).toContain('0.4.0')
     expect(w.find('[data-test=footer-model]').text()).toBe('nalaganje modela')
-    game.model = { state: 'ready', name: 'tarok-c1' }
+    game.model = { state: 'ready', name: 'tarok-c1', rules: null }
     await flushPromises()
     expect(w.find('[data-test=footer-model]').text()).toBe('model tarok-c1')
     expect(footer()).not.toContain('brez modela')
-    game.model = { state: 'failed', name: null }
+    game.model = { state: 'failed', name: null, rules: null }
     await flushPromises()
     expect(w.find('[data-test=footer-model]').text()).toBe('model ni na voljo')
   })

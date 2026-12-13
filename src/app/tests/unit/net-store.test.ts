@@ -71,8 +71,8 @@ describe('spec 022, criterion 17: the worker loads the model once', () => {
     const { game, worker } = await ready()
     expect(game.model.state).toBe('loading')
     await game.loadModel()
-    expect(game.model).toEqual({ state: 'ready', name: 'tarok-c1' })
-    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
+    expect(game.model).toEqual({ state: 'ready', name: 'tarok-c1', rules: { trained: expect.any(Object), measured: expect.any(Object) } })
+    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256, rules: game.model.rules })
     // Only the request crosses to the worker; the reply is the name and hash.
     expect(worker.sent.filter((r) => r.kind === 'loadModel')).toHaveLength(1)
     expect(JSON.stringify(game.$state)).not.toContain('safetensors')

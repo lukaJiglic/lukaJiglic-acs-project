@@ -14,6 +14,7 @@ import CardFace from '../CardFace.vue'
 import { SLOT } from '../../game/slots'
 import { signed, t, type Key } from '../../i18n'
 import { navigate } from '../../lib/router'
+import { PRESET_LABELS } from '../../lib/rules'
 import { useSettings } from '../../lib/settings'
 import { useGameStore, type ReviewOutcome } from '../../stores/game'
 import { useTableStore } from '../../stores/table'
@@ -180,6 +181,19 @@ function leave() {
   navigate('home')
 }
 
+/** The session's rules (spec 036, criterion 23); a session of before spec 036 is the Default. */
+const sessionRulesLabel = computed(() => {
+  const name = game.live?.info.rules?.preset ?? 'default'
+  return PRESET_LABELS[(name in PRESET_LABELS ? name : 'custom') as keyof typeof PRESET_LABELS]
+})
+
+/** SC-07, read-only, with the session's rules. */
+function toRules() {
+  game.stop()
+  ui.menuOpen = false
+  navigate('sessionRules')
+}
+
 function toSettings() {
   game.stop()
   ui.menuOpen = false
@@ -265,7 +279,9 @@ function home() {
     </div>
 
     <div v-if="ui.menuOpen" class="menu" data-test="menu-panel">
-      <p class="menu-rules">{{ t('table.menu.rules') }}</p>
+      <button type="button" class="menu-item" data-test="menu-rules" @click="toRules">
+        {{ t('table.menu.rules', { name: sessionRulesLabel }) }}
+      </button>
       <button type="button" class="menu-item" data-test="menu-settings" @click="toSettings">{{ t('table.menu.settings') }}</button>
       <button type="button" class="menu-item" data-test="menu-leave" @click="leave">{{ t('table.menu.leave') }}</button>
     </div>
@@ -522,12 +538,6 @@ function home() {
   background: var(--ground);
   color: var(--text);
   box-shadow: var(--shadow-float);
-}
-
-.menu-rules {
-  margin: 4px 8px 8px;
-  font-size: var(--t-s);
-  color: var(--text-soft);
 }
 
 .menu-item {

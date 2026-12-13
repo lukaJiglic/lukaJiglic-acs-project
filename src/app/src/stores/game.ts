@@ -7,6 +7,7 @@ import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
 import type { DealReview, TableState, TrickView } from '../engine/types'
 import type { Key } from '../i18n'
+import type { ModelRules } from '../lib/rules'
 import { useSettings } from '../lib/settings'
 import { SPEEDS } from '../lib/speed'
 import { idbStore, type SessionStore, type StoredSession } from '../lib/storage'
@@ -18,6 +19,18 @@ export interface ResumeInfo {
   deal: number
   /** The user's running total. */
   score: number
+  /** The session's rules in the text form; empty for the Default (spec 036, criterion 23). */
+  rules: string
+}
+
+/** The rules of a stored snapshot: its text form, empty for the Default (versions 1 to 3 hold none). */
+function snapshotRules(snapshot: string): string {
+  try {
+    const rules = (JSON.parse(snapshot) as { rules?: unknown }).rules
+    return typeof rules === 'string' ? rules : ''
+  } catch {
+    return ''
+  }
 }
 
 /** A finished trick held on the table before it goes to its winner. */
@@ -124,7 +137,12 @@ export const useGameStore = defineStore('game', {
     /** "Nadaljuj" was tapped on Home. */
     resumeRequested: false,
     /** The released network (spec 022): loading, ready or failed (D64: nothing waits for it). */
-    model: { state: 'loading' as 'loading' | 'ready' | 'failed', name: null as string | null },
+    model: {
+      state: 'loading' as 'loading' | 'ready' | 'failed',
+      name: null as string | null,
+      /** The loaded model's rule lists (spec 036, reading 14), for the D98 note. */
+      rules: null as ModelRules | null,
+    },
     /** The agent's move times in this page, in ms: request to reply in the worker. */
     moveTimes: [] as number[],
     /** "Nadaljuj" on a session of the level "net" waits for the model (criterion 13). */
@@ -152,13 +170,13 @@ export const useGameStore = defineStore('game', {
 
     /** Loads the released network in the worker (spec 022, criterion 17). */
     async loadModel() {
-      this.model = { state: 'loading', name: this.model.name }
+      this.model = { state: 'loading', name: this.model.name, rules: this.model.rules }
       try {
         const info = await this.request<ModelInfo>({ kind: 'loadModel' })
-        this.model = { state: 'ready', name: info.name }
+        this.model = { state: 'ready', name: info.name, rules: info.rules ?? null }
       } catch (err) {
         console.error(err)
-        this.model = { state: 'failed', name: null }
+        this.model = { state: 'failed', name: null, rules: null }
       }
       const waiters = modelWaiters
       modelWaiters = []
@@ -177,7 +195,8 @@ export const useGameStore = defineStore('game', {
         await sessions.probe()
         this.storage = 'ok'
         const cur = await sessions.loadCurrent()
-        this.resumable = cur && cur.status === 'open' ? { mode: 'play', deal: cur.deal, score: cur.score } : null
+        this.resumable =
+          cur && cur.status === 'open' ? { mode: 'play', deal: cur.deal, score: cur.score, rules: snapshotRules(cur.snapshot) } : null
       } catch {
         this.storage = 'off'
         this.resumable = null
@@ -189,8 +208,10 @@ export const useGameStore = defineStore('game', {
      * A new session. `temperature` is the level net's step, T in hundredths
      * (spec 032 part 1b); without it the strongest step, T = 0 (D219). The
      * session keeps it; "Nadaljuj" takes it from the snapshot (reading 6).
+     * `rules`: the text form of the rules chosen on SC-07; without it the
+     * Default (spec 036, criterion 23). The session keeps them.
      */
-    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE) {
+    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string) {
       this.stop()
       this.level = level
       this.notice = null
@@ -203,7 +224,7 @@ export const useGameStore = defineStore('game', {
           this.storage = 'off'
         }
       }
-      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature })
+      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature, rules })
       // Settings' move times are those of this session (criterion 32).
       this.moveTimes = []
       this.setLive(st, false)
@@ -429,7 +450,9 @@ export const useGameStore = defineStore('game', {
         score: st.info.ended ? st.info.ended.totals[0] : st.info.totals[0],
         savedAt: Date.now(),
       }
-      this.resumable = st.info.ended ? null : { mode: 'play', deal: record.deal, score: record.score }
+      this.resumable = st.info.ended
+        ? null
+        : { mode: 'play', deal: record.deal, score: record.score, rules: snapshotRules(record.snapshot) }
       if (this.storage === 'off') return
       try {
         if (st.info.ended) {

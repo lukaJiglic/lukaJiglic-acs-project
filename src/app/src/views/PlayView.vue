@@ -5,13 +5,15 @@ import PageBar from '../components/PageBar.vue'
 import TableView from '../components/table/TableView.vue'
 import { shownTemperature, stepLine, stepName, stepOf, STEPS, type Step } from '../game/strength'
 import { t } from '../i18n'
-import { openedHere } from '../lib/router'
+import { navigate, openedHere } from '../lib/router'
 import { useSettings } from '../lib/settings'
 import { useGameStore } from '../stores/game'
+import { useRulesStore } from '../stores/rules'
 import { useTableStore, type Level } from '../stores/table'
 
 const game = useGameStore()
 const table = useTableStore()
+const rules = useRulesStore()
 const starting = ref(false)
 const levels: {
   id: Level
@@ -81,7 +83,7 @@ onBeforeUnmount(() => {
 async function start() {
   starting.value = true
   try {
-    await game.start(table.level, chosen.value.temperature_hundredths)
+    await game.start(table.level, chosen.value.temperature_hundredths, rules.text)
   } finally {
     starting.value = false
   }
@@ -139,11 +141,15 @@ async function start() {
           </template>
         </div>
 
-        <div class="rules">
+        <!-- Spec 036, criterion 24: the level lines are measured on the Default. -->
+        <p v-if="!rules.isDefault" class="note" data-test="levels-default">{{ t('setup.levelsDefault') }}</p>
+
+        <!-- Spec 036, criterion 23: the rules line opens SC-07. -->
+        <button type="button" class="rules" data-test="rules-open" @click="navigate('rules')">
           <span class="rules-label">{{ t('setup.rules') }}</span>
-          <span class="rules-value" data-test="rules-line">{{ t('setup.rulesDefault') }}</span>
-        </div>
-        <p class="note">{{ t('setup.rulesFixed') }}</p>
+          <span class="rules-value" data-test="rules-line">{{ rules.label }}</span>
+        </button>
+        <p class="note" data-test="rules-note">{{ t('setup.rulesNext') }}</p>
 
         <button type="button" class="btn btn-primary start" data-test="start" :disabled="starting || !game.client" @click="start">
           {{ t('setup.start') }}
@@ -278,8 +284,23 @@ h2 {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding-top: 12px;
+  min-height: var(--target);
+  padding: 12px 0 0;
+  border: 0;
   border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rules-value::after {
+  content: ' ›';
+}
+
+.rules:hover .rules-value {
+  text-decoration: underline;
 }
 
 .rules-label {

@@ -119,6 +119,8 @@ export interface SessionInfo {
   model?: { name: string; sha256: string } | null
   /** The level net's temperature in card play, in hundredths (spec 032); null for the other levels. */
   temperature?: number | null
+  /** The rules of the session (spec 036, criterion 21): the preset's name or "custom", the text form, each toggle's letter. */
+  rules?: { preset: string; text: string; values: Record<string, string> }
 }
 
 /** Everything the page needs after each step. */

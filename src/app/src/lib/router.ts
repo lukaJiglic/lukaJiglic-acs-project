@@ -2,9 +2,17 @@
 // links, and a hash route reloads offline without a 404 trick.
 import { ref } from 'vue'
 
-export type RouteName = 'home' | 'play' | 'settings'
+export type RouteName = 'home' | 'play' | 'settings' | 'rules' | 'sessionRules'
 
-const HASHES: Record<RouteName, string> = { home: '#/', play: '#/igra', settings: '#/nastavitve' }
+// SC-07 (spec 036, criterion 23): the rules for the next session, and the
+// live session's rules, read-only, from the table menu.
+const HASHES: Record<RouteName, string> = {
+  home: '#/',
+  play: '#/igra',
+  settings: '#/nastavitve',
+  rules: '#/pravila',
+  sessionRules: '#/pravila-seje',
+}
 
 export function resolveRoute(hash: string): RouteName {
   const found = (Object.keys(HASHES) as RouteName[]).find((name) => HASHES[name] === hash)

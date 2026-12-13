@@ -74,7 +74,12 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Tests: 23 in `src/bots/tests/rules.rs`, 3 in `tools/tests/test_eval_ladder.py`. Planted-fault run: 9 faults; the first run caught 7, two tests were added, then all 9. One Opus review pass: no blocking bug; 2 gaps (barvni valat in rule-v0 and team play; the long net-bot run) and 6 small points, fixed or noted in spec 036's Results.
 - The probe on `tarok-c2` and `tarok-c1` (2,000 positions per phase): no rule input moves more than 0.9% of the choices in any phase. This is the floor for part 5's check run.
 
-**Next:** spec 036 part 4 (WASM and the rules screen SC-07). Spec 036's check run (part 5) needs its own yes (D208).
+- Spec 036 part 4 built (WASM and the rules screen SC-07). The WASM session plays under the chosen rules and keeps them in its snapshot. SC-07 "Pravila igre" has the four presets, the seven groups, the T0 toggles, the later ones with "še ni na voljo", the S6/S7 row with "pride kmalu", the D98 note from the loaded model and each preset's warning. Home's "Pravila" link, the setup sheet's rules line and the table menu lead there. Screenshots in `docs/design/app-036/`.
+- Tests: 10 in `engine-wasm/tests/rules.rs`, 19 in `tests/unit/rules.test.ts`, one Playwright test in Chromium and WebKit. One Opus review pass: no blocking bug; 2 test gaps and 5 small points, fixed or noted in spec 036's Results.
+- Found, not caused here: `net-store.test.ts` "Nadaljuj on a net session …" fails about half the time when its file runs whole (5 of 10 at the last commit too).
+- `src/app/node_modules` was emptied by mistake when a scratch git worktree with a link to it was removed; `npm ci` restored it.
+
+**Next:** spec 036's check run (part 5) needs its own yes (D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

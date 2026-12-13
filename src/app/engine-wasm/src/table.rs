@@ -7,7 +7,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot};
-use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, record::Record};
+use tarok_engine::{Action, Bonus, Deal, Game, Phase, Rules, Seat, Target, record::Record};
 
 use crate::seeds::deal_seed;
 
@@ -182,6 +182,7 @@ pub struct Table {
     radelci: [u8; 4],
     levels: [Option<Level>; 4],
     net: Option<Net>,
+    rules: Rules,
     game: Game,
     bots: [Option<Box<dyn Bot>>; 4],
     actions: Vec<u16>,
@@ -224,6 +225,27 @@ impl Table {
         levels: [Option<Level>; 4],
         net: Option<Net>,
     ) -> Result<Table, TableError> {
+        Table::try_new_under(
+            session_seed,
+            deal,
+            dealer,
+            radelci,
+            levels,
+            net,
+            Rules::DEFAULT,
+        )
+    }
+
+    /// [`Table::try_new_with`] under `rules` (spec 036, criterion 21).
+    pub fn try_new_under(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        net: Option<Net>,
+        rules: Rules,
+    ) -> Result<Table, TableError> {
         if levels[USER.index()].is_some()
             || Seat::ALL
                 .iter()
@@ -231,10 +253,11 @@ impl Table {
         {
             return Err(TableError::Levels);
         }
-        let game = Game::with_radelci(
+        let game = Game::with_rules(
             &Deal::from_seed(deal_seed(session_seed, deal)),
             dealer,
             radelci,
+            rules,
         );
         if levels.contains(&Some(Level::Net)) && net.is_none() {
             return Err(TableError::NoModel);
@@ -264,6 +287,7 @@ impl Table {
             radelci,
             levels,
             net,
+            rules,
             game,
             bots,
             actions: Vec::new(),
@@ -295,7 +319,32 @@ impl Table {
         net: Option<Net>,
         actions: &[u16],
     ) -> Result<Table, TableError> {
-        let mut table = Table::try_new_with(session_seed, deal, dealer, radelci, levels, net)?;
+        Table::replay_under(
+            session_seed,
+            deal,
+            dealer,
+            radelci,
+            levels,
+            net,
+            Rules::DEFAULT,
+            actions,
+        )
+    }
+
+    /// [`Table::replay_with`] under `rules`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn replay_under(
+        session_seed: u64,
+        deal: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        net: Option<Net>,
+        rules: Rules,
+        actions: &[u16],
+    ) -> Result<Table, TableError> {
+        let mut table =
+            Table::try_new_under(session_seed, deal, dealer, radelci, levels, net, rules)?;
         for (index, &slot) in actions.iter().enumerate() {
             match table.to_act() {
                 None => return Err(TableError::ReplayIllegal { index, slot }),
@@ -315,6 +364,11 @@ impl Table {
             }
         }
         Ok(table)
+    }
+
+    /// The rules of the deal.
+    pub fn rules(&self) -> Rules {
+        self.rules
     }
 
     pub fn session_seed(&self) -> u64 {
@@ -462,10 +516,16 @@ pub fn result_of(game: &Game, seed: u64) -> Option<DealResult> {
         ]
     });
     let record = Record::of_game(seed, game)
-        .expect("a finished Default deal has a record")
+        .expect("a finished deal has a record")
         .to_json();
-    // The same deal without radelci: a seat whose entry differs was doubled.
-    let mut plain = Game::with_radelci(&Deal::from_seed(seed), public.dealer(), [0; 4]);
+    // The same deal without radelci, under the same rules: a seat whose
+    // entry differs was doubled.
+    let mut plain = Game::with_rules(
+        &Deal::from_seed(seed),
+        public.dealer(),
+        [0; 4],
+        public.rules(),
+    );
     for action in game.full().actions() {
         plain
             .apply(action)

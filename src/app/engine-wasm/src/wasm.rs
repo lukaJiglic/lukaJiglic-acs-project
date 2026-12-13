@@ -2,11 +2,12 @@
 //! call. Views, results and snapshots cross as JSON strings; actions as
 //! slots; seeds as BigInt. Errors become JavaScript `Error`s.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Serialize;
 use tarok_engine::record::Record;
-use tarok_engine::{Action, Deal, Game, Phase, Seat};
+use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
 use wasm_bindgen::prelude::*;
 
 use crate::agent::{self, OUTPUT_LEN};
@@ -49,6 +50,83 @@ fn loaded(model: &WasmModel, name: &str, sha256: &str) -> LoadedModel {
         name: name.to_string(),
         sha256: sha256.to_string(),
     }
+}
+
+/// The rules from JavaScript: missing or empty is the Default; else a
+/// preset name or the text form (spec 036, criterion 21).
+fn rules(text: Option<String>) -> Result<Rules, JsError> {
+    let text = text.unwrap_or_default();
+    let text = text.trim();
+    if let Some(r) = Rules::preset(text) {
+        return Ok(r);
+    }
+    Rules::parse(text).map_err(|e| err(format!("rules: {e}")))
+}
+
+/// The rules as the page reads them: the preset's name ("custom" when none
+/// matches), the text form and each toggle's letter.
+#[derive(Serialize)]
+struct RulesInfo {
+    preset: &'static str,
+    text: String,
+    values: BTreeMap<&'static str, String>,
+}
+
+fn rules_info(r: Rules) -> RulesInfo {
+    RulesInfo {
+        preset: r.preset_name(),
+        text: r.to_string(),
+        values: Rules::TOGGLES
+            .iter()
+            .map(|&id| (id, r.letter(id).expect("a listed toggle").to_string()))
+            .collect(),
+    }
+}
+
+#[derive(Serialize)]
+struct ToggleInfo {
+    id: &'static str,
+    letters: &'static str,
+    default: char,
+}
+
+#[derive(Serialize)]
+struct Catalog {
+    toggles: Vec<ToggleInfo>,
+    presets: BTreeMap<&'static str, BTreeMap<&'static str, String>>,
+}
+
+/// The rule toggles the engine knows, their letters and Default letter,
+/// and each preset's letters (spec 036, criterion 22). The app's rules
+/// screen is tested against it.
+#[wasm_bindgen(js_name = rulesCatalog)]
+pub fn rules_catalog() -> String {
+    json(&Catalog {
+        toggles: Rules::TOGGLES
+            .iter()
+            .map(|&id| ToggleInfo {
+                id,
+                letters: Rules::letters(id).expect("a listed toggle"),
+                default: Rules::DEFAULT.letter(id).expect("a listed toggle"),
+            })
+            .collect(),
+        presets: Rules::PRESETS
+            .iter()
+            .map(|&name| {
+                (
+                    name,
+                    rules_info(Rules::preset(name).expect("a preset")).values,
+                )
+            })
+            .collect(),
+    })
+}
+
+/// The rules of a text (a preset name or the text form) as the page reads
+/// them; an unknown toggle or letter is an error.
+#[wasm_bindgen(js_name = rulesInfo)]
+pub fn rules_info_of(text: Option<String>) -> Result<String, JsError> {
+    Ok(json(&rules_info(rules(text)?)))
 }
 
 fn radelci(values: &[u8]) -> Result<[u8; 4], JsError> {
@@ -96,6 +174,8 @@ struct SessionInfo<'a> {
     ended: Option<crate::session::Settlement>,
     /// The model of the level "net": its name and SHA-256.
     model: Option<crate::session::ModelRef>,
+    /// The rules of the session (spec 036, criterion 21).
+    rules: RulesInfo,
     /// The level "net"'s temperature in card play, in hundredths (spec 032).
     temperature: Option<u16>,
 }
@@ -115,11 +195,24 @@ impl WasmSession {
     /// A new session from a seed and the level of the three bots. The
     /// level "net" needs `startWithModel`; here it is refused with an
     /// error, not a trap.
+    ///
+    /// `rules` is a preset name or the text form; missing or empty is the
+    /// Default. The session keeps them for all its deals.
     #[wasm_bindgen(constructor)]
-    pub fn new(seed: u64, level_name: &str) -> Result<WasmSession, JsError> {
+    pub fn new(
+        seed: u64,
+        level_name: &str,
+        rules_text: Option<String>,
+    ) -> Result<WasmSession, JsError> {
         Ok(WasmSession {
-            inner: Session::new_with(seed, level(level_name)?, None, DEFAULT_TEMPERATURE)
-                .map_err(err)?,
+            inner: Session::new_under(
+                seed,
+                level(level_name)?,
+                None,
+                DEFAULT_TEMPERATURE,
+                rules(rules_text)?,
+            )
+            .map_err(err)?,
         })
     }
 
@@ -143,13 +236,15 @@ impl WasmSession {
         name: &str,
         sha256: &str,
         temperature: u16,
+        rules_text: Option<String>,
     ) -> Result<WasmSession, JsError> {
         Ok(WasmSession {
-            inner: Session::new_with(
+            inner: Session::new_under(
                 seed,
                 level(level_name)?,
                 Some(loaded(model, name, sha256)),
                 temperature,
+                rules(rules_text)?,
             )
             .map_err(err)?,
         })
@@ -233,6 +328,7 @@ impl WasmSession {
             ended: s.settlement(),
             model: s.model().map(LoadedModel::reference),
             temperature: s.temperature(),
+            rules: rules_info(s.rules()),
         })
     }
 
@@ -499,6 +595,24 @@ impl WasmModel {
         Ok(WasmModel {
             inner: Arc::new(model),
         })
+    }
+
+    /// The rule values the model was trained on and those measured (spec
+    /// 036, readings 14 and 15): `{"trained": {"S14": "a", …}, "measured":
+    /// {…}}`, each toggle with its letters. A file without the lists reads
+    /// as the Default.
+    pub fn rules(&self) -> String {
+        let lists = self.inner.rules();
+        let letters = |v: &tarok_bots::RuleValues| -> BTreeMap<&'static str, String> {
+            Rules::TOGGLES
+                .iter()
+                .map(|&id| (id, v.letters(id)))
+                .collect()
+        };
+        json(&BTreeMap::from([
+            ("trained", letters(&lists.trained)),
+            ("measured", letters(&lists.measured)),
+        ]))
     }
 
     /// `transformer` or `mlp`.

@@ -1,6 +1,6 @@
 # 036 — the T0 rule toggles and the rules screen SC-07
 
-Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1, 2 and 3 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1 to 4 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -328,3 +328,36 @@ Every toggle stays under 1% in every phase. Under S31 a and b neither model bids
 - `eval_ladder.py`'s file tag: one rule set now gives one name (toggle order, Default values dropped); a bad `--rules` stops with a message.
 - `RuleValues::contains` no longer panics on a letter past h.
 - Left as they are: `decision_loss`, `team_cost` and `test_hands` read the full legal set; they run under the Default only, so slots 10 and 89 are never legal there. The WASM agent is part 4.
+
+### Part 4: WASM and the rules screen SC-07 (2026-12-13, ai-log row 12j)
+
+Built in `src/app/engine-wasm` and `src/app/src` on engine 0.6.0. The WASM tests are in `src/app/engine-wasm/tests/rules.rs` (10 tests), the app's unit tests in `src/app/tests/unit/rules.test.ts` (19 tests), the browser test in `src/app/tests/e2e/rules.spec.ts` (Chromium and WebKit). The WASM layer was written just before its tests, not strictly tests first; the app's tests were written before the app code.
+
+| # | Evidence | Result |
+|---|---|---|
+| 21 | `Session` takes the rules (`new_under`; the JS constructor and `startWithModel` take a preset name or the text form) and keeps them for every deal. The snapshot holds them: versions 4 (no model) and 5 (model) with a `rules` text; a Default session still writes the old versions 1 and 3 without the key, so an older app reads it. Versions 1 to 3 read as the Default; a 4 or 5 without readable rules is refused. The review replays a deal under its record's rules. Each deal's record (version 2) holds the preset and the toggles, so the export of D258 holds them. The WASM agent is the net bot of the bots crate, which applies readings 14 to 16 since part 3. Tests: `c21_*` (8 tests: a taroknet session's records replay under taroknet; snapshot and restore under pagat.com; the Default's snapshot has no `rules` key; bad snapshots refused; the model and the temperature kept with the rules; the review under S25 b, S28 a, S29 b; no entry of a first deal marked doubled under S25 b; slots 10 and 89 never taken under S6 a); in the app, a session started from the setup sheet under pagat.com keeps pagat.com after a change on SC-07, and its record holds it | pass |
+| 22 | `src/app/src/views/RulesView.vue` with the data in `src/app/src/lib/rules.ts`. Title "Pravila igre". The four presets of open point F; a changed preset shows "Po meri". The seven groups of `rule-switches.md`, every toggle but S7 (one row with S6) and S36 to S39, each with one line in Slovenian and its values. The twelve T0 toggles can be changed. Later toggles show the value the app plays and "še ni na voljo". S33 is greyed with its reason when S32 is c. The S6/S7 row is off and greyed with "pride kmalu". The D98 note is read from the loaded model's lists (`NetModel.rules()`): a scoring value outside `trained_rules`, or another value outside `measured_rules`. Before the model loads there is no note; in the read-only view, only for a session of the level Agent; not on a greyed toggle. Each preset's warning names what its source does not say and what the app does not have (section 4 of `rule-switches.md`), and the switch. An empty slot for the rule cards (D101). A unit test checks the toggles, letters, Defaults and presets against the engine's `rulesCatalog()` | pass |
+| 23 | Routes `#/pravila` (the next session's rules) and `#/pravila-seje` (the session's rules, read-only). Home's "Pravila" link is live. The setup sheet's rules line shows the preset name or "Po meri", opens SC-07 and says that a change applies to the next session. The table menu names the session's rules and opens the read-only view; after a reload it reads them from the stored snapshot. Without a session it shows the next session's rules. The choice is kept in localStorage (`tarok.rules`); an unknown stored value falls back to the Default | pass |
+| 24 | Under rules other than the Default the setup sheet says "Opisi stopenj so izmerjeni po pravilih Default." Part 5 has measured nothing yet, so the line shows for every preset but the Default | pass |
+| 25 | Unit tests for the store: a preset sets every toggle; a change gives "Po meri" and going back the preset; S32 c greys S33; only T0 toggles change; persistence; an old stored value. The Playwright test picks pagat.com, starts a session, checks the rules line and the menu, picks Tarok.net for the next session, reloads, and finds pagat.com in the session's view and Tarok.net as the choice (Chromium and WebKit pass). WASM: under S18 b a target's kontra is never legal at level 2 or above (`c25_*`, random speaking bots, over 50 cases); under S14 b a tarok discard is offered only when forced (steered hands, at least 3 forced and over 10 free cases). The look follows spec 035: tint panels, segments with the chosen value in navy, the tokens only (`look.test.ts` passes). Screenshots below | pass |
+
+Screenshots at 360 × 800 (Chromium), in `docs/design/app-036/`: `sc07-default-top.png` (the Default), `sc07-pagat-top.png` (pagat.com with its warning), `sc07-pagat-play.png` (the play group, with the D98 note at S40 b), `sc07-pagat-session.png` (the session group).
+
+**Choices made while building** (no decision changed; for the user to read):
+
+- **The old snapshot format stays for the Default.** A session under the Default writes version 1 or 3 as before, so a page of the previous version can still resume it. Versions 4 and 5 are used only for other rules.
+- **A third Pinia store.** Criterion 25 asks for a rules store; spec 019's criterion 27 allowed two stores. The architecture test now lists `game`, `rules` and `table`, one per concern.
+- **The read-only view after a reload.** The table menu's view reads the live session's rules; after a reload, before the session resumes, it reads them from the stored snapshot.
+- **The D98 note before the model loads** is not shown: there is no list to read yet.
+- **Tarok.net's S40** is b, as in the approved preset table (readings, D113). Section 4 of `rule-switches.md` has no S40 row; the table of this spec is the one built.
+- **The raw game of spec 020** (`RawGame`, the parity tests) stays under the Default; it is not part of play.
+- **A flaky test found, not caused here.** `net-store.test.ts`, "Nadaljuj on a net session …", fails about half the time when its file runs whole, in the cleanup after the test ("attempted to take ownership of Rust value while it was borrowed"). It fails at the last commit too (5 of 10 runs), so it predates this part.
+
+**The review pass** (Opus, over the diff) found no bug that blocks. It ran the WASM tests, the unit tests, the type check and the style check. It found 2 test gaps and 5 smaller points:
+
+- The reload check could pass with a view that reads the chosen rules instead of the session's. The Playwright test now picks Tarok.net for the next session before the reload.
+- The review test compared the result with itself, so the "plain" score under the Default would pass. A new test checks that no entry of a first deal is marked doubled under S25 b. Planted fault (the plain score under the Default): caught. The review's start position (`review.rs`) differs only in the rules, which do not change the dealt hands; no test can see it.
+- Tarok.net's S40: noted above; no change.
+- The read-only view without a session showed the Default as the session's rules; it now shows the next session's rules.
+- The D98 note no longer shows before the model loads, in a session the agent does not play, or on a greyed toggle.
+- Left as it is: a version 4 or 5 snapshot whose rules equal the Default is read and written back as version 1 or 3.

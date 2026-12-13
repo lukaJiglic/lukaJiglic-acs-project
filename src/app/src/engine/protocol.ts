@@ -1,5 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
+import type { ModelRules } from '../lib/rules'
 import type { Level } from '../stores/table'
 
 export type RequestBody =
@@ -8,8 +9,10 @@ export type RequestBody =
    * A new session; the seed is a decimal string of 64 bits. `temperature` is
    * the level net's T in card play, in hundredths (spec 032 part 1b);
    * without it the strongest step, T = 0 (D219). Other levels ignore it.
+   * `rules`: the text form or a preset name; without it the Default (spec
+   * 036, criterion 21). The session keeps them for all its deals.
    */
-  | { kind: 'start'; seed: string; level: Level; temperature?: number }
+  | { kind: 'start'; seed: string; level: Level; temperature?: number; rules?: string }
   | { kind: 'restore'; snapshot: string }
   | { kind: 'state' }
   | { kind: 'apply'; slots: number[] }
@@ -33,10 +36,11 @@ export interface Hello {
   engineVersion: string
 }
 
-/** The loaded model: its name and the SHA-256 of its file. */
+/** The loaded model: its name, the SHA-256 of its file and its rule lists (spec 036, reading 14). */
 export interface ModelInfo {
   name: string
   sha256: string
+  rules: ModelRules
 }
 
 /** Why a request failed, when the page must tell cases apart. */

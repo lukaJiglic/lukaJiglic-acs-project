@@ -170,7 +170,7 @@ describe('criteria 34 to 36: seats, status bar, marks', () => {
     })
     await new Promise((r) => setTimeout(r, 0))
     const panel = document.querySelector('[data-test=menu-panel]')!
-    expect(panel.textContent).toContain(t('table.menu.rules'))
+    expect(panel.querySelector('[data-test=menu-rules]')?.textContent).toContain(t('table.menu.rules', { name: 'Default' }))
     expect(panel.querySelector('[data-test=menu-settings]')).not.toBeNull()
     expect(panel.querySelector('[data-test=menu-leave]')).not.toBeNull()
   })

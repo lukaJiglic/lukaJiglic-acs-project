@@ -88,7 +88,12 @@ pub fn review_of(game: &Game, seed: u64) -> DealReview {
     let result = result_of(game, seed).expect("the deal is over");
     let public = game.public();
     let full = game.full();
-    let start = Game::with_radelci(&Deal::from_seed(seed), public.dealer(), public.radelci());
+    let start = Game::with_rules(
+        &Deal::from_seed(seed),
+        public.dealer(),
+        public.radelci(),
+        public.rules(),
+    );
     let hands = start.full().hands().map(cards);
     let view = UserView::of(game, USER);
     let contract = public.contract();

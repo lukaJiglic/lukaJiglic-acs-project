@@ -59,7 +59,7 @@ describe('criterion 56: About', () => {
   it('shows versions, the model, the licences, the repository and the offline status', () => {
     const game = useGameStore()
     game.engineVersion = '0.4.0'
-    game.model = { state: 'ready', name: 'tarok-c1' }
+    game.model = { state: 'ready', name: 'tarok-c1', rules: null }
     const w = mount(SettingsView)
     const about = w.find('[data-test=about]').text()
     expect(about).toContain(APP_VERSION)
