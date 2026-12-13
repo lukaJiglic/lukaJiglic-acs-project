@@ -1,6 +1,6 @@
 # 036 — the T0 rule toggles and the rules screen SC-07
 
-Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Part 1 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1 and 2 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -217,7 +217,7 @@ What carries over to a final run from scratch, and what does not: the rules plan
 
 ### Part 1: the rules in the engine (2026-12-13, ai-log row 12j)
 
-Built in `src/engine` on the Default-only engine 0.5.1; the crate is now 0.6.0. Parts 2 to 5 are not started.
+Built in `src/engine` on the Default-only engine 0.5.1; the crate is now 0.6.0.
 
 | # | Evidence | Result |
 |---|---|---|
@@ -263,3 +263,28 @@ Built in `src/engine` on the Default-only engine 0.5.1; the crate is now 0.6.0. 
 | 13 | S33 b | A lost game keeps its radelc under b | `s33_b_a_lost_game_uses_a_radelc`, `second_scorer_agrees_under_every_rule_set` |
 | 14 | S40 b | Under b a led pagat does not win the trula trick | `s40_b_in_normal_play`, `s40_winner_of_the_trick`, `second_scorer_agrees_under_every_rule_set` |
 
+
+### Part 2: environment, binding and trainer (2026-12-13, ai-log row 12j)
+
+Built on engine 0.6.0; the engine version stays 0.6.0, since no rule changed. CPU only; no run was made.
+
+| # | Evidence | Result |
+|---|---|---|
+| 11 | `src/engine/src/rules_plan.rs`: `RulesPlan` (default share, play share, the toggles drawn). `Tables::with_plan` and `VecEnv::with_plan` draw each run's rules at its start from `(base_seed, table, run)`; `Tables::new` is the Default plan. `tests/rules_plan.rs` (10 tests): the same seeds give the same rules; each table plays its runs under the drawn rules; `set_state` gives the same rules; over 10,000 runs each value's share is within 1% of the plan; only the listed toggles move; a bad plan is refused with its reason; under the Default plan each table's first game equals `Game::from_seed` of its deal seed, built without the environment. That the Default is unchanged over many deals is shown by the existing environment, golden and arena tests, which pass unchanged | pass |
+| 12 | `EnvState` holds the plan; `set_state` refuses a state of another plan. The binding's `get_state` gives `rules_plan`; `set_state` without it reads the Default plan. `test_spec036.py`: `test_c12_*` (3 tests) | pass |
+| 13 | The binding: `Tables(tables, seed, threads, rules=None)` with the plan as a dict; `play_deal`, `record_json` and `replay_record` take `rules` (a preset name or the text form). New: `rules(table)`, `finished_rules()`, `rules_text()`, `rule_slots()`, `RULE_TOGGLES`, `RULE_PRESETS`. `EngineEnv` and `env.make` take the plan. `test_spec036.py`: `test_c13_*` (11 tests), each argument and the errors for an unknown toggle, a bad letter, S6, a toggle twice, a share out of range, a missing or unknown key | pass |
+| 14 | `[rules]` in `train.py` (`default_share`, `play_share`, `toggles`), checked; all 28 configs have the Default plan; `LATER_KEYS` and `LATER_SECTIONS` let a checkpoint from before resume. With a drawing plan the run logs per update `rules/<toggle>_<letter>` (share of trained seat-deals), `rules/seat_deals`, `rules/default_share`, `rules/default_seat_deals` and `rules/default_reward` (the trained seats' mean reward in deals under the exact Default). `test_spec036.py`: `test_c14_*` (9 tests; one gives `_count_rules` two ended deals with known rules, seats and rewards and checks every count) | pass |
+| 15 | A checkpoint holds `trained_rules` and `measured_rules`; an export writes both into the weight file's metadata and `MODEL.md`. `tarok_train/rules.py` reads them; a file without them reads as the Default. `test_spec036.py`: `test_c15_*` (5 tests), including `tarok-c1` and `tarok-c2` read as the Default and an export's metadata. The `MODEL.md` line is not tested | pass |
+| 16 | `tarok_train/rule_inputs.py`, run as `python -m tarok_train.rule_inputs --checkpoint IN --out OUT`. `test_spec036.py`: `test_c16_*` (4 tests). On 500 stored states, after the tool, every output of the actor (policy, Q, value, partner, cards) and the critic under each preset, and under each preset with S6 a and S32 c, is within 1e-6 of the Default's, for the transformer and the MLP. Before the tool a preset moves the outputs by more than 1e-3 | pass |
+
+**Choices made while building** (no decision changed; for the user to read):
+
+- **The draw.** A run's rules come from their own random stream, seeded from the deal seed of `(base_seed, table, run, 2^64 − 1)`. The deal seeds are not touched, so the Default plan deals exactly the cards it dealt before. A drawn run may come out equal to the Default by chance (1 drawn run in 6,144 under the full plan with `play_share` 0.5). The logs count it as a Default run.
+- **A state of another plan is refused**, as a state of another base seed is. A run resumed with a changed `[rules]` stops with an error.
+- **`replay_record(text, rules)`** replays under the record's own rules. With `rules` it also checks them: a record under other rules raises `ValueError`.
+- **What the logs count.** Only the trained seats of stored deals, so the shares are those of the training data. The plan's shares are of runs, so the logged shares follow the plan only over many updates (criterion 28 checks the cumulative share).
+- **`trained_rules` of a fine-tune** is the union of its plan's values and the start checkpoint's list. `measured_rules` is carried from the start; a run measures nothing. Criterion 31 sets it after part 5's evaluation.
+- **`trained_rules` always lists each toggle's Default value**, also under a plan that never draws it (`default_share` 0 with `play_share` 1 still lists S40 a). Reading 14 says "the values the plan could draw"; the Default is kept since every fine-tune so far starts from a Default-trained base.
+- **The mock environment** takes only a plan that is the Default in every run; any other plan in a mock config is a config error.
+- **`rule_inputs.py`** writes a new checkpoint and never changes its input. It notes the source and its SHA-256 under `rule_inputs`.
+- **The criterion's `VecEnv`** is the binding's `Tables` class and `tarok_train.env.EngineEnv`; both take `rules`.

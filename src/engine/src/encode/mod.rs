@@ -35,7 +35,7 @@ use crate::game::Game;
 
 pub use critic::{targets, write_critic_extra};
 pub use reward::{Rewards, rewards};
-pub use state::{write_state, write_state_views};
+pub use state::{rule_features, rule_slots, write_state, write_state_views};
 pub use suits::{CANONICAL_VERSION, GatherTables, SuitOrder, dealt_hand, gather_tables};
 pub use tokens::{event_id, write_tokens, write_tokens_views};
 

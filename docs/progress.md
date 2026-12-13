@@ -65,7 +65,10 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Tests: 52 new engine tests in seven files; 20 rule sets × 2,000 deals for the properties, 6,000 deals per rule set for the second scorer. The Default is unchanged: the golden record differs only in its header, and the arena files rerun on 0.6.0 equal the 0.5.1 ones deal by deal. Planted-error run: 14 wrong rules, 14 caught. An Opus review pass found no engine bug and 8 points on tests and docs; all fixed (details in spec 036's Results).
 - Batch 60 answered ("Sprejmem (a)"): D295. The replayed seeded deals are accepted; criterion 3 is amended for the scoring values.
 
-**Next:** spec 036 part 2 (environment, binding, trainer). Spec 036's check run (part 5) needs its own yes (D208).
+- Spec 036 part 2 built (environment, binding, trainer; CPU only, no run). The environment draws each run's rules by a plan (`RulesPlan`); the state holds the plan. The binding takes the plan and rules for `play_deal`, `record_json` and `replay_record`. The trainer has a `[rules]` table (every config: the Default), logs the rules of its seat-deals, and writes `trained_rules` and `measured_rules` into checkpoints and weight files. `tarok_train/rule_inputs.py` copies the Default's rule columns for a fine-tune.
+- Tests: 10 new engine tests (`rules_plan.rs`), 1 in `toggles_encoding.rs`, 35 in `test_spec036.py`. An Opus review pass found no defect in the code; it found two test gaps, a float comparison, a test that compared the new code with itself, and a slower state write. All fixed. Details in spec 036's Results.
+
+**Next:** spec 036 part 3 (bots, arena, records, evaluation). Spec 036's check run (part 5) needs its own yes (D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

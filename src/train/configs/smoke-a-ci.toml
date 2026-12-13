@@ -71,6 +71,13 @@ snapshot_every = 1        # test size: a past checkpoint plays from the second u
 rule_share = 0.0          # spec 034: no rule-v0 seats
 max_rule_seats = 3        # spec 034: unused while rule_share is 0
 
+[rules]
+# Spec 036 part 2: how each run of 24 deals draws its rules. default_share 1.0: every run
+# plays the Default, as before spec 036.
+default_share = 1.0       # spec 036, criterion 14: every run plays the Default, as before spec 036
+play_share = 0.0          # spec 036, criterion 14: no play toggle is drawn
+toggles = []              # spec 036, criterion 14: no toggle is drawn
+
 [entropy_control]
 # The entropy controller (D127; spec 008, criteria 16 and 17). After every update, for each phase:
 #   error    = (target - entropy) / target, cut to [-1, 1]

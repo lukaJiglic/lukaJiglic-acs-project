@@ -73,6 +73,13 @@ snapshot_every = 20       # as mock.toml
 rule_share = 0.1          # D234: 10% of deals get rule-v0 seats, never with frozen seats
 max_rule_seats = 3        # D234: 1 to 3 rule-v0 seats in such a deal
 
+[rules]
+# Spec 036 part 2: how each run of 24 deals draws its rules. default_share 1.0: every run
+# plays the Default, as before spec 036.
+default_share = 1.0       # spec 036, criterion 14: every run plays the Default, as before spec 036
+play_share = 0.0          # spec 036, criterion 14: no play toggle is drawn
+toggles = []              # spec 036, criterion 14: no toggle is drawn
+
 [entropy_control]
 # The entropy controller (D127; spec 008, criteria 16 and 17). After every update, for each phase:
 #   error    = (target - entropy) / target, cut to [-1, 1]

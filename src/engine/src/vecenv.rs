@@ -40,6 +40,8 @@ use crate::encode::{
     self, CRITIC_FEATURES, MAX_TOKENS, N_ACTIONS, N_SCORE_PARTS, STATE_FEATURES, TOKEN_FIELDS,
 };
 use crate::game::{Game, MAX_ACTIONS, Phase};
+use crate::rules::Rules;
+use crate::rules_plan::RulesPlan;
 
 /// Deals in a run of a table.
 pub const DEALS_PER_RUN: usize = 24;
@@ -198,6 +200,10 @@ pub struct EnvState {
     /// The slots of those actions: `MAX_ACTIONS` per table, zero after the
     /// last one.
     pub actions: Vec<u8>,
+    /// How each run's rules are drawn (spec 036, criterion 12). The rules
+    /// themselves follow from the plan, the base seed, the table and the
+    /// run.
+    pub plan: RulesPlan,
 }
 
 /// One table: where it stands in its runs, and the deal it is playing.
@@ -212,6 +218,10 @@ struct Table {
     /// The contract of the deal that ended with the last step, if one did
     /// (spec 010, criterion 39).
     finished: Option<Contract>,
+    /// The rules of that deal (spec 036, criterion 14).
+    finished_rules: Option<Rules>,
+    /// The rules of the current run (spec 036, reading 1).
+    rules: Rules,
     game: Game,
 }
 
@@ -222,11 +232,17 @@ impl Table {
 
     fn deal_out(&mut self, base_seed: u64) {
         let seed = deal_seed(base_seed, self.index, self.run, u64::from(self.deal_in_run));
-        self.game = Game::with_radelci(&crate::Deal::from_seed(seed), self.dealer(), self.radelci);
+        self.game = Game::with_rules(
+            &crate::Deal::from_seed(seed),
+            self.dealer(),
+            self.radelci,
+            self.rules,
+        );
     }
 
-    /// Moves on to the next deal, or to the first deal of the next run.
-    fn next_deal(&mut self, base_seed: u64) {
+    /// Moves on to the next deal, or to the first deal of the next run,
+    /// whose rules are drawn by the plan.
+    fn next_deal(&mut self, base_seed: u64, plan: &RulesPlan) {
         if let Some(score) = self.game.score() {
             self.radelci = score.radelci_after();
         }
@@ -236,6 +252,7 @@ impl Table {
             self.deal_in_run = 0;
             self.run += 1;
             self.radelci = [0; 4];
+            self.rules = plan.draw(base_seed, self.index, self.run);
         }
         self.deal_out(base_seed);
     }
@@ -360,6 +377,7 @@ pub struct RandomRun {
 /// caller hands in. [`VecEnv`] wraps this with arrays it owns.
 pub struct Tables {
     base_seed: u64,
+    plan: RulesPlan,
     threads: usize,
     pool: rayon::ThreadPool,
     tables: Vec<Table>,
@@ -370,6 +388,7 @@ impl fmt::Debug for Tables {
         f.debug_struct("Tables")
             .field("tables", &self.tables.len())
             .field("base_seed", &self.base_seed)
+            .field("plan", &self.plan)
             .field("threads", &self.threads)
             .finish()
     }
@@ -377,8 +396,20 @@ impl fmt::Debug for Tables {
 
 impl Tables {
     /// `tables` tables, each at the first deal of run 0, stepped on
-    /// `threads` threads. The same base seed gives the same deals.
+    /// `threads` threads. The same base seed gives the same deals. Every
+    /// run plays the Default.
     pub fn new(tables: usize, base_seed: u64, threads: usize) -> Result<Tables, VecEnvError> {
+        Tables::with_plan(tables, base_seed, threads, RulesPlan::DEFAULT)
+    }
+
+    /// As [`Tables::new`], with each run's rules drawn by `plan` (spec 036,
+    /// criterion 11).
+    pub fn with_plan(
+        tables: usize,
+        base_seed: u64,
+        threads: usize,
+        plan: RulesPlan,
+    ) -> Result<Tables, VecEnvError> {
         if tables == 0 {
             return Err(VecEnvError::NoTables);
         }
@@ -390,18 +421,25 @@ impl Tables {
             .build()
             .map_err(|error| VecEnvError::Threads(error.to_string()))?;
         let all = (0..tables as u64)
-            .map(|index| Table {
-                index,
-                run: 0,
-                deal_in_run: 0,
-                deals_done: 0,
-                radelci: [0; 4],
-                finished: None,
-                game: Game::from_seed(deal_seed(base_seed, index, 0, 0), first_dealer(index, 0)),
+            .map(|index| {
+                let mut table = Table {
+                    index,
+                    run: 0,
+                    deal_in_run: 0,
+                    deals_done: 0,
+                    radelci: [0; 4],
+                    finished: None,
+                    finished_rules: None,
+                    rules: plan.draw(base_seed, index, 0),
+                    game: Game::from_seed(0, Seat::ALL[0]),
+                };
+                table.deal_out(base_seed);
+                table
             })
             .collect();
         Ok(Tables {
             base_seed,
+            plan,
             threads,
             pool,
             tables: all,
@@ -423,6 +461,25 @@ impl Tables {
 
     pub fn base_seed(&self) -> u64 {
         self.base_seed
+    }
+
+    pub fn plan(&self) -> RulesPlan {
+        self.plan
+    }
+
+    /// The rules of a table's current run; `None` for a table that does
+    /// not exist.
+    pub fn rules(&self, table: usize) -> Option<Rules> {
+        self.tables.get(table).map(|table| table.rules)
+    }
+
+    /// The rules of each deal that ended with the last step, by table, or
+    /// `None` where no deal ended (spec 036, criterion 14).
+    pub fn finished_rules(&self) -> Vec<Option<Rules>> {
+        self.tables
+            .iter()
+            .map(|table| table.finished_rules)
+            .collect()
     }
 
     /// Where a table stands: its run, the number of its deal in the run and
@@ -651,6 +708,7 @@ impl Tables {
         result: ResultBuffers<'_>,
     ) {
         let base_seed = self.base_seed;
+        let plan = self.plan;
         let tables = &mut self.tables;
         self.pool.install(|| {
             let rows = (
@@ -692,6 +750,7 @@ impl Tables {
                     // The action is a legal one: checked by `step_into`, or
                     // drawn from the legal set.
                     table.finished = None;
+                    table.finished_rules = None;
                     if let Some(action) = choose(table) {
                         let applied = table.game.apply(action);
                         debug_assert!(applied.is_ok());
@@ -712,7 +771,8 @@ impl Tables {
                             }
                         }
                         table.finished = table.game.public().contract();
-                        table.next_deal(base_seed);
+                        table.finished_rules = Some(table.rules);
+                        table.next_deal(base_seed, &plan);
                     }
                     encode_table(
                         table,
@@ -760,6 +820,7 @@ impl Tables {
             deals_done: Vec::with_capacity(n),
             n_actions: Vec::with_capacity(n),
             actions: vec![0; n * MAX_ACTIONS],
+            plan: self.plan,
         };
         for (table, row) in self
             .tables
@@ -790,6 +851,12 @@ impl Tables {
             return bad(format!(
                 "it was made with base seed {}, this environment has {}",
                 state.base_seed, self.base_seed
+            ));
+        }
+        if state.plan != self.plan {
+            return bad(format!(
+                "it was made with the rules plan {:?}, this environment has {:?}",
+                state.plan, self.plan
             ));
         }
         let lengths = [
@@ -837,6 +904,8 @@ impl Tables {
                 deals_done: state.deals_done[index],
                 radelci: [0, 1, 2, 3].map(|seat| state.radelci[4 * index + seat]),
                 finished: None,
+                finished_rules: None,
+                rules: self.plan.draw(self.base_seed, index as u64, run),
                 game: Game::from_seed(0, Seat::ALL[0]),
             };
             table.deal_out(self.base_seed);
@@ -925,7 +994,17 @@ impl VecEnv {
     /// `tables` tables, each at the first deal of run 0, stepped on
     /// `threads` threads. The same base seed gives the same deals.
     pub fn new(tables: usize, base_seed: u64, threads: usize) -> Result<VecEnv, VecEnvError> {
-        let all = Tables::new(tables, base_seed, threads)?;
+        VecEnv::with_plan(tables, base_seed, threads, RulesPlan::DEFAULT)
+    }
+
+    /// See [`Tables::with_plan`].
+    pub fn with_plan(
+        tables: usize,
+        base_seed: u64,
+        threads: usize,
+        plan: RulesPlan,
+    ) -> Result<VecEnv, VecEnvError> {
+        let all = Tables::with_plan(tables, base_seed, threads, plan)?;
         let mut observations = Observations::zeros(tables);
         all.observe_into(observations.buffers())?;
         Ok(VecEnv {
@@ -960,6 +1039,20 @@ impl VecEnv {
     /// See [`Tables::finished_contracts`].
     pub fn finished_contracts(&self) -> Vec<i64> {
         self.tables.finished_contracts()
+    }
+
+    pub fn plan(&self) -> RulesPlan {
+        self.tables.plan()
+    }
+
+    /// See [`Tables::rules`].
+    pub fn rules(&self, table: usize) -> Option<Rules> {
+        self.tables.rules(table)
+    }
+
+    /// See [`Tables::finished_rules`].
+    pub fn finished_rules(&self) -> Vec<Option<Rules>> {
+        self.tables.finished_rules()
     }
 
     /// The arrays of the seat to act at every table. They stay as they are

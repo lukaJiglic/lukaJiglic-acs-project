@@ -77,6 +77,7 @@ pub mod play;
 pub mod points;
 pub mod record;
 pub mod rules;
+pub mod rules_plan;
 pub mod score;
 pub mod talon;
 pub mod trick;

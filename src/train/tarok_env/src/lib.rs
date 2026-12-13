@@ -28,12 +28,70 @@ use numpy::{
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyDict, PyList};
 use tarok_bots::{Bot, BotKind, BotView, Choice, Key, Letter, RandomBot, RuleBot};
 use tarok_engine::game::MAX_ACTIONS;
 use tarok_engine::record::Record;
+use tarok_engine::rules_plan::RulesPlan;
 use tarok_engine::vecenv::{self, EnvState, ObservationBuffers, ResultBuffers, VecEnvError};
-use tarok_engine::{Action, Deal, EventKind, Game, Phase, Seat, encode};
+use tarok_engine::{Action, Deal, EventKind, Game, Phase, Rules, Seat, encode};
+
+/// The keys of a rules plan given as a dict (spec 036, criterion 13).
+const PLAN_KEYS: [&str; 3] = ["default_share", "play_share", "toggles"];
+
+/// A rules plan from a dict `{"default_share": float, "play_share": float,
+/// "toggles": [str, ...]}`; `None` is the Default plan.
+fn plan_of(rules: Option<&Bound<'_, PyDict>>) -> PyResult<RulesPlan> {
+    let Some(dict) = rules else {
+        return Ok(RulesPlan::DEFAULT);
+    };
+    for key in dict.keys() {
+        let key: String = key.extract()?;
+        if !PLAN_KEYS.contains(&key.as_str()) {
+            return Err(value_error(format!(
+                "unknown key {key:?} in the rules plan: the keys are {PLAN_KEYS:?}"
+            )));
+        }
+    }
+    let get = |key: &str| -> PyResult<Bound<'_, PyAny>> {
+        dict.get_item(key)?
+            .ok_or_else(|| value_error(format!("the rules plan has no {key:?}")))
+    };
+    let default_share: f64 = get("default_share")?.extract()?;
+    let play_share: f64 = get("play_share")?.extract()?;
+    let toggles: Vec<String> = get("toggles")?.extract()?;
+    let ids: Vec<&str> = toggles.iter().map(String::as_str).collect();
+    RulesPlan::new(default_share, play_share, &ids).map_err(value_error)
+}
+
+/// A plan as the dict `plan_of` reads.
+fn plan_dict<'py>(py: Python<'py>, plan: RulesPlan) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("default_share", plan.default_share())?;
+    dict.set_item("play_share", plan.play_share())?;
+    dict.set_item("toggles", PyList::new(py, plan.toggles())?)?;
+    Ok(dict)
+}
+
+/// Rules from a preset name or the text form `S14=b,S25=b,...`; `None` is
+/// the Default.
+fn rules_of(text: Option<&str>) -> PyResult<Rules> {
+    let Some(text) = text else {
+        return Ok(Rules::DEFAULT);
+    };
+    if let Some(rules) = Rules::preset(text) {
+        return Ok(rules);
+    }
+    Rules::parse(text).map_err(value_error)
+}
+
+/// Rules as one letter index (0 for a) per toggle of `Rules::TOGGLES`.
+fn rule_codes(rules: &Rules) -> [i64; 13] {
+    Rules::TOGGLES.map(|id| {
+        let letter = rules.letter(id).expect("a known toggle");
+        i64::from(letter as u8 - b'a')
+    })
+}
 
 /// An engine error as a Python `ValueError`.
 fn value_error(error: impl std::fmt::Display) -> PyErr {
@@ -159,12 +217,53 @@ struct Tables {
 
 #[pymethods]
 impl Tables {
-    /// `Tables(tables, seed, threads)`: that many tables, each at the first
-    /// deal of its first run. The same seed gives the same deals.
+    /// `Tables(tables, seed, threads, rules=None)`: that many tables, each
+    /// at the first deal of its first run. The same seed gives the same
+    /// deals. `rules` is the rules plan as a dict (spec 036, criterion 13):
+    /// `{"default_share": float, "play_share": float, "toggles": [str]}`.
+    /// None: every run plays the Default.
     #[new]
-    fn new(tables: usize, seed: u64, threads: usize) -> PyResult<Self> {
-        let inner = vecenv::Tables::new(tables, seed, threads).map_err(env_error)?;
+    #[pyo3(signature = (tables, seed, threads, rules=None))]
+    fn new(
+        tables: usize,
+        seed: u64,
+        threads: usize,
+        rules: Option<&Bound<'_, PyDict>>,
+    ) -> PyResult<Self> {
+        let plan = plan_of(rules)?;
+        let inner = vecenv::Tables::with_plan(tables, seed, threads, plan).map_err(env_error)?;
         Ok(Tables { inner })
+    }
+
+    /// The rules plan, as the dict the constructor takes.
+    #[getter]
+    fn rules_plan<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        plan_dict(py, self.inner.plan())
+    }
+
+    /// The rules of a table's current run, in the text form.
+    fn rules(&self, table: usize) -> PyResult<String> {
+        self.inner
+            .rules(table)
+            .map(|rules| rules.to_string())
+            .ok_or_else(|| value_error(format!("there is no table {table}")))
+    }
+
+    /// The rules of each deal that ended with the last step, shape
+    /// `(tables, 13)`: per toggle of `RULE_TOGGLES` the index of its letter
+    /// (0 for a), or -1 in every column where no deal ended (spec 036,
+    /// criterion 14).
+    fn finished_rules<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let rows = self.inner.finished_rules();
+        let n = rows.len();
+        let mut codes = Vec::with_capacity(n * 13);
+        for row in rows {
+            match row {
+                Some(rules) => codes.extend(rule_codes(&rules)),
+                None => codes.extend([-1i64; 13]),
+            }
+        }
+        Ok(codes.into_pyarray(py).reshape([n, 13])?.into_any())
     }
 
     #[getter]
@@ -357,6 +456,8 @@ impl Tables {
         };
         let dict = PyDict::new(py);
         dict.set_item("base_seed", state.base_seed)?;
+        // Spec 036, criterion 12: the plan the rules of each run follow.
+        dict.set_item("rules_plan", plan_dict(py, state.plan)?)?;
         dict.set_item("run", as_i64(state.run).into_pyarray(py))?;
         dict.set_item(
             "deal_in_run",
@@ -404,8 +505,10 @@ impl Tables {
     /// does not fit, nothing changes and a `ValueError` is raised. The
     /// four counters have shape `(tables,)`, the actions
     /// `(tables, MAX_ACTIONS)`, the radelci `(tables, 4)` (spec 010; a
-    /// state saved before it has none, and they are zero).
-    #[pyo3(signature = (base_seed, run, deal_in_run, deals_done, n_actions, actions, radelci=None))]
+    /// state saved before it has none, and they are zero). `rules_plan` is
+    /// the plan of the state (spec 036); a state saved before it has none,
+    /// and that is the Default plan.
+    #[pyo3(signature = (base_seed, run, deal_in_run, deals_done, n_actions, actions, radelci=None, rules_plan=None))]
     #[allow(clippy::too_many_arguments)]
     fn set_state(
         &mut self,
@@ -416,7 +519,9 @@ impl Tables {
         n_actions: PyReadonlyArray1<'_, i64>,
         actions: PyReadonlyArray2<'_, u8>,
         radelci: Option<PyReadonlyArray2<'_, i64>>,
+        rules_plan: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<()> {
+        let plan = plan_of(rules_plan)?;
         let unsigned = |name: &str, values: &[i64]| -> PyResult<Vec<u64>> {
             values
                 .iter()
@@ -456,6 +561,7 @@ impl Tables {
                     .collect::<PyResult<Vec<u8>>>()?,
                 None => vec![0; 4 * n],
             },
+            plan,
         };
         self.inner.set_state(&state).map_err(env_error)
     }
@@ -665,18 +771,26 @@ fn first_dealer(table: u64, run: u64) -> usize {
 /// `radelci` are the seats' radelci at the start (spec 010; zero if not
 /// given). With `training` the entries are the training entries: the
 /// paper entries plus the +70 of a cancelled radelc (D117 B), minus the
-/// failed-claim penalty (spec 032, D210).
+/// failed-claim penalty (spec 032, D210). `rules` is a preset name or the
+/// text form; None is the Default (spec 036, criterion 13).
 #[pyfunction]
-#[pyo3(signature = (seed, dealer, choices, radelci=None, training=false))]
+#[pyo3(signature = (seed, dealer, choices, radelci=None, training=false, rules=None))]
 fn play_deal(
     seed: u64,
     dealer: u8,
     choices: Vec<u64>,
     radelci: Option<[u8; 4]>,
     training: bool,
+    rules: Option<&str>,
 ) -> PyResult<(Vec<i32>, usize, Vec<u16>)> {
     let dealer = Seat::new(dealer).ok_or_else(|| value_error("the dealer is a seat, 0 to 3"))?;
-    let mut game = Game::with_radelci(&Deal::from_seed(seed), dealer, radelci.unwrap_or([0; 4]));
+    let rules = rules_of(rules)?;
+    let mut game = Game::with_rules(
+        &Deal::from_seed(seed),
+        dealer,
+        radelci.unwrap_or([0; 4]),
+        rules,
+    );
     let mut slots = Vec::new();
     while game.phase() != Phase::Over {
         let legal = game.legal_actions();
@@ -705,11 +819,14 @@ fn play_deal(
 
 /// The JSON record of a deal from its seed, its dealer and the slots of
 /// its actions. A slot that is not legal raises `ValueError` with the
-/// index of the decision.
+/// index of the decision. `rules` is a preset name or the text form; None
+/// is the Default (spec 036, criterion 13).
 #[pyfunction]
-fn record_json(seed: u64, dealer: u8, slots: Vec<u16>) -> PyResult<String> {
+#[pyo3(signature = (seed, dealer, slots, rules=None))]
+fn record_json(seed: u64, dealer: u8, slots: Vec<u16>, rules: Option<&str>) -> PyResult<String> {
     let dealer = Seat::new(dealer).ok_or_else(|| value_error("the dealer is a seat, 0 to 3"))?;
-    let mut game = Game::from_seed(seed, dealer);
+    let rules = rules_of(rules)?;
+    let mut game = Game::with_rules(&Deal::from_seed(seed), dealer, [0; 4], rules);
     for (decision, &slot) in slots.iter().enumerate() {
         let applied = Action::from_slot(usize::from(slot))
             .ok_or(())
@@ -724,17 +841,45 @@ fn record_json(seed: u64, dealer: u8, slots: Vec<u16>) -> PyResult<String> {
     Ok(record.to_json())
 }
 
-/// Replays a JSON record and returns its four entries. A record that does
-/// not replay raises `ValueError`.
+/// Replays a JSON record under its own rules and returns its four entries.
+/// A record that does not replay raises `ValueError`. With `rules` (a
+/// preset name or the text form), a record under other rules raises
+/// `ValueError` too (spec 036, criterion 13).
 #[pyfunction]
-fn replay_record(text: &str) -> PyResult<Vec<i32>> {
+#[pyo3(signature = (text, rules=None))]
+fn replay_record(text: &str, rules: Option<&str>) -> PyResult<Vec<i32>> {
     let game = Record::from_json(text)
         .and_then(|record| record.replay())
         .map_err(value_error)?;
+    if let Some(text) = rules {
+        let expected = rules_of(Some(text))?;
+        let found = game.public().rules();
+        if found != expected {
+            return Err(value_error(format!(
+                "the record was played under {found}, not under {expected}"
+            )));
+        }
+    }
     let score = game
         .score()
         .ok_or_else(|| value_error("the deal has no score"))?;
     Ok(score.entries().to_vec())
+}
+
+/// The rules as the text form, from a preset name or the text form; None
+/// is the Default. Raises `ValueError` naming an unknown toggle or letter.
+#[pyfunction]
+#[pyo3(signature = (rules=None))]
+fn rules_text(rules: Option<&str>) -> PyResult<String> {
+    Ok(rules_of(rules)?.to_string())
+}
+
+/// The rule features of the state (spec 036, reading 13), as a list of
+/// `(toggle, letter, feature)`: the feature is 1 when that value is in
+/// force. For `tarok_train/rule_inputs.py` (criterion 16).
+#[pyfunction]
+fn rule_slots() -> Vec<(&'static str, char, usize)> {
+    encode::rule_slots()
 }
 
 /// The tables that turn version 1 arrays into encoding version 2, one row
@@ -772,6 +917,10 @@ fn tarok_env(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(record_json, m)?)?;
     m.add_function(wrap_pyfunction!(replay_record, m)?)?;
     m.add_function(wrap_pyfunction!(suit_tables, m)?)?;
+    m.add_function(wrap_pyfunction!(rules_text, m)?)?;
+    m.add_function(wrap_pyfunction!(rule_slots, m)?)?;
+    m.add("RULE_TOGGLES", Rules::TOGGLES.to_vec())?;
+    m.add("RULE_PRESETS", Rules::PRESETS.to_vec())?;
     m.add("CANONICAL_VERSION", encode::CANONICAL_VERSION)?;
     m.add("ENCODING_VERSION", encode::ENCODING_VERSION)?;
     m.add("N_EVENTS", encode::N_EVENTS)?;

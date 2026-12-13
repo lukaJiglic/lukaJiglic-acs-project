@@ -64,6 +64,10 @@ import torch
 from . import contract as C
 from . import suits
 from . import mock_env, opponents, ppo
+from .rules import (
+    DEFAULT_LETTERS, PLAY_TOGGLES, RULE_LETTERS, RULE_TOGGLES, SCORING_TOGGLES, default_rules, merged,
+    model_rules, plan_is_default, trained_rules,
+)
 from .bench_model import gpu_snapshot
 from .model import Actor, build_critic, build_network, count_parameters
 from .rollout import Rollout
@@ -131,6 +135,12 @@ SCHEMA = {
         "max_rule_seats": int,
         "pool_size": int,
         "snapshot_every": int,
+    },
+    # Spec 036 part 2 (criterion 14): how each run of 24 deals draws its rules.
+    "rules": {
+        "default_share": float,
+        "play_share": float,
+        "toggles": list,
     },
     "entropy_control": {
         "enabled": bool,
@@ -201,7 +211,14 @@ LATER_KEYS = {
     ("opponents", "max_rule_seats"): 3,
     ("model", "encoding_version"): 1,  # spec 034: the runs before it read encoding version 1
     ("ppo", "shaping_weight"): 0.0,  # spec 038: the runs before it had no shaping
+    ("rules", "default_share"): 1.0,  # spec 036: the runs before it played the Default in every run
+    ("rules", "play_share"): 0.0,
+    ("rules", "toggles"): [],
 }
+
+# Sections that were added after runs had been made: a checkpoint from before lacks the whole
+# table, and LATER_KEYS fill it.
+LATER_SECTIONS = ("rules",)
 
 # The cards (by number) on which this process has set a limit on PyTorch's allocator. A limit
 # holds for the process; a trainer without one must lift what an earlier trainer set.
@@ -338,6 +355,7 @@ def validate_config(cfg: dict) -> None:
     for section in cfg:
         if section not in SCHEMA:
             raise ConfigError(f"unknown table [{section}]")
+    validate_rules(cfg)
     if not 1 <= cfg["opponents"]["max_frozen_seats"] <= 3:
         raise ConfigError("max_frozen_seats in [opponents] must be 1 to 3: one seat of a deal is always trained")
     if cfg["ppo"]["value_loss"] not in ("huber", "mse"):
@@ -406,6 +424,27 @@ def learning_rate_at(update: int, updates: int, base: float, decay_share: float,
     return base * (1.0 - (1.0 - final_factor) * done)
 
 
+def validate_rules(cfg: dict) -> None:
+    """The [rules] table (spec 036, criterion 14): shares from 0 to 1, known toggles, each once."""
+    rules = cfg["rules"]
+    for key in ("default_share", "play_share"):
+        if not 0.0 <= rules[key] <= 1.0:
+            raise ConfigError(f"{key} in [rules] must be between 0 and 1")
+    seen = set()
+    for toggle in rules["toggles"]:
+        if toggle == "S6":
+            raise ConfigError("toggles in [rules] may not hold S6: the switch stays off until spec 037")
+        if toggle not in SCORING_TOGGLES + PLAY_TOGGLES:
+            raise ConfigError(
+                f"unknown toggle {toggle!r} in [rules]: the toggles are {SCORING_TOGGLES + PLAY_TOGGLES}"
+            )
+        if toggle in seen:
+            raise ConfigError(f"toggle {toggle} is listed twice in [rules]")
+        seen.add(toggle)
+    if cfg["env"]["kind"] == "mock" and not plan_is_default(rules):
+        raise ConfigError("the mock environment has no rules: [rules] must give default_share = 1.0")
+
+
 def load_config(path) -> dict:
     with open(path, "rb") as handle:
         cfg = tomllib.load(handle)
@@ -423,9 +462,11 @@ def gpu_state(when: str) -> dict:
 
 def with_later_keys(cfg: dict) -> dict:
     """The config of a checkpoint, with every key of LATER_KEYS it lacks set to the value its run had."""
+    for section in LATER_SECTIONS:
+        cfg.setdefault(section, {})
     for (section, key), value in LATER_KEYS.items():
         if section in cfg and key not in cfg[section]:
-            cfg[section][key] = value
+            cfg[section][key] = copy.deepcopy(value)
     return cfg
 
 
@@ -484,11 +525,13 @@ def gpu_memory_now(device) -> tuple | None:
     return torch.cuda.memory_reserved(device) / 2**20, torch.cuda.memory_allocated(device) / 2**20
 
 
-def make_env(cfg_env: dict, seed: int, table_streams: bool = False):
+def make_env(cfg_env: dict, seed: int, table_streams: bool = False, rules: dict | None = None):
     """The environment a config asks for. The engine's module is imported only when it is needed.
 
     table_streams: a mock that can be held, one random stream per table (spec 016). The engine
     has that by itself: the cards of a deal depend only on the seed, the table and the deal.
+    rules: the config's [rules] table (spec 036); the mock takes only the Default plan, which
+    validate_config checks.
     """
     if cfg_env["kind"] == "mock":
         if table_streams:
@@ -496,7 +539,7 @@ def make_env(cfg_env: dict, seed: int, table_streams: bool = False):
         return mock_env.make(cfg_env, seed)  # as before spec 016 (tests put other factories in its place)
     from . import env as engine_env  # needs the built tarok_env module
 
-    return engine_env.make(cfg_env, seed)
+    return engine_env.make(cfg_env, seed, rules)
 
 
 class Trainer:
@@ -527,7 +570,14 @@ class Trainer:
 
         # Spec 016: "aligned" holds tables, so the mock is built with a random stream per table.
         self.aligned = cfg_ppo["collection"] == "aligned"
-        self.env = make_env(self.cfg["env"], seed, table_streams=self.aligned)
+        # Spec 036: the plan by which each run draws its rules. The Default plan is passed as None,
+        # so an environment factory of a test that knows no rules still works.
+        self.rules_plan = self.cfg["rules"]
+        self.drawing_rules = not plan_is_default(self.rules_plan)
+        self.env = make_env(
+            self.cfg["env"], seed, table_streams=self.aligned,
+            rules=self.rules_plan if self.drawing_rules else None,
+        )
         self.fault = run["fault"]
         self.entropy = ppo.EntropyController(self.cfg["entropy_control"], cfg_ppo["entropy_weight"])
         self.n = self.cfg["env"]["tables"]
@@ -552,10 +602,18 @@ class Trainer:
 
         self.updates = 0
         self.init_from_info = None  # spec 032: the checkpoint a fine-tune started from
+        # Spec 036, criterion 15: the rule lists of the weights this run started from (the
+        # Default for a run from scratch). The run's own plan adds to trained_rules.
+        self.inherited_rules = (default_rules(), default_rules())
         self.decisions = 0  # decisions of trained seats (stored or not)
         self.frozen_decisions = 0  # decisions of seats played by the past checkpoint
         self.rule_decisions = 0  # decisions of seats played by rule-v0 (spec 034)
         self.collected = 0  # finished seat-deals stored since the last update
+        # Spec 036, criterion 14: per toggle (RULE_TOGGLES order) and letter, the stored trained
+        # seat-deals played under that value since the last update; and the trained seats' reward
+        # summed over the deals played exactly under the Default. Kept only when the plan draws.
+        self.rule_counts = np.zeros((len(RULE_TOGGLES), 3), dtype=np.int64)
+        self.default_reward = [0.0, 0]  # sum, seat-deals
         self.env_steps = 0  # environment steps since the last update
         self.rounds = 0  # rounds of the aligned collection since the last update
         # The number of updates done when each table's current deal began. A stored decision carries
@@ -705,6 +763,8 @@ class Trainer:
             if len(stored):
                 self.rollout.finish(stored, deal_of[stored], reward[stored], parts[stored], true_parts[stored])
                 self.collected += int((~(self.frozen[stored] | self.rule[stored])).sum())
+                if self.drawing_rules:
+                    self._count_rules(stored, reward[stored])
             self.frozen[ended] = False
             self.rule[ended] = False
             self.fresh[ended] = True  # the next deal of these tables begins under the current weights
@@ -716,6 +776,48 @@ class Trainer:
             self.deal_started[rows] = done[rows]  # a held table stays where it stands
         self._lap("bookkeeping", lap)
         return done
+
+    def model_rules(self) -> tuple:
+        """(trained_rules, measured_rules) of this run's weights (spec 036, reading 14): the
+        values its plan can draw, with those of the weights it started from. Nothing is measured
+        by a run; measured_rules are carried from the start."""
+        trained, measured = self.inherited_rules
+        return merged(trained, trained_rules(self.rules_plan)), measured
+
+    def _count_rules(self, stored: np.ndarray, reward: np.ndarray) -> None:
+        """Count the stored deals' trained seat-deals by rule value (spec 036, criterion 14)."""
+        trained = ~(self.frozen[stored] | self.rule[stored])  # (deals, 4)
+        seats = trained.sum(axis=1)
+        codes = self.env.finished_rules[stored]  # (deals, 13): letter index per toggle
+        for column in range(len(RULE_TOGGLES)):
+            np.add.at(self.rule_counts[column], codes[:, column], seats)
+        default = np.array([DEFAULT_LETTERS[t] for t in RULE_TOGGLES])
+        letters = np.array(list("abc"))[codes]
+        exact = (letters == default).all(axis=1)
+        self.default_reward[0] += float(reward[exact][trained[exact]].sum())
+        self.default_reward[1] += int(trained[exact].sum())
+
+    def rule_stats(self) -> dict:
+        """The rules logged per update (spec 036, criterion 14), and the counts set back to zero.
+
+        rules/seat_deals: the trained seat-deals counted. rules/<toggle>_<letter>: their share played
+        under that value, for each toggle the plan draws. rules/default_share: the share played
+        exactly under the Default. rules/default_reward: the trained seats' mean reward there (0
+        when there was none), over rules/default_seat_deals.
+        """
+        total = int(self.rule_counts[0].sum())
+        stats = {"rules/seat_deals": float(total)}
+        for toggle in self.rules_plan["toggles"]:
+            row = self.rule_counts[RULE_TOGGLES.index(toggle)]
+            for index, letter in enumerate(RULE_LETTERS[toggle]):
+                stats[f"rules/{toggle}_{letter}"] = float(row[index]) / max(total, 1)
+        summed, count = self.default_reward
+        stats["rules/default_share"] = count / max(total, 1)
+        stats["rules/default_seat_deals"] = float(count)
+        stats["rules/default_reward"] = summed / count if count else 0.0
+        self.rule_counts[:] = 0
+        self.default_reward = [0.0, 0]
+        return stats
 
     def collect(self) -> None:
         """Play until enough stored seat-deals have finished."""
@@ -775,6 +877,8 @@ class Trainer:
             stats["rollout/rounds"] = float(self.rounds)
             stats["rollout/dropped_rows"] = float(dropped)
         stats["env/illegal_actions"] = float(self.env.illegal_actions)
+        if self.drawing_rules:
+            stats.update(self.rule_stats())
         if getattr(self.env, "reward_is_score", False):
             stats["task/score"] = float(deals.reward.mean())
         if getattr(self.env, "real_deals", False):
@@ -929,6 +1033,10 @@ class Trainer:
                 "pool": self.pool.snapshots,
                 # Spec 032: the checkpoint the run's weights came from with --init-from; None if none.
                 "init_from": self.init_from_info,
+                # Spec 036, criterion 15: the rule values these weights were trained on, and
+                # the play values measured (reading 14).
+                "trained_rules": self.model_rules()[0],
+                "measured_rules": self.model_rules()[1],
                 "frozen_net": self.frozen_net.state_dict(),
                 "entropy_control": self.entropy.state(),
                 "frozen_active": self.frozen_active,
@@ -976,6 +1084,7 @@ class Trainer:
         trainer.optimizer.load_state_dict(data["optimizer"])
         trainer.updates = data["updates"]
         trainer.init_from_info = data.get("init_from")
+        trainer.inherited_rules = model_rules(data)  # spec 036; a checkpoint from before: the Default
         trainer.decisions = data["decisions"]
         trainer.frozen_decisions = data["frozen_decisions"]
         trainer.pool.snapshots = [{k: v.cpu() for k, v in snapshot.items()} for snapshot in data["pool"]]
@@ -1017,6 +1126,7 @@ class Trainer:
         self.critic.load_state_dict(data["critic"])
         self.pool.add(self.net)
         self.use_frozen_seats()
+        self.inherited_rules = model_rules(data)  # spec 036: the source's rule lists
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         self.init_from_info = {
             "checkpoint": path.name,

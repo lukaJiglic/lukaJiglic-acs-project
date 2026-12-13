@@ -120,3 +120,34 @@ fn the_rest_of_g2_stays_zero() {
         }
     }
 }
+
+/// Spec 036 part 2, criterion 16: `rule_slots` names the features of each
+/// value, and `rule_features` gives exactly the rule features a state holds.
+#[test]
+fn rule_slots_name_the_features_the_state_writes() {
+    let slots = tarok_engine::encode::rule_slots();
+    assert_eq!(slots.len(), 19 + 4);
+    for (id, letter, feature) in &slots {
+        match slot_of(id, *letter) {
+            Some(expected) => assert_eq!(*feature, expected, "{id}={letter}"),
+            None => {
+                let (_, expected) = G2.iter().find(|(name, _)| name == id).unwrap();
+                assert_eq!(*feature, *expected, "{id}={letter}");
+            }
+        }
+    }
+    let g1 = block("G1");
+    let rule_range = g1.start..1369;
+    let mut sets: Vec<Rules> = Rules::PRESETS
+        .iter()
+        .map(|name| Rules::preset(name).unwrap())
+        .collect();
+    sets.push(Rules::parse("S6=a,S14=b,S18=b,S32=c,S40=b").unwrap());
+    for rules in sets {
+        let features = tarok_engine::encode::rule_features(rules);
+        for state in states(rules) {
+            let on: Vec<usize> = rule_range.clone().filter(|&i| state[i] != 0.0).collect();
+            assert_eq!(on, features, "{rules}");
+        }
+    }
+}

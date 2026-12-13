@@ -21,7 +21,7 @@ use crate::contract::Contract;
 use crate::deal::Seat;
 use crate::game::{Game, Phase, PrivateView, PublicPartner, PublicView};
 use crate::points;
-use crate::rules::{KontraLevels, TarokDiscard, TrulaTrick};
+use crate::rules::{KontraLevels, Rules, TarokDiscard, TrulaTrick};
 use crate::talon::{KINGS, TRULA};
 
 use super::inference::{self, Knowledge, TAROKS, suit_cards};
@@ -92,6 +92,38 @@ const fn phase_index(phase: Phase) -> usize {
 /// (0 is the pass).
 const fn bid_index(contract: Contract) -> usize {
     Action::Bid(contract).slot()
+}
+
+/// Every rule value with a feature of its own (spec 036, reading 13), in
+/// order: `(toggle, letter, feature)`. The feature is 1 when that value is
+/// in force. G1 has one feature per value of each scoring toggle; G2 has
+/// S14 b, S18 b, S40 b and the switch on (S6 a). The values of a play
+/// toggle and the switch not listed here are G2 at zero.
+pub fn rule_slots() -> Vec<(&'static str, char, usize)> {
+    let mut slots = Vec::new();
+    let mut offset = G1;
+    for (name, _, options) in SCORING_TOGGLES {
+        for value in 0..options {
+            slots.push((name, (b'a' + value as u8) as char, offset + value));
+        }
+        offset += options;
+    }
+    for (i, (name, letter)) in [("S14", 'b'), ("S18", 'b'), ("S40", 'b'), ("S6", 'a')]
+        .into_iter()
+        .enumerate()
+    {
+        slots.push((name, letter, G2 + i));
+    }
+    slots
+}
+
+/// The rule features that are 1 under `rules`, from [`rule_slots`].
+pub fn rule_features(rules: Rules) -> Vec<usize> {
+    rule_slots()
+        .into_iter()
+        .filter(|&(name, letter, _)| rules.letter(name) == Some(letter))
+        .map(|(_, _, feature)| feature)
+        .collect()
 }
 
 /// Writes the 1,382 state features of `observer` into `out`.
@@ -277,6 +309,8 @@ pub fn write_state_views(public: PublicView<'_>, private: PrivateView<'_>, out: 
     write_inference(public, private, &known, out);
 
     // --- G: rules -----------------------------------------------------------
+    // Written field by field, without the lists of `rule_slots` (a test
+    // checks that the two agree): this runs for every state.
     let rules = public.rules();
     let mut offset = G1;
     for (name, _, options) in SCORING_TOGGLES {

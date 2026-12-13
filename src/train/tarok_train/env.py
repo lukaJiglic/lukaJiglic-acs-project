@@ -4,6 +4,8 @@
     obs = env.observe()                  # the acting seat of every table
     done, reward, parts = env.step(a)    # a finished table starts its next deal at once
     env.step(a, hold)                    # tables with hold[i] true do not move (spec 009)
+    env = EngineEnv(8, 3, 2, rules={"default_share": 0.5, "play_share": 0.5, "toggles": ["S25"]})
+                                         # spec 036: each run's rules drawn by a plan; None = the Default
     state = env.get_state()              # for a checkpoint; env.set_state(state) restores it
 
 The arrays are those of docs/encoding.md, one row per table:
@@ -199,7 +201,7 @@ class EngineEnv:
     real_deals = True  # the state features are those of real deals: the deal monitors apply
     reward_is_score = False  # the mean reward is zero by construction, not a score to log
 
-    def __init__(self, n_tables: int, seed: int, threads: int):
+    def __init__(self, n_tables: int, seed: int, threads: int, rules: dict | None = None):
         _check_contract()
         check_module_is_current()
         self.source_hash = tarok_env.SOURCE_HASH  # the fingerprint of the sources the module was built from
@@ -211,7 +213,9 @@ class EngineEnv:
         self.illegal_actions = 0
         # One call into the engine at a time: see "Threads" at the top of this file.
         self._lock = threading.Lock()
-        self._tables = tarok_env.Tables(n_tables, seed, threads)
+        # Spec 036, criterion 13: the rules plan as a dict; None is the Default for every run.
+        self._tables = tarok_env.Tables(n_tables, seed, threads, rules)
+        self.rules_plan = dict(self._tables.rules_plan)
         self._buffers = new_buffers(n_tables)
         self._obs = {name: self._buffers[name] for name in OBSERVATION_ARRAYS}
         self._observation_arrays = [self._buffers[name] for name in OBSERVATION_ARRAYS]
@@ -285,6 +289,18 @@ class EngineEnv:
             return np.asarray(self._tables.finished_contracts(), dtype=np.int64)
 
     @property
+    def finished_rules(self) -> np.ndarray:
+        """(N, 13) int64: per toggle of `tarok_env.RULE_TOGGLES` the letter index (0 = a) of the rules
+        of each deal that ended with the last step; -1 in every column elsewhere (spec 036)."""
+        with self._lock:
+            return np.asarray(self._tables.finished_rules(), dtype=np.int64)
+
+    def rules(self, table: int) -> str:
+        """The rules of a table's current run, in the text form `S6=b,S14=a,...` (spec 036)."""
+        with self._lock:
+            return self._tables.rules(table)
+
+    @property
     def entries(self) -> np.ndarray:
         """(N, 4) int32: the paper entries of the deals that ended with the last step, zero elsewhere."""
         with self._lock:
@@ -336,8 +352,12 @@ class EngineEnv:
         radelci = state.get("radelci")
         if radelci is not None:
             radelci = np.ascontiguousarray(radelci, dtype=np.int64)
+        # Spec 036, criterion 12: the rules plan. A state saved before it has none: the Default plan.
+        plan = state.get("rules_plan")
+        if plan is not None:
+            plan = {key: (list(value) if key == "toggles" else float(value)) for key, value in plan.items()}
         with self._lock:
-            self._tables.set_state(int(state["base_seed"]), *arrays, actions, radelci)
+            self._tables.set_state(int(state["base_seed"]), *arrays, actions, radelci, plan)
             self.illegal_actions = int(state["illegal_actions"])
             for name in RESULT_ARRAYS:
                 self._buffers[name][...] = 0
@@ -345,17 +365,26 @@ class EngineEnv:
             self._read_suit_orders()
 
 
-def make(cfg_env: dict, seed: int):
+def make(cfg_env: dict, seed: int, rules: dict | None = None):
     """The environment a config asks for: kind "mock" (spec 007) or kind "engine".
 
-    An engine config has the keys kind, tables and threads.
+    An engine config has the keys kind, tables and threads. `rules` is the config's [rules]
+    section (spec 036): the plan of each run's rules. The mock has no rules: it takes only a plan
+    that is the Default for every run.
     """
     kind = cfg_env["kind"]
     if kind == "mock":
+        if rules is not None and not plan_is_default(rules):
+            raise ValueError("the mock environment has no rules: [rules] must give default_share = 1.0")
         return mock_env.make(cfg_env, seed)
     if kind == "engine":
-        return EngineEnv(cfg_env["tables"], seed, cfg_env["threads"])
+        return EngineEnv(cfg_env["tables"], seed, cfg_env["threads"], rules)
     raise ValueError(f"unknown environment '{kind}': use 'mock' or 'engine'")
+
+
+def plan_is_default(rules: dict) -> bool:
+    """True when a rules plan (spec 036) plays the Default in every run."""
+    return rules["default_share"] >= 1.0 or not rules["toggles"]
 
 
 # ---- benchmark (spec 006, criterion 23) ----

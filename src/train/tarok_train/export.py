@@ -40,6 +40,7 @@ import torch
 
 from . import contract as C
 from . import golden as G
+from . import rules as R
 from . import weights as W
 from .model import build_network
 
@@ -133,6 +134,7 @@ def model_md(name: str, data: dict, checkpoint: Path, out: Path, kind: str, size
         f"- Checkpoint: `{checkpoint.name}` in `{checkpoint.parent.name}`, SHA-256 `{G.sha256(checkpoint)}`.",
         f"- Config file: `{config_file or data['config']['run']['name']}`.",
         f"- Engine version {data.get('engine_version')}, encoding version {data['encoding_version']}, module fingerprint `{data.get('engine_sources')}`.",
+        f"- Rules (spec 036): trained `{R.to_text(R.model_rules(data)[0])}`; measured `{R.to_text(R.model_rules(data)[1])}`.",
         f"- Updates: {data['updates']:,}. Decisions of the trained network's seats: {data.get('decisions', 0):,}; of past checkpoints' seats: {data.get('frozen_decisions', 0):,}.",
         "",
         "## Golden check (criteria 19 to 21)",
@@ -196,6 +198,11 @@ def main(argv=None) -> int:
     meta = W.metadata_for(
         kind, sizes, data.get("engine_version"), data["updates"], G.sha256(checkpoint), data["encoding_version"]
     )
+    # Spec 036, criterion 15: the rule values the weights were trained on, and those measured.
+    # A checkpoint from before spec 036 has neither: the Default.
+    trained, measured = R.model_rules(data)
+    meta[R.TRAINED_KEY] = R.to_text(trained)
+    meta[R.MEASURED_KEY] = R.to_text(measured)
     out.mkdir(parents=True, exist_ok=True)
     # An old MODEL.md describes the old file: it goes, and a new draft is written if the checks pass.
     (out / "MODEL.md").unlink(missing_ok=True)
