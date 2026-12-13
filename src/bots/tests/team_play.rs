@@ -10,6 +10,7 @@ use tarok_bots::team_play::{
     Cell, Group, Spot, TeamTable, against_rule, choice, group, random_choice, spot,
 };
 use tarok_bots::{BotKind, Key, Letter, view::BotView};
+use tarok_engine::rules::TrulaTrick;
 use tarok_engine::trick::winner_so_far;
 use tarok_engine::{Card, Contract, Deal, Game, Phase, Rank, Rules, Seat, Suit};
 
@@ -201,6 +202,8 @@ fn hand_spot() -> Spot {
         legal: vec![Card::court(Suit::Srce, Rank::Dama), pip(3), pip(4)],
         trick: vec![Card::court(Suit::Srce, Rank::Kralj)],
         teammate_position: 0,
+        trula: TrulaTrick::PagatLast,
+        colour: false,
     }
 }
 

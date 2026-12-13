@@ -11,6 +11,7 @@
 //! A bot sees a [`BotView`] only: the public view, its own seat's private
 //! view and the legal set.
 
+pub mod model_rules;
 pub mod net;
 pub mod random;
 pub mod redraw;
@@ -25,6 +26,8 @@ pub mod decision_loss;
 #[cfg(feature = "arena")]
 pub mod eval_tables;
 #[cfg(feature = "arena")]
+pub mod rule_probe;
+#[cfg(feature = "arena")]
 pub mod team_cost;
 #[cfg(feature = "arena")]
 pub mod team_play;
@@ -33,6 +36,7 @@ pub mod test_hands;
 #[cfg(feature = "arena")]
 pub mod user_games;
 
+pub use model_rules::{ModelRules, RuleValues};
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;

@@ -23,6 +23,7 @@ use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::{Cache, NetError, Network, Outputs};
 use tarok_engine::{Action, ActionSet, Phase};
 
+use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -118,16 +119,43 @@ pub fn real_outputs(order: SuitOrder, out: &mut [f32]) {
     suits::real_card_rows(order, &mut out[OUTPUT_LEN - 216..], 4);
 }
 
+/// The observation a network reads at a decision (spec 036, criterion 18):
+/// [`observe_views_in`] with the rule inputs of the rules the model sees
+/// ([`ModelRules::seen`]), over the actions it may choose
+/// ([`ModelRules::choosable`]): slots 10 and 89 are out of the mask unless
+/// it takes the switch. The game's legal actions still follow the rules in
+/// force.
+pub fn observe_for(
+    rules: &ModelRules,
+    public: PublicView<'_>,
+    own: PrivateView<'_>,
+    legal: ActionSet,
+    order: SuitOrder,
+) -> Observation {
+    let mut o = observe_views_in(public, own, rules.choosable(legal), order);
+    // The rule slots are not moved by the suit order (spec 036 part 2).
+    write_rule_inputs(rules.seen(public.rules()), &mut o.state);
+    o
+}
+
 /// A loaded network.
 pub struct Model {
     net: Network,
+    rules: ModelRules,
 }
 
 impl Model {
+    /// A network from a weight file. Its rule lists come from the metadata
+    /// (spec 036, criterion 15); a file without them holds the Default.
     pub fn from_bytes(bytes: &[u8]) -> Result<Model, NetError> {
-        Ok(Model {
-            net: Network::from_bytes(bytes)?,
-        })
+        let net = Network::from_bytes(bytes)?;
+        let rules = ModelRules::from_metadata(net.metadata()).map_err(NetError::Format)?;
+        Ok(Model { net, rules })
+    }
+
+    /// What the network was trained on and what was measured.
+    pub fn rules(&self) -> &ModelRules {
+        &self.rules
     }
 
     pub fn network(&self) -> &Network {
@@ -519,7 +547,13 @@ impl NetBot {
     /// The outputs in the order the network reads, and that order.
     fn canonical_outputs(&mut self, view: &BotView<'_>) -> Result<(SuitOrder, Vec<f32>), NetError> {
         let order = order_for(self.model.encoding_version(), view.public(), view.own());
-        let o = observe_views_in(view.public(), view.own(), view.legal(), order);
+        let o = observe_for(
+            self.model.rules(),
+            view.public(),
+            view.own(),
+            view.legal(),
+            order,
+        );
         let out = self
             .seat
             .step(&self.model, &o.tokens, o.n_tokens, &o.state, &o.mask)?;
@@ -540,7 +574,14 @@ impl Bot for NetBot {
         // The choice is made in the network's order, so a version 2 bot
         // chooses the same in a suit-permuted deal, draws and ties included
         // (spec 034). For version 1 the order is the identity.
-        let legal: ActionSet = view.legal().iter().map(|a| order.action(a)).collect();
+        // Slots 10 and 89 only with the switch trained (spec 036, reading 16).
+        let legal: ActionSet = self
+            .model
+            .rules()
+            .choosable(view.legal())
+            .iter()
+            .map(|a| order.action(a))
+            .collect();
         let slot = choose(self.rule, phase, &out[..N_ACTIONS], legal, u);
         let action = Action::from_slot(slot).expect("a legal slot is an action");
         Choice {

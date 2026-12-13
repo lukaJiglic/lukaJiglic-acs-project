@@ -64,6 +64,6 @@ Tool and model: ...
 | 033 | [The evaluation suite](033-evaluation-suite.md) | approved 2026-12-10 (D255 to D260); redraw, E1, E3, E7, E8 built 2026-12-10; E2 run for `tarok-c2` and `tarok-c1` 2026-12-12 |
 | 034 | [The training improvements](034-training-improvements.md) | done 2026-12-10 (built 2026-12-09; the 6 × 256 run loses to `tarok-c2`, not released) |
 | 035 | [The app's new look: template C3-B](035-redesign-c3b.md) | built 2026-12-10 (D240, D241) |
-| 036 | [The T0 rule toggles and the rules screen SC-07](036-rule-toggles.md) | approved 2026-12-12 (D285, D286); parts 1 and 2 built 2026-12-13; criterion 3 amended (D295) |
+| 036 | [The T0 rule toggles and the rules screen SC-07](036-rule-toggles.md) | approved 2026-12-12 (D285, D286); parts 1 to 3 built 2026-12-13; criterion 3 amended (D295) |
 | 037 | [Odprti berač and barvni valat through training, bots and the app](037-odprti-berac-barvni-valat.md) | approved 2026-12-12 (D286) |
 | 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278); parts 1 and 2 built 2026-12-12 (D283); run and evaluation 2026-12-12: success missed, strength up; released as `tarok-c3` (D290); control run (D289) done 2026-12-12, evaluated 2026-12-13: no strength and no lower cost from the shaping shown; Batch 59 answered (D292 to D294): team play paused |

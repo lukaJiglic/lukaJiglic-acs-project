@@ -28,7 +28,8 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use tarok_engine::trick::winner_so_far;
+use tarok_engine::rules::TrulaTrick;
+use tarok_engine::trick::{winner_colour_under, winner_so_far_under};
 use tarok_engine::{Action, Card, Contract, Deal, EventKind, Game, Phase, PublicPartner, Seat};
 
 use crate::rule_v0::RuleBot;
@@ -87,6 +88,10 @@ pub struct Spot {
     pub trick: Vec<Card>,
     /// The position in `trick` of the teammate's winning card.
     pub teammate_position: usize,
+    /// The trula rule in force (S40): who takes a trick.
+    pub trula: TrulaTrick,
+    /// Barvni valat: a tarok does not take a led suit.
+    pub colour: bool,
 }
 
 /// The spot of a position, if it is one.
@@ -104,7 +109,7 @@ pub fn spot(game: &Game) -> Option<Spot> {
     if trick.is_empty() {
         return None;
     }
-    let position = winner_so_far(trick);
+    let position = crate::rule_v0::trick_winner(public, trick);
     let winner = public.leader()?.plus(position);
     let full = game.full();
     if full.on_declarer_side(winner) != full.on_declarer_side(seat) {
@@ -129,6 +134,8 @@ pub fn spot(game: &Game) -> Option<Spot> {
         legal,
         trick: trick.to_vec(),
         teammate_position: position,
+        trula: public.rules().trula_trick,
+        colour: public.contract() == Some(Contract::BarvniValat),
     })
 }
 
@@ -149,7 +156,12 @@ pub struct Measure {
 fn takes(spot: &Spot, card: Card) -> bool {
     let mut cards = spot.trick.clone();
     cards.push(card);
-    winner_so_far(&cards) == spot.trick.len()
+    let at = if spot.colour {
+        winner_colour_under(&cards, spot.trula)
+    } else {
+        winner_so_far_under(&cards, spot.trula)
+    };
+    at == spot.trick.len()
 }
 
 fn take_or_keep(spot: &Spot) -> bool {

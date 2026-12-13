@@ -455,6 +455,27 @@ fn announcements(view: &BotView<'_>) -> Choice {
 
 // ------------------------------------------------------------ card play
 
+/// The position of the card that takes the trick so far, by the rules in
+/// force: the trula rule (S40) and, in barvni valat, the suit rule.
+pub fn trick_winner(public: PublicView<'_>, cards: &[Card]) -> usize {
+    let trula = public.rules().trula_trick;
+    if public.contract() == Some(Contract::BarvniValat) {
+        trick::winner_colour_under(cards, trula)
+    } else {
+        trick::winner_so_far_under(cards, trula)
+    }
+}
+
+/// Would `card` take the trick if the seat to act played it now, by the
+/// rules in force? `None` outside the card play. The question the lines of
+/// the card play ask (spec 036, criterion 17).
+pub fn wins_now(view: &BotView<'_>, card: Card) -> Option<bool> {
+    (view.public().phase() == Phase::Play)
+        .then(|| Table::new(view))
+        .flatten()
+        .map(|t| t.wins_now(card))
+}
+
 /// What the bot knows about the trick and the cards when it plays.
 struct Table<'a> {
     public: PublicView<'a>,
@@ -507,16 +528,17 @@ impl<'a> Table<'a> {
         self.trick.len() == 3
     }
 
-    /// `card` would win the trick if played now.
+    /// `card` would win the trick if played now, by the rules in force
+    /// (S40 and barvni valat, spec 036 criterion 17).
     fn wins_now(&self, card: Card) -> bool {
         let mut cards = self.trick.to_vec();
         cards.push(card);
-        trick::winner_so_far(&cards) == self.trick.len()
+        trick_winner(self.public, &cards) == self.trick.len()
     }
 
     /// The seat that wins the trick now, and its card.
     fn winner(&self) -> (Seat, Card) {
-        let at = trick::winner_so_far(self.trick);
+        let at = trick_winner(self.public, self.trick);
         (self.leader.plus(at), self.trick[at])
     }
 

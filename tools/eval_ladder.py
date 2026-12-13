@@ -12,6 +12,11 @@ Run from the repository root (cmd), with the release arena built in src\\bots:
 
     python tools\\eval_ladder.py --model models\\tarok-c2\\model.safetensors
 
+--rules PRESET|SPEC plays every match under a preset (default, pagat,
+majority, taroknet) or the text form S14=b,S25=b,... (spec 036, criterion
+19); the default is the Default. Under other rules the file names carry
+"-rules-<tag>", and the tables name the rules.
+
 Matches whose summary exists are not played again (--again plays them).
 --table-only reads the files and plays nothing. Files go to
 src/bots/results/eval/<label>/; the deals files stay local (.gitignore).
@@ -63,14 +68,59 @@ def opponents_for(model: Path) -> list[Opponent]:
     return [o for o in OPPONENTS if o.model is None or (ROOT / o.model).resolve() != me]
 
 
-def arena_args(model: Path, opp: Opponent, out: Path, deals: int = DEALS) -> list[str]:
+# The Default letter of each toggle, in the engine's order (`Rules::TOGGLES`).
+DEFAULT_LETTERS = {"S6": "b", "S14": "a", "S15": "a", "S18": "a", "S22": "a", "S25": "a",
+                   "S26": "a", "S28": "b", "S29": "a", "S31": "a", "S32": "a", "S33": "a",
+                   "S40": "a"}
+PRESETS = ("default", "pagat", "majority", "taroknet")
+
+
+def rules_tag(rules: str) -> str:
+    """The file-name part of a rule set: empty for the Default, else
+    "-rules-<preset>" or, for the text form, "-rules-S14b-S25b": the values
+    other than the Default's, in the engine's toggle order, so one rule set
+    has one name. A bad spec raises ValueError; the arena checks the letters."""
+    rules = rules.strip()
+    if rules in ("", "default"):
+        return ""
+    if rules in PRESETS:
+        return f"-rules-{rules}"
+    values = {}
+    for item in rules.split(","):
+        toggle, _, letter = item.strip().partition("=")
+        toggle, letter = toggle.strip(), letter.strip()
+        if toggle not in DEFAULT_LETTERS or len(letter) != 1 or not letter.isalpha():
+            raise ValueError(f"--rules: cannot read {item.strip()!r} (a preset or ID=letter)")
+        if toggle in values:
+            raise ValueError(f"--rules: {toggle} is given twice")
+        values[toggle] = letter
+    items = [t + values[t] for t in DEFAULT_LETTERS
+             if t in values and values[t] != DEFAULT_LETTERS[t]]
+    return "-rules-" + "-".join(items) if items else ""
+
+
+def arena_args(model: Path, opp: Opponent, out: Path, deals: int = DEALS,
+               rules: str = "default") -> list[str]:
     args = [str(ARENA), "--a", "net", "--a-choice", CHOICE, "--model", str(model)]
     if opp.model is None:
         args += ["--b", opp.name]
     else:
         args += ["--b", "net", "--b-choice", CHOICE, "--b-model", str(ROOT / opp.model)]
     args += ["--deals", str(deals), "--seed", str(opp.seed), "--out", str(out), "--overwrite"]
+    if rules_tag(rules):
+        args += ["--rules", rules]
     return args
+
+
+def rules_name(summary: dict) -> str:
+    """The rules of a summary: the preset's name, or "custom: <text>". A
+    summary from before spec 036 has none: the Default."""
+    rules = summary.get("rules")
+    if rules is None:
+        return "default"
+    if rules["preset"] == "custom":
+        return f"custom: {rules['text']}"
+    return rules["preset"]
 
 
 def ladder_row(opponent: str, summary: dict) -> dict:
@@ -87,6 +137,7 @@ def ladder_row(opponent: str, summary: dict) -> dict:
         "seed": summary["seed"],
         "deals": summary["deals"],
         "engine_version": summary["engine_version"],
+        "rules": rules_name(summary),
         "seconds": summary.get("seconds"),
     }
 
@@ -204,14 +255,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--deals", type=int, default=DEALS)
     ap.add_argument("--again", action="store_true", help="play matches whose files exist")
     ap.add_argument("--table-only", action="store_true", help="play nothing")
+    ap.add_argument("--rules", default="default",
+                    help="a preset (default, pagat, majority, taroknet) or S14=b,S25=b,...")
     args = ap.parse_args(argv)
+    try:
+        rules_tag(args.rules)
+    except ValueError as e:
+        ap.error(str(e))
     model = args.model.resolve()
     label = args.label or model.parent.name
     folder = OUT / label
     folder.mkdir(parents=True, exist_ok=True)
     rows, paired = [], {}
+    tag = rules_tag(args.rules)
     for opp in opponents_for(model):
-        stem = folder / f"{label}-vs-{opp.name}-{opp.seed}"
+        stem = folder / f"{label}-vs-{opp.name}-{opp.seed}{tag}"
         summary = stem.with_name(stem.name + ".json")
         # A summary of another size (a smoke run) is played again.
         stale = summary.exists() and json.loads(
@@ -222,8 +280,9 @@ def main(argv: list[str] | None = None) -> int:
             if not ARENA.exists():
                 print(f"no arena at {ARENA}; build it: cargo build --release in src\\bots")
                 return 2
-            print("running:", " ".join(arena_args(model, opp, stem, args.deals)), flush=True)
-            subprocess.run(arena_args(model, opp, stem, args.deals), check=True, cwd=BOTS)
+            line = arena_args(model, opp, stem, args.deals, args.rules)
+            print("running:", " ".join(line), flush=True)
+            subprocess.run(line, check=True, cwd=BOTS)
         if not summary.exists():
             print(f"missing: {summary}")
             continue
@@ -231,16 +290,17 @@ def main(argv: list[str] | None = None) -> int:
         deals_file = stem.with_name(stem.name + "-deals.json")
         if opp.name in PAIRED and deals_file.exists():
             paired[opp.name] = paired_from_file(deals_file)
-    print(f"\nE1. {label} against each opponent, choice rule {CHOICE}\n")
+    named = sorted({r["rules"] for r in rows}) or [args.rules]
+    print(f"\nE1. {label} against each opponent, choice rule {CHOICE}, rules {', '.join(named)}\n")
     print(ladder_table(rows))
-    (folder / "ladder.json").write_text(
-        json.dumps({"model": str(args.model), "label": label, "choice": CHOICE, "rows": rows},
-                   indent=2), encoding="utf-8")
+    (folder / f"ladder{tag}.json").write_text(
+        json.dumps({"model": str(args.model), "label": label, "choice": CHOICE,
+                    "rules": args.rules, "rows": rows}, indent=2), encoding="utf-8")
     for name, out in paired.items():
         print(f"\nE8. {label} against {name}, paired per contract (seed {out['seed']}, "
               f"{out['deals']:,} deals)\n")
         print(paired_table(name, out))
-    (folder / "paired.json").write_text(json.dumps(paired, indent=2), encoding="utf-8")
+    (folder / f"paired{tag}.json").write_text(json.dumps(paired, indent=2), encoding="utf-8")
     return 0
 
 

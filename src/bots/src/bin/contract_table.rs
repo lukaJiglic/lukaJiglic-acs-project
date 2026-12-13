@@ -8,6 +8,9 @@
 //! ```text
 //! target\release\contract_table --model ..\..\models\tarok-c2\model.safetensors --deals 10000 --seed 33701 --out results\eval\tarok-c2\contract-table.json
 //! ```
+//!
+//! `--rules PRESET|SPEC` plays under other rules (spec 036, criterion 19;
+//! default: the Default). The file names them.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -15,18 +18,19 @@ use std::sync::Arc;
 
 use rayon::prelude::*;
 use serde_json::json;
-use tarok_bots::arena::{Maker, play_seating};
+use tarok_bots::arena::{Maker, play_seating_under, rules_arg, rules_json};
 use tarok_bots::eval_tables::Table;
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{BotKind, Model, NetMaker};
+use tarok_engine::Rules;
 
-const USAGE: &str = "usage: contract_table --model <file> --deals <n> --seed <n> --out <file.json>";
+const USAGE: &str = "usage: contract_table --model <file> --deals <n> --seed <n> --out <file.json> [--rules PRESET|SPEC]";
 
-fn table(maker: &dyn Maker, seed: u64, deals: u64) -> Table {
+fn table(maker: &dyn Maker, seed: u64, deals: u64, rules: Rules) -> Table {
     let games: Vec<_> = (0..deals)
         .into_par_iter()
         .map(|d| {
-            play_seating(seed, d, 0, [maker, maker])
+            play_seating_under(seed, d, 0, [maker, maker], rules)
                 .expect("legal play")
                 .game
         })
@@ -112,6 +116,7 @@ fn print(name_a: &str, a: &serde_json::Value, name_b: &str, b: &serde_json::Valu
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut model, mut deals, mut seed, mut out) = (None, None, None, None);
+    let mut rules = Rules::DEFAULT;
     while let Some(flag) = args.next() {
         let value = args.next();
         match (flag.as_str(), value) {
@@ -119,6 +124,13 @@ fn main() -> ExitCode {
             ("--deals", Some(v)) => deals = v.parse::<u64>().ok(),
             ("--seed", Some(v)) => seed = v.parse::<u64>().ok(),
             ("--out", Some(v)) => out = Some(PathBuf::from(v)),
+            ("--rules", Some(v)) => match rules_arg(&v) {
+                Ok(r) => rules = r,
+                Err(e) => {
+                    eprintln!("--rules: {e}\n{USAGE}");
+                    return ExitCode::from(2);
+                }
+            },
             _ => {
                 eprintln!("{USAGE}");
                 return ExitCode::from(2);
@@ -148,18 +160,19 @@ fn main() -> ExitCode {
         }
     };
     let start = std::time::Instant::now();
-    let a = table(&net, seed, deals).to_json(&net.name, seed);
-    let b = table(&BotKind::RuleV0, seed, deals).to_json("rule-v0", seed);
+    let a = table(&net, seed, deals, rules).to_json(&net.name, seed);
+    let b = table(&BotKind::RuleV0, seed, deals, rules).to_json("rule-v0", seed);
     let seconds = start.elapsed().as_secs_f64();
     println!(
-        "E3: self-play, {deals} deals, seed {seed}, engine {}, {seconds:.1} s",
-        tarok_engine::VERSION
+        "E3: self-play, {deals} deals, seed {seed}, engine {}, rules {} ({rules}), {seconds:.1} s",
+        tarok_engine::VERSION,
+        rules.preset_name()
     );
     print("model", &a, "rule-v0", &b);
     if let Some(dir) = out.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let doc = json!({ "model": a, "rule_v0": b, "seconds": seconds });
+    let doc = json!({ "model": a, "rule_v0": b, "rules": rules_json(rules), "seconds": seconds });
     if let Err(e) = std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap()) {
         eprintln!("{}: {e}", out.display());
         return ExitCode::from(1);

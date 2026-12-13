@@ -1,6 +1,6 @@
 # 036 — the T0 rule toggles and the rules screen SC-07
 
-Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1 and 2 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1, 2 and 3 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -288,3 +288,43 @@ Built on engine 0.6.0; the engine version stays 0.6.0, since no rule changed. CP
 - **The mock environment** takes only a plan that is the Default in every run; any other plan in a mock config is a config error.
 - **`rule_inputs.py`** writes a new checkpoint and never changes its input. It notes the source and its SHA-256 under `rule_inputs`.
 - **The criterion's `VecEnv`** is the binding's `Tables` class and `tarok_train.env.EngineEnv`; both take `rules`.
+
+### Part 3: bots, arena, records and evaluation (2026-12-13, ai-log row 12j)
+
+Built in `src/bots` and `tools/eval_ladder.py` on engine 0.6.0. CPU only; no training. The tests are in `src/bots/tests/rules.rs` (23 tests; one runs by hand with `--ignored`).
+
+| # | Evidence | Result |
+|---|---|---|
+| 17 | The 20 rule sets of criterion 5 (copied from the engine's `tests/common`) plus the Default and pagat.com with S6 a: 2,000 deals each, the bot in all four seats, the arena as referee. Random, silent random and `rule-v0` (`c17_the_fixed_bots_*`); the playout bot at budget 2:3 (`c17_the_playout_bot_*`); `tarok-c2` for 10 deals per set in every run and 2,000 per set by hand, which passed (`c17_the_net_bot_*`). No illegal action. Who takes a trula trick now follows S40 in force in `rule-v0` (`wins_now`), in the redraw's duty-to-beat bans and in the team-play measure; in barvni valat both `rule-v0` and the team-play measure use the suit rule, as the engine does (`c17_rule_v0_reads_*`, `c17_rule_v0_and_team_play_read_barvni_valat`, `c17_the_team_play_measure_*`, `c17_the_redraw_*`, 5 tests). `rule-v0`'s kontra and discard lines choose from the legal set, which the engine builds by S14 and S18 | pass |
+| 18 | `src/bots/src/model_rules.rs`: the model's `trained_rules` and `measured_rules` read from the weight file; a missing key is the Default; a bad list is refused. `net.rs` writes the rule inputs of the rules the model knows (each value it was not trained on reads as the Default, reading 14) and takes slots 10 and 89 out of the choice unless `trained_rules` holds S6 a (reading 16). Tests: `tarok-c2` under pagat.com reads the Default inputs and the rest of the state is unchanged; a `tarok-c2` copy with S25 ab in `trained_rules` reads S25 b and not S29 b; over 300 deals under S6 a the net bot never takes slot 10 or 89, legal at more than 300 decisions; the lists' text form and its errors (`c18_*`, 7 tests) | pass |
+| 19 | `--rules PRESET|SPEC` in `arena`, `contract_table`, `team_play` and `tools/eval_ladder.py` (default: the Default). The output JSON holds `"rules": {"preset", "text"}`; the summary, the deal file and the records are under the rules; eval_ladder adds `-rules-<name>` to its file names when the rules are not the Default, so the Default's files keep their names. Tests: `c19_*` (4 tests: the argument, the arena's files and records, E3 and E7 run as programs, E3's numbers differ under S25 b) and 3 tests in `tools/tests/test_eval_ladder.py` | pass |
+| 20 | `src/bots/src/rule_probe.rs` and the program `rule_probe`. Positions come from the model's self-play under rules drawn per deal by a plan of all twelve toggles (`default_share` 0, `play_share` 0.5); one position per phase per deal, only where the model has a choice. Output per toggle and phase: the share of positions whose most likely action changes; for S31 the share of solo brez bids under a and b. Tests: a `tarok-c1` copy whose rule columns are copies changes nothing; `tarok-c1` itself changes something; a seeded run gives the same file on 1 and on 4 threads, and another seed other positions (`c20_*`, 3 tests). Baseline runs, 2,000 positions per phase, seed 36201: `src/bots/results/eval/tarok-c2/rule-probe.json` and `src/bots/results/eval/tarok-c1/rule-probe.json` (below) | pass |
+
+Planted-fault run: 9 faults, one at a time (the trick winner of `rule-v0`, the redraw and team play under the Default; the net reading the rules in force; slots 10 and 89 not taken out; `trained_rules` ignored; the arena and E3 playing the Default; the probe not setting the inputs). The first run caught 7. The redraw fault and the slot fault were missed; two tests were added (`c17_the_redraw_does_not_ban_*`, and a check in `c18_a_model_trained_on_the_switch_*`). The second run caught both.
+
+**Choices made while building** (no decision changed; for the user to read):
+
+- **Where the model's rule lists live.** In the bots crate (`model_rules.rs`), not in `net.rs`, so the WASM agent of part 4 can use the same code.
+- **The legal set the network sees.** A model without the switch sees slots 10 and 89 as illegal, in the mask too, so its policy is spread over the other actions. The engine always offers another action there.
+- **The probe's positions.** Each deal gives at most one position per phase, picked by a seeded hash, so positions of one deal do not crowd a phase. The rules of the position are the ones drawn for its deal; the probe sets one toggle's inputs on top of them. It reads the network's inputs directly (not `trained_rules`), since it asks what the network does with each input.
+- **The probe's size.** `--max-deals` defaults to 100 × `--positions`. The file holds no time, so two seeded runs give the same file; the thread count does not change it.
+- **The arena's old functions** (`run`, `play_deal`, `play_seating`) stay and play the Default; the new `*_under` functions take the rules.
+
+**The probe on the released models** (2,000 positions per phase, seed 36201; about 8 minutes each on 6 threads). Neither model was trained on a rule input, so this is the floor part 5's check run is read against. The share of positions whose most likely action changes, in %, for the largest toggle in each phase:
+
+| Model | Bidding | Contract choice | King call | Talon pick | Discard | Announcements | Card play |
+|---|---|---|---|---|---|---|---|
+| `tarok-c2` | 0.40 (S33) | 0.15 (S15) | 0.05 (S15) | 0.25 (S32) | 0.65 (S32, S33) | 0.60 (S29) | 0.90 (S26, S32) |
+| `tarok-c1` | 0.35 (S33) | 0.20 (S29) | 0.35 (S6) | 0.30 (S29) | 0.75 (S29, S33) | 0.35 (S22) | 0.85 (S22, S26) |
+
+Every toggle stays under 1% in every phase. Under S31 a and b neither model bids solo brez at any of the 2,000 bidding positions. Criterion 29 asks for at least 1% in bidding for S26, S31 and S32 after the check run; the floor in bidding is 0.30% or less for those three.
+
+**The review pass** (Opus, over the diff) found no bug that blocks. It found 2 gaps and 6 smaller points:
+
+- Barvni valat: `rule-v0` and the team-play measure used the normal trick rule there. Fixed; a test added, and two more planted faults (each module ignoring barvni valat), both caught. Barvni valat is played only with S6 a.
+- The 2,000-deal net-bot run of criterion 17 is `#[ignore]`d. It was run by hand: 44,000 games (22 rule sets × 2,000 deals, `tarok-c2` in all four seats) in 18.5 minutes, no illegal action.
+- The determinism test now runs the probe on 1 and on 4 threads.
+- `mask_switch` was a second, redundant mask of slots 10 and 89; removed, since the choosable set already builds the mask.
+- `eval_ladder.py`'s file tag: one rule set now gives one name (toggle order, Default values dropped); a bad `--rules` stops with a message.
+- `RuleValues::contains` no longer panics on a letter past h.
+- Left as they are: `decision_loss`, `team_cost` and `test_hands` read the full legal set; they run under the Default only, so slots 10 and 89 are never legal there. The WASM agent is part 4.

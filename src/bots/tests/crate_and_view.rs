@@ -124,6 +124,10 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 033, E5: replays the user's records, plays no seat.
         src.join("user_games.rs"),
         src.join("bin").join("user_games.rs"),
+        // Spec 036, criterion 20: the probe plays the model's self-play and
+        // reads its positions; the seats are net bots.
+        src.join("rule_probe.rs"),
+        src.join("bin").join("rule_probe.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

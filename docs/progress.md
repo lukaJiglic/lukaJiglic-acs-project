@@ -69,7 +69,12 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Tests: 10 new engine tests (`rules_plan.rs`), 1 in `toggles_encoding.rs`, 35 in `test_spec036.py`. An Opus review pass found no defect in the code; it found two test gaps, a float comparison, a test that compared the new code with itself, and a slower state write. All fixed. Details in spec 036's Results.
 
 - Sprint-1 file Draft 3 for the checkpoint (`docs/sprint-1.md`): a status table, section 12 (12 and 13 Dec) and the live demo on a laptop. Batch 61 answered ("Accept (a), (a)"): D296 (the demo on a laptop, amends D190), D297 (section 12 stays, amends D287).
-**Next:** spec 036 part 3 (bots, arena, records, evaluation). Spec 036's check run (part 5) needs its own yes (D208).
+
+- Spec 036 part 3 built (bots, arena, evaluation; CPU only, no run). The bots play legally under every rule set and read who takes a trick from the rules in force (S40, barvni valat). A network reads the rule inputs it was trained on and the Default's for the rest; it takes slots 10 and 89 only if trained with the switch. `arena`, `contract_table`, `team_play` and `tools/eval_ladder.py` take `--rules` and name the rules in their output. New program `rule_probe`.
+- Tests: 23 in `src/bots/tests/rules.rs`, 3 in `tools/tests/test_eval_ladder.py`. Planted-fault run: 9 faults; the first run caught 7, two tests were added, then all 9. One Opus review pass: no blocking bug; 2 gaps (barvni valat in rule-v0 and team play; the long net-bot run) and 6 small points, fixed or noted in spec 036's Results.
+- The probe on `tarok-c2` and `tarok-c1` (2,000 positions per phase): no rule input moves more than 0.9% of the choices in any phase. This is the floor for part 5's check run.
+
+**Next:** spec 036 part 4 (WASM and the rules screen SC-07). Spec 036's check run (part 5) needs its own yes (D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

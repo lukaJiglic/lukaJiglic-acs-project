@@ -167,5 +167,37 @@ class Paired(unittest.TestCase):
         self.assertIn("klop", text)
 
 
+class Rules(unittest.TestCase):
+    """Spec 036, criterion 19: --rules PRESET|SPEC, the Default by default."""
+
+    def test_c19_the_default_keeps_the_arena_line_and_the_file_names(self):
+        opp = next(o for o in el.OPPONENTS if o.name == "rule-v0")
+        line = " ".join(el.arena_args(Path("m.safetensors"), opp, Path("o"), deals=5))
+        self.assertNotIn("--rules", line)
+        self.assertEqual(el.rules_tag("default"), "")
+
+    def test_c19_other_rules_go_to_the_arena_and_into_the_file_names(self):
+        opp = next(o for o in el.OPPONENTS if o.name == "rule-v0")
+        args = el.arena_args(Path("m.safetensors"), opp, Path("o"), deals=5, rules="pagat")
+        self.assertEqual(args[args.index("--rules") + 1], "pagat")
+        self.assertEqual(el.rules_tag("pagat"), "-rules-pagat")
+        self.assertEqual(el.rules_tag("S14=b, S25=b"), "-rules-S14b-S25b")
+        # One rule set, one name: the order and the Default's values do not count.
+        self.assertEqual(el.rules_tag("S25=b,S14=b,S40=a"), "-rules-S14b-S25b")
+        self.assertEqual(el.rules_tag("S14=a"), "")
+        for bad in ("nopreset", "S99=a", "S14=", "S14=b,S14=a"):
+            with self.assertRaises(ValueError):
+                el.rules_tag(bad)
+
+    def test_c19_a_row_names_the_rules_and_an_old_summary_is_the_default(self):
+        summary = {"seed": 7, "deals": 100, "engine_version": "0.6.0", "seconds": 3.0,
+                   "statistics": {"h": {"mean": 0.04, "low": 0.01, "high": 0.07}}}
+        self.assertEqual(el.ladder_row("rule-v0", summary)["rules"], "default")
+        summary["rules"] = {"preset": "custom", "text": "S6=b,S14=b"}
+        self.assertEqual(el.ladder_row("rule-v0", summary)["rules"], "custom: S6=b,S14=b")
+        summary["rules"] = {"preset": "pagat", "text": "S6=b,S14=a"}
+        self.assertEqual(el.ladder_row("rule-v0", summary)["rules"], "pagat")
+
+
 if __name__ == "__main__":
     unittest.main()

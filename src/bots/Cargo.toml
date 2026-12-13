@@ -134,3 +134,13 @@ required-features = ["arena"]
 [[bin]]
 name = "user_games"
 required-features = ["arena"]
+
+# Spec 036 part 3, criteria 17 to 20: the bots under the rule toggles.
+[[test]]
+name = "rules"
+required-features = ["arena"]
+
+# Spec 036, criterion 20: the rule probe.
+[[bin]]
+name = "rule_probe"
+required-features = ["arena"]

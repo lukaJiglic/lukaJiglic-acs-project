@@ -49,7 +49,7 @@ use std::collections::HashMap;
 use tarok_engine::encode::inference::{shown_voids_views, suit_cards};
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::talon::NEVER_DISCARDED;
-use tarok_engine::trick::{legal_cards, winner_so_far};
+use tarok_engine::trick::{legal_cards, winner_so_far_under};
 use tarok_engine::{Action, Card, CardSet, Deal, EventKind, Game, Phase, Seat};
 
 use crate::random::mix;
@@ -188,6 +188,8 @@ pub fn negative_bans(public: PublicView<'_>) -> [CardSet; 4] {
     if let Some(leader) = public.leader() {
         tricks.push((leader, public.current_trick().to_vec()));
     }
+    // Who takes a trick follows the trula rule in force (S40).
+    let trula = public.rules().trula_trick;
     for (leader, cards) in tricks {
         for (i, &played) in cards.iter().enumerate() {
             let seat = leader.plus(i).index();
@@ -210,8 +212,8 @@ pub fn negative_bans(public: PublicView<'_>) -> [CardSet; 4] {
                     with_played.push(played);
                     let mut with_x = table.to_vec();
                     with_x.push(x);
-                    winner_so_far(&with_played) != i
-                        && winner_so_far(&with_x) == i
+                    winner_so_far_under(&with_played, trula) != i
+                        && winner_so_far_under(&with_x, trula) == i
                         && legal_cards(CardSet::single(played) | CardSet::single(x), led)
                             .contains(x)
                 };

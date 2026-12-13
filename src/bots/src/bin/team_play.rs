@@ -13,6 +13,9 @@
 //! ```text
 //! target\release\team_play --model ..\..\models\tarok-c2\model.safetensors --deals 2000 --seed 33801 --out results\eval\tarok-c2\team-play.json
 //! ```
+//!
+//! `--rules PRESET|SPEC` plays under other rules (spec 036, criterion 19;
+//! default: the Default). The file names them.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -20,17 +23,17 @@ use std::sync::Arc;
 
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use tarok_bots::arena::{Maker, play_seating};
+use tarok_bots::arena::{Maker, play_seating_under, rules_arg, rules_json};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::team_play::{Group, Outcome, TeamTable, against_rule, group, has_partner};
 use tarok_bots::{Model, NetMaker};
-use tarok_engine::Game;
+use tarok_engine::{Game, Rules};
 
-const USAGE: &str = "usage: team_play --model <file> --deals <n> --seed <n> --out <file.json>";
+const USAGE: &str = "usage: team_play --model <file> --deals <n> --seed <n> --out <file.json> [--rules PRESET|SPEC]";
 
 /// The deals with a declarer up to the `want`-th with a partner, in deal
 /// order, and how many deals that took.
-fn games(maker: &dyn Maker, seed: u64, want: u64) -> (Vec<Game>, u64) {
+fn games(maker: &dyn Maker, seed: u64, want: u64, rules: Rules) -> (Vec<Game>, u64) {
     let mut out: Vec<(u64, Game)> = Vec::new();
     let mut next = 0u64;
     while (out.iter().filter(|(_, g)| has_partner(g)).count() as u64) < want {
@@ -39,7 +42,7 @@ fn games(maker: &dyn Maker, seed: u64, want: u64) -> (Vec<Game>, u64) {
             .map(|d| {
                 (
                     d,
-                    play_seating(seed, d, 0, [maker, maker])
+                    play_seating_under(seed, d, 0, [maker, maker], rules)
                         .expect("legal play")
                         .game,
                 )
@@ -76,12 +79,20 @@ fn interval(v: &[f64]) -> Value {
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut model, mut deals, mut seed, mut out) = (None, None, None, None);
+    let mut rules = Rules::DEFAULT;
     while let Some(flag) = args.next() {
         match (flag.as_str(), args.next()) {
             ("--model", Some(v)) => model = Some(PathBuf::from(v)),
             ("--deals", Some(v)) => deals = v.parse::<u64>().ok(),
             ("--seed", Some(v)) => seed = v.parse::<u64>().ok(),
             ("--out", Some(v)) => out = Some(PathBuf::from(v)),
+            ("--rules", Some(v)) => match rules_arg(&v) {
+                Ok(r) => rules = r,
+                Err(e) => {
+                    eprintln!("--rules: {e}\n{USAGE}");
+                    return ExitCode::from(2);
+                }
+            },
             _ => {
                 eprintln!("{USAGE}");
                 return ExitCode::from(2);
@@ -107,7 +118,7 @@ fn main() -> ExitCode {
         }
     };
     let start = std::time::Instant::now();
-    let (mine, played) = games(&net, seed, deals);
+    let (mine, played) = games(&net, seed, deals, rules);
     let mut t = TeamTable::default();
     for g in &mine {
         t.add_game(g);
@@ -136,11 +147,13 @@ fn main() -> ExitCode {
         .collect();
     let seconds = start.elapsed().as_secs_f64();
     let doc = json!({
+        "rules": rules_json(rules),
         "model_self_play": t.to_json(&net.name, seed),
         "against_rule_v0_play": {
             "model": net.name,
             "seed": seed,
             "engine_version": tarok_engine::VERSION,
+            "rules": rules_json(rules),
             "what": "the model's deal, and the same deal from the first card on with rule-v0 in all seats; card points only in the deals they decide (not valat, barvni valat, berac)",
             "by_group": by_group,
         },

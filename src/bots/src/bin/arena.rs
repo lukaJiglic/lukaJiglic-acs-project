@@ -13,16 +13,21 @@
 //! draw, likely-before-play, likely-everywhere, drop-under-10, or
 //! tempered:T (most likely before the first card, temperature T in card
 //! play; T from 0 to 10 with at most two decimals; spec 032 part 1b).
+//! `--rules PRESET|SPEC` plays every game under a preset (`default`,
+//! `pagat`, `majority`, `taroknet`) or the text form `S14=b,S25=b,...`;
+//! the default is the Default (spec 036, criterion 19). The summary names
+//! the rules.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use tarok_bots::arena::{self, Maker, maker};
+use tarok_bots::arena::{self, Maker, maker, rules_arg};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Model, NetMaker};
+use tarok_engine::Rules;
 
-const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--overwrite]\n\
+const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--rules PRESET|SPEC] [--overwrite]\n\
 bots: random, silent-random, rule-v0, net (needs --model; --b-model gives B its own)\n\
 rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals)";
 
@@ -38,6 +43,7 @@ struct Args {
     b_choice: ChoiceRule,
     threads: usize,
     overwrite: bool,
+    rules: Rules,
 }
 
 fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
@@ -52,6 +58,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut b_choice = ChoiceRule::Draw;
     let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let mut overwrite = false;
+    let mut rules = Rules::DEFAULT;
     while let Some(flag) = args.next() {
         let mut value = || args.next().ok_or(format!("{flag} needs a value"));
         match flag.as_str() {
@@ -66,6 +73,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--b-choice" => b_choice = rule(&value()?)?,
             "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--overwrite" => overwrite = true,
+            "--rules" => rules = rules_arg(&value()?).map_err(|e| format!("--rules: {e}"))?,
             other => return Err(format!("unknown option {other}")),
         }
     }
@@ -81,6 +89,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         b_choice,
         threads,
         overwrite,
+        rules,
     })
 }
 
@@ -173,7 +182,14 @@ fn main() -> ExitCode {
         eprintln!("{} exists; pass --overwrite", summary.display());
         return ExitCode::from(1);
     }
-    let t = match arena::run(a.as_ref(), b.as_ref(), args.seed, args.deals, args.threads) {
+    let t = match arena::run_under(
+        a.as_ref(),
+        b.as_ref(),
+        args.seed,
+        args.deals,
+        args.threads,
+        args.rules,
+    ) {
         Ok(t) => t,
         Err(e) => {
             eprintln!("{e}");
@@ -197,6 +213,7 @@ fn main() -> ExitCode {
         t.threads,
         t.seconds
     );
+    println!("  rules: {} ({})", t.rules.preset_name(), t.rules);
     for (name, i) in [("a", st.a), ("b", st.b), ("h", st.h), ("s", st.s)] {
         println!("  {name}: {:+.4} ({:+.4} to {:+.4})", i.mean, i.low, i.high);
     }

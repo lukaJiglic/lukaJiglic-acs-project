@@ -21,7 +21,7 @@ use tarok_engine::encode::rewards;
 use tarok_engine::record::Record;
 use tarok_engine::vecenv::{deal_seed, first_dealer};
 use tarok_engine::{
-    CardSet, Contract, Deal, EventKind, Game, Phase, Seat, VERSION as ENGINE_VERSION,
+    CardSet, Contract, Deal, EventKind, Game, Phase, Rules, Seat, VERSION as ENGINE_VERSION,
 };
 
 use crate::random::{Key, Letter};
@@ -71,6 +71,21 @@ pub fn deal_of(seed: u64, d: u64) -> (u64, Deal, Seat) {
     (s, Deal::from_seed(s), first_dealer(d, 0))
 }
 
+/// The rules of a command line's `--rules`: a preset name (`default`,
+/// `pagat`, `majority`, `taroknet`) or the text form `S14=b,S25=b,...`
+/// (spec 036, criterion 19).
+pub fn rules_arg(text: &str) -> Result<Rules, String> {
+    Rules::preset(text.trim())
+        .map(Ok)
+        .unwrap_or_else(|| Rules::parse(text).map_err(|e| e.to_string()))
+}
+
+/// The rules as the files name them: the preset's name (`custom` for
+/// another set) and the text form.
+pub fn rules_json(rules: Rules) -> Value {
+    json!({"preset": rules.preset_name(), "text": rules.to_string()})
+}
+
 /// A bot's action outside the legal set.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArenaError {
@@ -109,16 +124,29 @@ pub struct Played {
     pub lines: Vec<(Letter, Option<u8>)>,
 }
 
-/// Plays deal d of an arena with seed `seed` in one seating.
+/// Plays deal d of an arena with seed `seed` in one seating, under the
+/// Default.
 pub fn play_seating(
     seed: u64,
     d: u64,
     seating: usize,
     makers: [&dyn Maker; 2],
 ) -> Result<Played, ArenaError> {
+    play_seating_under(seed, d, seating, makers, Rules::DEFAULT)
+}
+
+/// [`play_seating`] under `rules` (spec 036, criterion 19). The cards and
+/// the dealer do not depend on the rules.
+pub fn play_seating_under(
+    seed: u64,
+    d: u64,
+    seating: usize,
+    makers: [&dyn Maker; 2],
+    rules: Rules,
+) -> Result<Played, ArenaError> {
     let (_, deal, dealer) = deal_of(seed, d);
     let seats = letters(seating);
-    let mut game = Game::new(&deal, dealer);
+    let mut game = Game::with_rules(&deal, dealer, [0; 4], rules);
     let hands = game.full().hands();
     let mut bots: Vec<Box<dyn Bot>> = Seat::ALL
         .iter()
@@ -189,14 +217,24 @@ pub struct DealResult {
     pub records: Vec<Record>,
 }
 
-/// Plays one deal in the eight seatings.
+/// Plays one deal in the eight seatings, under the Default.
 pub fn play_deal(seed: u64, d: u64, makers: [&dyn Maker; 2]) -> Result<DealResult, ArenaError> {
+    play_deal_under(seed, d, makers, Rules::DEFAULT)
+}
+
+/// [`play_deal`] under `rules`.
+pub fn play_deal_under(
+    seed: u64,
+    d: u64,
+    makers: [&dyn Maker; 2],
+    rules: Rules,
+) -> Result<DealResult, ArenaError> {
     let (s, _, dealer) = deal_of(seed, d);
     let mut seatings = Vec::with_capacity(SEATINGS);
     let mut lines = [[0u64; 35]; 2];
     let mut records = Vec::new();
     for seating in 0..SEATINGS {
-        let played = play_seating(seed, d, seating, makers)?;
+        let played = play_seating_under(seed, d, seating, makers, rules)?;
         for &(letter, line) in &played.lines {
             lines[letter.index()][usize::from(line.unwrap_or(0))] += 1;
         }
@@ -216,9 +254,7 @@ pub fn play_deal(seed: u64, d: u64, makers: [&dyn Maker; 2]) -> Result<DealResul
         let contract = public.contract().expect("a contract at the end");
         let declarer = public.declarer();
         if d < RECORDED_DEALS {
-            records.push(
-                Record::of_game(s, &played.game).expect("a record of a finished default game"),
-            );
+            records.push(Record::of_game(s, &played.game).expect("a record of a finished game"));
         }
         seatings.push(SeatingResult {
             letters: letters(seating),
@@ -250,17 +286,32 @@ pub struct Tournament {
     pub threads: usize,
     pub seconds: f64,
     pub deals: Vec<DealResult>,
+    /// The rules every game was played under.
+    pub rules: Rules,
 }
 
-/// Plays `deals` deals in the eight seatings on `threads` threads. The
-/// result does not depend on the number of threads. If bots act illegally
-/// in several deals, which of those errors comes back may depend on it.
+/// Plays `deals` deals in the eight seatings on `threads` threads, under
+/// the Default. The result does not depend on the number of threads. If
+/// bots act illegally in several deals, which of those errors comes back
+/// may depend on it.
 pub fn run(
     a: &dyn Maker,
     b: &dyn Maker,
     seed: u64,
     deals: u64,
     threads: usize,
+) -> Result<Tournament, ArenaError> {
+    run_under(a, b, seed, deals, threads, Rules::DEFAULT)
+}
+
+/// [`run`] under `rules` (spec 036, criterion 19).
+pub fn run_under(
+    a: &dyn Maker,
+    b: &dyn Maker,
+    seed: u64,
+    deals: u64,
+    threads: usize,
+    rules: Rules,
 ) -> Result<Tournament, ArenaError> {
     let start = Instant::now();
     let pool = rayon::ThreadPoolBuilder::new()
@@ -271,7 +322,7 @@ pub fn run(
     let results: Result<Vec<DealResult>, ArenaError> = pool.install(|| {
         (0..deals)
             .into_par_iter()
-            .map(|d| play_deal(seed, d, makers))
+            .map(|d| play_deal_under(seed, d, makers, rules))
             .collect()
     });
     Ok(Tournament {
@@ -281,6 +332,7 @@ pub fn run(
         threads: threads.max(1),
         seconds: start.elapsed().as_secs_f64(),
         deals: results?,
+        rules,
     })
 }
 
@@ -589,6 +641,7 @@ impl Tournament {
             "b": self.b,
             "bots_version": VERSION,
             "engine_version": ENGINE_VERSION,
+            "rules": rules_json(self.rules),
             "threads": self.threads,
             "seconds": self.seconds,
             "games_per_second": games / self.seconds.max(1e-9),
@@ -635,7 +688,7 @@ impl Tournament {
                 })
             })
             .collect();
-        json!({"seed": self.seed, "a": self.a, "b": self.b, "deals": rows})
+        json!({"seed": self.seed, "a": self.a, "b": self.b, "rules": rules_json(self.rules), "deals": rows})
     }
 
     /// Writes `<out>.json`, `<out>-deals.json` and the records into
