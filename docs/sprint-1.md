@@ -2,7 +2,7 @@
 
 Milestone deliverable for the sprint-1 checkpoint. Sun 13 Dec 2026: sprint-1 milestone self-submitted. Mon 14 Dec: a 5-minute lightning talk and this written deliverable (`docs/planning/course-requirements.md`). Content as decided in D84.
 
-**Draft 2, 2026-12-12.** Counts and files at commit `7a8a029`. The team-play work begun on 11 Dec (spec 038) is left out (D287). This is the refresh of 12 Dec (D193); the numbers are frozen after it. Draft 1 (5 Dec, state at `32e31c1`) is in the git history.
+**Draft 3, 2026-12-13.** Sections 1 to 8 are Draft 2 of 12 Dec. Their counts and files are at commit `7a8a029`, frozen after that refresh (D193). Draft 3 adds three things: the status at a glance below, the work of 12 and 13 Dec (section 12), and a live demo on a laptop (sections 9 and 11). The team-play work begun on 11 Dec (spec 038) is left out (D287). Drafts 1 (5 Dec, `32e31c1`) and 2 are in the git history.
 
 How to read the numbers. Every number names the file it comes from. "Not measured" means no file holds a measurement.
 
@@ -15,6 +15,18 @@ Terms used below:
 - **Default preset**: the rule set of the first model (D43). **T0 toggles**: the 12 rule switches of tier 0 (`docs/planning/rule-switches.md`).
 - **`likely-before-play`**: the agent takes its most likely action before the first card and draws from its policy in card play (D204, D217). Every match since spec 032 uses it unless named otherwise.
 - **Seat-deal**: one seat in one deal (spec 033, E8).
+
+## Status at a glance (13 Dec)
+
+| Area | Solved | Still open |
+|---|---|---|
+| Engine | Four-player tarok on the Default preset with every contract, announcements, kontra, radelci and scoring; JSON records with replay; the encoding; a vectorised environment. Since 13 Dec: all 12 T0 rule toggles in the engine, and all but S6 in the training environment (section 12). | The toggles in the bots and the app; odprti berač and barvni valat through training and the app; the speed goal G3. |
+| Training | The pipeline (PyO3, PPO, transformer and MLP); four full runs and a fine-tune, each with 0 illegal actions (section 5). Releases `tarok-c1` and `tarok-c2`. | The final agent with the toggles and the extra contracts, frozen on 5 Jan (D268). Team play (D245, D267; section 6). Each run is asked first (D208). |
+| Evaluation | The redraw of hidden cards; E1, E3, E7, E8. Since 12 Dec: the playout bot and G6, E2, E4, E6 (section 12). | E5 needs the user's own games from the app. E1 to E6 again on the final agent, 8 to 10 Jan. |
+| App | A PWA on GitHub Pages: levels Naključni, Pravila and Agent; the network in WASM, offline; the review after a deal; the new look. | The rules screen; the explanation panel (spec 025); the coach (026); Learn and the adviser (027 to 030). |
+| Report and process | The ERK skeleton and the scripts that fill it; specs, decisions, progress file and AI log; seven CI workflows. | The report text (due 11 Jan); G19 misses one early commit without a trailer. |
+
+Goals (section 3, with G6 from section 12): met G4, G8. Met (reported, no pass or fail) G6, G7, G10. Partly met G1, G2, G5, G14. Not met G3, G9, G19. Not started G11 to G13 and G15 to G18.
 
 ## 1. Summary
 
@@ -247,7 +259,15 @@ No commit says `Produced-by: user`. At least 24 of 278 decisions went against Cl
 
 ## 9. The talk: one live thing
 
-D84 asks for one live thing. Decided (D190): a deal on the phone at the Pages address, against the network ("Agent"). The fallback is a deal against the rule bot.
+D84 asks for one live thing. D190 chose a deal on the phone at the Pages address, against the network ("Agent"), with the rule bot as the fallback. The talk is now on a laptop. The plan below replaces the phone (Batch 61 A).
+
+- **What.** A deal against "Agent", step Težko, in Chrome on the laptop at `https://lukajiglic.github.io/lukaJiglic-acs-project/`. The same app and network as on the phone; nothing to install.
+- **Screen.** Full screen (F11) at zoom 100%. Checked on 13 Dec in an emulated window of 1366 × 768, not on the demo laptop. There the table, the hand and the bid buttons fit without scrolling. With the browser bar (1366 × 640), and at zoom 125% or 150%, the bid buttons fall below the edge. If they are cut off, zoom out to 90% or 80% (Ctrl and minus). On a 1920 × 1080 screen, zoom 125% may fit; check it.
+- **The projector.** Windows often drops the laptop to the projector's resolution, for example 1280 × 720. Check the bid buttons in that mode before the talk.
+- **The evening before**, on the demo laptop, in a normal Chrome window (not a private one: it stores nothing). With internet, open the address once. The app stores itself and the weights (8.57 MB) for offline use. Start a session against "Agent", play one whole deal, and stop at the bidding of the second deal. The session is stored in the browser and survives a reload. Then turn Wi-Fi off and reload: the app must start and the Agent must move.
+- **In the 90 seconds.** On Home, press "Nadaljuj": the second deal goes on. Do not press "Začni" on the setup sheet: a new session closes the stored one, and its first deal can no longer be reviewed. Bid, let the agents bid, and play three or four tricks. Then open the review of the first deal from the session table.
+- **Fallbacks, in order.** No network: the stored app runs offline. The Agent does not load: the level "Pravila" (the rule bot). The laptop or the projector fails: screenshots of the table and the review, taken the evening before.
+- **A dry run** with a timer, on the laptop and the projector cable if possible.
 
 ## 10. Decided for this file
 
@@ -258,6 +278,8 @@ Answered by the user on 5 Dec ("All recommended").
 3. **Language of the talk notes** (D192): English.
 4. **When the numbers are frozen** (D193): refreshed on 12 Dec, then frozen.
 
+Batch 61 (13 Dec): the live demo on a laptop (A, sections 9 and 11) and section 12 (B).
+
 The counts above come from this command, run in cmd from the repo root. `--out` keeps the generated files out of `report/`. The script reads `decisions.md` and `docs/specs/` as they are now; the 278 decisions and 30 spec files are the counts at `7a8a029` (`git show 7a8a029:docs/planning/decisions.md`).
 
 ```bat
@@ -267,8 +289,37 @@ python tools\report_data.py --until 7a8a029 --out %TEMP%\report-data
 ## 11. Talk notes (5 minutes, English, D192)
 
 1. **What it is** (30 s). Tarok trener: a Slovenian tarok agent trained by self-play, and a phone app around it. The agent plays; later it is to explain and coach.
-2. **How it is built** (60 s). Rust engine, PPO with a transformer on one GTX 1660 SUPER, the forward pass in WASM in a PWA. Agents write specs, code and tests; the user decides each item: 278 decisions so far.
-3. **Live** (90 s). A deal against "Agent" on the phone at the Pages address. Point at the strength line on the setup sheet and the review after the deal.
-4. **Numbers** (60 s). `tarok-c2` beats the rule bot by 4.47 points per deal on 10,000 deals. Phone move time p95 121 ms against a 500 ms goal. 236 of 237 commits carry the model trailer.
+2. **How it is built** (60 s). Rust engine, PPO with a transformer on one GTX 1660 SUPER, the forward pass in WASM in a PWA. Agents write specs, code and tests; the user decides each item: 278 decisions by 12 Dec.
+3. **Live** (90 s). A deal against "Agent" on the laptop at the Pages address, full screen (section 9). Press "Nadaljuj" on the session started before the talk, play a few tricks, then open the review of its first deal.
+4. **Numbers** (60 s). `tarok-c2` beats the rule bot by 4.47 points per deal on 10,000 deals. It also beats a playout search bot by about 11 points per deal on 1,000 deals (G6, section 12). That bot is no stronger than the rule bot. Phone move time p95 121 ms against a 500 ms goal. 236 of 237 commits carry the model trailer.
 5. **What broke** (40 s). Two new training runs lost to `tarok-c2`. The agent gives a winning teammate its best card less often than random play.
-6. **Next** (20 s). Team play; the rule toggles; explanations; the final agent frozen on 5 Jan.
+6. **Next** (20 s). The rule toggles through the bots and the app; odprti berač and barvni valat; explanations; team play; the final agent frozen on 5 Jan.
+
+## 12. After the freeze: 12 and 13 Dec
+
+Added in Draft 3 (Batch 61 B). The numbers of sections 1 to 8 are unchanged. Spec 038 is left out (D287). Each item names its source.
+
+**Evaluation, spec 033 built; E5 not run** (12 Dec; `docs/specs/033-evaluation-suite.md` Results):
+
+- **G6, the search benchmark.** A playout bot: at each decision it plays out up to 8 candidate actions with `rule-v0` in all seats, on 32 or 128 redraws of the hidden cards. `tarok-c2` against it, 1,000 deals × 8 seatings, seed 33601:
+
+  | Redraws | h | interval | points per deal |
+  |---|---|---|---|
+  | 32 | +0.237 | +0.088 to +0.385 | +11.8 |
+  | 128 | +0.223 | +0.066 to +0.380 | +11.1 |
+
+  G6 asks for the result with its interval, with no pass or fail. It is reported: the agent is ahead at both budgets. The playout bot does not look stronger than `rule-v0` itself.
+- **E2, the decision loss per kind.** 500 positions per kind, 16 redraws each, for `tarok-c2` and `tarok-c1`. At this size the loss is about as large as the playout noise, so it gives a band, not a point. Inferred, not measured: about 0 to 10 points per decision for the five kinds before card play, about 1 to 3.5 for card plays. Card plays have a positive cross-fitted loss for both models: `tarok-c2` +1.27 (−0.12 to +2.67), its only positive kind; `tarok-c1` +0.85 (+0.40 to +1.31), its only kind with the whole interval above 0.
+- **E4, 20 fixed test hands** written by Claude, each with a reason from the rules; each named action beats the others by at least 2 points per deal on 1,024 redraws. Passed: `rule-v0` 15, `tarok-c2` 15, `tarok-c1` 12, the playout bot 20. The user still reads the hands (D257).
+- **E5.** The app's Settings can export the user's games ("Izvozi zapise iger"), and a tool gives the decision loss of every move. Not run yet: it needs the user's own export.
+- **E6.** One report per model: `docs/eval/tarok-c2.md` and `docs/eval/tarok-c1.md`.
+
+**The rule toggles, spec 036 parts 1 and 2** (built 13 Dec; `docs/specs/036-rule-toggles.md` Results):
+
+- **Engine 0.6.0.** The other 11 T0 toggles (S14 discarding taroks, S18 kontra levels, and nine scoring toggles) and S40's other value (the trula trick). With S6 from before, all 12 T0 toggles are in the engine. Four presets: Default, pagat.com, Majority and Tarok.net. The Default plays exactly as before. The golden record changes only in its header. The arena files on 0.6.0 equal the 0.5.1 files deal by deal. Records are version 2 and hold every toggle.
+- **Tests.** Part 1: 52 new engine tests; 20 rule sets × 2,000 random deals for the properties; a second scorer agrees on 6,000 deals per rule set. 14 wrong rules planted one at a time: all 14 caught. Part 2: 11 engine tests and 35 Python tests.
+- **Training side.** The environment draws each run's rules by a plan; S6 is not drawn. Every config still plays the Default. Checkpoints and weight files list the rules they were trained on. A tool prepares a model's rule inputs for a fine-tune. No training run has used the toggles yet; that run is asked first (D208).
+- **G1** stays partly met. G1 asks for at least 150 scenario tests over every T0 value and properties on 10,000 deals. Scenario tests are not counted apart (section 3), and the toggle properties run on 2,000 deals per rule set.
+
+**Plan now** (`docs/build-plan.md`). First spec 036 part 3: the toggles in the bots, the arena and the evaluation. Then spec 037 part 1: odprti berač and barvni valat in training. Then specs 025 and 026: explanations and the coach. The app parts follow, the rules screen among them. Spec 036's check run (part 5) is asked first (D208). Team play follows if time is left. The final agent is frozen on 5 Jan (D268).
+
