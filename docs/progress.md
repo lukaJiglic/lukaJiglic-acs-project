@@ -68,6 +68,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Spec 036 part 2 built (environment, binding, trainer; CPU only, no run). The environment draws each run's rules by a plan (`RulesPlan`); the state holds the plan. The binding takes the plan and rules for `play_deal`, `record_json` and `replay_record`. The trainer has a `[rules]` table (every config: the Default), logs the rules of its seat-deals, and writes `trained_rules` and `measured_rules` into checkpoints and weight files. `tarok_train/rule_inputs.py` copies the Default's rule columns for a fine-tune.
 - Tests: 10 new engine tests (`rules_plan.rs`), 1 in `toggles_encoding.rs`, 35 in `test_spec036.py`. An Opus review pass found no defect in the code; it found two test gaps, a float comparison, a test that compared the new code with itself, and a slower state write. All fixed. Details in spec 036's Results.
 
+- Sprint-1 file Draft 3 for the checkpoint (`docs/sprint-1.md`): a status table, section 12 (12 and 13 Dec) and the live demo on a laptop. Batch 61 answered ("Accept (a), (a)"): D296 (the demo on a laptop, amends D190), D297 (section 12 stays, amends D287).
 **Next:** spec 036 part 3 (bots, arena, records, evaluation). Spec 036's check run (part 5) needs its own yes (D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)

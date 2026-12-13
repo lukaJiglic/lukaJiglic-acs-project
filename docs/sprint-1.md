@@ -259,7 +259,7 @@ No commit says `Produced-by: user`. At least 24 of 278 decisions went against Cl
 
 ## 9. The talk: one live thing
 
-D84 asks for one live thing. D190 chose a deal on the phone at the Pages address, against the network ("Agent"), with the rule bot as the fallback. The talk is now on a laptop. The plan below replaces the phone (Batch 61 A).
+D84 asks for one live thing. D190 chose a deal on the phone at the Pages address, against the network ("Agent"), with the rule bot as the fallback. The talk is now on a laptop. The plan below replaces the phone (D296).
 
 - **What.** A deal against "Agent", step Težko, in Chrome on the laptop at `https://lukajiglic.github.io/lukaJiglic-acs-project/`. The same app and network as on the phone; nothing to install.
 - **Screen.** Full screen (F11) at zoom 100%. Checked on 13 Dec in an emulated window of 1366 × 768, not on the demo laptop. There the table, the hand and the bid buttons fit without scrolling. With the browser bar (1366 × 640), and at zoom 125% or 150%, the bid buttons fall below the edge. If they are cut off, zoom out to 90% or 80% (Ctrl and minus). On a 1920 × 1080 screen, zoom 125% may fit; check it.
@@ -273,12 +273,12 @@ D84 asks for one live thing. D190 chose a deal on the phone at the Pages address
 
 Answered by the user on 5 Dec ("All recommended").
 
-1. **Live thing in the talk** (D190): a deal against "Agent" on the phone; the rule bot as fallback.
+1. **Live thing in the talk** (D190): a deal against "Agent" on the phone; the rule bot as fallback. Amended on 13 Dec (D296): on a laptop, as in section 9.
 2. **Length** (D191): the full document stays.
 3. **Language of the talk notes** (D192): English.
 4. **When the numbers are frozen** (D193): refreshed on 12 Dec, then frozen.
 
-Batch 61 (13 Dec): the live demo on a laptop (A, sections 9 and 11) and section 12 (B).
+Answered on 13 Dec (Batch 61, "Accept (a), (a)"): the live demo on a laptop (D296, sections 9 and 11) and section 12 (D297).
 
 The counts above come from this command, run in cmd from the repo root. `--out` keeps the generated files out of `report/`. The script reads `decisions.md` and `docs/specs/` as they are now; the 278 decisions and 30 spec files are the counts at `7a8a029` (`git show 7a8a029:docs/planning/decisions.md`).
 
@@ -297,7 +297,7 @@ python tools\report_data.py --until 7a8a029 --out %TEMP%\report-data
 
 ## 12. After the freeze: 12 and 13 Dec
 
-Added in Draft 3 (Batch 61 B). The numbers of sections 1 to 8 are unchanged. Spec 038 is left out (D287). Each item names its source.
+Added in Draft 3 (D297). The numbers of sections 1 to 8 are unchanged. Spec 038 is left out (D287). Each item names its source.
 
 **Evaluation, spec 033 built; E5 not run** (12 Dec; `docs/specs/033-evaluation-suite.md` Results):
 
