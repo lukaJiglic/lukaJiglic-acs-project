@@ -79,7 +79,10 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Found, not caused here: `net-store.test.ts` "Nadaljuj on a net session …" fails about half the time when its file runs whole (5 of 10 at the last commit too).
 - `src/app/node_modules` was emptied by mistake when a scratch git worktree with a link to it was removed; `npm ci` restored it.
 
-**Next:** spec 036's check run (part 5) needs its own yes (D208).
+- Spec 036 part 5 prepared, not run: config `toggles-check.toml`, the start checkpoint from `tarok-c3` (`runs/toggles-check-start/`, equal under every preset), the check tool `tarok_train/rules_check.py` (18 tests). One Opus review pass: the share checks at three standard errors would stop one healthy run in seven; Batch 62 asks the limit and the run.
+- `tarok_env` rebuilt for part 3's bot code (the module was stale).
+
+**Next:** Batch 62 (the share-check limit; the check run, D208).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 

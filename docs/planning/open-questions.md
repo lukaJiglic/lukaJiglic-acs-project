@@ -90,6 +90,15 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 62 — spec 036 part 5: the check run (asked 2026-12-13)
+
+The run is prepared, not started. Config `src/train/configs/toggles-check.toml` (tarok-c3's config key by key, except the name, seed 36 and the rules plan). The start checkpoint is `tarok-c3` after `rule_inputs.py`; under every preset its outputs equal `tarok-c3`'s under the Default (difference 0 on 500 states). The checks of criterion 28 are a tool, `tarok_train/rules_check.py`, with 18 tests. A review pass simulated the share checks: at three standard errors, read at ten checkpoints, they stop about one healthy run in seven (14%).
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The limit of the share checks in criterion 28 | (a) four standard errors instead of three; the other checks stay at three; (b) three, but a failed share check is reported and does not stop the run; (c) three, as written | (a) | 26 share checks at ten checkpoints make about 140 tests. At three standard errors one healthy run in seven stops for nothing. At four the rate is about 1%. A plan off by 5 points of share (0.20 instead of 0.25) is 5 standard errors off at update 100 and 17 at update 1,000, so four still catches it. |
+| B | The run (D208) | (a) a 20-update smoke run (about 3 minutes on the GPU), the checks on it, then the 1,000-update run (about 2 h 10 min; the base run took 2 h 9 min), checked at update 100 and at each checkpoint; the evaluation of criterion 29 after it on the CPU, its time measured on the first match; (b) not now | (a) | The checks catch a broken run within 100 updates (about 13 minutes). The final run needs this check first (D268: the final agent is frozen on 5 Jan). |
+
 ## Batch 61 — the checkpoint file and the live demo on a laptop (asked 2026-12-13, answered the same day: "Accept (a), (a)"; see D296, D297)
 
 The talk on Mon 14 Dec is now on a laptop, not the phone of D190. `docs/sprint-1.md` is Draft 3, written as recommended below. Its numbers of 12 Dec stay frozen (D193); spec 038 stays out (D287).

@@ -195,8 +195,24 @@ def test_c14_every_config_plays_the_default():
     for path in paths:
         with open(path, "rb") as file:
             section = tomllib.load(file)["rules"]
+        if path.name == "toggles-check.toml":  # part 5's check run, tested below
+            continue
         assert section == {"default_share": 1.0, "play_share": 0.0, "toggles": []}, path.name
         train.load_config(path)
+
+
+def test_c26_the_check_run_is_its_base_key_by_key_but_name_seed_and_rules():
+    check = train.load_config(CONFIGS / "toggles-check.toml")
+    base = train.load_config(CONFIGS / "team-shaping-c2.toml")
+    assert check["rules"] == {"default_share": 0.5, "play_share": 0.5, "toggles": SCORING + PLAY}
+    assert (check["run"]["name"], check["run"]["seed"]) == ("toggles-check", 36)
+    assert check["ppo"]["shaping_weight"] == base["ppo"]["shaping_weight"] == 1.0
+    for section in base:
+        for key in base[section]:
+            if (section, key) in {("run", "name"), ("run", "seed")} or section == "rules":
+                continue
+            assert check[section][key] == base[section][key], (section, key)
+    assert set(check) == set(base) and all(set(check[k]) == set(base[k]) for k in base)
 
 
 def test_c14_an_older_checkpoint_resumes_with_the_default_plan():
