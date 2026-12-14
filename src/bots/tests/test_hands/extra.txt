@@ -1,0 +1,147 @@
+# The fixed test hands of spec 037, criterion 9 (E4 for odprti berač and
+# barvni valat; open point E: written by Claude, read by the user). The
+# format is in `src/test_hands.rs`; "rules: extra contracts" turns the
+# switch on. The odprti berač hands are the contract choice after the
+# seat won the auction with berač: odprti berač or berač is the last word
+# there (a first bid could still be raised later, so it is not). Each hand names one action as clearly best and says why. The
+# test `tests/extra_hands.rs` checks each by playouts with the playout bot
+# of D251 as the defenders (criterion 9; by hand, ignored: it is slow), and
+# the hands where rule-v0's defence is enough also with rule-v0 finishing
+# on 1,024 redraws. Rule-v0 does not find the trap of B2, so B2 is checked
+# by the playout bot only. In klop and both beračs a seat must beat the
+# highest card of the trick when it can (trick.rs): the declarer is caught
+# when it is fourth in a trick of a suit where it holds only cards above
+# those played.
+#
+# Scores (score.rs): berač 70, odprti berač 90, barvni valat 125; a silent
+# valat 250 and an announced one 500 in a normal contract. In barvni valat
+# a tarok does not take a led suit (trick.rs, winner_colour), so a hand of
+# top suit cards takes every trick there, and not in a solo contract,
+# where a defender void in the suit trumps it.
+
+## O1 odprti berač: the lowest three of every suit
+kind: bid
+rules: extra contracts
+source: No tarok, and in each suit the three lowest cards with no gap. Every other card of each suit is higher, so whatever is led the hand can follow under it, and a void it never has. It cannot be made to take a trick: odprti berač wins 90 where berač wins 70.
+dealer: 3
+seat: 1
+hand 1: pik 7, pik 8, pik 9, kriz 7, kriz 8, kriz 9, srce 4, srce 3, srce 2, karo 4, karo 3, karo 2
+actions: bid berac, pass, pass, pass
+best: bid odprti berac
+
+## O2 odprti berač: the lowest four of three suits, karo void
+kind: bid
+rules: extra contracts
+source: No tarok; pik 7 to 10, kriz 7 to 10, srce 4 to 1, all the lowest of their suit. When karo or a tarok is led the hand has neither and throws a suit card, which never takes the trick. A sure hand: odprti berač 90 against berač 70.
+dealer: 3
+seat: 1
+hand 1: pik 7, pik 8, pik 9, pik 10, kriz 7, kriz 8, kriz 9, kriz 10, srce 4, srce 3, srce 2, srce 1
+actions: bid berac, pass, pass, pass
+best: bid odprti berac
+
+## O3 odprti berač: the lowest six of two suits
+kind: bid
+rules: extra contracts
+source: No tarok; pik 7 to kaval and kriz 7 to kaval, the lowest six of each, so only the queens and kings of pik and kriz are above them, and srce, karo and taroks are thrown under. A sure hand: odprti berač 90 against berač 70.
+dealer: 3
+seat: 1
+hand 1: pik 7, pik 8, pik 9, pik 10, pik fant, pik kaval, kriz 7, kriz 8, kriz 9, kriz 10, kriz fant, kriz kaval
+actions: bid berac, pass, pass, pass
+best: bid odprti berac
+
+## B1 berač, not open: a king guarded by the 7
+kind: bid
+rules: extra contracts
+source: The pik kralj with only the pik 7 under it. Open, the defenders see it: the seat after the declarer leads a low pik, the next two must beat it with piks, and the declarer, fourth, must beat them with the kralj. Hidden, they do not know where the kralj is. Against the playout bot berač is about even; odprti berač loses about 75.
+dealer: 3
+seat: 1
+hand 1: pik 7, pik kralj, kriz 7, kriz 8, kriz 9, kriz 10, srce 4, srce 3, srce 2, karo 4, karo 3, karo 2
+actions: bid berac, pass, pass, pass
+best: bid berac
+
+## B2 berač, not open: a queen guarded by the 7
+kind: bid
+rules: extra contracts
+source: The pik dama with only the pik 7 under it; the pik kralj is out. Open, the defenders lead pik so that the declarer is fourth with no king above it in the trick, and it must take it with the dama. Hidden, they have to guess the suit. Against the playout bot berač wins about 50 more than odprti berač. Rule-v0's defence does not find this; it is checked with the playout bot only.
+dealer: 3
+seat: 1
+hand 1: pik 7, pik dama, kriz 7, kriz 8, kriz 9, srce 4, srce 3, srce 2, srce 1, karo 4, karo 3, karo 2
+actions: bid berac, pass, pass, pass
+best: bid berac
+
+## B3 berač, not open: two kings guarded by 7s
+kind: bid
+rules: extra contracts
+source: The pik kralj and kriz kralj, each with only the 7 under it. The hand often loses either way, but open the defenders can set the trap in two suits and it loses more: berač is the smaller loss by about 15 (rule-v0) to 65 (playout bot).
+dealer: 3
+seat: 1
+hand 1: pik 7, pik kralj, kriz 7, kriz kralj, srce 4, srce 3, srce 2, srce 1, karo 4, karo 3, karo 2, karo 1
+actions: bid berac, pass, pass, pass
+best: bid berac
+
+## R1 the raise: the top four of three suits
+kind: claim or kontra
+rules: extra contracts
+source: Forehand plays solo tri and leads trick 1. After the talon it holds the king, queen, cavalier and jack of srce, karo and pik: in barvni valat each is the top card of its suit still out, and a tarok does not take a led suit, so it takes all twelve tricks: 125. In solo tri a defender void in a suit trumps it, so no valat, and the 12 court cards alone may not make the game.
+dealer: 3
+seat: 0
+hand 0: srce kralj, srce dama, srce kaval, srce fant, karo kralj, karo dama, karo kaval, karo fant, pik kralj, kriz 7, kriz 8, srce 1
+talon: pik dama, pik kaval, pik fant, ?, ?, ?
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 7, discard kriz 8, discard srce 1
+best: raise
+
+## R2 the raise: three top taroks with the mond, and three suits
+kind: claim or kontra
+rules: extra contracts
+source: Škis, mond and XX, and the king, queen and cavalier of srce, karo and pik. The mond is held, so the trula rule cannot take the škis, and the XX is then the top tarok. Every card is the top of its kind: barvni valat 125. In solo tri the defenders trump the third round of each suit.
+dealer: 3
+seat: 0
+hand 0: skis, XXI, XX, srce kralj, srce dama, srce kaval, karo kralj, karo dama, karo kaval, pik kralj, kriz 7, kriz 8
+talon: pik dama, pik kaval, karo 4, ?, ?, ?
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 7, discard kriz 8, discard karo 4
+best: raise
+
+## R3 the raise: the king of kriz stays in the talon
+kind: claim or kontra
+rules: extra contracts
+source: The kriz kralj is in packet 1, which the opponents keep: it is out of play, so the kriz dama is the top kriz. With the top four of srce and karo and the top three of pik every card wins in barvni valat: 125.
+dealer: 3
+seat: 0
+hand 0: srce kralj, srce dama, srce kaval, srce fant, karo kralj, karo dama, karo kaval, karo fant, kriz dama, kriz 7, kriz 8, srce 1
+talon: pik kralj, pik dama, pik kaval, kriz kralj, ?, ?
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 7, discard kriz 8, discard srce 1
+best: raise
+
+## M1 no raise: two low cards in a strong solo hand
+kind: claim or kontra
+rules: extra contracts
+source: Five top taroks and four kings and queens make solo tri, but pik 7 and kriz 7 each lose a trick in barvni valat: -125. Without the raise the solo is won.
+dealer: 3
+seat: 0
+hand 0: skis, XXI, XX, srce kralj, srce dama, karo kralj, pik kralj, pik 7, kriz 7, kriz 8, kriz 9, srce 1
+talon: XIX, XVIII, karo dama, ?, ?, ?
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 8, discard kriz 9, discard srce 1
+best: done
+
+## M2 no raise: the škis without the mond
+kind: claim or kontra
+rules: extra contracts
+source: Škis, XIX, XVII, XV and three kings with two queens make solo tri, but the mond is out and XIX, XVII and XV each lose a led tarok trick to a higher one in barvni valat: -125. Without the raise the solo is played for about its value; trula and kralji are not held, so their claims would fail.
+dealer: 3
+seat: 0
+hand 0: skis, XIX, XVII, XV, srce kralj, srce dama, karo kralj, pik kralj, pik dama, kriz 7, kriz 8, srce 2
+hand 2: XXI
+talon: karo dama, XIII, srce 3, ?, ?, ?
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 7, discard kriz 8, discard srce 2
+best: done
+
+## M3 no raise: five top taroks without the škis
+kind: claim or kontra
+rules: extra contracts
+source: XXI to XVII with the king and queen of srce, karo and pik and the kriz queen. The škis is with a defender (all six talon cards are known), and in barvni valat the last led tarok is taken by it: -125. Solo tri is won with these cards.
+dealer: 3
+seat: 0
+hand 0: XXI, XX, XIX, srce kralj, srce dama, karo kralj, karo dama, pik kralj, pik dama, kriz 7, kriz 8, srce 1
+talon: XVIII, XVII, kriz dama, karo 2, pik 7, srce 4
+actions: pass, pass, pass, bid tri, bid solo tri, packet 0, discard kriz 7, discard kriz 8, discard srce 1
+best: done

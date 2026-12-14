@@ -204,6 +204,10 @@ pub struct SeatingResult {
     pub kontras: [u32; 4],
 }
 
+/// The slots of the decision count by line: index 0 for no line, then
+/// rule-v0's lines 1 to 40 (lines 35 to 40: spec 037).
+pub const LINES: usize = 41;
+
 /// One deal in its eight seatings.
 #[derive(Clone, Debug)]
 pub struct DealResult {
@@ -212,7 +216,7 @@ pub struct DealResult {
     pub dealer: Seat,
     pub seatings: Vec<SeatingResult>,
     /// Decisions by the line named, per letter (index 0 = no line).
-    pub lines: [[u64; 35]; 2],
+    pub lines: [[u64; LINES]; 2],
     /// The game records of the first deals, one per seating.
     pub records: Vec<Record>,
 }
@@ -231,7 +235,7 @@ pub fn play_deal_under(
 ) -> Result<DealResult, ArenaError> {
     let (s, _, dealer) = deal_of(seed, d);
     let mut seatings = Vec::with_capacity(SEATINGS);
-    let mut lines = [[0u64; 35]; 2];
+    let mut lines = [[0u64; LINES]; 2];
     let mut records = Vec::new();
     for seating in 0..SEATINGS {
         let played = play_seating_under(seed, d, seating, makers, rules)?;
@@ -517,7 +521,7 @@ impl Tournament {
                     / games
             };
             let mut lines = Map::new();
-            let mut by_line = [0u64; 35];
+            let mut by_line = [0u64; LINES];
             for deal in &self.deals {
                 for (n, count) in deal.lines[letter.index()].iter().enumerate() {
                     by_line[n] += count;

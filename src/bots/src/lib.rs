@@ -26,6 +26,8 @@ pub mod decision_loss;
 #[cfg(feature = "arena")]
 pub mod eval_tables;
 #[cfg(feature = "arena")]
+pub mod new_action_value;
+#[cfg(feature = "arena")]
 pub mod rule_probe;
 #[cfg(feature = "arena")]
 pub mod team_cost;

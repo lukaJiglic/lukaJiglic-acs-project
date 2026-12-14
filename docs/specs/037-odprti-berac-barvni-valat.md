@@ -1,6 +1,6 @@
 # 037 — odprti berač and barvni valat through training, bots and the app
 
-Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208).
+Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1's Rust side and E8 built 2026-12-14 (branch `spec-037-part1`); criteria 3, 4 and 5 (the binding and the trainer) wait until spec 036's check run frees the binding.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -160,4 +160,36 @@ Spec 036's section "Place in the plan" holds the whole order. For this spec:
 
 ## Results
 
-None yet.
+### Part 1: the Rust side (2026-12-14, ai-log row 12j)
+
+Built in a worktree on branch `spec-037-part1`, so the running check run of spec 036 kept its binding and bots. Criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) need a rebuild of `tarok_env`; they are done after that run and its evaluation end.
+
+| # | Evidence | Result |
+|---|---|---|
+| 1 | `src/engine/tests/rules_plan.rs` (7 new tests): `RulesPlan::with_switch_share`, drawn last on the run's stream, so a share of 0 gives the rules of before; the same seeds give the same switch; `set_state` keeps it; 10,000 runs at 0.25 give 0.25 ± 0.01; with the switch on slots 10 and 89 come up and 11 never | pass |
+| 2 | `src/engine/tests/extra_switch.rs`, `c2_…`: 600 seeds, two equal games with and without the switch differ in the state only at slot 1368 and in the masks only at slots 10 and 89 (added, never removed) | pass |
+| 6 | `src/bots/tests/extra_contracts_bot.rs` (12 tests and one ignored): a hand for each of lines 35 to 40; line 35 also at the contract choice; a berač hand line 35 leaves alone; the raise on all sure winners, not a single card short, the škis sure only through the mond or the pagat, the kept talon out of play. 2,000 switch-on deals of `rule-v0` and random in turns: every choice legal, line 34 never; lines 37, 38 and 40 decide 228, 2,017 and 44 times | pass |
+| 6 | the rates on 10^6 random deals (ignored test, run by hand): line 35 bid odprti berač 0 times; the raise was offered 41,265 times and line 39 raised 0 times. Both tests are sure ones (open point D, a), so both fire almost never | recorded |
+| 7 | covered by spec 036's `src/bots/tests/rules.rs`: c17 plays the fixed bots on 2,000 deals under switch-on rule sets; c18: a net without the switch in its trained rules never takes slot 10 or 89 | pass |
+| 8 | `src/bots/tests/extra_contracts_eval.rs` (5 tests): the arena's `--rules` takes the switch, both contracts are in its table per contract, its records replay; E3 lists both; E7 counts odprti berač in its berač group; rule-v0's games under the Default take the same actions, deal by deal, as with the switch on (300 deals, but for new contracts). `src/train/tests/test_spec037.py`: E8 (`eval_ladder.py`) on a switch-on match lists both contracts | pass |
+| 9 | `src/bots/tests/test_hands/extra.txt`: 12 hands (O1 to O3, B1 to B3, R1 to R3, M1 to M3), the format's new action `raise`. `src/bots/tests/extra_hands.rs`: the named action best by 2 points or more with the playout bot (32 redraws, cap 8) defending, 64 redraws per hand (ignored test, run by hand: margins O1 to O3 +40 each, B +78/+52/+66, R +445/+347/+415, M +18/+46/+40); and with `rule-v0` finishing on 1,024 redraws for all but B2. Line 35's own test passes the O hands only. The tool is `test_hands --hands tests\test_hands\extra.txt` (below) | pass |
+| 10 | `src/bots/src/new_action_value.rs`, `src/bots/src/bin/new_action_value.rs`, `src/bots/tests/new_action_value.rs` (3 tests): a seeded run gives the same file twice (another seed another file); a planted model whose first bid is odprti berač gets a mean of −159 (95% [−180, −138]) on 12 auction bids; `tarok-c2`, without the switch trained, takes neither action. The cap is by the wall clock: collection stops at half of it, the valuation then runs to its end, and the file says when the cap was passed | pass |
+| 11 | `src/engine/tests/extra_switch.rs`, `c11_…`: a deal of each contract round-trips and equals its golden record (`tests/golden/record_odprti_berac_seed_42.json`, `record_barvni_valat_seed_42.json`); 400 seeds × 2 round-trip | pass |
+
+Clippy (`-D warnings`) and fmt clean for the engine and the bots; the bots build without the `arena` feature (the WASM path).
+
+**`tarok-c2` on the twelve hands** (`test_hands`, the model's choice and its probability of the named action): it passes 3 of 12, the three M hands (no raise; probabilities 0.88, 1, 1). It names valat at the contract choice of all six O and B hands and declines every raise. The model was never trained with the switch, so it cannot take slots 10 and 89 (spec 036 reading 16), and the switch's input slot 1368 is new to it. `rule-v0` passes all 12, the playout bot (32 and 128 redraws) 11: it names odprti berač on B2.
+
+**Choices made while building** (no decision changed; for the user to read):
+
+- **The B hands.** In klop and both beračs a seat must beat the highest card of the trick when it can. A low card under the declarer's card therefore does not catch it: the seats after it beat it. The declarer is caught when it is fourth in a trick of a suit where it holds only cards above those played. The B hands are built on that: a king or queen with only the 7 under it.
+- **B2 and `rule-v0`.** `rule-v0`'s defence does not find B2's trap, so B2 is checked by the playout bot only; criterion 9 names the playout bot.
+- **Criterion 6, the škis sure only through the held pagat.** No raise hand can show this. For the held pagat to be sure, every other tarok must be in the hand or out of play: 20 taroks in at most 16 places. The unit test of `sure_winner` covers the case instead (`h39_the_skis_is_sure_only_through_the_mond_or_the_pagat`).
+- **Line 35 at the contract choice.** Line 35 now also names odprti berač at the contract choice when the hand is sure, before line 8. Under the Default the slot is not legal, so nothing changes there.
+- **The arena's line count** (`LINES = 41`): the decision count per line had 35 slots, and lines 35 to 40 panicked the arena. Found by criterion 8's test.
+- **Criterion 10, two kinds of odprti berač.** The tool counts a bid of odprti berač in the auction and the naming of it at the contract choice apart and together; the cap of 500 is on both together. The second is a different question (after winning with a lower bid).
+- **Criterion 10, the planted model.** The plant acts on the deal's first bid only, and its seat keeps odprti berač at the contract choice. A plant at every turn would bid it again in the other action's playout and in all four seats.
+
+**To raise with the user:** reading 5 says barvni valat has no team spots in E7. Spec 036 part 3 built E7 spots in barvni valat by the colour rule, with a test that wants at least 20. The code is left as built.
+
+**Also to raise:** line 37 (reading 3) leads the weakest card of a suit where the open hand holds a higher one. Under the duty to beat, the second and third seats must beat that card when they can, so the declarer can often play under and escape. The trap works when the declarer is fourth and the seats before it cannot beat (the B hands' note). A sharper line 37 would lead only when the two seats between hold no higher card of the suit, which a defender cannot know of its partners. The line is left as written.

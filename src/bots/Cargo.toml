@@ -144,3 +144,25 @@ required-features = ["arena"]
 [[bin]]
 name = "rule_probe"
 required-features = ["arena"]
+
+# Spec 037 part 1: odprti berač and barvni valat in the bots and the
+# evaluation.
+[[test]]
+name = "extra_contracts_bot"
+required-features = ["arena"]
+
+[[test]]
+name = "extra_contracts_eval"
+required-features = ["arena"]
+
+[[test]]
+name = "extra_hands"
+required-features = ["arena"]
+
+[[bin]]
+name = "new_action_value"
+required-features = ["arena"]
+
+[[test]]
+name = "new_action_value"
+required-features = ["arena"]

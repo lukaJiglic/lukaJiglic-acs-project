@@ -16,7 +16,7 @@
 //! best: packet 0
 //! ```
 //!
-//! Actions: `pass`, `bid <contract>`, `king <suit>`, `packet <n>`,
+//! Actions: `pass`, `bid <contract>`, `king <suit>`, `packet <n>`, `raise`,
 //! `discard <card>`, `announce <bonus>`, `kontra <target>`, `done`,
 //! `round` (every seat says "done" until the round of announcements ends),
 //! `play <seat>: <card>`. A card played is put in that seat's hand if no
@@ -122,6 +122,8 @@ pub fn action(text: &str) -> Option<Action> {
     Some(match word {
         "pass" => Action::Pass,
         "done" => Action::Done,
+        // Spec 037: the declarer's raise to barvni valat.
+        "raise" => Action::BarvniValat,
         "bid" => Action::Bid(contract(rest)?),
         "king" => Action::CallKing(suit(rest)?),
         "packet" => Action::TakePacket(Packet::new(rest.trim().parse().ok()?)?),

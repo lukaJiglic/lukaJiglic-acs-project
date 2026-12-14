@@ -202,6 +202,41 @@ pub fn ceiling(hand: CardSet) -> Option<Contract> {
         .or_else(|| is_berac_hand(hand).then_some(Contract::Berac))
 }
 
+/// Line 35's test (spec 037, reading 3). A sure odprti berač hand: no
+/// tarok, and in every suit it holds, the lowest cards of that suit with no
+/// gap (black 7, 8, …; red 4, 3, …). Such a hand can never be made to beat.
+pub fn is_sure_odprti_berac(hand: CardSet) -> bool {
+    taroks(hand).is_empty()
+        && Suit::ALL.into_iter().all(|suit| {
+            let held = hand & CardSet::suit(suit);
+            // The suit's cards in trick order: the lowest first.
+            let lowest: CardSet = CardSet::suit(suit)
+                .iter()
+                .take(held.len() as usize)
+                .collect_set();
+            held == lowest
+        })
+}
+
+/// Lines 39 and 40's test (spec 037, reading 3). `card` is a sure winner
+/// when every card of its kind held elsewhere (`elsewhere`: the cards in
+/// play in the other seats) is lower: a suit card by its suit, a tarok by
+/// the taroks. The škis is sure only if the mond or the pagat is not
+/// elsewhere (held, or out of play): otherwise the trula rule (S40) can
+/// take it.
+pub fn sure_winner(card: Card, elsewhere: CardSet) -> bool {
+    if card == Card::SKIS {
+        return !(elsewhere.contains(Card::MOND) && elsewhere.contains(Card::PAGAT));
+    }
+    let kind = match card.suit() {
+        Some(suit) => CardSet::suit(suit),
+        None => CardSet::TAROKS,
+    };
+    (elsewhere & kind)
+        .iter()
+        .all(|other| other.index() < card.index())
+}
+
 // ------------------------------------------------------------------ bot
 
 fn choose(action: Action, line: u8) -> Choice {
@@ -261,6 +296,12 @@ fn fallback(view: &BotView<'_>) -> Choice {
 /// Lines 3 to 7.
 fn bidding(view: &BotView<'_>) -> Choice {
     let legal = view.legal();
+    // Line 35 (spec 037). Odprti berač on a sure hand, where it is legal
+    // (the switch on). Before line 5: a forced forehand bids it too.
+    let odprti = Action::Bid(Contract::OdprtiBerac);
+    if legal.contains(odprti) && is_sure_odprti_berac(view.own().hand()) {
+        return choose(odprti, 35);
+    }
     let top = ceiling(view.own().hand());
     // Line 5. Forehand, forced to name a contract after three passes:
     // klop if there is no ceiling, else tri. Klop is never bid elsewhere.
@@ -290,10 +331,16 @@ fn bidding(view: &BotView<'_>) -> Choice {
     }
 }
 
-/// Line 8. Name the ceiling if it is at or above the winning bid, else the
+/// Line 35, then line 8. Name the ceiling if it is at or above the winning bid, else the
 /// winning bid. Valat is never named (line 4): the ceiling is at most solo
 /// brez.
 fn contract_choice(view: &BotView<'_>) -> Option<Choice> {
+    // Line 35 (spec 037) here too: a sure hand that won with a lower bid
+    // names odprti berač.
+    let odprti = Action::Bid(Contract::OdprtiBerac);
+    if view.legal().contains(odprti) && is_sure_odprti_berac(view.own().hand()) {
+        return Some(choose(odprti, 35));
+    }
     let winning = view.public().winning_bid()?;
     let named = match ceiling(view.own().hand()) {
         Some(top) if top >= winning => top,
@@ -410,6 +457,19 @@ fn announcements(view: &BotView<'_>) -> Choice {
     let legal = view.legal();
     let hand = own.hand();
     let contract = public.contract();
+    // Line 39 (spec 037). The raise to barvni valat when every card of the
+    // hand is a sure winner. Out of play: the seat's discards and the talon
+    // packets the opponents keep. Otherwise no raise, and the lines below.
+    if legal.contains(Action::BarvniValat) {
+        let talon: CardSet = public
+            .talon()
+            .map(|t| t.into_iter().collect_set())
+            .unwrap_or_default();
+        let elsewhere = CardSet::FULL - hand - own.discards() - talon;
+        if hand.iter().all(|card| sure_winner(card, elsewhere)) {
+            return choose(Action::BarvniValat, 39);
+        }
+    }
     if contract.is_some_and(Contract::is_normal) {
         // Line 14. Trula when the hand holds the pagat, the mond and the škis.
         let trula = Action::Announce(Bonus::Trula);
@@ -588,8 +648,69 @@ fn card_play(view: &BotView<'_>) -> Option<Choice> {
                 berac_opponent(&table)
             }
         }
+        Contract::OdprtiBerac => {
+            if table.public.declarer() == Some(table.seat) {
+                // Line 36. The declarer plays by lines 28 to 31.
+                klop_play(&table, Some(36))
+            } else {
+                odprti_berac_opponent(&table)
+            }
+        }
+        Contract::BarvniValat => barvni_valat_play(&table),
         _ => normal_play(&table),
     }
+}
+
+/// Lines 37 and 38. A defender of odprti berač (spec 037, reading 3).
+fn odprti_berac_opponent(t: &Table<'_>) -> Option<Choice> {
+    if !t.leading() {
+        // Line 38. Following: the lowest legal card. The duty to beat
+        // applies through the legal set.
+        return Some(play(weakest(t.legal.iter())?, 38));
+    }
+    // Line 37. Leading, with the declarer fourth in this trick: the lowest
+    // card of a suit in which the shown hand holds a higher card.
+    let declarer = t.public.declarer()?;
+    if t.leader.plus(3) == declarer
+        && let Some(shown) = t.public.shown_hand()
+    {
+        let under: CardSet = suit_cards(t.legal)
+            .iter()
+            .filter(|c| {
+                (shown & CardSet::suit(c.suit().expect("a suit card")))
+                    .iter()
+                    .any(|s| s.index() > c.index())
+            })
+            .collect_set();
+        if let Some(card) = weakest(under.iter()) {
+            return Some(play(card, 37));
+        }
+    }
+    // Otherwise as in berač (line 33).
+    berac_opponent(t)
+}
+
+/// Line 40. Barvni valat (spec 037, reading 3). The declarer leads a sure
+/// winner, the highest first. A seat that follows, and a defender that
+/// leads, plays the lowest card that beats the trick so far, if any; else
+/// the lowest legal card by points.
+fn barvni_valat_play(t: &Table<'_>) -> Option<Choice> {
+    if t.leading() && t.public.declarer() == Some(t.seat) {
+        let sure: CardSet = t
+            .legal
+            .iter()
+            .filter(|&c| sure_winner(c, t.unseen))
+            .collect_set();
+        let pool = if sure.is_empty() { t.legal } else { sure };
+        return Some(play(strongest(pool.iter())?, 40));
+    }
+    if !t.leading() {
+        let winners: CardSet = t.legal.iter().filter(|&c| t.wins_now(c)).collect_set();
+        if let Some(card) = weakest(winners.iter()) {
+            return Some(play(card, 40));
+        }
+    }
+    Some(play(fewest_points(t.legal.iter(), false)?, 40))
 }
 
 /// Lines 19 to 27: the normal contracts, solo brez and valat.

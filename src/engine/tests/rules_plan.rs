@@ -118,7 +118,17 @@ fn a_bad_plan_is_refused_with_its_reason() {
             tarok_engine::rules::RulesError::UnknownToggle("S99".into())
         ))
     );
+    // The switch is drawn by its own share (spec 037), never listed.
     assert_eq!(RulesPlan::new(0.5, 0.5, &["S6"]), Err(PlanError::Switch));
+    for share in [-0.1, 1.5, f64::NAN] {
+        assert!(matches!(
+            half_plan().with_switch_share(share),
+            Err(PlanError::Share {
+                name: "switch_share",
+                ..
+            })
+        ));
+    }
     assert_eq!(
         RulesPlan::new(0.5, 0.5, &["S25", "S25"]),
         Err(PlanError::Twice("S25".into()))
@@ -243,4 +253,164 @@ fn the_default_plan_deals_the_games_of_before() {
     for table in 0..16 {
         assert_eq!(env.rules(table), Some(Rules::DEFAULT));
     }
+}
+
+// --------------------------------------------------------------------------
+// Spec 037 part 1, criterion 1: the switch (S6) drawn per run, reading 1:
+// in the non-Default runs with probability `switch_share`.
+// --------------------------------------------------------------------------
+
+fn switch_plan() -> RulesPlan {
+    half_plan().with_switch_share(0.5).unwrap()
+}
+
+#[test]
+fn c1_a_switch_share_of_zero_draws_the_rules_of_before() {
+    // Every existing config has switch_share 0: its draws must not change.
+    let before = half_plan();
+    let after = half_plan().with_switch_share(0.0).unwrap();
+    assert_eq!(before, after);
+    for table in 0..100 {
+        for run in 0..20 {
+            assert_eq!(after.draw(9, table, run), before.draw(9, table, run));
+        }
+    }
+    assert_eq!(before.switch_share(), 0.0);
+}
+
+#[test]
+fn c1_the_switch_only_adds_to_the_rules_drawn_before() {
+    // The switch is drawn after the toggles, on the same stream: a run's
+    // toggles are the same with or without the switch.
+    let before = half_plan();
+    let plan = switch_plan();
+    for table in 0..100 {
+        for run in 0..20 {
+            let with = plan.draw(9, table, run);
+            let without = before.draw(9, table, run);
+            assert_eq!(with.with("S6", 'b').unwrap(), without);
+        }
+    }
+}
+
+#[test]
+fn c1_the_same_seeds_give_the_same_switch() {
+    // Two plans built apart, drawn in opposite orders: each run's switch
+    // depends on its seeds only. Other seeds give other switches.
+    let (one, two) = (switch_plan(), switch_plan());
+    let forward: Vec<bool> = (0..200u64)
+        .flat_map(|t| (0..5u64).map(move |r| (t, r)))
+        .map(|(t, r)| one.draw(11, t, r).extra_contracts)
+        .collect();
+    let mut backward: Vec<bool> = (0..200u64)
+        .rev()
+        .flat_map(|t| (0..5u64).rev().map(move |r| (t, r)))
+        .map(|(t, r)| two.draw(11, t, r).extra_contracts)
+        .collect();
+    backward.reverse();
+    assert_eq!(forward, backward);
+    let other: Vec<bool> = (0..200u64)
+        .flat_map(|t| (0..5u64).map(move |r| (t, r)))
+        .map(|(t, r)| one.draw(12, t, r).extra_contracts)
+        .collect();
+    assert_ne!(forward, other);
+}
+
+#[test]
+fn c1_the_switch_share_of_10000_runs_follows_the_plan() {
+    let plan = switch_plan();
+    let runs = 10_000u64;
+    let draws: Vec<Rules> = (0..runs)
+        .map(|run| plan.draw(5, run % 100, run / 100))
+        .collect();
+    let on = draws.iter().filter(|rules| rules.extra_contracts).count() as f64 / runs as f64;
+    // Half the runs are the Default, and half of the rest have the switch on.
+    assert!((on - 0.25).abs() < 0.01, "switch share {on}");
+    // The Default runs keep it off: a run with the switch on is never the
+    // Default in its toggles... and exactly-Default runs keep their share.
+    let exact = draws
+        .iter()
+        .filter(|rules| **rules == Rules::DEFAULT)
+        .count() as f64
+        / runs as f64;
+    assert!(
+        (exact - (0.5 + 0.25 / (768.0 * 8.0))).abs() < 0.01,
+        "Default share {exact}"
+    );
+    // The switch is drawn on its own: its share among each S40 value is the same.
+    for letter in ['a', 'b'] {
+        let with: Vec<&Rules> = draws
+            .iter()
+            .filter(|rules| *rules != &Rules::DEFAULT && rules.letter("S40") == Some(letter))
+            .collect();
+        let share =
+            with.iter().filter(|rules| rules.extra_contracts).count() as f64 / with.len() as f64;
+        assert!((share - 0.5).abs() < 0.04, "S40={letter}: {share}");
+    }
+}
+
+#[test]
+fn c1_a_switch_only_plan_is_not_the_default() {
+    // No toggles listed, the switch drawn: the plan draws, and every run off
+    // the Default has only the switch on.
+    let plan = RulesPlan::new(0.5, 0.0, &[])
+        .unwrap()
+        .with_switch_share(1.0)
+        .unwrap();
+    assert!(!plan.is_default());
+    let mut on = 0;
+    for run in 0..2_000 {
+        let rules = plan.draw(3, 0, run);
+        if rules.extra_contracts {
+            on += 1;
+            assert_eq!(rules.with("S6", 'b').unwrap(), Rules::DEFAULT);
+        } else {
+            assert_eq!(rules, Rules::DEFAULT);
+        }
+    }
+    assert!((on as f64 / 2_000.0 - 0.5).abs() < 0.04, "{on}");
+}
+
+#[test]
+fn c1_set_state_keeps_the_switch() {
+    let plan = switch_plan();
+    let mut env = VecEnv::with_plan(6, 31, 2, plan).unwrap();
+    play_until(&mut env, DEALS_PER_RUN as u64 + 2);
+    env.run_random(7, 99).unwrap();
+    let state = env.state();
+    assert_eq!(state.plan.switch_share(), 0.5);
+    let mut other = VecEnv::with_plan(6, 31, 1, plan).unwrap();
+    other.set_state(&state).unwrap();
+    for table in 0..6 {
+        assert_eq!(other.rules(table), env.rules(table));
+    }
+    // A plan that differs only in its switch share does not fit.
+    let mut half = VecEnv::with_plan(6, 31, 1, half_plan()).unwrap();
+    assert!(half.set_state(&state).is_err());
+}
+
+#[test]
+fn c1_with_the_switch_on_slots_10_and_89_come_up_and_11_never() {
+    let plan = RulesPlan::new(0.0, 0.0, &[])
+        .unwrap()
+        .with_switch_share(1.0)
+        .unwrap();
+    let mut env = VecEnv::with_plan(64, 13, 2, plan).unwrap();
+    let (mut bid, mut raise) = (0, 0);
+    for step in 0..4_000 {
+        for table in 0..64 {
+            assert!(env.rules(table).unwrap().extra_contracts);
+            if let Some(game) = env.game(table) {
+                let legal = game.legal_actions();
+                assert!(!legal.contains_slot(11), "slot 11 legal");
+                bid += legal.contains_slot(10) as usize;
+                raise += legal.contains_slot(89) as usize;
+            }
+        }
+        env.run_random(1, step).unwrap();
+    }
+    assert!(
+        bid > 0 && raise > 0,
+        "odprti berač legal {bid} times, the raise {raise} times"
+    );
 }

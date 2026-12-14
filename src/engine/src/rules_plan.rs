@@ -7,8 +7,12 @@
 //! run is exactly the Default. Otherwise each listed scoring toggle is
 //! drawn uniformly over its values, and each listed play-changing toggle
 //! takes its other value with probability `play_share`, on its own. A
-//! toggle not listed keeps its Default value. The switch (S6) stays off
-//! until spec 037.
+//! toggle not listed keeps its Default value.
+//!
+//! The switch (S6: odprti berač and barvni valat) is never listed. Spec 037
+//! part 1 (criterion 1, reading 1) draws it in the non-Default runs with
+//! probability `switch_share`, after the toggles and on the same stream, so
+//! a share of 0 draws exactly the rules of before.
 
 use std::fmt;
 
@@ -29,7 +33,7 @@ pub enum PlanError {
     Share { name: &'static str, value: f64 },
     /// A toggle id is unknown.
     Rules(RulesError),
-    /// The switch is not drawn before spec 037.
+    /// The switch is drawn by `switch_share`, not listed as a toggle.
     Switch,
     /// A toggle is listed twice.
     Twice(String),
@@ -43,7 +47,10 @@ impl fmt::Display for PlanError {
             }
             PlanError::Rules(error) => error.fmt(f),
             PlanError::Switch => {
-                write!(f, "the switch S6 is not drawn: it stays off until spec 037")
+                write!(
+                    f,
+                    "the switch S6 is not listed as a toggle: it is drawn by switch_share"
+                )
             }
             PlanError::Twice(id) => write!(f, "rule toggle {id} is listed twice"),
         }
@@ -58,6 +65,8 @@ impl std::error::Error for PlanError {}
 pub struct RulesPlan {
     default_share: f64,
     play_share: f64,
+    /// The chance of the switch in a non-Default run (spec 037).
+    switch_share: f64,
     /// Bit `i` set: toggle `Rules::TOGGLES[i]` is drawn.
     drawn: u16,
 }
@@ -91,6 +100,7 @@ impl RulesPlan {
     pub const DEFAULT: RulesPlan = RulesPlan {
         default_share: 1.0,
         play_share: 0.0,
+        switch_share: 0.0,
         drawn: 0,
     };
 
@@ -121,8 +131,28 @@ impl RulesPlan {
         Ok(RulesPlan {
             default_share,
             play_share,
+            switch_share: 0.0,
             drawn,
         })
+    }
+
+    /// The same plan with the switch drawn in a non-Default run with
+    /// probability `switch_share` (spec 037, reading 1).
+    pub fn with_switch_share(self, switch_share: f64) -> Result<RulesPlan, PlanError> {
+        if !(0.0..=1.0).contains(&switch_share) {
+            return Err(PlanError::Share {
+                name: "switch_share",
+                value: switch_share,
+            });
+        }
+        Ok(RulesPlan {
+            switch_share,
+            ..self
+        })
+    }
+
+    pub fn switch_share(&self) -> f64 {
+        self.switch_share
     }
 
     pub fn default_share(&self) -> f64 {
@@ -145,7 +175,7 @@ impl RulesPlan {
 
     /// True when every run is exactly the Default.
     pub fn is_default(&self) -> bool {
-        self.default_share >= 1.0 || self.drawn == 0
+        self.default_share >= 1.0 || (self.drawn == 0 && self.switch_share <= 0.0)
     }
 
     /// The rules of run `run` at table `table` of an environment with this
@@ -181,6 +211,10 @@ impl RulesPlan {
                 }
             };
             rules = rules.with(id, letter).expect("a letter of the toggle");
+        }
+        // Last, so a share of 0 leaves the stream and the rules of before.
+        if self.switch_share > 0.0 && stream.unit() < self.switch_share {
+            rules = rules.with("S6", 'a').expect("the switch's letter");
         }
         rules
     }
