@@ -73,6 +73,8 @@
 - 2026-12-13: spec 036 part 1 built (engine 0.6.0, records version 2).
 - 2026-12-13: spec 036 part 2 built (the rules plan in the environment, the binding and the trainer). Batch 61 asks about the checkpoint file and the live demo on a laptop.
 - 2026-12-13: Batch 61 answered (D296, D297): the live demo on a laptop; section 12 stays in the sprint-1 file. Batch 60 answered (D295): the replayed seeded deals are accepted; criterion 3 amended for the scoring values. Next: spec 036 part 2.
+- 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
+- 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 
 ## Clarifications
 
@@ -90,7 +92,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 62 — spec 036 part 5: the check run (asked 2026-12-13)
+## Batch 62 — spec 036 part 5: the check run (asked 2026-12-13, answered 2026-12-14: "Sprejmem, zaženi"; see D298, D299)
 
 The run is prepared, not started. Config `src/train/configs/toggles-check.toml` (tarok-c3's config key by key, except the name, seed 36 and the rules plan). The start checkpoint is `tarok-c3` after `rule_inputs.py`; under every preset its outputs equal `tarok-c3`'s under the Default (difference 0 on 500 states). The checks of criterion 28 are a tool, `tarok_train/rules_check.py`, with 18 tests. A review pass simulated the share checks: at three standard errors, read at ten checkpoints, they stop about one healthy run in seven (14%).
 

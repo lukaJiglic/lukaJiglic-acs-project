@@ -103,7 +103,8 @@ def test_a_healthy_run_passes_every_check(tmp_path, base):
         (lambda r: r.update({"loss/total": math.nan}), "nan"),
         (lambda r: r.update({"env/illegal_actions": 1.0}), "illegal"),
         (lambda r: r.update({"reward/deal_sum_abs_max": 0.5}), "deal_sum"),
-        (lambda r: r.update({"rules/S40_b": 0.20, "rules/S40_a": 0.80}), "share S40_b"),
+        # 0.15 instead of 0.25 in the last 100 of 300 updates: 6 standard errors at the end (D298's limit is 4).
+        (lambda r: r.update({"rules/S40_b": 0.15, "rules/S40_a": 0.85}), "share S40_b"),
         (lambda r: r.update({"rules/default_share": 0.40}), "share default"),
     ],
 )

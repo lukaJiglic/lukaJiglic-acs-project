@@ -10,7 +10,7 @@ Two parts:
   its last 100 updates; `loss/critic` and `loss/critic_difference` under 1.5 times the base's;
   the trained seats' mean reward in the Default runs, over updates 51 to 100 and each later 100,
   not below zero by more than three standard errors; the cumulative share of each plan value
-  within three binomial standard errors of its planned share.
+  within four binomial standard errors of its planned share (D298).
 
 The entropy and the losses are read over the last 100 updates logged (fewer early in a run).
 The standard error of the Default reward is that of the per-update means in its window. The
@@ -41,6 +41,7 @@ from .rules import DEFAULT_LETTERS, PLAY_TOGGLES, RULE_LETTERS, SCORING_TOGGLES
 WINDOW = 100
 DEALS_PER_RUN = 24
 SIGMAS = 3.0
+SHARE_SIGMAS = 4.0  # D298: 26 share checks read at ten checkpoints
 LOSS_TAGS = ("loss/critic", "loss/critic_difference")
 DEAL_SUM_LIMIT = 1e-3  # points; a seat-deal's rewards sum to zero up to float error
 START_LIMIT = 1e-5
@@ -104,7 +105,7 @@ def base_levels(base: Path) -> dict:
     return {tag: _window_mean(_series(values, tag), last) for tag in tags}
 
 
-def check_log(run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: float = SIGMAS) -> list:
+def check_log(run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: float = SHARE_SIGMAS) -> list:
     """The log checks. `until`: the update the log must reach (a checkpoint's), 0 for any.
     `share_sigmas`: the limit of the share checks in binomial standard errors."""
     values = scalars(Path(run))
@@ -271,7 +272,7 @@ def main(argv=None) -> int:
     parser.add_argument("--states", type=int, default=500)
     parser.add_argument("--until", type=int, default=0, help="with --run: the update the log must reach")
     parser.add_argument("--checkpoint", help="with --run: also check that this checkpoint reads the rule inputs")
-    parser.add_argument("--share-sigmas", type=float, default=SIGMAS, help="the share checks' limit in standard errors")
+    parser.add_argument("--share-sigmas", type=float, default=SHARE_SIGMAS, help="the share checks' limit in standard errors")
     args = parser.parse_args(argv)
     if args.start:
         report = check_start(Path(args.start[0]), Path(args.start[1]), args.states)
