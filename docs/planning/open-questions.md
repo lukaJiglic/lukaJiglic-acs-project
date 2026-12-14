@@ -75,6 +75,7 @@
 - 2026-12-13: Batch 61 answered (D296, D297): the live demo on a laptop; section 12 stays in the sprint-1 file. Batch 60 answered (D295): the replayed seeded deals are accepted; criterion 3 amended for the scoring values. Next: spec 036 part 2.
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
+- 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
 
 ## Clarifications
 
@@ -91,6 +92,13 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 63 — spec 037 part 1: two points from the build (asked 2026-12-14, answered the same day: "Sprejmem oba"; see D300, D301)
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Reading 5 of spec 037 says barvni valat has no team spots in E7. Spec 036 part 3 built them by the colour rule, and a test wants them. | (a) keep as built, amend reading 5; (b) remove them | (a) | Three defenders against one declarer do cooperate. The measure is built and tested, and costs nothing. |
+| B | Line 37 leads a low card of a suit where the open hand holds a higher one. Under the duty to beat the second and third seats often beat it, and the declarer plays under. | (a) keep as written; (b) sharpen it | (a) | `rule-v0` is a baseline without tuning. The playout bot sets the trap, and the network can learn it. |
 
 ## Batch 62 — spec 036 part 5: the check run (asked 2026-12-13, answered 2026-12-14: "Sprejmem, zaženi"; see D298, D299)
 
