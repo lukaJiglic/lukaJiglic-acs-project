@@ -23,10 +23,15 @@ export async function prepare(page: Page, opts: { seed?: string; speed?: string;
   }, opts)
 }
 
-/** One step of the user, or of time. Returns 'acted', 'waited' or 'over'. `prefer` selectors go first. */
-export async function step(page: Page, prefer: string[] = []): Promise<'acted' | 'waited' | 'over'> {
-  return page.evaluate((prefer) => {
+/**
+ * One step of the user, or of time. Returns 'acted', 'waited' or 'over'. `prefer` selectors go first.
+ * With `stop`: 'there', and no action, when the user is to act and `stop` is on the page. Looked at in
+ * the same call as the action, since the engine's answer can come between two calls.
+ */
+export async function step(page: Page, prefer: string[] = [], stop = ''): Promise<'acted' | 'waited' | 'over' | 'there'> {
+  return page.evaluate(([prefer, stop]) => {
     if (document.querySelector('[data-test=result]')) return 'over'
+    if (stop && document.querySelector(stop) && document.querySelector('[data-test=strip].turn')) return 'there'
     for (const sel of prefer) {
       const p = document.querySelector<HTMLButtonElement>(sel)
       if (p && !p.disabled) {
@@ -53,7 +58,7 @@ export async function step(page: Page, prefer: string[] = []): Promise<'acted' |
       return 'acted'
     }
     return 'waited'
-  }, prefer)
+  }, [prefer, stop] as const)
 }
 
 /** The user bids tri when it can, so the user is often the declarer. */

@@ -38,8 +38,9 @@ async function start(page: Page, seed: string) {
 /** Plays on until the user is to act in `phase` (its selector) with a hint on offer. */
 async function reach(page: Page, selector: string, prefer: string[] = QUIET) {
   for (let i = 0; i < 600; i++) {
-    if (await page.evaluate((s) => !!document.querySelector(s) && !!document.querySelector('[data-test=strip].turn'), selector)) return
-    expect(await step(page, prefer)).not.toBe('over')
+    const r = await step(page, prefer, selector)
+    if (r === 'there') return
+    expect(r).not.toBe('over')
     await page.clock.runFor(700)
   }
   throw new Error(`never at ${selector}`)
