@@ -144,10 +144,17 @@ def shaping_stats(deals: SeatDeals) -> dict:
 # --------------------------------------------------------------------------
 
 
-def clipped_policy_loss(logp_new, logp_old, advantage, clip):
-    """PPO's clipped surrogate, as a loss (to minimise), averaged over the decisions."""
+def clipped_policy_loss(logp_new, logp_old, advantage, clip, weight):
+    """PPO's clipped surrogate, as a loss (to minimise), averaged over the decisions.
+
+    weight: None, or one factor per decision (spec 039: 0 for a guided bid during the warm-up).
+    A decision of weight 0 adds nothing and still counts in the mean's denominator, so the other
+    decisions keep the size of their terms.
+    """
     ratio = torch.exp(logp_new - logp_old)
     surrogate = torch.minimum(ratio * advantage, ratio.clamp(1.0 - clip, 1.0 + clip) * advantage)
+    if weight is not None:
+        surrogate = surrogate * weight
     return -surrogate.mean()
 
 
@@ -248,7 +255,10 @@ def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy
     entropy = policy_entropy(log_probs, batch.mask[v])
 
     terms = {
-        "policy": clipped_policy_loss(logp, batch.logp[v], _advantages(batch, cfg_ppo), cfg_ppo["clip_range"]),
+        "policy": clipped_policy_loss(
+            logp, batch.logp[v], _advantages(batch, cfg_ppo), cfg_ppo["clip_range"],
+            None if batch.policy_weight is None else batch.policy_weight[v],
+        ),
         "entropy": entropy.mean(),
         "critic": value_error(value[v], batch.lambda_return[v], form, delta).sum(dim=-1).mean(),
         "value_head": value_error(out.value[v], realised, form, delta).sum(dim=-1).mean(),

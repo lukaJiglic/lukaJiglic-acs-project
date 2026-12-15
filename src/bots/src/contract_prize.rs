@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use tarok_engine::{Action, Contract, Game, Phase, Rules, Seat};
+use tarok_engine::{Action, CardSet, Contract, Game, Phase, Rules, Seat};
 
 use crate::decision_loss::{Values, action_values, mean_se};
 use crate::new_action_value::{Player, deal_of};
@@ -37,6 +37,28 @@ pub struct Spot {
     pub picks: [(Action, f64); 2],
     /// Every bid's mean over all redraws minus the chosen bid's.
     pub means: Vec<(Action, f64)>,
+    /// The seat's hand at the bid (spec 039, criterion 1).
+    pub hand: CardSet,
+    /// Every bid's value on the first and on the second half of the redraws.
+    pub halves: Vec<(Action, [f64; 2])>,
+}
+
+impl Spot {
+    /// One line of the spots file: the hand as card indexes, the model's bid,
+    /// each legal bid's value on the two halves.
+    pub fn line(&self) -> Value {
+        let bids: serde_json::Map<String, Value> = self
+            .halves
+            .iter()
+            .map(|(a, v)| (name(*a), json!(v)))
+            .collect();
+        json!({
+            "deal": self.deal,
+            "hand": self.hand.iter().map(|c| c.index()).collect::<Vec<u8>>(),
+            "chosen": name(self.chosen),
+            "bids": bids,
+        })
+    }
 }
 
 fn mean(v: &[f64]) -> f64 {
@@ -91,6 +113,15 @@ pub fn spot(player: &dyn Player, rules: Rules, seed: u64, d: u64, draws: usize) 
                     .iter()
                     .zip(&v.values)
                     .map(|(&a, x)| (a, mean(x) - base))
+                    .collect(),
+                hand: g.private(s).hand(),
+                halves: actions
+                    .iter()
+                    .zip(&v.values)
+                    .map(|(&a, x)| {
+                        let h = x.len() / 2;
+                        (a, [mean(&x[..h]), mean(&x[h..])])
+                    })
                     .collect(),
             });
         }
@@ -208,6 +239,20 @@ pub struct SecondLook {
     pub draws: usize,
 }
 
+/// The spots of the deals `0..deals`, in deal order.
+pub fn spots_of(
+    player: &dyn Player,
+    rules: Rules,
+    seed: u64,
+    deals: u64,
+    draws: usize,
+) -> Vec<Spot> {
+    (0..deals)
+        .into_par_iter()
+        .filter_map(|d| spot(player, rules, seed, d, draws))
+        .collect()
+}
+
 /// The report over the deals `0..deals`.
 pub fn report(
     player: &dyn Player,
@@ -218,16 +263,28 @@ pub fn report(
     draws: usize,
     look: Option<SecondLook>,
 ) -> Value {
-    let spots: Vec<Spot> = (0..deals)
-        .into_par_iter()
-        .filter_map(|d| spot(player, rules, seed, d, draws))
-        .collect();
+    let spots = spots_of(player, rules, seed, deals, draws);
+    report_of(player, label, rules, seed, deals, draws, look, &spots)
+}
+
+/// [`report`] of spots already played out.
+#[allow(clippy::too_many_arguments)]
+pub fn report_of(
+    player: &dyn Player,
+    label: &str,
+    rules: Rules,
+    seed: u64,
+    deals: u64,
+    draws: usize,
+    look: Option<SecondLook>,
+    spots: &[Spot],
+) -> Value {
     let n = spots.len().max(1) as f64;
     let mut chosen: BTreeMap<String, u64> = BTreeMap::new();
     // Per bid: how often it is picked (in halves), and the gain it brings
     // per first bid, zero where another bid is picked.
     let mut gains: BTreeMap<String, (f64, Vec<(u64, f64)>)> = BTreeMap::new();
-    for s in &spots {
+    for s in spots {
         *chosen.entry(name(s.chosen)).or_default() += 1;
         for (a, gain) in s.picks {
             let e = gains.entry(name(a)).or_default();
@@ -265,7 +322,7 @@ pub fn report(
         json!({
             "finisher": format!("rule-v0 before the first card, the playout bot {} in card play, in all four seats", l.budget.name()),
             "draws": l.draws,
-            "bids": second_look(player, rules, seed, &spots, l.budget, l.per_bid, l.draws),
+            "bids": second_look(player, rules, seed, spots, l.budget, l.per_bid, l.draws),
         })
     });
     json!({

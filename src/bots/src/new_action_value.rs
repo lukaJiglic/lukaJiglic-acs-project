@@ -5,6 +5,11 @@
 //! with that action and once with the player's most likely other action,
 //! the rest by the player. The paired difference in the seat's reward
 //! × 50 says whether the new action is worth its risk.
+//!
+//! Spec 039, criterion 3a: a [`Setup`] asks the same of any contract bid
+//! under any rules. Of such a bid a deal gives one decision, the seat's
+//! first: at the contract choice after it only higher contracts are left,
+//! and the pair would measure those.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -18,11 +23,12 @@ use crate::net::ChoiceRule;
 use crate::team_cost::playout_value;
 use crate::{Bot, BotView, Key, Letter, Model, NetBot};
 
-/// The two new actions.
+/// The two new actions, or a contract's bid (spec 039).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NewAction {
     OdprtiBerac,
     Raise,
+    Bid(Contract),
 }
 
 impl NewAction {
@@ -32,18 +38,49 @@ impl NewAction {
         match self {
             NewAction::OdprtiBerac => Action::Bid(Contract::OdprtiBerac),
             NewAction::Raise => Action::BarvniValat,
+            NewAction::Bid(c) => Action::Bid(c),
         }
     }
 
-    pub const fn name(self) -> &'static str {
+    pub fn name(self) -> String {
         match self {
-            NewAction::OdprtiBerac => "odprti berac",
-            NewAction::Raise => "barvni valat raise",
+            NewAction::OdprtiBerac => "odprti berac".to_string(),
+            NewAction::Raise => "barvni valat raise".to_string(),
+            NewAction::Bid(c) => format!("{c:?}"),
         }
     }
 
     pub fn of(action: Action) -> Option<NewAction> {
         NewAction::ALL.into_iter().find(|n| n.action() == action)
+    }
+}
+
+/// What a run measures: the rules of its self-play and the actions.
+#[derive(Clone, Debug)]
+pub struct Setup {
+    pub rules: Rules,
+    pub actions: Vec<NewAction>,
+}
+
+impl Setup {
+    /// Spec 037, criterion 10: the two new actions with the switch on.
+    pub fn new_contracts() -> Setup {
+        Setup {
+            rules: switch_on(),
+            actions: NewAction::ALL.to_vec(),
+        }
+    }
+
+    /// Spec 039, criterion 3a: one contract's bid under `rules`.
+    pub fn bid(contract: Contract, rules: Rules) -> Setup {
+        Setup {
+            rules,
+            actions: vec![NewAction::Bid(contract)],
+        }
+    }
+
+    fn of(&self, action: Action) -> Option<NewAction> {
+        self.actions.iter().copied().find(|n| n.action() == action)
     }
 }
 
@@ -115,17 +152,23 @@ pub fn deal_of(seed: u64, d: u64) -> Deal {
 
 /// Plays self-play deal `d` and returns its new-action decisions.
 pub fn decisions_of(player: &dyn Player, seed: u64, d: u64) -> Vec<Decision> {
+    decisions_in(player, &Setup::new_contracts(), seed, d)
+}
+
+/// [`decisions_of`] for any setup.
+pub fn decisions_in(player: &dyn Player, setup: &Setup, seed: u64, d: u64) -> Vec<Decision> {
     let dealer = Seat::ALL[(d % 4) as usize];
-    let mut g = Game::with_rules(&deal_of(seed, d), dealer, [0; 4], switch_on());
+    let mut g = Game::with_rules(&deal_of(seed, d), dealer, [0; 4], setup.rules);
     let mut bots: Vec<Box<dyn Bot>> = Seat::ALL.iter().map(|&s| player.bot(d, s)).collect();
-    let mut out = Vec::new();
+    let mut out: Vec<Decision> = Vec::new();
     let mut step = 0;
     while g.phase() != Phase::Over {
         let s = g.to_act().expect("a seat to act before the end");
         let before = g.clone();
         let view = BotView::new(g.public(), g.private(s), g.legal_actions());
         let a = bots[s.index()].act(&view).action;
-        if let Some(new) = NewAction::of(a) {
+        let again = |new| matches!(new, NewAction::Bid(_)) && out.iter().any(|x| x.seat == s);
+        if let Some(new) = setup.of(a).filter(|&new| !again(new)) {
             out.push(Decision {
                 new,
                 deal: d,
@@ -211,12 +254,18 @@ pub struct Run {
 /// values them. The same seed and limits give the same decisions unless
 /// the time cap stops the run.
 pub fn run(player: &dyn Player, seed: u64, limits: Limits) -> Run {
+    run_in(player, &Setup::new_contracts(), seed, limits)
+}
+
+/// [`run`] for any setup.
+pub fn run_in(player: &dyn Player, setup: &Setup, seed: u64, limits: Limits) -> Run {
     let start = Instant::now();
     let mut found: Vec<Decision> = Vec::new();
     let mut deals = 0u64;
     let mut capped = false;
     let full = |found: &[Decision]| {
-        NewAction::ALL
+        setup
+            .actions
             .iter()
             .all(|n| found.iter().filter(|d| d.new == *n).count() >= limits.per_action)
     };
@@ -228,7 +277,7 @@ pub fn run(player: &dyn Player, seed: u64, limits: Limits) -> Run {
         let end = (deals + limits.batch.max(1)).min(limits.max_deals);
         let batch: Vec<Vec<Decision>> = (deals..end)
             .into_par_iter()
-            .map(|d| decisions_of(player, seed, d))
+            .map(|d| decisions_in(player, setup, seed, d))
             .collect();
         for ds in batch {
             for d in ds {
@@ -275,9 +324,35 @@ pub fn summary_of(valued: &[Valued], keep: &Keep) -> (usize, f64, f64, f64) {
 /// The file of a run: everything but the time, so a seeded run gives the
 /// same file twice.
 pub fn report(player: &dyn Player, label: &str, seed: u64, limits: Limits) -> Value {
-    let r = run(player, seed, limits);
+    report_in(player, &Setup::new_contracts(), label, seed, limits)
+}
+
+/// [`report`] for any setup. A contract's bid gets one row and the file
+/// names the rules; the two new contracts keep the file of spec 037.
+pub fn report_in(
+    player: &dyn Player,
+    setup: &Setup,
+    label: &str,
+    seed: u64,
+    limits: Limits,
+) -> Value {
+    let r = run_in(player, setup, seed, limits);
     let mut per_action = serde_json::Map::new();
+    let bids: Vec<NewAction> = setup
+        .actions
+        .iter()
+        .copied()
+        .filter(|n| matches!(n, NewAction::Bid(_)))
+        .collect();
     let odprti = |d: &Decision| d.new == NewAction::OdprtiBerac;
+    let finite = |x: f64| if x.is_finite() { json!(x) } else { Value::Null };
+    let mut row = |name: String, keep: &Keep| {
+        let (n, mean, lo, hi) = summary_of(&r.valued, keep);
+        per_action.insert(
+            name,
+            json!({"count": n, "mean_difference": finite(mean), "ci95": [finite(lo), finite(hi)]}),
+        );
+    };
     let rows: [(&str, &Keep); 4] = [
         ("odprti berac", &odprti),
         ("odprti berac, bid in the auction", &|d| {
@@ -288,13 +363,13 @@ pub fn report(player: &dyn Player, label: &str, seed: u64, limits: Limits) -> Va
         }),
         ("barvni valat raise", &|d| d.new == NewAction::Raise),
     ];
-    let finite = |x: f64| if x.is_finite() { json!(x) } else { Value::Null };
-    for (name, keep) in rows {
-        let (n, mean, lo, hi) = summary_of(&r.valued, keep);
-        per_action.insert(
-            name.to_string(),
-            json!({"count": n, "mean_difference": finite(mean), "ci95": [finite(lo), finite(hi)]}),
-        );
+    if bids.is_empty() {
+        for (name, keep) in rows {
+            row(name.to_string(), keep);
+        }
+    }
+    for &bid in &bids {
+        row(bid.name(), &|d| d.new == bid);
     }
     let decisions: Vec<Value> = r
         .valued
@@ -312,7 +387,7 @@ pub fn report(player: &dyn Player, label: &str, seed: u64, limits: Limits) -> Va
             })
         })
         .collect();
-    json!({
+    let mut file = json!({
         "spec": "037 criterion 10",
         "label": label,
         "seed": seed,
@@ -324,5 +399,10 @@ pub fn report(player: &dyn Player, label: &str, seed: u64, limits: Limits) -> Va
         "value_unit": "seat reward x 50, new action minus the most likely other",
         "per_action": per_action,
         "decisions": decisions,
-    })
+    });
+    if !bids.is_empty() {
+        file["spec"] = json!("039 criterion 3a");
+        file["rules"] = json!(setup.rules.to_string());
+    }
+    file
 }

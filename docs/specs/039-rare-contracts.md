@@ -123,4 +123,24 @@ A separate review pass (2026-12-15) found five faults, corrected above: a losing
 
 ## Results
 
-None yet. The prize tool and its two result files were made as evidence for this draft (2026-12-15).
+The prize tool and its two result files were made as evidence for the draft (2026-12-15).
+
+### Part 1 (2026-12-15)
+
+- The prize tool writes each spot with `--spots`; the same seed gives the same file twice (criterion 1).
+- The hand score is fitted on the 40,000 spots and tested on 20,000 fresh first bids. It passes 219 of them (1.1%; 0.5% wanted). Berač beats the model's bid on 71.7% of these (60% wanted), by 15.7 points on average (criterion 2).
+- The score gives the numbers computed by hand, and reads the hand only (criterion 3). `new_action_value` takes any bid and a rule set; without the new arguments its file is the same as before (criterion 3a).
+
+### Part 2 (2026-12-15)
+
+- With `share = 0.0` the weights after 3 updates equal those of the code before this spec, on the mock and on the engine (criterion 4).
+- Criteria 5 and 7 are tested on 1,000 deals of the mock and on the engine. A dry run on the base model (8,618 deals, CPU, no update) gave 333 candidates and 178 guided bids. That is about 11 guided bids per update at the run's size. The declarers won 63% of them, with a mean entry of +43 points. So the base does not play berač badly, as reading 4 feared.
+- **Criterion 6 holds in a weaker form than it was written.** On the mock a planted reward lifts the bid from 1e-6 to above 1e-2 in 20 updates. With the true behaviour probability the bid is at 2.4e-5 then, but it passes 1e-2 about ten updates later: Adam scales a small steady gradient up to a full step. The same holds for the warm-up: without it the bid falls to 1e-38 and still comes back, about ten updates later than with it. The tests read both at a fixed update. So readings 3 and 4 gain time on the mock; they are not the difference between learning and not learning.
+
+Changes after the review pass:
+
+- **The share of Default deals.** It left out the guided deals in the count and kept them in the total, so the check on the rules drawn would have read too low. Fixed.
+- **"Own" berači.** After a guided bid another seat may bid berač too, as a reaction to a bid the network would not have made. These are logged apart (`guided/reaction_*`) and are no sign that the network found the contract.
+- **The naming.** The log now also holds the network's own probability of naming berač after it won the auction with it (`guided/naming_probability`). On the base it is 16 to 19%.
+
+Known before the start of the run: the policy entropy at the contract choice goes up with the guided bids, because the base is unsure what to name after a guided win. The dry run gives 1.6 to 1.8 times the base run's value, and the check's limit is 2.0. If only this check fails, the number is first compared with `guided/naming_probability` before the run is stopped.

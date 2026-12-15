@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use tarok_bots::Model;
-use tarok_bots::contract_prize::{SecondLook, picks, report};
+use tarok_bots::contract_prize::{SecondLook, picks, report, spots_of};
 use tarok_bots::decision_loss::Values;
-use tarok_bots::new_action_value::{ModelPlayer, switch_on};
+use tarok_bots::new_action_value::{ModelPlayer, deal_of, switch_on};
 use tarok_bots::search::Budget;
-use tarok_engine::{Action, Contract};
+use tarok_engine::{Action, Contract, Rules, Seat};
 
 const BIDS: [Action; 3] = [
     Action::Bid(Contract::Ena),
@@ -104,4 +104,41 @@ fn a_seeded_run_repeats_and_lists_the_switch_contracts() {
     let second = a["second_look"]["bids"].as_array().expect("rows");
     assert!(!second.is_empty());
     assert!(second.iter().all(|r| r["spots_played"].as_u64() <= Some(3)));
+}
+
+/// Spec 039, criterion 1: each spot's hand, the model's bid and each bid's
+/// value on the two halves; a seeded run gives the same lines twice.
+#[test]
+fn the_spots_hold_the_hand_the_bid_and_both_halves() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../models/tarok-c2/model.safetensors"
+    );
+    let model =
+        Arc::new(Model::from_bytes(&std::fs::read(path).expect("the model")).expect("a model"));
+    let player = ModelPlayer(model);
+    let lines = || -> Vec<String> {
+        spots_of(&player, Rules::default(), 5, 32, 4)
+            .iter()
+            .map(|s| s.line().to_string())
+            .collect()
+    };
+    let spots = spots_of(&player, Rules::default(), 5, 32, 4);
+    assert!(spots.len() > 12);
+    for s in &spots {
+        // The seat whose first bid it is holds this hand in the deal.
+        let seat = Seat::ALL[((s.deal / 4) % 4) as usize];
+        assert_eq!(s.hand, deal_of(5, s.deal).hand(seat));
+        assert_eq!(s.hand.len(), 12);
+        let chosen = s.halves.iter().find(|x| x.0 == s.chosen).expect("a row").1;
+        for ((a, both), (b, mean)) in s.halves.iter().zip(&s.means) {
+            assert_eq!(a, b);
+            let of_halves = (both[0] + both[1] - chosen[0] - chosen[1]) / 2.0;
+            assert!((of_halves - mean).abs() < 1e-9);
+        }
+        let line = s.line();
+        assert_eq!(line["hand"].as_array().expect("cards").len(), 12);
+        assert!(line["bids"][line["chosen"].as_str().expect("a bid")].is_array());
+    }
+    assert_eq!(lines(), lines());
 }

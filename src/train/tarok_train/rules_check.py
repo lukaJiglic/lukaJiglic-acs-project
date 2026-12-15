@@ -8,7 +8,7 @@ Two parts:
 - `check_log`: the run's TensorBoard log against the base run's. No NaN; no illegal action; the
   deal sums of the reward zero; each phase's entropy within half and twice the base's mean over
   its last 100 updates; `loss/critic` and `loss/critic_difference` under 1.5 times the base's;
-  the trained seats' mean reward in the Default runs, over updates 51 to 100 and each later 100,
+  the trained seats' mean reward in the Default runs (without the deals of a guided bid, spec 039), over updates 51 to 100 and each later 100,
   not below zero by more than three standard errors; the cumulative share of each plan value
   within four binomial standard errors of its planned share (D298).
 
@@ -57,6 +57,7 @@ WINDOW = 100
 DEALS_PER_RUN = 24
 SIGMAS = 3.0
 SHARE_SIGMAS = 4.0  # D298: 26 share checks read at ten checkpoints
+GUIDED_BIDS = 200  # spec 039, criterion 10: guided bids by update 100
 LOSS_TAGS = ("loss/critic", "loss/critic_difference")
 DEAL_SUM_LIMIT = 1e-3  # points; a seat-deal's rewards sum to zero up to float error
 START_LIMIT = 1e-5
@@ -230,6 +231,29 @@ def check_log(run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: f
         report.append(Check(name, ok, f"{got:.4f}, planned {planned:.4f} (SE {se:.4f} over {runs:.0f} runs)"))
     if plan.get("switch_share", 0.0) > 0.0:
         report += new_contract_checks(values, last)
+    if _series(values, "guided/bids"):
+        report += guided_checks(values, last)
+    return report
+
+
+def guided_checks(values: dict, last: int) -> list:
+    """Spec 039, criterion 10, for a run with guided bids: at least GUIDED_BIDS of them by update
+    100, and at update 300 a mean entry of their declarers (updates 251 to 300) not below that of
+    updates 51 to 100. Below it, the warm-up has not taught the network to play the contract."""
+    report = []
+    made = sum(v for step, v in _series(values, "guided/bids").items() if step <= 100)
+    if last >= 100:
+        report.append(Check("guided bids by update 100", made >= GUIDED_BIDS, f"{made:.0f} (at least {GUIDED_BIDS} wanted)"))
+    if last >= 300:
+        played, entry = _series(values, "guided/guided_played"), _series(values, "guided/guided_entry")
+
+        def mean(start, end):
+            count = sum(played.get(s, 0.0) for s in range(start, end + 1))
+            total = sum(played.get(s, 0.0) * entry.get(s, 0.0) for s in range(start, end + 1))
+            return total / count if count else math.nan
+
+        early, late = mean(51, 100), mean(251, 300)
+        report.append(Check("guided entry at update 300", late >= early, f"{late:+.1f} points, {early:+.1f} at update 100"))
     return report
 
 

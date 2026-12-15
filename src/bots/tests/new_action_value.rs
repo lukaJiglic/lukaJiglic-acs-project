@@ -7,10 +7,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tarok_bots::new_action_value::{
-    Limits, ModelPlayer, NewAction, Player, report, run, summary, summary_of,
+    Limits, ModelPlayer, NewAction, Player, Setup, report, report_in, run, run_in, summary,
+    summary_of,
 };
 use tarok_bots::{Bot, BotView, Choice, Model};
-use tarok_engine::{Action, BidEvent, Contract, Game, Seat};
+use tarok_engine::{Action, BidEvent, Contract, Game, Phase, Rules, Seat};
 
 fn model() -> Arc<Model> {
     let path = concat!(
@@ -128,4 +129,80 @@ fn c10_the_unswitched_model_takes_neither_new_action() {
     let (n, mean, _, _) = summary(&r.valued, NewAction::Raise);
     assert_eq!(n, 0);
     assert!(mean.is_nan());
+}
+
+const BERAC: Action = Action::Bid(Contract::Berac);
+
+/// The model, but the deal's first bid is berač, kept at the contract
+/// choice.
+struct BidsBerac(ModelPlayer);
+
+struct BidsBeracBot(Box<dyn Bot>);
+
+fn bids_berac(bids: &[BidEvent], seat: Seat) -> bool {
+    match bids.first() {
+        None => true,
+        Some(b) => b.seat == seat && b.bid == Some(Contract::Berac),
+    }
+}
+
+impl Bot for BidsBeracBot {
+    fn act(&mut self, view: &BotView<'_>) -> Choice {
+        let own = self.0.act(view);
+        let plant = bids_berac(view.public().bids(), view.own().seat());
+        if plant && view.legal().contains(BERAC) {
+            Choice {
+                action: BERAC,
+                line: None,
+            }
+        } else {
+            own
+        }
+    }
+}
+
+impl Player for BidsBerac {
+    fn bot(&self, deal: u64, seat: Seat) -> Box<dyn Bot> {
+        Box::new(BidsBeracBot(self.0.bot(deal, seat)))
+    }
+
+    fn ranking(&self, deal: u64, game: &Game, seat: Seat) -> Vec<Action> {
+        self.0.ranking(deal, game, seat)
+    }
+}
+
+/// Spec 039, criterion 3a: any contract's bid under any rules, one decision
+/// per deal and seat; berač on random hands loses; a seeded run repeats.
+#[test]
+fn s39_c3a_a_contract_bid_is_valued_once_per_deal() {
+    let p = BidsBerac(ModelPlayer(model()));
+    let setup = Setup::bid(Contract::Berac, Rules::DEFAULT);
+    let r = run_in(&p, &setup, 39_012, limits());
+    let berac = NewAction::Bid(Contract::Berac);
+    let (n, mean, _, hi) = summary(&r.valued, berac);
+    assert!(n >= 20, "{n} bids");
+    assert!(mean < 0.0 && hi < 0.0, "mean {mean}, upper end {hi}");
+    let mut seen = std::collections::HashSet::new();
+    for v in &r.valued {
+        assert!(seen.insert((v.decision.deal, v.decision.seat.index())));
+        assert_eq!(v.decision.game.phase(), Phase::Bidding);
+        assert_eq!(v.decision.game.public().rules(), Rules::DEFAULT);
+        assert_ne!(v.other, BERAC);
+    }
+    let file = || report_in(&p, &setup, "planted", 39_012, limits());
+    let a = file();
+    assert_eq!(a, file());
+    assert_eq!(a["per_action"].as_object().expect("rows").len(), 1);
+    assert_eq!(a["per_action"]["Berac"]["count"], n);
+    assert_eq!(a["rules"], Rules::DEFAULT.to_string());
+}
+
+/// Without a bid the file is that of spec 037: the same keys, no rules.
+#[test]
+fn s39_c3a_the_old_file_keeps_its_form() {
+    let p = Planted(ModelPlayer(model()));
+    let f = report(&p, "planted", 37_010, limits());
+    assert_eq!(f["spec"], "037 criterion 10");
+    assert!(f.get("rules").is_none());
+    assert_eq!(f["per_action"].as_object().expect("rows").len(), 4);
 }

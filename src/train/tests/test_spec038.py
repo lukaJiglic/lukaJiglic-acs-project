@@ -239,8 +239,10 @@ def test_c7_every_config_has_the_key_and_only_the_run_shapes():
         with open(path, "rb") as file:
             ppo_section = tomllib.load(file)["ppo"]
         assert "shaping_weight" in ppo_section, path.name
-        # The check runs of spec 036 part 5 and spec 037 part 4 follow tarok-c3, spec 038's model, and keep its weight.
-        want = 1.0 if path.name in (RUN_CONFIG, "toggles-check.toml", "contracts-check.toml") else 0.0
+        # The check runs of spec 036 part 5 and spec 037 part 4 and the runs of spec 039 follow tarok-c3,
+        # spec 038's model, and keep its weight.
+        follows = path.name in (RUN_CONFIG, "toggles-check.toml", "contracts-check.toml") or path.name.startswith("rare-")
+        want = 1.0 if follows else 0.0
         assert ppo_section["shaping_weight"] == want, path.name
 
 

@@ -1,0 +1,45 @@
+{
+ "spec": "039, reading 2",
+ "contract": "berac",
+ "source": "spec 036's check run, update 1,000 (f32 export, SHA-256 454cbccc...); Default; 40,000 first bids of seed 39002 for the fit, 20,000 of seed 39101 for the test; 64 redraws per bid",
+ "features": [
+  "taroks",
+  "taroks squared",
+  "top tarok",
+  "lowest ranks",
+  "highest ranks",
+  "highest ranks squared",
+  "lowest ranks squared",
+  "suit lengths squared",
+  "voids"
+ ],
+ "bias": 19.738955,
+ "weights": [
+  -2.442228,
+  -0.087624,
+  -0.475084,
+  0.27662,
+  0.786516,
+  -0.117879,
+  -0.057248,
+  -0.4119,
+  -1.400845
+ ],
+ "threshold": 0.0,
+ "on_the_fit": {
+  "first_bids": 40000,
+  "passed": 397,
+  "passed_share_of_first_bids": 0.009925,
+  "better_where_passed": 0.7128463476070529,
+  "gain_where_passed": 16.846465926418862,
+  "better_hands_passed": 0.4456692913385827
+ },
+ "on_fresh_spots": {
+  "first_bids": 20000,
+  "passed": 219,
+  "passed_share_of_first_bids": 0.01095,
+  "better_where_passed": 0.7168949771689498,
+  "gain_where_passed": 15.719535075472008,
+  "better_hands_passed": 0.47005988023952094
+ }
+}

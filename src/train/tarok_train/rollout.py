@@ -38,6 +38,7 @@ ROW_FIELDS = {
     "value": np.float32,
     "version": np.int32,  # the number of updates done when the action was taken
     "potential": np.float32,  # spec 038: the acting seat's potential in points (0 where none is given)
+    "guided": np.bool_,  # spec 039: the action was a guided bid, not the network's draw
 }
 
 
@@ -58,6 +59,7 @@ class Minibatch:
     advantage: torch.Tensor = None  # (B, S)
     lambda_return: torch.Tensor = None  # (B, S, parts) the critic's target
     realised: torch.Tensor = None  # (B, S, parts) the realised return, per score part
+    policy_weight: torch.Tensor = None  # (B, S) spec 039: weight of the decision's policy loss; None is 1
 
     @property
     def unseen(self):
@@ -89,6 +91,8 @@ class SeatDeals:
     value: np.ndarray  # (G, S, parts) the critic's value when the action was taken
     version: np.ndarray  # (G, S) updates done when the action was taken
     potential: np.ndarray = None  # (G, S) spec 038: the seat's potential in points at each decision
+    guided: np.ndarray = None  # (G, S) spec 039: a guided bid
+    policy_weight: np.ndarray = None  # (G, S) spec 039: set by the trainer during a warm-up, else None
     advantage: np.ndarray = None  # set by ppo.prepare
     lambda_return: np.ndarray = None
     realised: np.ndarray = None
@@ -128,6 +132,7 @@ class SeatDeals:
             advantage=tensor(self.advantage),
             lambda_return=tensor(self.lambda_return),
             realised=tensor(self.realised),
+            policy_weight=tensor(self.policy_weight),
         )
 
 
@@ -150,6 +155,7 @@ class Rollout:
         """
         rows.setdefault("version", np.zeros(len(rows["tables"]), dtype=np.int32))
         rows.setdefault("potential", np.zeros(len(rows["tables"]), dtype=np.float32))
+        rows.setdefault("guided", np.zeros(len(rows["tables"]), dtype=bool))
         if set(rows) != set(ROW_FIELDS):
             raise ValueError(f"rows must have exactly the fields {tuple(ROW_FIELDS)} and tokens")
         tables = np.asarray(rows["tables"])
@@ -292,4 +298,5 @@ class Rollout:
             value=padded("value"),
             version=padded("version", fill=-1),
             potential=padded("potential"),
+            guided=padded("guided"),
         )

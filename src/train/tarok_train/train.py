@@ -69,6 +69,8 @@ from .rules import (
     model_rules, plan_is_default, trained_rules,
 )
 from .bench_model import gpu_snapshot
+from .guided import GuidedBids
+from .hand_score import HandScore
 from .model import Actor, build_critic, build_network, count_parameters
 from .rollout import Rollout
 
@@ -144,6 +146,13 @@ SCHEMA = {
         # Spec 037 (criterion 4): the share of non-Default runs that turn the switch S6 on.
         "switch_share": float,
     },
+    # Spec 039: guided bids of a contract the network has dropped.
+    "guided": {
+        "share": float,
+        "contract": str,
+        "score_file": str,
+        "warmup": int,
+    },
     "entropy_control": {
         "enabled": bool,
         "gain": float,
@@ -217,6 +226,10 @@ LATER_KEYS = {
     ("rules", "play_share"): 0.0,
     ("rules", "toggles"): [],
     ("rules", "switch_share"): 0.0,  # spec 037: the runs before it never turned the switch on
+    ("guided", "share"): 0.0,  # spec 039: the runs before it had no guided bids
+    ("guided", "contract"): "berac",
+    ("guided", "score_file"): "configs/berac-score.json",
+    ("guided", "warmup"): 0,
 }
 
 # The two contracts behind the switch S6 (spec 037), by their names in contract.BIDS.
@@ -224,7 +237,7 @@ NEW_CONTRACTS = ("odprti berac", "barvni valat")
 
 # Sections that were added after runs had been made: a checkpoint from before lacks the whole
 # table, and LATER_KEYS fill it.
-LATER_SECTIONS = ("rules",)
+LATER_SECTIONS = ("rules", "guided")
 
 # The cards (by number) on which this process has set a limit on PyTorch's allocator. A limit
 # holds for the process; a trainer without one must lift what an earlier trainer set.
@@ -362,6 +375,7 @@ def validate_config(cfg: dict) -> None:
         if section not in SCHEMA:
             raise ConfigError(f"unknown table [{section}]")
     validate_rules(cfg)
+    validate_guided(cfg)
     if not 1 <= cfg["opponents"]["max_frozen_seats"] <= 3:
         raise ConfigError("max_frozen_seats in [opponents] must be 1 to 3: one seat of a deal is always trained")
     if cfg["ppo"]["value_loss"] not in ("huber", "mse"):
@@ -449,6 +463,34 @@ def validate_rules(cfg: dict) -> None:
         seen.add(toggle)
     if cfg["env"]["kind"] == "mock" and not plan_is_default(rules):
         raise ConfigError("the mock environment has no rules: [rules] must give default_share = 1.0")
+
+
+def validate_guided(cfg: dict) -> None:
+    """The [guided] table (spec 039, criterion 4)."""
+    guided = cfg["guided"]
+    if not 0.0 <= guided["share"] <= 1.0:
+        raise ConfigError("share in [guided] must be between 0 and 1")
+    if guided["warmup"] < 0:
+        raise ConfigError("warmup in [guided] must be 0 or more")
+    if guided["contract"] not in C.BIDS[1:]:
+        raise ConfigError(f"unknown contract {guided['contract']!r} in [guided]: the contracts are {C.BIDS[1:]}")
+    if guided["share"] == 0.0:
+        return
+    if cfg["ppo"]["collection"] != "aligned":
+        raise ConfigError("guided bids need collection = 'aligned' in [ppo]: an update must hold whole deals")
+    if cfg["opponents"]["rule_share"] > 0.0:
+        raise ConfigError("guided bids need rule_share = 0.0 in [opponents]: the bids of rule-v0 are not counted")
+    path = score_path(guided["score_file"])
+    if not path.is_file():
+        raise ConfigError(f"score_file in [guided] does not exist: {guided['score_file']}")
+    fitted = HandScore.load(path).contract
+    if fitted != guided["contract"]:
+        raise ConfigError(f"the score file in [guided] was fitted for {fitted}, not for {guided['contract']}")
+
+
+def score_path(name: str) -> Path:
+    """A score file named in a config, relative to src/train."""
+    return TRAIN_DIR / name
 
 
 def load_config(path) -> dict:
@@ -620,6 +662,12 @@ class Trainer:
         # summed over the deals played exactly under the Default. Kept only when the plan draws.
         self.rule_counts = np.zeros((len(RULE_TOGGLES), 3), dtype=np.int64)
         self.default_reward = [0.0, 0]  # sum, seat-deals
+        self.default_seats = 0  # seat-deals under the Default, those with a guided bid too
+        # Spec 039: the guided bids, or None. Off, nothing is drawn and nothing is logged.
+        guided = self.cfg["guided"]
+        self.guided = None
+        if guided["share"] > 0.0:
+            self.guided = GuidedBids(guided, HandScore.load(score_path(guided["score_file"])), self.n, seed)
         self.switch_deals = [0, 0]  # spec 037: deals with the switch on, deals counted
         self.new_contracts = {name: [0, 0] for name in NEW_CONTRACTS}  # deals, declarer wins
         self.env_steps = 0  # environment steps since the last update
@@ -699,7 +747,7 @@ class Trainer:
         frozen_rows = self.frozen[rows, seat]
         device = self.device
         # The actor's inputs: tokens, state and mask. The stored rows hold the same arrays.
-        action, logp, _ = self.actor.act(
+        action, logp, out = self.actor.act(
             rows,
             seat,
             deal,
@@ -711,6 +759,10 @@ class Trainer:
             self.generator,
         )
         action = action.cpu().numpy()  # in the network's suit order: the stored rows hold this
+        bids = None
+        if self.guided is not None:  # spec 039: a guided bid replaces the network's draw
+            own = ~frozen_rows & ~self.rule[rows, seat] & self.fresh[rows]
+            action, logp, bids = self.guided.act(rows, seat, obs_rows, own, action, logp, out.logits)
         # The slots the environment gets: mapped back to the real suits (spec 034).
         env_action = action if self.suit_map is None else self.suit_map.real_slots(obs_rows["suit_order"], action)
         rule_rows = self.rule[rows, seat]
@@ -739,6 +791,7 @@ class Trainer:
                 logp=logp[keep],
                 value=value,
                 version=self.deal_version[rows[keep]],
+                **({} if bids is None else {"guided": bids[keep]}),
             )
         self.decisions += int((~frozen_rows & ~rule_rows).sum())
         self.frozen_decisions += int(frozen_rows.sum())
@@ -773,6 +826,11 @@ class Trainer:
                 self.collected += int((~(self.frozen[stored] | self.rule[stored])).sum())
                 if self.drawing_rules:
                     self._count_rules(stored, reward[stored])
+                if self.guided is not None:
+                    trained = ~(self.frozen[stored] | self.rule[stored])
+                    self.guided.count(stored, reward[stored], trained, self.env)
+            if self.guided is not None:
+                self.guided.new_deals(ended)
             self.frozen[ended] = False
             self.rule[ended] = False
             self.fresh[ended] = True  # the next deal of these tables begins under the current weights
@@ -813,6 +871,9 @@ class Trainer:
         default = np.array([DEFAULT_LETTERS[t] for t in RULE_TOGGLES])
         letters = np.array(list("abc"))[codes]
         exact = (letters == default).all(axis=1)
+        self.default_seats += int(seats[exact].sum())
+        if self.guided is not None:  # spec 039, criterion 10: a guided bid may lose at first
+            exact &= self.guided.seat[stored] < 0
         self.default_reward[0] += float(reward[exact][trained[exact]].sum())
         self.default_reward[1] += int(trained[exact].sum())
 
@@ -822,7 +883,8 @@ class Trainer:
         rules/seat_deals: the trained seat-deals counted. rules/<toggle>_<letter>: their share played
         under that value, for each toggle the plan draws. rules/default_share: the share played
         exactly under the Default. rules/default_reward: the trained seats' mean reward there (0
-        when there was none), over rules/default_seat_deals.
+        when there was none), over rules/default_seat_deals. With guided bids (spec 039) the
+        reward and its count leave out the deals that had one; the share holds them.
 
         With a switch_share above 0 (spec 037, criterion 4) also: rules/S6_a and rules/S6_b;
         rules/switch_deal_share, the share of the stored deals played with the switch on; and per
@@ -849,11 +911,12 @@ class Trainer:
             for index, letter in enumerate(RULE_LETTERS[toggle]):
                 stats[f"rules/{toggle}_{letter}"] = float(row[index]) / max(total, 1)
         summed, count = self.default_reward
-        stats["rules/default_share"] = count / max(total, 1)
+        stats["rules/default_share"] = self.default_seats / max(total, 1)
         stats["rules/default_seat_deals"] = float(count)
         stats["rules/default_reward"] = summed / count if count else 0.0
         self.rule_counts[:] = 0
         self.default_reward = [0.0, 0]
+        self.default_seats = 0
         return stats
 
     def collect(self) -> None:
@@ -913,6 +976,10 @@ class Trainer:
             stats["rollout/env_steps"] = float(self.env_steps)
             stats["rollout/rounds"] = float(self.rounds)
             stats["rollout/dropped_rows"] = float(dropped)
+        if self.guided is not None:  # spec 039, reading 4: no policy loss at a guided bid in the warm-up
+            if self.updates < self.cfg["guided"]["warmup"]:
+                deals.policy_weight = np.where(deals.guided, 0.0, 1.0).astype(np.float32)
+            stats.update(self.guided.stats())
         stats["env/illegal_actions"] = float(self.env.illegal_actions)
         if self.drawing_rules:
             stats.update(self.rule_stats())
@@ -1086,6 +1153,8 @@ class Trainer:
                 "rng": _plain(self.rng.bit_generator.state),
                 "generator": self.generator.get_state(),
                 "environment": _plain(environment),
+                # Spec 039: the generator of the guided draws; None without guided bids.
+                "guided_rng": None if self.guided is None else _plain(self.guided.rng.bit_generator.state),
             },
             path,
         )
@@ -1137,6 +1206,8 @@ class Trainer:
         trainer.fresh = data["fresh"].cpu().numpy().copy()
         trainer.rng.bit_generator.state = _unplain(data["rng"])
         trainer.generator.set_state(data["generator"].cpu())
+        if trainer.guided is not None and data.get("guided_rng") is not None:
+            trainer.guided.rng.bit_generator.state = _unplain(data["guided_rng"])
         trainer.env.set_state(
             {
                 name: value.cpu().numpy() if isinstance(value, torch.Tensor) else value

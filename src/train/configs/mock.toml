@@ -80,6 +80,13 @@ play_share = 0.0          # spec 036, criterion 14: no play toggle is drawn
 toggles = []              # spec 036, criterion 14: no toggle is drawn
 switch_share = 0.0        # spec 037, criterion 4: the switch (S6) is never drawn
 
+[guided]
+# Spec 039: guided bids of a contract the network has dropped.
+share = 0.0               # spec 039: off; no bid is guided
+contract = "berac"        # spec 039: unused while share is 0
+score_file = "configs/berac-score.json"  # spec 039: unused while share is 0
+warmup = 0                # spec 039: unused while share is 0
+
 [entropy_control]
 # The entropy controller of D127 (spec 008, criteria 16 and 17). After every update, for each phase:
 #   error    = (target - entropy) / target, cut to [-1, 1]

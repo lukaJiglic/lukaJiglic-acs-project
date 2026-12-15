@@ -628,7 +628,7 @@ def test_c11_clipped_policy_loss_equals_a_hand_computed_value():
     # step 2: min(2.0 * -2, 1.2 * -2) = -4.0
     # step 3: min(0.5 * 0.5, 0.8 * 0.5) = 0.25
     # loss = -(1.2 - 4.0 + 0.25) / 3 = 0.85
-    loss = ppo.clipped_policy_loss(logp_new, logp_old, advantage, clip=0.2)
+    loss = ppo.clipped_policy_loss(logp_new, logp_old, advantage, clip=0.2, weight=None)
     assert loss.item() == pytest.approx(0.85, abs=1e-6)
 
 

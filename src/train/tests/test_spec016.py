@@ -147,8 +147,8 @@ def test_c01_every_config_has_the_key_and_the_configs_that_existed_are_rolling()
         cfg = train.load_config(path)  # validates: a file without the key is refused
         # Later runs are aligned (D159): the training check of spec 010 (check-c-*), the full run of spec 012 (full-c-*)
         # and the fine-tune of spec 032 (finetune-*) too, the team-play fine-tune of spec 038 (team-*) and the
-        # check runs of spec 036 part 5 (toggles-*) and spec 037 part 4 (contracts-*).
-        later = ("aligned-", "check-c-", "full-c-", "finetune-", "team-", "toggles-", "contracts-")
+        # check runs of spec 036 part 5 (toggles-*) and spec 037 part 4 (contracts-*), the runs of spec 039 (rare-*).
+        later = ("aligned-", "check-c-", "full-c-", "finetune-", "team-", "toggles-", "contracts-", "rare-")
         wanted = "aligned" if path.name.startswith(later) else "rolling"
         assert cfg["ppo"]["collection"] == wanted, path.name
 
