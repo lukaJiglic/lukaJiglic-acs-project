@@ -195,7 +195,7 @@ def test_c14_every_config_plays_the_default():
     for path in paths:
         with open(path, "rb") as file:
             section = tomllib.load(file)["rules"]
-        if path.name == "toggles-check.toml":  # part 5's check run, tested below
+        if path.name in ("toggles-check.toml", "contracts-check.toml"):  # the check runs: tested below and in test_spec037_part4.py
             continue
         assert section == {"default_share": 1.0, "play_share": 0.0, "toggles": [], "switch_share": 0.0}, path.name
         train.load_config(path)

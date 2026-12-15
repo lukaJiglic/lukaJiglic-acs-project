@@ -207,3 +207,27 @@ Clippy (`-D warnings`) and fmt clean for the engine and the bots; the bots build
 - **Token 26 is never written.** Barvni valat comes from the raise, which writes token 158 (`docs/encoding.md`). Token 26's embedding row is copied from valat's as reading 2 says, but no state holds it.
 - **Barvni valat wins in the trainer test.** Random play never takes all twelve tricks, so the 1,000 steered deals hold only losses. The won case is checked on the raise hands R1 to R3 (criterion 9).
 - **The F4 block and the open hand.** After odprti berač's first trick the declarer's cards are in F2 and F3 for the other seats, but F4 still marks them unseen. `docs/encoding.md` said F4 is "not in own hand, not played, not shown". The user kept the engine (Batch 64, D302); the encoding text now names the exception.
+
+### Part 4: the check fine-tune (preparation, 2026-12-15, ai-log row 12j)
+
+Prepared, not run. **The run as specified cannot teach the two contracts; it should not start as it is** (the finding below).
+
+- **Config** `src/train/configs/contracts-check.toml`: `toggles-check.toml` key by key, except the name, the seed (37) and `switch_share` 0.5 (open point A). A test checks this (`test_c21_*`).
+- **Start**: `rule_inputs.py --new-actions` on the model of spec 036's check run (`checkpoint-001000.pt` of `toggles-check-transformer-20261214-143316`, SHA-256 `4e377aa0…`) wrote `runs/contracts-check-start/checkpoint-001000-contracts.pt`. On 500 states with the switch off it equals its base at every legal slot: largest difference 0.
+- **The checks of criterion 22** are in `tarok_train/rules_check.py`: `--switch-start` for the start, and more checks in `--run` when the config draws the switch. Tests: `tests/test_spec037_part4.py` (13 tests; a planted fault for each check).
+- **One check added**: a run must be expected to try each new action at least 200 times. PPO learns only from the actions it samples.
+
+**The finding.** The started model plays 5,000 switch-on deals in all four seats, sampling as in training:
+
+| Action | Legal at | Mean probability | Highest | Tries expected in the run (128,000 switch-on deals) |
+|---|---|---|---|---|
+| berač (slot 8), the source | 28,955 decisions | 1.1e-6 | 8.6e-4 | – |
+| odprti berač (slot 10) | 28,955 | 1.1e-7 | 8.6e-5 | 0.07 |
+| valat said (slot 81), the source | 25,659 | 7.0e-6 | 1.3e-3 | – |
+| the raise (slot 89) | 1,239 | 4.0e-7 | 8.3e-6 | 0.01 |
+
+The model plays two contracts only: ena in 75% of those deals, solo tri in 25%. Spec 033 found the same for `tarok-c2` (E3). It gave up berač, klop, tri, dve and the higher solos long ago. A tenth of a probability near zero is zero, so reading 2's start keeps the new actions silent. The run would take about 2 h 10 min and end with no deal of either contract. Criterion 10 would report no decisions, and E4 would fail.
+
+Criterion 22's first check (at most a tenth of the source) passes, because both shares are 0. It guards against too many tries, not too few.
+
+The same holds for the final agent's run (D267) if it starts from this family, and for every contract the model has dropped. Spec 039 (draft) proposes the fix; Batch 65 asks.
