@@ -2,6 +2,7 @@
 // by messages only (criterion 26), paces the bots (criterion 47), saves the
 // session after every action (criterion 52) and resumes it (criterion 49).
 import { defineStore } from 'pinia'
+import { markRaw } from 'vue'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
@@ -167,7 +168,9 @@ export const useGameStore = defineStore('game', {
   },
   actions: {
     connect(client: EngineClient) {
-      this.client = client
+      // Not reactive: through a proxy the module's objects could not cancel
+      // their finalizer, and the collector would free them a second time.
+      this.client = markRaw(client)
     },
 
     request<T>(body: Parameters<EngineClient['request']>[0]): Promise<T> {
@@ -415,7 +418,7 @@ export const useGameStore = defineStore('game', {
      * 21). Nothing is shown and nothing counted.
      */
     warmHint() {
-      if (!this.live || this.live.isOver || this.live.toAct !== 0 || this.model.state !== 'ready') return
+      if (!this.live || this.ended || this.live.isOver || this.live.toAct !== 0 || this.model.state !== 'ready') return
       this.request<null>({ kind: 'warm' }).catch((err: unknown) => console.warn(err))
     },
 
