@@ -1,6 +1,6 @@
 # 025 — The explanation panel, layers 1 and 2
 
-Status: **approved** (2026-12-12, D284). All open points as recommended. Any check run is asked separately (D208).
+Status: **approved** (2026-12-12, D284). All open points as recommended. **Built** on 2026-12-15 (Results). Open: the user's check on the phone (criterion 21) and Batch 65 C and D. Any check run is asked separately (D208).
 
 Tool and model: Claude Code, side session of the main session, claude-opus-5-5 (D152).
 
@@ -259,3 +259,51 @@ The spec did not settle these. Each is open to correction.
 - **P2 has no trained signal.** The partner head's "none" class was never a training target (`ppo.partner_loss` skips it). Measured on opponents' card plays in 600 `rule-v0` deals, partner not public: mean 9e-9 over 1,066 decisions with a partner, 1e-9 over 7 decisions with the declarer truly alone. "Igralec je morda sam: {p} %" would always say 0 %. Proposal: drop P2.
 - **`tarok_env` must be rebuilt** after the merge: its fingerprint counts `src/bots`.
 - **Another shipped model** needs `strength.json` and `signals.json` in its folder; `tarok-c2` and `tarok-c3` have neither. `scripts/check-precache.mjs` and some tests also name `tarok-c1`; they are outside criterion 10.
+
+### Panel half (criteria 13 to 28)
+
+Built 2026-12-15 on the same branch, after merging spec 037's app part.
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| 13 | `tests/unit/explain-panel.test.ts`; `tests/e2e/explain.spec.ts`, on 390 × 800 and above 900 px | met. On a phone the panel lies over the other seats and the trick. The hand and the action bar stay free |
+| 14, 26 | `src/app/src/explain/clauses.ts`; `tests/unit/explain-templates.test.ts` (47 tests) | met, with one difference: a clause returns its id, key, values and the unrounded numbers behind it. Its condition is in the function, not in the returned object |
+| 15 | the label test for all 144 slots | met |
+| 16 | the panel tests on the hand, the packets and the action bar | met. A ring and the word "agent" |
+| 17 | `check:style`; `tests/unit/look.test.ts`; a look test on the panel's ground and text colour | met |
+| 18, 19 | the panel tests; the browser test | met |
+| 20 | `c20_hints_are_counted_by_decision_and_survive_a_restore`; the browser test with a reload | met |
+| 21 | `tests/unit/explain-audit.test.ts`, "criterion 21" | met on this PC. Times 4, p95: 18 ms with a hint at every decision, 19 ms for one hint alone with two cards left. Without the warm step below that one took 892 ms. The warm step itself takes 128 ms. **The check on the user's phone is open** |
+| 22, 23 | the panel tests; the browser test "Zakaj?"; the raise to barvni valat has its own row and opens | met. A second reading by the reviewer: 7,343 buttons over 238 deals each opened the decision their row names |
+| 24 | `explain-audit.test.ts` | **G13 met**: 500 decisions, 10,450 clauses, 0 without their signal. Bidding 90, contract choice 30, king call 30, talon pick 30, discard 90, announcements 90, card play 140. Every template came up |
+| 25 | the same file, eight named tests | met, all eight caught |
+| 27 | `tests/e2e/explain.spec.ts`, four tests in Chromium and WebKit | met |
+| 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again | met |
+
+Screenshots: `docs/design/app-025/`.
+
+#### The review pass
+
+A separate Opus pass read the panel's diff and ran probes. It found no leak and no threshold that differs from the table. It found these faults, all fixed:
+
+- Tapping "Namig" cleared the discard tray and dropped a lifted card. The cause was an older watcher that fired on every state. The same watcher also kept the button at "Brez napovedi" after an announcement.
+- The first hint late in a deal read the whole deal at once. Now the worker reads the deal ahead at each of the user's turns (request `warm`). Nothing is shown and no hint is counted.
+- A discard whose first card is forced said "Edina možnost" and named one card of three.
+- "Zakaj?" stayed open into the next deal.
+- The focus was lost when the panel opened; a marked packet did not say "agent" to a screen reader.
+- The row "brez napovedi" read wrong after the user had already announced something.
+
+**Found beside it: the agent sometimes did not load on a first visit in Chromium** ("model ni na voljo"). The engine worker and the service worker download the weights at the same time, and the browser's cache refuses one of them. On this busy PC it hit 13 of 100 first visits, and once `main`'s CI. The worker now tries once more: 100 of 100 starts load the agent (`75a17fd`).
+
+Not changed: an app version from before this spec refuses a stored session that holds hints. That needs a device that goes back to an older version.
+
+#### Choices made while building
+
+19. **P2 is left out and P1 leaves out seats that a kontra showed as opponents**, as proposed under "For the user". Both are asked in Batch 65 (C, D).
+20. **Hints are counted per decision.** Asking twice at one decision counts once.
+21. **A discard of more than one card gets an extra line**, D1: "Ocene spodaj veljajo za prvo karto: …". The numbers belong to the first card only.
+22. **Layer 2 lists rare moves without a bar.** Criterion 27 says one bar per legal action; open point C says no number under 1%. The list follows C.
+23. **Sentences with a colon** ("Agent bi igral: pik kralj") keep the card in the nominative, so no template needs Slovenian cases.
+24. **"Zakaj?" stands under every trick card**, not once per trick.
+25. **If the model failed to load** there is neither "Namig" nor "Zakaj?".
+26. **The strip says "s pomočjo · namigov: n"** on the result sheet and in the session table.

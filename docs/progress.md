@@ -82,7 +82,11 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Spec 036 part 5 prepared, not run: config `toggles-check.toml`, the start checkpoint from `tarok-c3` (`runs/toggles-check-start/`, equal under every preset), the check tool `tarok_train/rules_check.py` (18 tests). One Opus review pass: the share checks at three standard errors would stop one healthy run in seven; Batch 62 asks the limit and the run.
 - `tarok_env` rebuilt for part 3's bot code (the module was stale).
 
-**Next:** Batch 62 (the share-check limit; the check run, D208).
+- Batch 62 answered ("Sprejmem, zaženi"): D298 (the share checks at four standard errors), D299 (the check run starts).
+- Run log, `toggles-check` (D299): smoke run of 20 updates (`runs/smoke-toggles-check-transformer-20261214-142555`, 139 s): 42 of 42 checks pass, the checkpoint reads the rule inputs. Then the run: started 2026-12-14 14:33 on the GPU from `runs/toggles-check-start/checkpoint-001000-rules.pt`, config `src/train/configs/toggles-check.toml`, commit 824a117 plus the D298 change (b4a69f2), run folder `src/train/runs/toggles-check-transformer-20261214-143316`.
+- Every checkpoint (100 to 1,000) passes every check of criterion 28 (43 to 52 checks). At 1,000: entropy per phase 0.83 to 1.08 times the base's; `loss/critic` 0.92 and `loss/critic_difference` 1.00 times the base's; the Default reward per window −0.002 to +0.001 (SE 0.001); every share within 1.6 standard errors; under each preset but the Default the outputs move (largest change 2.9 to 22.3).
+- Run finished: 1,000 updates, 35,422,093 decisions in 6,937 s (1 h 56 min), exit 0, no illegal action.
+- f32 export: golden check passed; the file holds `trained_rules` (all twelve toggles) and `measured_rules` (the Default).
 
 ## 2026-12-11 — E7 widened to every team (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 
