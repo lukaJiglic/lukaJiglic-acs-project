@@ -100,11 +100,14 @@ describe('criterion 25: the store', () => {
     expect(rules.values.S33).toBe('a')
   })
 
-  it('only the T0 toggles change; the switch stays off until spec 037', () => {
+  it('only the T0 toggles change, the switch with them (spec 037, criterion 18)', () => {
     const rules = useRulesStore()
-    rules.set('S6', 'a')
     rules.set('S24', 'a')
     expect(rules.values).toEqual(DEFAULT_RULES)
+    rules.set('S6', 'a')
+    expect(rules.values).toEqual({ ...DEFAULT_RULES, S6: 'a' })
+    rules.set('S6', 'b')
+    expect(rules.preset).toBe('default')
     rules.set('S14', 'x')
     expect(rules.values.S14).toBe('a')
   })
@@ -117,7 +120,7 @@ describe('criterion 25: the store', () => {
   })
 
   it('a stored value of another version falls back to the Default', () => {
-    localStorage.setItem(RULES_KEY, JSON.stringify({ S14: 'z', S25: 'b', S6: 'a', S99: 'a' }))
+    localStorage.setItem(RULES_KEY, JSON.stringify({ S14: 'z', S25: 'b', S6: 'c', S99: 'a' }))
     const rules = useRulesStore()
     expect(rules.values).toEqual({ ...DEFAULT_RULES, S25: 'b' })
   })
@@ -131,18 +134,19 @@ describe('criterion 22: the D98 note, read from the model', () => {
     net.free()
     expect(lists).toEqual(DEFAULT_MODEL_RULES)
     expect(untrained(PRESETS.default, lists)).toEqual([])
-    // pagat.com: S28 a is a scoring value not trained, S40 b a play value not measured.
-    expect(untrained(PRESETS.pagat, lists)).toEqual(['S28', 'S40'])
+    // pagat.com: S28 a is a scoring value not trained, S40 b a play value
+    // and S6 a the switch, both not measured.
+    expect(untrained(PRESETS.pagat, lists)).toEqual(['S6', 'S28', 'S40'])
   })
 
   it('a model trained on a value has no note for it', () => {
     const lists: ModelRules = {
       trained: { ...DEFAULT_RULES, S28: 'ab' },
-      measured: { ...DEFAULT_RULES, S40: 'ab' },
+      measured: { ...DEFAULT_RULES, S6: 'ab', S40: 'ab' },
     }
     expect(untrained(PRESETS.pagat, lists)).toEqual([])
     // A play value is read from "measured", not "trained".
-    expect(untrained(PRESETS.pagat, { ...lists, measured: { ...DEFAULT_RULES } })).toEqual(['S40'])
+    expect(untrained(PRESETS.pagat, { ...lists, measured: { ...DEFAULT_RULES } })).toEqual(['S6', 'S40'])
   })
 })
 
@@ -163,11 +167,16 @@ describe('criterion 22: the screen', () => {
     expect(s24.text()).toContain('še ni na voljo')
     expect(s24.text()).toContain('35 točk in ena karta')
     expect(s24.find('button').exists()).toBe(false)
-    // The switch row: off, greyed, "pride kmalu".
+    // The switch row (spec 037, criterion 18): on in pagat.com, it can be changed.
     const s6 = w.find('[data-test=row-S6]')
-    expect(s6.text()).toContain('pride kmalu')
-    expect(s6.text()).toContain('izključeno')
-    expect(s6.findAll('button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+    expect(s6.text()).not.toContain('pride kmalu')
+    expect(w.find('[data-test=opt-S6-a]').attributes('aria-pressed')).toBe('true')
+    await w.find('[data-test=opt-S6-b]').trigger('click')
+    expect(useRulesStore().values.S6).toBe('b')
+    for (const [name, on] of [['default', 'false'], ['pagat', 'true'], ['majority', 'true'], ['taroknet', 'false']]) {
+      await w.find(`[data-test=preset-${name}]`).trigger('click')
+      expect(w.find('[data-test=opt-S6-a]').attributes('aria-pressed'), name).toBe(on)
+    }
     for (const id of ['S36', 'S37', 'S38', 'S39']) expect(w.find(`[data-test=row-${id}]`).exists()).toBe(false)
     // The rule cards' slot (D101), filled by spec 028.
     expect(w.find('[data-test=rule-cards]').exists()).toBe(true)
@@ -192,13 +201,17 @@ describe('criterion 22: the screen', () => {
     expect(w.findAll('[data-test=untrained]').length).toBe(0)
     await w.find('[data-test=preset-pagat]').trigger('click')
     const notes = w.findAll('[data-test=untrained]')
-    expect(notes.length).toBe(2)
+    expect(notes.length).toBe(3)
     expect(notes[0].text()).toBe('agent ni učen s tem pravilom')
     expect(w.find('[data-test=row-S28] [data-test=untrained]').exists()).toBe(true)
-    // pagat.com's warning names what is not in the app and the switch.
+    expect(w.find('[data-test=row-S6] [data-test=untrained]').exists()).toBe(true)
+    // pagat.com's warning names what is not in the app; the switch is there.
     const warn = w.find('[data-test=rules-warning]')
     expect(warn.text()).toContain('prag za zmago')
-    expect(warn.text()).toContain('pride kmalu')
+    expect(warn.text()).not.toContain('barvni valat')
+    // Majority's source is silent on S7, but S6 and S7 are one switch, on.
+    await w.find('[data-test=preset-majority]').trigger('click')
+    expect(w.find('[data-test=rules-warning]').text()).not.toContain('odprti berač')
     await w.find('[data-test=preset-default]').trigger('click')
     expect(w.find('[data-test=rules-warning]').exists()).toBe(false)
   })
@@ -213,7 +226,7 @@ describe('criterion 22: the screen', () => {
     // The D98 note only for a session the agent plays.
     useGameStore().model = { state: 'ready', name: 'tarok-c1', rules: DEFAULT_MODEL_RULES }
     expect(mount(RulesView, { props: { session: PRESETS.pagat } }).findAll('[data-test=untrained]').length).toBe(0)
-    expect(mount(RulesView, { props: { session: PRESETS.pagat, agent: true } }).findAll('[data-test=untrained]').length).toBe(2)
+    expect(mount(RulesView, { props: { session: PRESETS.pagat, agent: true } }).findAll('[data-test=untrained]').length).toBe(3)
   })
 
   it('a greyed toggle carries no D98 note', async () => {

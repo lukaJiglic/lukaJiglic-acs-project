@@ -119,6 +119,8 @@ export type BidLine =
   | { kind: 'bid'; seat: number; contract: number }
   | { kind: 'contract'; seat: number; contract: number }
   | { kind: 'king'; seat: number; king: number }
+  /** The raise to barvni valat (spec 037). */
+  | { kind: 'raise'; seat: number }
 
 export function bidLines(events: EventView[]): BidLine[] {
   const lines: BidLine[] = []
@@ -128,6 +130,7 @@ export function bidLines(events: EventView[]): BidLine[] {
     else if (e.kind === 'bid') lines.push({ kind: 'bid', seat: e.seat, contract: e.value! })
     else if (e.kind === 'contract') lines.push({ kind: 'contract', seat: e.seat, contract: e.value! })
     else if (e.kind === 'king') lines.push({ kind: 'king', seat: e.seat, king: e.value! })
+    else if (e.kind === 'barvniValat') lines.push({ kind: 'raise', seat: e.seat })
   }
   return lines
 }

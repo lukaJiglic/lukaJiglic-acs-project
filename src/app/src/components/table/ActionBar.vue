@@ -19,12 +19,17 @@ const props = defineProps<{
   tray: number[]
   /** The user has said something in this turn of the round. */
   said: boolean
+  /** The session's rules have odprti berač and barvni valat (the switch S6). */
+  extraContracts?: boolean
 }>()
 const emit = defineEmits<{ act: [slots: number[]]; untray: [card: number]; play: []; lastTrick: [] }>()
 
-// The ladder of D92 / SC-03 T-2: pass and the Default contracts (odprti berač
-// and barvni valat are pinned off, D44, and never shown).
+// The ladder of D92 / SC-03 T-2: pass and the Default contracts; with the
+// switch on also odprti berač (spec 037, criterion 13). Barvni valat is a
+// raise, never a bid (S7 a).
 const LADDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12]
+const LADDER_EXTRA = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, SLOT.bid(9), 12]
+const ladder = computed(() => (props.extraContracts ? LADDER_EXTRA : LADDER))
 const phase = computed(() => props.view.phase)
 const on = (slot: number) => props.canAct && props.legal.includes(slot)
 
@@ -41,7 +46,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
     <template v-if="phase === 'bidding' || phase === 'contractChoice'">
       <div class="grid" data-test="ladder">
         <button
-          v-for="s in LADDER"
+          v-for="s in ladder"
           :key="s"
           type="button"
           class="btn btn-secondary"

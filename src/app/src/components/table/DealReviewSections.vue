@@ -35,6 +35,7 @@ function bidText(l: ReturnType<typeof bidLines>[number]): string {
   if (l.kind === 'pass') return t('review.pass', { seat })
   if (l.kind === 'bid') return t('review.bid', { seat, contract: t(`contract.${l.contract}` as Key) })
   if (l.kind === 'contract') return t('review.contract', { seat, contract: t(`contract.${l.contract}` as Key) })
+  if (l.kind === 'raise') return t('review.raise', { seat })
   return t('review.king', { king: t(`king.${l.king}` as Key) })
 }
 
