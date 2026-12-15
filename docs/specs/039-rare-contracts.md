@@ -93,6 +93,21 @@ In: the hand score, the guided bids, the checks, one trial run on berač (its ow
     - The bid stays at zero and berač wins points when played: reading 3 does not work. A bug, or the push is too small.
     - Strength falls: the share takes too much training from the rest. Next: half the share.
 
+### Part 4: the second run (GPU; D309)
+
+Planned by Claude after the review of run 1 (Results, part 3), under the user's yes of D309 for two runs. Written before the start.
+
+15. Config `rare-berac-2.toml`: `rare-berac.toml` key by key, except the name, the seed (40) and `warmup = 0`. It starts with `--init-from` at run 1's checkpoint of update 300, where the warm-up ended. 1,000 updates. `--init-from` keeps the two networks. The optimiser, the entropy weights, the counters and the random generators start afresh, and the opponent pool holds checkpoint 300 only. So the entropy needs some updates to settle, as in run 1.
+16. The log holds the mean advantage at the guided bids and at the guided namings, in points, with their counts.
+17. **Checks that stop the run early**: those of criterion 10, but the check on the declarer's entry is replaced by two:
+    - At update 100 the mean advantage at the guided bids over updates 51 to 100 is above 0.
+    - At update 300 the network's own probability of berač on passing hands (updates 251 to 300) is at least ten times that of updates 1 to 50.
+    - A bid with a probability of 0.01 or more passes both, because the critic then expects it and the advantage goes to 0.
+    - The exception for the entropy at the contract choice (Results, part 2) stays.
+    - A second exception, for `loss/critic` (limit 1.5 times the base). Berač has large results, so each one played raises this loss. In run 1 it was at 1.34 at the end and reached 1.55 over updates 51 to 100. If it is the only check that fails, stays under 2.0, and the berači played per update have risen since updates 1 to 50, the run goes on.
+    - The tenfold check says that the bid moves. It does not say that the run will reach criterion 18.
+18. **Hypothesis.** The advantage at the bid is about +35 points at the start, so the bid's probability rises from about 5e-7 from the first updates on. By update 1,000 berač is the most likely bid on at least 20% of the passing hands. Strength under the Default does not fall. Evaluation, success and what each result means: criteria 11 to 13, against the same base.
+
 ### All parts
 
 14. Tests pass; a separate review pass over each part's diff; CI green.
@@ -144,3 +159,39 @@ Changes after the review pass:
 - **The naming.** The log now also holds the network's own probability of naming berač after it won the auction with it (`guided/naming_probability`). On the base it is 16 to 19%.
 
 Known before the start of the run: the policy entropy at the contract choice goes up with the guided bids, because the base is unsure what to name after a guided win. The dry run gives 1.6 to 1.8 times the base run's value, and the check's limit is 2.0. If only this check fails, the number is first compared with `guided/naming_probability` before the run is stopped.
+
+### Part 3: run 1, stopped at update 300 (2026-12-15)
+
+`rare-berac-transformer-20261215-2045-transformer`, from spec 036's check run, engine and code as of commit `b7a9e46`. 42 of 43 checks passed at update 300. The one that failed is criterion 10's: the mean entry of the guided declarers was +29.9 points over updates 251 to 300, and +35.5 over updates 51 to 100. The run was stopped by that rule, shortly after update 300. Checkpoint 300 is kept.
+
+**The check could not see what it asks.** The standard error of one 50-update mean is 6 to 19 points. The difference of −5.6 has a standard error of about 23. A few deals with stacked kontras carry the mean.
+
+| Updates | Guided berači | Mean entry | Standard error |
+|---|---|---|---|
+| 1–50 | 547 | +23.0 | 6.4 |
+| 51–100 | 467 | +35.5 | 13.9 |
+| 101–150 | 485 | +35.1 | 10.5 |
+| 151–200 | 481 | +13.8 | 13.9 |
+| 201–250 | 480 | +23.0 | 10.5 |
+| 251–300 | 487 | +29.9 | 18.9 |
+
+**What the warm-up did teach.** The loss does not learn from the entry. It learns from the advantage: how much better the deal went than the critic expected, summed over the later decisions with a discount (GAE, lambda 0.95), so that early corrections count more than the final result. That was measured on the base and on checkpoint 300 by self-play with every passing hand guided (60 batches of 2,048 seat-deals, seed 4039, no update step). Files: `src/train/bench_results/039-advantage-base.json` and `039-advantage-300.json`, by `tarok_train.guided_advantage`.
+
+| At the guided bid | Base | Checkpoint 300 |
+|---|---|---|
+| Guided bids | 1,390 | 1,370 |
+| Mean advantage, points | −27.0 ± 9.2 | **+34.7 ± 4.3** |
+| Share with an advantage above 0 | 13% | 59% |
+| Advantage in the units of the loss (normalised) | −0.90 | +0.85 |
+| Guided declarers' win rate | 57.1% | 56.9% |
+| Results of at most 80 points | 1% | 61% |
+
+The base's −27.0 mixes two groups. Where the guided seat won the auction (1,313 bids) the advantage was −84.8 ± 2.0, with a mean result of +24. Where another seat overbid (77 bids) it was +959 ± 115: rare deals with very large results. At checkpoint 300 both groups are positive: +36.8 ± 4.7 and +15.7 ± 7.4.
+
+1. The base's critic expected about −87 points right after the bid, and the true mean result was positive. With the bid's loss on from the start, the bid would have been pushed down. Reading 4 was right to hold the loss back, for another reason than the one it gives: the base plays berač well, its critic did not know it.
+2. After 300 updates the critic knows. A guided bid now gets a push upwards.
+3. The entry did not rise because the stakes fell. At the base almost every guided berač ended at 140 points or more, so a kontra had been said. At checkpoint 300, 61% end at 70. The win rate is the same. The likely reading: the defenders learned that their kontra does not pay.
+
+So the last check of criterion 10 stopped a run in which the critic had learned what it had to. Better play of berač by the declarers is **not** shown: their win rate was 57% over updates 51 to 100 and 54% over 251 to 300, and criterion 9 expected a rise. The check is replaced by criterion 17.
+
+**Not known.** The strength of checkpoint 300 was not measured. Whether the push is enough to bring the bid from 5e-7 to the top is the question of run 2.

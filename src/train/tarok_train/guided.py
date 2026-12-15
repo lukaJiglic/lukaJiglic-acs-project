@@ -132,6 +132,22 @@ class GuidedBids:
             row[1] += int(wins[i] == 1)
             row[2] += float(reward[i, declarer])
 
+    @staticmethod
+    def advantage_stats(deals) -> dict:
+        """What the loss learns from at the guided actions (spec 039, part 4): the mean advantage in
+        points, before its normalisation, at the bids and at the namings, and how many there were.
+
+        The declarer's entry cannot show whether a warm-up has worked: a few deals with stacked
+        kontras carry its mean, and it says nothing about what the critic expects, which is what the loss uses.
+        """
+        naming = deals.state[:, :, CONTRACT_CHOICE] > 0.5
+        stats = {}
+        for name, at in (("bid", deals.guided & ~naming), ("naming", deals.guided & naming)):
+            count = int(at.sum())
+            stats[f"guided/{name}_advantage"] = float(deals.advantage[at].sum(dtype=np.float64)) * C.REWARD_SCALE / max(count, 1)
+            stats[f"guided/{name}_advantage_count"] = float(count)
+        return stats
+
     def new_deals(self, tables) -> None:
         """The deals of these tables ended: the next ones start."""
         self.seat[tables] = NONE

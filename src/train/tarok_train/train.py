@@ -980,6 +980,7 @@ class Trainer:
             if self.updates < self.cfg["guided"]["warmup"]:
                 deals.policy_weight = np.where(deals.guided, 0.0, 1.0).astype(np.float32)
             stats.update(self.guided.stats())
+            stats.update(self.guided.advantage_stats(deals))
         stats["env/illegal_actions"] = float(self.env.illegal_actions)
         if self.drawing_rules:
             stats.update(self.rule_stats())

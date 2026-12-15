@@ -8,6 +8,7 @@ slot of berač is legal, and bidding it changes the seat's reward by `prize`.
 import json
 import math
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -16,7 +17,7 @@ import torch
 from tarok_train import contract as C
 from tarok_train import mock_env, ppo, train
 from tarok_train import rules_check as RC
-from tarok_train.guided import GuidedBids
+from tarok_train.guided import CONTRACT_CHOICE, GuidedBids
 from tarok_train.hand_score import FEATURES, HandScore, features, fit
 
 from test_spec007 import CPU, small
@@ -173,6 +174,14 @@ def test_c08_the_trial_is_the_check_run_but_for_the_name_the_seed_and_the_guide(
     assert (trial["run"].pop("name"), trial["run"].pop("seed")) == ("rare-berac", 39)
     assert (base["run"].pop("name"), base["run"].pop("seed")) == ("toggles-check", 36)
     assert trial == base
+
+
+def test_c15_the_second_run_is_the_first_but_for_the_name_the_seed_and_the_warm_up():
+    second, first = train.load_config(CONFIGS / "rare-berac-2.toml"), train.load_config(CONFIGS / "rare-berac.toml")
+    assert (second["run"].pop("name"), second["run"].pop("seed")) == ("rare-berac-2", 40)
+    assert (first["run"].pop("name"), first["run"].pop("seed")) == ("rare-berac", 39)
+    assert (second["guided"].pop("warmup"), first["guided"].pop("warmup")) == (0, 300)
+    assert second == first
 
 
 # ---- criterion 5: who is guided ----
@@ -411,6 +420,7 @@ def test_c07_the_engine_run_logs_and_plays_the_guided_bids(monkeypatch):
     trainer.guided.count = spy
     stats = trainer.run(1)[0]
     assert stats["guided/bids"] > 0 and stats["guided/most_likely_share"] <= 1.0
+    assert stats["guided/bid_advantage_count"] == stats["guided/bids"] and np.isfinite(stats["guided/bid_advantage"])
     guided = [(w, r) for g, w, r in seen if g]
     assert stats["guided/guided_played"] == len(guided) > 0
     assert stats["guided/guided_win_rate"] == pytest.approx(np.mean([w == 1 for w, _ in guided]))
@@ -479,6 +489,59 @@ def test_c10_the_run_checks_read_the_guided_bids(tmp_path):
     assert failed("good") == set()
     assert failed("few", bids=1.0) == {"guided bids by update 100"}
     assert failed("not learnt", late=-60.0) == {"guided entry at update 300"}
+
+
+def test_c17_a_log_with_the_advantage_is_read_by_it_and_by_the_probability(tmp_path):
+    def rows(gain=20.0, late=1e-4, updates=600, early=1e-6):
+        return [
+            {"guided/bids": 9.0, "guided/guided_played": 8.0, "guided/guided_entry": 50.0 if u <= 100 else -50.0,
+             "guided/bid_advantage": gain if u > 50 else -90.0, "guided/bid_advantage_count": 9.0, "guided/spots": 20.0,
+             "guided/probability": early if u <= 50 else late, "loss/total": 1.0}
+            for u in range(1, updates + 1)
+        ]
+
+    def checks(name, last, warmup, **kw):
+        report = RC.guided_checks(RC.scalars(guided_log(tmp_path, name, rows(**kw))), last, warmup)
+        return {c.name: c.ok for c in report}
+
+    # The declarers' entry fell by 100 points and is not read.
+    assert checks("good", 300, 0) == {
+        "guided bids by update 100": True, "guided advantage at update 100": True, "guided probability at update 300": True,
+    }
+    assert checks("no gain", 100, 0, gain=-1.0)["guided advantage at update 100"] is False
+    assert checks("flat", 300, 0, late=9e-6)["guided probability at update 300"] is False
+    # A bid that is learnt has no advantage left, and cannot rise tenfold again.
+    assert all(checks("learnt", 300, 0, gain=-1.0, early=0.2, late=0.6).values())
+    # With a warm-up both are read later: at its end, and 300 updates after it.
+    assert set(checks("early", 299, 300)) == {"guided bids by update 100"}
+    assert set(checks("warm", 600, 300)) == {
+        "guided bids by update 100", "guided advantage at update 300", "guided probability at update 600",
+    }
+
+
+def test_c16_the_log_holds_the_advantage_at_the_guided_actions():
+    deals = SimpleNamespace(state=np.zeros((2, 3, CONTRACT_CHOICE + 1), dtype=np.float32))
+    deals.state[:, 1, CONTRACT_CHOICE] = 1.0
+    deals.guided = np.array([[True, True, False], [True, False, False]])
+    deals.advantage = np.array([[0.4, -1.0, 9.0], [0.2, 9.0, 9.0]], dtype=np.float32)
+    assert GuidedBids.advantage_stats(deals) == {
+        "guided/bid_advantage": pytest.approx(15.0), "guided/bid_advantage_count": 2.0,
+        "guided/naming_advantage": pytest.approx(-50.0), "guided/naming_advantage_count": 1.0,
+    }
+
+
+def test_the_advantage_tool_reads_a_checkpoint_and_takes_no_step(monkeypatch):
+    engine()
+    from tarok_train import guided_advantage
+
+    monkeypatch.setattr(HandScore, "passes", lambda self, hands: np.ones(len(hands), dtype=bool))
+    monkeypatch.setattr(ppo, "update", lambda *a, **k: pytest.fail("the tool may not train"))
+    cfg = ci_cfg()
+    cfg["ppo"]["collection"] = "aligned"
+    cfg["guided"] = {"share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 0}
+    out = guided_advantage.measure(cfg, None, 1, 5, CPU)
+    assert out["bid"]["count"] > 0 and np.isfinite(out["bid"]["advantage"]["mean"])
+    assert out["naming"]["count"] <= out["bid"]["count"]
 
 
 def test_c10_the_default_reward_leaves_out_deals_with_a_guided_bid(monkeypatch):
