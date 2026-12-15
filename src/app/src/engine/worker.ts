@@ -1,6 +1,7 @@
 // The engine worker (criterion 26). It owns the WASM module; the page
 // thread talks to it only by the messages of protocol.ts.
 import init, * as mod from './pkg/tarok_wasm.js'
+import { fetchWeights } from './fetch-weights'
 import { EngineHost, HostError } from './host'
 import { MODEL_NAME, MODEL_SIGNALS, MODEL_URL, sha256 } from './model'
 import type { ModelInfo, Reply, Request } from './protocol'
@@ -20,9 +21,7 @@ const host = new EngineHost(mod)
 let loading: Promise<ModelInfo> | null = null
 function loadModel(): Promise<ModelInfo> {
   loading ??= (async () => {
-    const res = await fetch(MODEL_URL)
-    if (!res.ok) throw new HostError(`the model did not load: HTTP ${res.status}`, 'noModel')
-    const bytes = new Uint8Array(await res.arrayBuffer())
+    const bytes = await fetchWeights(MODEL_URL)
     return host.setModel(bytes, MODEL_NAME, await sha256(bytes), MODEL_SIGNALS)
   })().catch((err: unknown) => {
     loading = null
