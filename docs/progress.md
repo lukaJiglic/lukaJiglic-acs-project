@@ -12,6 +12,27 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-15 — spec 037 part 2, spec 025, the evaluation of spec 036's check run (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
+
+**Done:**
+- 14 Dec: spec 037 part 1, odprti berač and barvni valat in the engine, the bots, E8, the binding and the trainer. Batches 63 and 64 answered (D300 to D302).
+- Spec 037 part 2: the two contracts in the app, and on in the presets pagat.com, Majority and Tarok.net. Part 4 (the check run) is prepared and **not run**: the network plays ena and solo tri only, so in 1,000 updates it would try the new contracts under 0.1 times.
+- A tool for the evidence, `src/bots/src/bin/contract_prize.rs`, and the draft of spec 039, rare contracts. Batch 65 asks for both.
+- Spec 025: the explanation panel with "Namig" and "Zakaj?" (Results in the spec). Separate Opus review passes over 037 with 039, over 025's panel and over the app fixes.
+- Two app bugs found through red CI runs and fixed. (1) On a first visit in Chromium the agent sometimes did not load: two downloads of the weights at once. The service worker now starts after the agent. (2) The bots played on at a table that was left right after "Začni" or a move. The first fix of (2) could leave them silent; the review and CI caught it, the second one holds. Notes in specs 019 and 022.
+- Spec 026, the coach and the grades, drafted; one review of the draft and one of the corrected draft; Batch 66.
+- A flaky test explained and fixed: "Nadaljuj" in `net-store.test.ts`. The test's engine ran inside Vue's reactive proxy, so the garbage collector freed a session twice. 0 of 12 runs fail now.
+- The evaluation of the check run `toggles-check` (D299), taken over from a session that had stopped. Results in spec 036.
+**Measurements:**
+- Contract prize (base `tarok-c3`): under the Default, berač is the better bid on 1.06% of first bids, by 22.7 points (+19.3 to +26.0). With the switch on, odprti berač loses 14.6 points (−19.2 to −10.0).
+- G13: 500 decisions, 10,450 clauses, 0 without their signal.
+- A hint, times 4, p95: 18 ms; one hint alone late in a deal 19 ms. Without the new warm step that one took 892 ms.
+- First visits in Chromium on a busy PC: the agent failed to load in 13 of 100; after the fix in 0 of 100.
+- The coach, on spec 024's record of `tarok-c1`: a move with a policy under 1% costs 17 to 331 points before the first card. In card play 54 pairs show +1 (−6 to +8).
+- `toggles-check` (spec 036): +1.05 points per deal against `tarok-c3` under the Default, +0.58 to +0.85 under the other presets, +5.42 to +6.06 against `rule-v0`. The probe: S26 moves 3.2% of bidding positions, S31 0.45%, S32 0.50%, so criterion 30 is missed in its third part. Review in the spec.
+**Broken:** the pytest tests marked `slow` and `machine` were not run on the merged branch. If the weights' download hangs without an error, that visit gets no service worker (spec 022).
+**Next:** Batch 65 (spec 039, spec 037's check run, two sentences of the panel) and Batch 66 (spec 026). The phone check of the panel. Then the batch on the final agent (D267).
+
 ## 2026-12-12 — spec 038 part 1: what team-play errors cost (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 
 **Done:** Batch 51 answered (D274 to D278); spec 038 approved. Part 1 built: `src/bots/src/team_cost.rs`, `src/bots/src/bin/team_cost.rs`, 11 tests written from criterion 3 first; planted faults caught (a pick on all draws; a redraw per card). Two Opus review passes (the spec, the code). The lead potential for part 2 is written and tested in `src/engine/src/encode/potential.rs`, not committed yet.

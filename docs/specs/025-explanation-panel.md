@@ -278,7 +278,7 @@ Built 2026-12-15 on the same branch, after merging spec 037's app part.
 | 24 | `explain-audit.test.ts` | **G13 met**: 500 decisions, 10,450 clauses, 0 without their signal. Bidding 90, contract choice 30, king call 30, talon pick 30, discard 90, announcements 90, card play 140. Every template came up |
 | 25 | the same file, eight named tests | met, all eight caught |
 | 27 | `tests/e2e/explain.spec.ts`, four tests in Chromium and WebKit | met |
-| 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again. The browser suite ran before the two download fixes below; after them `shell`, `net`, `update` and `explain` ran again in both browsers. Unit suite, type check, lint, style and the repo checks pass. CI: see the progress entry | met |
+| 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again. The browser suite ran before the two download fixes below; on 15 Dec the whole suite ran again: 108 passed, 2 skipped, here on the build before the last small fix (`c224855`) and in CI with it. Unit suite, type check, lint, style and the repo checks pass. CI on `main` (`deed01d`): all seven workflows green | met |
 
 Screenshots: `docs/design/app-025/`.
 
