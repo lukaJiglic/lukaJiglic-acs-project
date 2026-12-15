@@ -132,6 +132,10 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // decisions out on the true cards; the seats are the player's bots.
         src.join("new_action_value.rs"),
         src.join("bin").join("new_action_value.rs"),
+        // Evidence for spec 039: plays the model's auctions and plays bids
+        // out on redraws; the seats are the player's bots.
+        src.join("contract_prize.rs"),
+        src.join("bin").join("contract_prize.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();
