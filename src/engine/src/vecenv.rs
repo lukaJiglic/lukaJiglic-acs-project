@@ -218,6 +218,9 @@ struct Table {
     /// The contract of the deal that ended with the last step, if one did
     /// (spec 010, criterion 39).
     finished: Option<Contract>,
+    /// Whether that deal's declarer won (`Score::declarer_won`; spec 037,
+    /// criterion 4). Klop: false.
+    finished_won: Option<bool>,
     /// The rules of that deal (spec 036, criterion 14).
     finished_rules: Option<Rules>,
     /// The rules of the current run (spec 036, reading 1).
@@ -429,6 +432,7 @@ impl Tables {
                     deals_done: 0,
                     radelci: [0; 4],
                     finished: None,
+                    finished_won: None,
                     finished_rules: None,
                     rules: plan.draw(base_seed, index, 0),
                     game: Game::from_seed(0, Seat::ALL[0]),
@@ -482,9 +486,15 @@ impl Tables {
             .collect()
     }
 
-    /// Where a table stands: its run, the number of its deal in the run and
-    /// the number of deals it has finished. `None` for a table that does
-    /// not exist.
+    /// Whether the declarer of each deal that ended with the last step
+    /// won: 1 or 0 by table, -1 where no deal ended (spec 037, criterion 4).
+    pub fn finished_declarer_wins(&self) -> Vec<i64> {
+        self.tables
+            .iter()
+            .map(|table| table.finished_won.map_or(-1, i64::from))
+            .collect()
+    }
+
     /// The contract of each deal that ended with the last step, by table:
     /// its ladder index (0 klop to 11 valat, `Contract::index`), or -1
     /// where no deal ended (spec 010, criterion 39).
@@ -499,6 +509,9 @@ impl Tables {
             .collect()
     }
 
+    /// Where a table stands: its run, the number of its deal in the run and
+    /// the number of deals it has finished. `None` for a table that does
+    /// not exist.
     pub fn position(&self, table: usize) -> Option<(u64, u32, u64)> {
         let table = self.tables.get(table)?;
         Some((table.run, table.deal_in_run, table.deals_done))
@@ -750,6 +763,7 @@ impl Tables {
                     // The action is a legal one: checked by `step_into`, or
                     // drawn from the legal set.
                     table.finished = None;
+                    table.finished_won = None;
                     table.finished_rules = None;
                     if let Some(action) = choose(table) {
                         let applied = table.game.apply(action);
@@ -761,6 +775,7 @@ impl Tables {
                     entries.fill(0);
                     if *done {
                         if let Some(score) = table.game.score() {
+                            table.finished_won = Some(score.declarer_won());
                             let rewards = encode::rewards(&score);
                             reward.copy_from_slice(&rewards.reward);
                             entries.copy_from_slice(&rewards.entries);
@@ -904,6 +919,7 @@ impl Tables {
                 deals_done: state.deals_done[index],
                 radelci: [0, 1, 2, 3].map(|seat| state.radelci[4 * index + seat]),
                 finished: None,
+                finished_won: None,
                 finished_rules: None,
                 rules: self.plan.draw(self.base_seed, index as u64, run),
                 game: Game::from_seed(0, Seat::ALL[0]),
@@ -1039,6 +1055,11 @@ impl VecEnv {
     /// See [`Tables::finished_contracts`].
     pub fn finished_contracts(&self) -> Vec<i64> {
         self.tables.finished_contracts()
+    }
+
+    /// See [`Tables::finished_declarer_wins`].
+    pub fn finished_declarer_wins(&self) -> Vec<i64> {
+        self.tables.finished_declarer_wins()
     }
 
     pub fn plan(&self) -> RulesPlan {

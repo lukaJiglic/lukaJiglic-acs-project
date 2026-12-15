@@ -36,11 +36,14 @@ use tarok_engine::rules_plan::RulesPlan;
 use tarok_engine::vecenv::{self, EnvState, ObservationBuffers, ResultBuffers, VecEnvError};
 use tarok_engine::{Action, Deal, EventKind, Game, Phase, Rules, Seat, encode};
 
-/// The keys of a rules plan given as a dict (spec 036, criterion 13).
-const PLAN_KEYS: [&str; 3] = ["default_share", "play_share", "toggles"];
+/// The keys of a rules plan given as a dict (spec 036, criterion 13; spec
+/// 037, criterion 3: `switch_share`, optional).
+const PLAN_KEYS: [&str; 4] = ["default_share", "play_share", "toggles", "switch_share"];
 
 /// A rules plan from a dict `{"default_share": float, "play_share": float,
-/// "toggles": [str, ...]}`; `None` is the Default plan.
+/// "toggles": [str, ...], "switch_share": float}`; `None` is the Default
+/// plan. `switch_share` may be left out: 0, the switch never drawn, so a
+/// dict or a state written before spec 037 reads as before.
 fn plan_of(rules: Option<&Bound<'_, PyDict>>) -> PyResult<RulesPlan> {
     let Some(dict) = rules else {
         return Ok(RulesPlan::DEFAULT);
@@ -61,7 +64,13 @@ fn plan_of(rules: Option<&Bound<'_, PyDict>>) -> PyResult<RulesPlan> {
     let play_share: f64 = get("play_share")?.extract()?;
     let toggles: Vec<String> = get("toggles")?.extract()?;
     let ids: Vec<&str> = toggles.iter().map(String::as_str).collect();
-    RulesPlan::new(default_share, play_share, &ids).map_err(value_error)
+    let switch_share: f64 = match dict.get_item("switch_share")? {
+        Some(value) => value.extract()?,
+        None => 0.0,
+    };
+    RulesPlan::new(default_share, play_share, &ids)
+        .and_then(|plan| plan.with_switch_share(switch_share))
+        .map_err(value_error)
 }
 
 /// A plan as the dict `plan_of` reads.
@@ -70,6 +79,7 @@ fn plan_dict<'py>(py: Python<'py>, plan: RulesPlan) -> PyResult<Bound<'py, PyDic
     dict.set_item("default_share", plan.default_share())?;
     dict.set_item("play_share", plan.play_share())?;
     dict.set_item("toggles", PyList::new(py, plan.toggles())?)?;
+    dict.set_item("switch_share", plan.switch_share())?;
     Ok(dict)
 }
 
@@ -286,6 +296,12 @@ impl Tables {
     /// (spec 010, criterion 39).
     fn finished_contracts<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
         self.inner.finished_contracts().into_pyarray(py)
+    }
+
+    /// Whether the declarer of each deal that ended with the last step won:
+    /// 1 or 0 by table, -1 where no deal ended (spec 037, criterion 4).
+    fn finished_declarer_wins<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<i64>> {
+        self.inner.finished_declarer_wins().into_pyarray(py)
     }
 
     /// The suit order of the seat to act at each table, the seat of the

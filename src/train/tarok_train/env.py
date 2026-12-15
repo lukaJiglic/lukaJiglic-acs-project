@@ -4,7 +4,8 @@
     obs = env.observe()                  # the acting seat of every table
     done, reward, parts = env.step(a)    # a finished table starts its next deal at once
     env.step(a, hold)                    # tables with hold[i] true do not move (spec 009)
-    env = EngineEnv(8, 3, 2, rules={"default_share": 0.5, "play_share": 0.5, "toggles": ["S25"]})
+    env = EngineEnv(8, 3, 2, rules={"default_share": 0.5, "play_share": 0.5, "toggles": ["S25"],
+                                    "switch_share": 0.5})
                                          # spec 036: each run's rules drawn by a plan; None = the Default
     state = env.get_state()              # for a checkpoint; env.set_state(state) restores it
 
@@ -289,6 +290,13 @@ class EngineEnv:
             return np.asarray(self._tables.finished_contracts(), dtype=np.int64)
 
     @property
+    def finished_declarer_wins(self) -> np.ndarray:
+        """(N,) int64: 1 where the deal that ended with the last step was won by its declarer, 0
+        where it was lost (klop: 0), -1 where no deal ended (spec 037, criterion 4)."""
+        with self._lock:
+            return np.asarray(self._tables.finished_declarer_wins(), dtype=np.int64)
+
+    @property
     def finished_rules(self) -> np.ndarray:
         """(N, 13) int64: per toggle of `tarok_env.RULE_TOGGLES` the letter index (0 = a) of the rules
         of each deal that ended with the last step; -1 in every column elsewhere (spec 036)."""
@@ -383,8 +391,10 @@ def make(cfg_env: dict, seed: int, rules: dict | None = None):
 
 
 def plan_is_default(rules: dict) -> bool:
-    """True when a rules plan (spec 036) plays the Default in every run."""
-    return rules["default_share"] >= 1.0 or not rules["toggles"]
+    """True when a rules plan (spec 036) plays the Default in every run: as `RulesPlan::is_default`.
+    A plan without switch_share (from before spec 037) never turns the switch on."""
+    switch = rules.get("switch_share", 0.0)
+    return rules["default_share"] >= 1.0 or (not rules["toggles"] and switch <= 0.0)
 
 
 # ---- benchmark (spec 006, criterion 23) ----

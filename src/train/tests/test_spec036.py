@@ -45,7 +45,7 @@ def test_c13_tables_take_a_rules_plan():
     assert all("S6=b" in text for text in texts)  # the switch stays off until spec 037
     # Without a plan every table plays the Default.
     default = tarok_env.Tables(8, 5, 1)
-    assert default.rules_plan == {"default_share": 1.0, "play_share": 0.0, "toggles": []}
+    assert default.rules_plan == {"default_share": 1.0, "play_share": 0.0, "toggles": [], "switch_share": 0.0}
     assert {default.rules(t) for t in range(8)} == {DEFAULT_TEXT}
 
 
@@ -181,7 +181,7 @@ def ci_cfg(rules=None, **overrides):
     """The small engine config of spec 008 with a rules plan and 'section.key' overrides."""
     cfg = train.load_config(CI_TOML)
     if rules is not None:
-        cfg["rules"] = copy.deepcopy(rules)
+        cfg["rules"] = {"switch_share": 0.0, **copy.deepcopy(rules)}  # spec 037 added switch_share
     for dotted, value in overrides.items():
         section, key = dotted.split(".")
         cfg[section][key] = value
@@ -197,14 +197,14 @@ def test_c14_every_config_plays_the_default():
             section = tomllib.load(file)["rules"]
         if path.name == "toggles-check.toml":  # part 5's check run, tested below
             continue
-        assert section == {"default_share": 1.0, "play_share": 0.0, "toggles": []}, path.name
+        assert section == {"default_share": 1.0, "play_share": 0.0, "toggles": [], "switch_share": 0.0}, path.name
         train.load_config(path)
 
 
 def test_c26_the_check_run_is_its_base_key_by_key_but_name_seed_and_rules():
     check = train.load_config(CONFIGS / "toggles-check.toml")
     base = train.load_config(CONFIGS / "team-shaping-c2.toml")
-    assert check["rules"] == {"default_share": 0.5, "play_share": 0.5, "toggles": SCORING + PLAY}
+    assert check["rules"] == {"default_share": 0.5, "play_share": 0.5, "toggles": SCORING + PLAY, "switch_share": 0.0}
     assert (check["run"]["name"], check["run"]["seed"]) == ("toggles-check", 36)
     assert check["ppo"]["shaping_weight"] == base["ppo"]["shaping_weight"] == 1.0
     for section in base:
@@ -219,10 +219,11 @@ def test_c14_an_older_checkpoint_resumes_with_the_default_plan():
     assert train.LATER_KEYS[("rules", "default_share")] == 1.0
     assert train.LATER_KEYS[("rules", "play_share")] == 0.0
     assert train.LATER_KEYS[("rules", "toggles")] == []
+    assert train.LATER_KEYS[("rules", "switch_share")] == 0.0  # spec 037
     old = train.load_config(CI_TOML)
     del old["rules"]
     cfg = train.with_later_keys(old)
-    assert cfg["rules"] == {"default_share": 1.0, "play_share": 0.0, "toggles": []}
+    assert cfg["rules"] == {"default_share": 1.0, "play_share": 0.0, "toggles": [], "switch_share": 0.0}
     train.validate_config(cfg)
     # The list is a copy: a change in one config does not reach LATER_KEYS.
     cfg["rules"]["toggles"].append("S25")
@@ -241,17 +242,17 @@ def test_c14_an_older_checkpoint_resumes_with_the_default_plan():
 )
 def test_c14_a_bad_rules_table_is_refused(rules, words):
     cfg = train.load_config(CI_TOML)
-    cfg["rules"] = rules
+    cfg["rules"] = {"switch_share": 0.0, **rules}
     with pytest.raises(train.ConfigError, match=words):
         train.validate_config(cfg)
 
 
 def test_c14_the_mock_takes_only_the_default_plan():
     cfg = train.load_config(CONFIGS / "mock.toml")
-    cfg["rules"] = dict(HALF)
+    cfg["rules"] = {"switch_share": 0.0, **HALF}
     with pytest.raises(train.ConfigError, match="mock"):
         train.validate_config(cfg)
-    cfg["rules"] = {"default_share": 1.0, "play_share": 0.5, "toggles": ["S25"]}
+    cfg["rules"] = {"default_share": 1.0, "play_share": 0.5, "toggles": ["S25"], "switch_share": 0.0}
     train.validate_config(cfg)  # every run is the Default
 
 
@@ -283,7 +284,7 @@ def test_c14_a_default_plan_logs_as_before():
     finally:
         trainer.close()
     assert not any(name.startswith("rules/") for name in stats[0])
-    assert trainer.env.rules_plan == {"default_share": 1.0, "play_share": 0.0, "toggles": []}
+    assert trainer.env.rules_plan == {"default_share": 1.0, "play_share": 0.0, "toggles": [], "switch_share": 0.0}
 
 
 def test_c14_the_counts_follow_the_finished_rules():

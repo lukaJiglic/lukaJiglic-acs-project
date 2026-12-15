@@ -73,6 +73,10 @@ def planned_values(plan: dict) -> list:
                 raise ValueError(f"{toggle} is not drawn by a rules plan")
             share = other if letter != default else 1.0 - (len(letters) - 1) * other
             out.append((toggle, letter, share))
+    switch = plan.get("switch_share", 0.0)
+    if switch > 0.0:  # spec 037: S6 a (on) in that share of the drawn runs
+        on = (1.0 - d) * switch
+        out += [("S6", "a", on), ("S6", "b", 1.0 - on)]
     return out
 
 
@@ -85,6 +89,7 @@ def planned_default(plan: dict) -> float:
             drawn_default *= 1.0 / len(RULE_LETTERS[toggle])
         else:
             drawn_default *= 1.0 - p
+    drawn_default *= 1.0 - plan.get("switch_share", 0.0)  # spec 037: the switch on is not the Default
     return d + (1.0 - d) * drawn_default
 
 

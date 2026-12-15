@@ -13,7 +13,7 @@ The letters follow the engine (`src/engine/src/rules.rs`); a test checks them ag
 
 from __future__ import annotations
 
-# The toggles a rules plan may draw. The switch S6 is not drawn until spec 037.
+# The toggles a rules plan may draw. The switch S6 is drawn apart, by switch_share (spec 037).
 SCORING_TOGGLES = ("S15", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33")
 PLAY_TOGGLES = ("S14", "S18", "S40")
 # Every T0 toggle in the order of the engine's text form, and each toggle's letters and Default
@@ -28,8 +28,10 @@ MEASURED_KEY = "measured_rules"
 
 
 def plan_is_default(rules: dict) -> bool:
-    """True when a rules plan plays the Default in every run."""
-    return rules["default_share"] >= 1.0 or not rules["toggles"]
+    """True when a rules plan plays the Default in every run: as `RulesPlan::is_default`. A plan
+    without switch_share (from before spec 037) never turns the switch on."""
+    switch = rules.get("switch_share", 0.0)
+    return rules["default_share"] >= 1.0 or (not rules["toggles"] and switch <= 0.0)
 
 
 def default_rules() -> dict:
@@ -50,6 +52,8 @@ def trained_rules(rules: dict) -> dict:
     for toggle in rules["toggles"]:
         if toggle in SCORING_TOGGLES or rules["play_share"] > 0.0:
             values[toggle] = list(RULE_LETTERS[toggle])
+    if rules.get("switch_share", 0.0) > 0.0:  # spec 037: the switch on in some runs
+        values["S6"] = list(RULE_LETTERS["S6"])
     return values
 
 

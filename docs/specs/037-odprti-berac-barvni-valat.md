@@ -1,6 +1,6 @@
 # 037 — odprti berač and barvni valat through training, bots and the app
 
-Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1's Rust side and E8 built 2026-12-14 (branch `spec-037-part1`); criteria 3, 4 and 5 (the binding and the trainer) wait until spec 036's check run frees the binding.
+Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is open. Parts 2 to 4 to come.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -193,3 +193,17 @@ Clippy (`-D warnings`) and fmt clean for the engine and the bots; the bots build
 **Reading 5 and E7 (D300).** Reading 5 said barvni valat has no team spots in E7. Spec 036 part 3 built E7 spots in barvni valat by the colour rule, with a test that wants at least 20. The user kept them; reading 5 is amended.
 
 **Line 37 (D301).** Line 37 (reading 3) leads the weakest card of a suit where the open hand holds a higher one. Under the duty to beat, the second and third seats must beat that card when they can, so the declarer can often play under and escape. The trap works when the declarer is fourth and the seats before it cannot beat (the B hands' note). A sharper line 37 would lead only when the two seats between hold no higher card of the suit, which a defender cannot know of its partners. The user kept the line as written.
+
+### Part 1: the binding and the trainer (2026-12-15, ai-log row 12j)
+
+| Criterion | Test or file | Result |
+|---|---|---|
+| 3 | `src/train/tarok_env/src/lib.rs`: the plan dict takes an optional `switch_share` (0 when missing, so older dicts and states read as before). `src/train/tests/test_spec037.py`: the plan dict and its range; `get_state`/`set_state` keep the switch plan, and a state saved before spec 037 fits a plan with 0; a whole deal of odprti berač and one of barvni valat through `play_deal`, `record_json` and `replay_record` under `S6=a`, refused under the Default | pass |
+| 4 | `[rules] switch_share` in the config schema, in `LATER_KEYS` (0.0) and in all 29 configs (0.0); refused outside 0 to 1. `plan_is_default` and `trained_rules` know the switch. The run logs `rules/switch_deal_share`, `rules/S6_a`/`S6_b`, and per contract `rules/odprti_berac_deals`, `…_declarer_wins` and the same for `barvni_valat`. The declarer wins come from a new engine getter, `finished_declarer_wins` (`vecenv.rs`, `Score::declarer_won`). On 1,000 steered deals of each contract: the true place of every unseen card is a possible place; the critic's hidden features hold it; no partner; after odprti berač's first trick F3 names the declarer's open hand; the parts sum to the reward, the reward is zero-sum, the declarer's game part is 90 or 125 times a power of two with the sign of its win flag | pass |
+| 5 | `tarok_train/rule_inputs.py --new-actions` applies reading 2 (the spec 036 mode is unchanged). On 500 switch-on states (each new input in at least ten rows), transformer and MLP: logits of slots 10 and 89 equal those of 8 and 81 minus ln 10, their Q equal; every other output, the critic's too, equals the base's on the rows with each new input replaced by its source (largest difference under 1e-4). The test writes reading 2's table out itself; six broken versions of the tool each fail it | pass |
+
+**Choices made while building:**
+
+- **Token 26 is never written.** Barvni valat comes from the raise, which writes token 158 (`docs/encoding.md`). Token 26's embedding row is copied from valat's as reading 2 says, but no state holds it.
+- **Barvni valat wins in the trainer test.** Random play never takes all twelve tricks, so the 1,000 steered deals hold only losses. The won case is checked on the raise hands R1 to R3 (criterion 9).
+- **The F4 block and the open hand.** After odprti berač's first trick the declarer's cards are in F2 and F3 for the other seats, but F4 still marks them unseen. `docs/encoding.md` says F4 is "not in own hand, not played, not shown". This is open point 1 of Batch 64.

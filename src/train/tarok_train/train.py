@@ -141,6 +141,8 @@ SCHEMA = {
         "default_share": float,
         "play_share": float,
         "toggles": list,
+        # Spec 037 (criterion 4): the share of non-Default runs that turn the switch S6 on.
+        "switch_share": float,
     },
     "entropy_control": {
         "enabled": bool,
@@ -214,7 +216,11 @@ LATER_KEYS = {
     ("rules", "default_share"): 1.0,  # spec 036: the runs before it played the Default in every run
     ("rules", "play_share"): 0.0,
     ("rules", "toggles"): [],
+    ("rules", "switch_share"): 0.0,  # spec 037: the runs before it never turned the switch on
 }
+
+# The two contracts behind the switch S6 (spec 037), by their names in contract.BIDS.
+NEW_CONTRACTS = ("odprti berac", "barvni valat")
 
 # Sections that were added after runs had been made: a checkpoint from before lacks the whole
 # table, and LATER_KEYS fill it.
@@ -427,13 +433,13 @@ def learning_rate_at(update: int, updates: int, base: float, decay_share: float,
 def validate_rules(cfg: dict) -> None:
     """The [rules] table (spec 036, criterion 14): shares from 0 to 1, known toggles, each once."""
     rules = cfg["rules"]
-    for key in ("default_share", "play_share"):
+    for key in ("default_share", "play_share", "switch_share"):
         if not 0.0 <= rules[key] <= 1.0:
             raise ConfigError(f"{key} in [rules] must be between 0 and 1")
     seen = set()
     for toggle in rules["toggles"]:
         if toggle == "S6":
-            raise ConfigError("toggles in [rules] may not hold S6: the switch stays off until spec 037")
+            raise ConfigError("toggles in [rules] may not hold S6: the switch is drawn by switch_share")
         if toggle not in SCORING_TOGGLES + PLAY_TOGGLES:
             raise ConfigError(
                 f"unknown toggle {toggle!r} in [rules]: the toggles are {SCORING_TOGGLES + PLAY_TOGGLES}"
@@ -614,6 +620,8 @@ class Trainer:
         # summed over the deals played exactly under the Default. Kept only when the plan draws.
         self.rule_counts = np.zeros((len(RULE_TOGGLES), 3), dtype=np.int64)
         self.default_reward = [0.0, 0]  # sum, seat-deals
+        self.switch_deals = [0, 0]  # spec 037: deals with the switch on, deals counted
+        self.new_contracts = {name: [0, 0] for name in NEW_CONTRACTS}  # deals, declarer wins
         self.env_steps = 0  # environment steps since the last update
         self.rounds = 0  # rounds of the aligned collection since the last update
         # The number of updates done when each table's current deal began. A stored decision carries
@@ -785,10 +793,21 @@ class Trainer:
         return merged(trained, trained_rules(self.rules_plan)), measured
 
     def _count_rules(self, stored: np.ndarray, reward: np.ndarray) -> None:
-        """Count the stored deals' trained seat-deals by rule value (spec 036, criterion 14)."""
+        """Count the stored deals' trained seat-deals by rule value (spec 036, criterion 14), and
+        the deals of the two new contracts with their declarer wins (spec 037, criterion 4)."""
         trained = ~(self.frozen[stored] | self.rule[stored])  # (deals, 4)
         seats = trained.sum(axis=1)
         codes = self.env.finished_rules[stored]  # (deals, 13): letter index per toggle
+        if self.rules_plan["switch_share"] > 0.0:
+            contracts = self.env.finished_contracts[stored]
+            wins = self.env.finished_declarer_wins[stored]
+            switch = codes[:, RULE_TOGGLES.index("S6")] == 0  # S6=a: the switch on
+            self.switch_deals[0] += int(switch.sum())
+            self.switch_deals[1] += len(stored)
+            for name in NEW_CONTRACTS:
+                played = contracts == C.BIDS.index(name) - 1  # BIDS opens with "naprej"
+                self.new_contracts[name][0] += int(played.sum())
+                self.new_contracts[name][1] += int((wins[played] == 1).sum())
         for column in range(len(RULE_TOGGLES)):
             np.add.at(self.rule_counts[column], codes[:, column], seats)
         default = np.array([DEFAULT_LETTERS[t] for t in RULE_TOGGLES])
@@ -804,10 +823,28 @@ class Trainer:
         under that value, for each toggle the plan draws. rules/default_share: the share played
         exactly under the Default. rules/default_reward: the trained seats' mean reward there (0
         when there was none), over rules/default_seat_deals.
+
+        With a switch_share above 0 (spec 037, criterion 4) also: rules/S6_a and rules/S6_b;
+        rules/switch_deal_share, the share of the stored deals played with the switch on; and per
+        new contract rules/<contract>_deals and rules/<contract>_declarer_wins, counts of deals.
         """
         total = int(self.rule_counts[0].sum())
         stats = {"rules/seat_deals": float(total)}
-        for toggle in self.rules_plan["toggles"]:
+        drawn = list(self.rules_plan["toggles"])
+        if self.rules_plan["switch_share"] > 0.0:
+            drawn.append("S6")
+            # Spec 037, criterion 4: the share of deals with the switch on, and per new contract
+            # its deals and its declarer wins.
+            on, deals = self.switch_deals
+            stats["rules/switch_deal_share"] = on / max(deals, 1)
+            for name in NEW_CONTRACTS:
+                played, won = self.new_contracts[name]
+                key = name.replace(" ", "_")
+                stats[f"rules/{key}_deals"] = float(played)
+                stats[f"rules/{key}_declarer_wins"] = float(won)
+            self.switch_deals = [0, 0]
+            self.new_contracts = {name: [0, 0] for name in NEW_CONTRACTS}
+        for toggle in drawn:
             row = self.rule_counts[RULE_TOGGLES.index(toggle)]
             for index, letter in enumerate(RULE_LETTERS[toggle]):
                 stats[f"rules/{toggle}_{letter}"] = float(row[index]) / max(total, 1)

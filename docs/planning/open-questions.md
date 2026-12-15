@@ -93,6 +93,14 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 64 — spec 037 part 1: the F4 block under the open hand (asked 2026-12-15)
+
+Found by criterion 4's test. After odprti berač's first trick the other seats see the declarer's hand. The engine puts those cards in F2 and F3 (the declarer certainly holds them; nobody else can). F4 ("card is unseen") still marks them. `docs/encoding.md` defines F4 as "not in own hand, not played, not shown". The card-location loss counts F4 cards; F5 (own highest card of a suit among the unseen) and F6 (unseen counts and points) read F4 too.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | F4 under the open hand | (a) keep the engine; amend `docs/encoding.md`: "shown" means the talon and the shown discards, and the open hand's place is in F3; (b) change the engine: the open hand counts as seen, as the shown talon does | (a) | Under (b) F5 would mark a defender's card as the highest of its suit while the declarer holds a higher one, open on the table. Under (a) F5 and F6 stay right. The cost of (a) is a few easy targets in the card-location loss; the network reads their place in F3. No network has trained with the switch, so either way breaks nothing. |
+
 ## Batch 63 — spec 037 part 1: two points from the build (asked 2026-12-14, answered the same day: "Sprejmem oba"; see D300, D301)
 
 | Item | Question | Options | Recommended | Reason |
