@@ -5,12 +5,13 @@ import { defineStore } from 'pinia'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
-import type { DealReview, TableState, TrickView } from '../engine/types'
+import type { DealReview, Explanation, TableState, TrickView } from '../engine/types'
 import type { Key } from '../i18n'
 import type { ModelRules } from '../lib/rules'
 import { useSettings } from '../lib/settings'
 import { SPEEDS } from '../lib/speed'
 import { idbStore, type SessionStore, type StoredSession } from '../lib/storage'
+import type { ModelSignals } from '../model/signals'
 import type { Level } from './table'
 
 export interface ResumeInfo {
@@ -40,6 +41,14 @@ export interface Pause {
   trick: TrickView
   /** Wait for a tap (speed "počasi"). */
   tap: boolean
+}
+
+/** "Namig" at the user's decision (spec 025, reading 6): one per decision, gone once the user acts. */
+export interface Hint {
+  status: 'loading' | 'ready' | 'failed'
+  explanation: Explanation | null
+  /** The panel is open. Closed, the agent's move stays marked. */
+  open: boolean
 }
 
 // Things outside the reactive state: the store of sessions, the clock and
@@ -143,6 +152,9 @@ export const useGameStore = defineStore('game', {
       /** The loaded model's rule lists (spec 036, reading 14), for the D98 note. */
       rules: null as ModelRules | null,
     },
+    /** The loaded model's measured signals (spec 025), for the explanation panel. */
+    signals: null as ModelSignals | null,
+    hint: null as Hint | null,
     /** The agent's move times in this page, in ms: request to reply in the worker. */
     moveTimes: [] as number[],
     /** "Nadaljuj" on a session of the level "net" waits for the model (criterion 13). */
@@ -174,6 +186,7 @@ export const useGameStore = defineStore('game', {
       try {
         const info = await this.request<ModelInfo>({ kind: 'loadModel' })
         this.model = { state: 'ready', name: info.name, rules: info.rules ?? null }
+        this.signals = info.signals ?? null
       } catch (err) {
         console.error(err)
         this.model = { state: 'failed', name: null, rules: null }
@@ -181,6 +194,7 @@ export const useGameStore = defineStore('game', {
       const waiters = modelWaiters
       modelWaiters = []
       waiters.forEach((r) => r())
+      this.warmHint()
     },
 
     /** Resolves once the model has loaded or failed. */
@@ -308,6 +322,7 @@ export const useGameStore = defineStore('game', {
     /** The user's action: one slot, or the discards one after another. */
     async act(slots: number[]) {
       if (!this.canAct) return
+      this.hint = null
       this.busy = true
       try {
         const st = await this.request<TableState>({ kind: 'apply', slots })
@@ -317,6 +332,44 @@ export const useGameStore = defineStore('game', {
         this.busy = false
       }
       void this.drive()
+    },
+
+    /**
+     * "Namig": what the agent would do at the user's decision (spec 025,
+     * criteria 18 to 20). Asked again at the same decision it only opens.
+     * The session counts it, so the state is read and stored again.
+     */
+    async askHint() {
+      if (!this.canAct || this.model.state !== 'ready') return
+      if (this.hint && this.hint.status !== 'failed') {
+        this.hint.open = true
+        return
+      }
+      this.hint = { status: 'loading', explanation: null, open: true }
+      const mine = this.hint
+      try {
+        const explanation = await this.request<Explanation>({ kind: 'explain' })
+        // The user may have acted meanwhile: the answer is then for a past decision.
+        if (this.hint === mine) this.hint = { status: 'ready', explanation, open: mine.open }
+        this.setLive(await this.request<TableState>({ kind: 'state' }), false)
+        await this.save()
+      } catch (err) {
+        console.error(err)
+        if (this.hint === mine) this.hint = { status: 'failed', explanation: null, open: mine.open }
+      }
+    },
+
+    closeHint() {
+      if (this.hint) this.hint.open = false
+    },
+
+    /**
+     * "Zakaj?": decision `decision` of a finished deal, for the seat that
+     * took it (criterion 22). Waits for a model that is still loading.
+     */
+    async explainRecord(record: string, decision: number): Promise<Explanation> {
+      await this.modelSettled()
+      return this.request<Explanation>({ kind: 'explainRecord', record, decision, level: this.live?.info.level })
     },
 
     /** The bots act one at a time, each after the delay of the speed setting. */
@@ -353,11 +406,23 @@ export const useGameStore = defineStore('game', {
           // The worker is gone; nothing more to do here.
         }
       }
+      if (g === generation) this.warmHint()
+    },
+
+    /**
+     * At the user's turn the worker's model reads the deal so far, so the
+     * first hint late in a deal does not wait for the whole deal (criterion
+     * 21). Nothing is shown and nothing counted.
+     */
+    warmHint() {
+      if (!this.live || this.live.isOver || this.live.toAct !== 0 || this.model.state !== 'ready') return
+      this.request<null>({ kind: 'warm' }).catch((err: unknown) => console.warn(err))
     },
 
     /** Stops the bots (leaving the table); the session stays. */
     stop() {
       generation++
+      this.hint = null
       this.waitingModel = false
       this.clearPause()
     },

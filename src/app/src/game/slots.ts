@@ -1,6 +1,7 @@
 // The 160 action slots (docs/encoding.md section 5) and their labels.
 // The app holds no rule: which slots are legal always comes from the engine.
 import { t, type Key } from '../i18n'
+import { cardLabel } from './cards'
 
 export type SlotGroup = 'bid' | 'king' | 'packet' | 'discard' | 'announce' | 'kontra' | 'done' | 'barvniValat' | 'play' | 'none'
 
@@ -57,6 +58,9 @@ export function slotLabel(slot: number, level = 0): string {
       return t('announce.none')
     case 'barvniValat':
       return t('barvniValat')
+    case 'discard':
+    case 'play':
+      return cardLabel(slotCard(slot))
     default:
       return String(slot)
   }

@@ -248,7 +248,17 @@ export interface SessionInfo {
   dealer: number
   totals: Seats<number>
   radelci: Seats<number>
-  rows: { deal: number; entries: Seats<number>; radelciAfter: Seats<number>; contract: number | null; declarer: number | null }[]
+  rows: {
+    deal: number
+    entries: Seats<number>
+    radelciAfter: Seats<number>
+    contract: number | null
+    declarer: number | null
+    /** Hints asked in the deal: above 0 it was played "s pomočjo" (spec 025, criterion 20). */
+    hints?: number
+  }[]
+  /** Hints asked in the current deal. */
+  hints?: number
   ended: Settlement | null
   /** The model of the level "net" (spec 022): its name and SHA-256. */
   model?: { name: string; sha256: string } | null

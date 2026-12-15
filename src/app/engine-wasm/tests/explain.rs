@@ -16,8 +16,8 @@ use tarok_engine::{Action, Card, CardSet, Deal, Game, Phase, PublicPartner, Rule
 use tarok_wasm::explain::{Explanation, Place, Role, Teammate, explain_game, explain_record};
 use tarok_wasm::parity::Picker;
 use tarok_wasm::{
-    Level, LoadedModel, Session, SessionError, Table, TableError, USER, deal_seed, first_dealer,
-    review,
+    Level, LoadedModel, Session, SessionError, Snapshot, Table, TableError, USER, deal_seed,
+    first_dealer, review,
 };
 
 fn model() -> Arc<Model> {
@@ -735,4 +735,82 @@ fn c08_the_review_names_the_decision_of_every_row() {
             "{kind}: {kinds:?}"
         );
     }
+}
+
+// --------------------------------------------------------------------------
+// Criterion 20: the hints of a deal are kept in the snapshot.
+// --------------------------------------------------------------------------
+
+/// Three hints in deal 1, one of them asked twice; none in deal 2. The
+/// count follows the deal into its row, survives a restore at every point,
+/// and a session without hints writes the snapshot of before spec 025.
+#[test]
+fn c20_hints_are_counted_by_decision_and_survive_a_restore() {
+    let model = model();
+    let mut s = session(11, Level::Rules, Rules::DEFAULT);
+    assert!(!s.snapshot().to_json().contains("hints"));
+    let mut asked = Vec::new();
+    while !s.table().is_over() {
+        if s.table().to_act() == Some(USER) {
+            if asked.len() < 3 {
+                let e = s.explain(&model).unwrap();
+                assert_eq!(s.explain(&model).unwrap(), e, "asked again");
+                asked.push(e.decision);
+            }
+            let slot = user_slot(s.table().game());
+            s.apply_user(slot).unwrap();
+        } else {
+            s.bot_step().unwrap();
+        }
+        assert_eq!(s.hints(), asked);
+        let again = Session::restore(&Snapshot::from_json(&s.snapshot().to_json()).unwrap());
+        assert_eq!(again.unwrap().hints(), asked);
+    }
+    assert_eq!(asked.len(), 3);
+    s.next_deal().unwrap();
+    assert_eq!(s.rows()[0].hints, asked);
+    assert!(s.hints().is_empty());
+    let text = s.snapshot().to_json();
+    let again = Session::restore(&Snapshot::from_json(&text).unwrap()).unwrap();
+    assert_eq!(again.rows()[0].hints, asked);
+
+    // A refused request is no hint.
+    let mut s = session(12, Level::Rules, Rules::DEFAULT);
+    while s.table().to_act() == Some(USER) {
+        let slot = user_slot(s.table().game());
+        s.apply_user(slot).unwrap();
+    }
+    assert!(s.explain(&model).is_err());
+    assert!(s.hints().is_empty());
+}
+
+/// Criterion 21: the warm step fills the cache and nothing else. No hint is
+/// counted, the snapshot stays, and the hint after it has the same bits as
+/// the first one of a session that was never warmed.
+#[test]
+fn c21_the_warm_step_changes_no_hint_and_no_snapshot() {
+    let model = model();
+    let mut warmed = session(13, Level::Rules, Rules::DEFAULT);
+    let mut compared = 0;
+    while !warmed.table().is_over() {
+        if warmed.table().to_act() != Some(USER) {
+            assert!(warmed.warm(&model).is_err(), "not the user's turn");
+            warmed.bot_step().unwrap();
+            continue;
+        }
+        let before = warmed.snapshot().to_json();
+        warmed.warm(&model).unwrap();
+        assert!(warmed.hints().is_empty());
+        assert_eq!(warmed.snapshot().to_json(), before);
+        let restore = |text: &str| Session::restore(&Snapshot::from_json(text).unwrap()).unwrap();
+        let cold = restore(&before).explain(&model).unwrap();
+        assert_eq!(warmed.explain(&model).unwrap(), cold);
+        compared += 1;
+        let slot = user_slot(warmed.table().game());
+        // Back to a session without a hint, warmed the same way.
+        warmed = restore(&before);
+        warmed.warm(&model).unwrap();
+        warmed.apply_user(slot).unwrap();
+    }
+    assert!(compared > 12, "{compared} decisions");
 }

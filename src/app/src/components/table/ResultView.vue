@@ -17,7 +17,12 @@ const props = defineProps<{
   status: 'loading' | 'ready' | 'none' | 'unavailable' | 'failed'
   /** Tricks played: fewer than 12 after an early end. */
   tricksPlayed: number
+  /** Hints asked in the deal (spec 025, criterion 20). */
+  hints?: number
+  /** Each decision of the review gets "Zakaj?" (spec 025, criterion 22). */
+  explainable?: boolean
 }>()
+const emit = defineEmits<{ why: [decision: number] }>()
 
 const contractName = computed(() => (props.result.contract === null ? '' : t(`contract.${props.result.contract}` as Key)))
 const kontras = computed(() =>
@@ -124,6 +129,7 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
         <dd v-for="(l, i) in klopLines" :key="i" class="klop-rule" data-test="klop-rule" :data-kind="l.kind">{{ l.text }}</dd>
       </template>
     </dl>
+    <p v-if="hints" class="note" data-test="helped">{{ t('explain.helpedCount', { n: hints }) }}</p>
     <p v-if="diffText" class="diff" data-test="difference">{{ diffText }}</p>
     <p v-if="declarerTricks" class="diff" data-test="declarer-tricks">{{ declarerTricks }}</p>
     <p v-if="early" class="note" data-test="early-end">{{ early }}</p>
@@ -152,7 +158,7 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
       </div>
     </details>
 
-    <DealReviewSections v-if="review" :review="review" />
+    <DealReviewSections v-if="review" :review="review" :explainable="explainable" @why="(k) => emit('why', k)" />
     <p v-else class="note quiet" data-test="review-status">
       {{ statusText }}
     </p>

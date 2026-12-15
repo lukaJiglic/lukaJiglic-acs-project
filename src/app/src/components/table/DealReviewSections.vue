@@ -3,13 +3,31 @@
      section folds; all start folded (D b). Every line is a template (D16). -->
 <script setup lang="ts">
 import { computed } from 'vue'
+import WhyButton from './WhyButton.vue'
 import CardFace from '../CardFace.vue'
-import { sortHand } from '../../game/cards'
-import { announcements, bidLines, kontrasOn, packets, trickRows, type Announcement } from '../../game/review'
+import { cardLabel, sortHand } from '../../game/cards'
+import {
+  announceDecision,
+  announcements,
+  bidRows,
+  kontraDecisions,
+  kontrasOn,
+  packetDecision,
+  packets,
+  trickRows,
+  type Announcement,
+  type BidLine,
+  type KontraSaid,
+} from '../../game/review'
 import { t, type Key } from '../../i18n'
 import type { DealReview } from '../../engine/types'
 
-const props = defineProps<{ review: DealReview }>()
+const props = defineProps<{
+  review: DealReview
+  /** Each decision gets "Zakaj?" (spec 025, criterion 22). */
+  explainable?: boolean
+}>()
+const emit = defineEmits<{ why: [decision: number] }>()
 
 const seatName = (s: number) => t(`seat.${s}` as Key)
 const SEP = ' · '
@@ -18,7 +36,7 @@ const kontraList = (list: { level: number; seat: number }[]) =>
 
 const said = computed(() => announcements(props.review))
 const gameKontras = computed(() => kontrasOn(props.review.events, 0))
-const bids = computed(() => bidLines(props.review.events))
+const bids = computed(() => bidRows(props.review))
 const talonPackets = computed(() => packets(props.review))
 const tricks = computed(() => trickRows(props.review))
 const hands = computed(() =>
@@ -30,12 +48,22 @@ const hands = computed(() =>
 const declarer = computed(() => props.review.result.declarer)
 const partner = computed(() => props.review.result.partner)
 
-function bidText(l: ReturnType<typeof bidLines>[number]): string {
+function bidText(l: BidLine): string {
   const seat = seatName(l.seat)
   if (l.kind === 'pass') return t('review.pass', { seat })
   if (l.kind === 'bid') return t('review.bid', { seat, contract: t(`contract.${l.contract}` as Key) })
   if (l.kind === 'contract') return t('review.contract', { seat, contract: t(`contract.${l.contract}` as Key) })
   return t('review.king', { king: t(`king.${l.king}` as Key) })
+}
+
+const kontraText = (k: KontraSaid) => t('review.kontraSaid', { level: t(`kontra.${k.level - 1}` as Key), seat: seatName(k.seat) })
+const silentText = (seat: number) => t('review.silent', { seat: seatName(seat) })
+const cardText = (seat: number, card: number) => `${seatName(seat)}, ${cardLabel(card)}`
+const announceText = (a: Announcement) => t('review.announcedBy', { bonus: t(`bonus.${a.bonus}` as Key), seat: seatName(a.seat) })
+/** The kontras on a target, each with its decision. */
+const kontraWhys = (target: number) => {
+  const at = kontraDecisions(props.review, target)
+  return kontrasOn(props.review.events, target).map((k, i) => ({ text: kontraText(k), decision: at[i] }))
 }
 
 function factText(a: Announcement): string {
@@ -52,21 +80,33 @@ function factText(a: Announcement): string {
     <details data-test="sec-announcements">
       <summary>{{ t('review.announcements') }}</summary>
       <ul class="lines">
-        <li v-if="gameKontras.length" data-test="game-kontra">{{ t('review.gameKontra', { list: kontraList(gameKontras) }) }}</li>
+        <li v-if="gameKontras.length" data-test="game-kontra">
+          {{ t('review.gameKontra', { list: kontraList(gameKontras) }) }}
+          <template v-for="k in kontraWhys(0)" :key="k.text"><WhyButton v-if="explainable" :decision="k.decision" :what="k.text" named @why="(k) => emit('why', k)" /></template>
+        </li>
         <li v-for="a in said" :key="a.bonus" data-test="announcement" :data-bonus="a.bonus" :data-outcome="a.outcome">
           <span data-test="announcement-by">{{ t('review.announcedBy', { bonus: t(`bonus.${a.bonus}` as Key), seat: seatName(a.seat) }) }}</span>
           <span v-if="a.kontras.length" data-test="announcement-kontra">{{ SEP }}{{ kontraList(a.kontras) }}</span>
           <span class="outcome" :class="a.outcome" data-test="announcement-outcome">{{ SEP }}{{ t(`review.${a.outcome}` as Key) }}</span>
           <span class="fact" data-test="announcement-fact">{{ factText(a) }}</span>
+          <WhyButton v-if="explainable" :decision="announceDecision(review, a.bonus)" :what="announceText(a)" @why="(k) => emit('why', k)" />
+          <template v-for="k in kontraWhys(a.bonus + 1)" :key="k.text"><WhyButton v-if="explainable" :decision="k.decision" :what="k.text" named @why="(k) => emit('why', k)" /></template>
         </li>
         <li v-if="!said.length && !gameKontras.length" class="quiet">{{ t('review.noAnnouncements') }}</li>
+        <li v-for="s in explainable ? review.decisions.silent : []" :key="`silent-${s.seat}`" data-test="silent-row">
+          {{ silentText(s.seat) }}
+          <WhyButton v-if="explainable" :decision="s.decision" :what="silentText(s.seat)" @why="(k) => emit('why', k)" />
+        </li>
       </ul>
     </details>
 
     <details data-test="sec-bidding">
       <summary>{{ t('review.bidding') }}</summary>
       <ul class="lines">
-        <li v-for="(l, i) in bids" :key="i" data-test="bid-line">{{ bidText(l) }}</li>
+        <li v-for="(b, i) in bids" :key="i">
+          <span data-test="bid-line">{{ bidText(b.line) }}</span>
+          <WhyButton v-if="explainable" :decision="b.decision" :what="bidText(b.line)" @why="(k) => emit('why', k)" />
+        </li>
         <li v-if="declarer !== null && partner !== null" data-test="partner-line">{{ t('review.partner', { seat: seatName(partner) }) }}</li>
         <li v-else-if="declarer !== null && review.result.contract !== 0" data-test="partner-line">{{ t('review.alone') }}</li>
       </ul>
@@ -89,11 +129,15 @@ function factText(a: Announcement): string {
               : t('review.packet', { n: i + 1 })
           }}</span>
           <span class="cards"><span v-for="c in p" :key="c" class="mini"><CardFace :card="c" /></span></span>
+          <WhyButton v-if="explainable && review.takenPacket === i && declarer !== null" :decision="packetDecision(review)" :what="t('review.packetTaken', { n: i + 1, seat: seatName(declarer) })" @why="(k) => emit('why', k)" />
         </div>
       </div>
       <p v-if="review.discards.length" class="row" data-test="discards">
         <span class="label">{{ t('review.discards') }}</span>
-        <span class="cards"><span v-for="c in review.discards" :key="c" class="mini"><CardFace :card="c" /></span></span>
+        <span class="cards"><span v-for="(c, i) in review.discards" :key="c" class="laid">
+          <span class="mini"><CardFace :card="c" /></span>
+          <WhyButton v-if="explainable" :decision="review.decisions.discards[i]" :what="`${t('review.discards')}, ${cardLabel(c)}`" @why="(k) => emit('why', k)" />
+        </span></span>
       </p>
       <p class="quiet" data-test="talon-to">{{ t(`review.talonTo.${review.talonTo}` as Key) }}</p>
     </details>
@@ -103,9 +147,10 @@ function factText(a: Announcement): string {
       <ol class="tricks">
         <li v-for="tr in tricks" :key="tr.n" class="trick" data-test="trick-row" :data-winner="tr.winner">
           <span class="n">{{ t('review.trick', { n: tr.n }) }}</span>
-          <span v-for="p in tr.plays" :key="p.card" class="play" :class="{ wins: p.wins }" data-test="trick-play" :data-seat="p.seat">
+          <span v-for="(p, k) in tr.plays" :key="p.card" class="play" :class="{ wins: p.wins }" data-test="trick-play" :data-seat="p.seat">
             <span class="mini"><CardFace :card="p.card" /></span>
             <span class="who">{{ seatName(p.seat) }}</span>
+            <WhyButton v-if="explainable" :decision="review.decisions.tricks[tr.n - 1][k]" :what="cardText(p.seat, p.card)" @why="(k) => emit('why', k)" />
           </span>
           <span v-if="tr.gift !== null" class="play gift" data-test="trick-gift">
             <span class="mini"><CardFace :card="tr.gift" /></span>
@@ -243,6 +288,12 @@ details[open] > summary::after {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
+}
+
+.laid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .mini {

@@ -81,6 +81,11 @@ pub struct DealRow {
     pub declarer: Option<u8>,
     /// The game record (D59), kept for the review of a later spec.
     pub record: String,
+    /// The decisions at which the user asked for a hint ("s pomočjo", spec
+    /// 025, criterion 20). Left out when empty: such a session reads and
+    /// writes as before spec 025.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<u32>,
 }
 
 /// The end of a session.
@@ -165,6 +170,9 @@ pub struct CurrentDeal {
     pub dealer: u8,
     pub radelci: [u8; 4],
     pub actions: Vec<u16>,
+    /// As [`DealRow::hints`], for the deal in play.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<u32>,
 }
 
 /// What is stored after every action (criterion 52). It holds the seed
@@ -217,6 +225,8 @@ pub struct Session {
     rules: Rules,
     rows: Vec<DealRow>,
     table: Table,
+    /// The decisions of the current deal with a hint, rising.
+    hints: Vec<u32>,
     ended: Option<Settlement>,
 }
 
@@ -286,6 +296,7 @@ impl Session {
             rules,
             rows: Vec::new(),
             table,
+            hints: Vec::new(),
             ended: None,
         })
     }
@@ -347,6 +358,7 @@ impl Session {
                 contract: result.contract,
                 declarer: result.declarer,
                 record: result.record,
+                hints: self.hints.clone(),
             });
         }
     }
@@ -398,12 +410,35 @@ impl Session {
 
     /// What `model` says about the user's decision (spec 025): the level of
     /// the session does not matter. Refused when the user is not to act and
-    /// once the session has ended.
+    /// once the session has ended. The decision counts as one hint, however
+    /// often it is asked (reading 6).
     pub fn explain(&mut self, model: &Arc<Model>) -> Result<Explanation, SessionError> {
         if self.ended.is_some() {
             return Err(SessionError::Ended);
         }
-        self.table.explain(model).map_err(SessionError::Table)
+        let e = self.table.explain(model).map_err(SessionError::Table)?;
+        if self.hints.last() != Some(&e.decision) {
+            self.hints.push(e.decision);
+        }
+        Ok(e)
+    }
+
+    /// Runs the model over the deal up to the user's decision and keeps only
+    /// its cache, so a first hint late in a deal is as quick as the others.
+    /// No hint is counted and the snapshot stays the same.
+    pub fn warm(&mut self, model: &Arc<Model>) -> Result<(), SessionError> {
+        if self.ended.is_some() {
+            return Err(SessionError::Ended);
+        }
+        self.table
+            .explain(model)
+            .map(|_| ())
+            .map_err(SessionError::Table)
+    }
+
+    /// The decisions of the current deal at which a hint was asked.
+    pub fn hints(&self) -> &[u32] {
+        &self.hints
     }
 
     /// "Naslednja igra": books the finished deal and deals the next one.
@@ -428,6 +463,7 @@ impl Session {
             self.rules,
         )
         .expect("the session holds the model its level needs");
+        self.hints.clear();
         Ok(())
     }
 
@@ -473,6 +509,7 @@ impl Session {
                 dealer: self.table.dealer().index() as u8,
                 radelci: self.table.radelci(),
                 actions: self.table.actions(),
+                hints: self.hints.clone(),
             },
             ended: self.ended,
             model: self.model.as_ref().map(LoadedModel::reference),
@@ -600,6 +637,7 @@ impl Session {
             rules,
             rows: s.rows.clone(),
             table,
+            hints: s.current.hints.clone(),
             ended: s.ended,
         })
     }

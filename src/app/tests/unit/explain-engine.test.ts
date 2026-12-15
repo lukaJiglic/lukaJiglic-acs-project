@@ -208,8 +208,11 @@ describe('spec 025, criterion 9: the requests of the host', () => {
     expect(bot.message).toMatch(/not the user/)
     expect(ask<TableState>(h, { kind: 'state' })).toEqual(s)
     playDeal(h, s, (_, before) => {
-      // A hint changes nothing at the table.
-      expect(ask<TableState>(h, { kind: 'state' })).toEqual({ ...before, botMove: undefined })
+      // A hint changes nothing at the table; it is only counted (criterion 20).
+      const after = ask<TableState>(h, { kind: 'state' })
+      expect(after.info.hints).toBeGreaterThan(0)
+      const plain = (s: TableState) => ({ ...s, botMove: undefined, snapshot: undefined, info: { ...s.info, hints: undefined } })
+      expect(plain(after)).toEqual(plain(before))
     })
     expect(refusal(h, { kind: 'explain' }).message).toMatch(/over/)
   })

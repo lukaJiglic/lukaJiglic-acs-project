@@ -30,6 +30,8 @@ export type RequestBody =
    * model. The level of the session does not matter.
    */
   | { kind: 'explain' }
+  /** Prepares the next `explain` at the user's decision. Counts no hint; answers null. */
+  | { kind: 'warm' }
   /**
    * The same for decision `decision` of a finished deal, for the seat that
    * took it. `level` is the bots' level of the deal's session: the record

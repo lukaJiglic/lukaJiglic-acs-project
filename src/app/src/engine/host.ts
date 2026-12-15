@@ -41,6 +41,8 @@ export interface SessionHandle {
   legal(): Uint16Array
   /** The user's decision (spec 025, criterion 4). */
   explain(model: ModelHandle): string
+  /** Reads the deal so far, so the next `explain` is quick (criterion 21). */
+  warm(model: ModelHandle): void
   toAct(): number
   apply(slot: number): void
   botStep(): string
@@ -195,6 +197,9 @@ export class EngineHost {
           const net = this.net()
           return JSON.parse(this.live().explain(net)) as Explanation
         }
+        case 'warm':
+          this.live().warm(this.net())
+          return null
         case 'explainRecord':
           // Needs no session, as the review.
           return JSON.parse(this.mod.explainRecord(this.net(), req.record, req.decision, req.level)) as Explanation

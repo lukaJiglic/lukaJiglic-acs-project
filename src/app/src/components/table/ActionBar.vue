@@ -19,6 +19,8 @@ const props = defineProps<{
   tray: number[]
   /** The user has said something in this turn of the round. */
   said: boolean
+  /** The slots the agent would choose (spec 025, criterion 16). */
+  marks?: number[]
 }>()
 const emit = defineEmits<{ act: [slots: number[]]; untray: [card: number]; play: []; lastTrick: [] }>()
 
@@ -28,6 +30,7 @@ const LADDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12]
 const phase = computed(() => props.view.phase)
 const on = (slot: number) => props.canAct && props.legal.includes(slot)
 
+const marked = (slot: number) => (props.marks ?? []).includes(slot)
 const ownKing = (suit: number) => props.view.hand.includes(KINGS[suit])
 const need = computed(() => props.view.packetSize ?? 0)
 
@@ -45,12 +48,13 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           :key="s"
           type="button"
           class="btn btn-secondary"
-          :class="{ pass: s === 0 }"
+          :class="{ pass: s === 0, agent: marked(s) }"
           :data-slot="s"
           :disabled="!on(s)"
           @click="emit('act', [s])"
         >
           {{ slotLabel(s) }}
+          <span v-if="marked(s)" class="agent-word" data-test="agent-tag">{{ t('explain.mark') }}</span>
         </button>
       </div>
     </template>
@@ -62,12 +66,14 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           :key="suit"
           type="button"
           class="btn btn-secondary"
+          :class="{ agent: marked(SLOT.king(suit)) }"
           :data-slot="SLOT.king(suit)"
           :disabled="!on(SLOT.king(suit))"
           @click="emit('act', [SLOT.king(suit)])"
         >
           {{ slotLabel(SLOT.king(suit)) }}
           <span v-if="ownKing(suit)" class="own" data-test="own-king">{{ t('table.ownKing') }}</span>
+          <span v-if="marked(SLOT.king(suit))" class="agent-word" data-test="agent-tag">{{ t('explain.mark') }}</span>
         </button>
       </div>
     </template>
@@ -104,20 +110,24 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           :key="s"
           type="button"
           class="btn btn-secondary"
+          :class="{ agent: marked(s) }"
           :data-slot="s"
           :disabled="!on(s)"
           @click="emit('act', [s])"
         >
           {{ slotLabel(s, s >= 82 ? view.kontra[s - 82] : 0) }}
+          <span v-if="marked(s)" class="agent-word" data-test="agent-tag">{{ t('explain.mark') }}</span>
         </button>
         <button
           type="button"
           class="btn btn-primary"
+          :class="{ agent: marked(SLOT.done) }"
           :data-slot="SLOT.done"
           :disabled="!on(SLOT.done)"
           @click="emit('act', [SLOT.done])"
         >
           {{ said ? t('announce.done') : t('announce.none') }}
+          <span v-if="marked(SLOT.done)" class="agent-word" data-test="agent-tag">{{ t('explain.mark') }}</span>
         </button>
       </div>
     </template>
@@ -185,6 +195,24 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
 
 .btn:disabled .own {
   color: inherit;
+}
+
+/* The agent's choice (spec 025, criterion 16): a ring apart from the button, and the word. */
+.grid .btn.agent {
+  flex-direction: column;
+  gap: 0;
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* Keyboard focus wins over the agent's ring; the word stays. */
+.grid .btn.agent:focus-visible {
+  outline-color: var(--gold-dark);
+}
+
+.agent-word {
+  font-size: var(--t-s);
+  font-weight: 400;
 }
 
 .tray {

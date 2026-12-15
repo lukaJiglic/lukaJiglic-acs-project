@@ -3,8 +3,10 @@
      the result and session sheet (SC-05) at the end of a deal. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { DealReview } from '../../engine/types'
+import type { DealReview, Explanation } from '../../engine/types'
+import { explainPanel } from '../../explain/clauses'
 import ActionBar from './ActionBar.vue'
+import ExplainPanel from './ExplainPanel.vue'
 import HandView from './HandView.vue'
 import ResultView from './ResultView.vue'
 import SeatBox from './SeatBox.vue'
@@ -53,6 +55,39 @@ const strip = computed(() => {
   if (v.phase === 'talonPick' && v.declarer === 0) return t('table.talonPick')
   return t('strip.waiting', { who: who.value })
 })
+
+// Spec 025: "Namig" at the user's decision. The agent's move stays marked
+// after the panel is closed, until the user acts.
+const hint = computed(() => game.hint)
+const marks = computed(() =>
+  hint.value?.explanation && game.signals ? explainPanel(hint.value.explanation, game.signals).marks : [],
+)
+const hintState = computed(() => {
+  if (!game.canAct || game.model.state === 'failed' || hint.value?.open) return 'none'
+  return game.model.state
+})
+
+// "Zakaj?" in the review (criterion 22): one panel over the sheet.
+const why = ref<{ decision: number; status: 'loading' | 'ready' | 'failed'; explanation: Explanation | null } | null>(null)
+let whyFrom: HTMLElement | null = null
+const explainable = computed(() => game.model.state !== 'failed')
+async function explainDecision(record: string, decision: number) {
+  whyFrom = document.activeElement as HTMLElement | null
+  why.value = { decision, status: 'loading', explanation: null }
+  const mine = why.value
+  let next: typeof why.value
+  try {
+    next = { decision, status: 'ready', explanation: await game.explainRecord(record, decision) }
+  } catch (err) {
+    console.warn(err)
+    next = { decision, status: 'failed', explanation: null }
+  }
+  if (why.value === mine) why.value = next
+}
+function closeWhy() {
+  why.value = null
+  whyFrom?.focus()
+}
 
 const showResult = computed(() => live.value.isOver && !game.pause && live.value.result !== null)
 
@@ -109,6 +144,8 @@ const pastStatus = computed(() => {
 })
 const PAST_KEY: Record<string, Key> = { unavailable: 'review.unavailable', none: 'review.none', failed: 'review.error' }
 const pastText = computed(() => t(PAST_KEY[pastStatus.value] ?? 'review.loading'))
+const pastHints = computed(() => info.value.rows.find((r) => r.deal === past.value?.deal)?.hints)
+const pastRecord = computed(() => (past.value?.outcome?.kind === 'review' ? past.value.outcome.review.result.record : ''))
 /** Without a review the past sheet still shows the deal's entries (criterion 13). */
 const pastEntries = computed(() => {
   const row = past.value ? info.value.rows.find((r) => r.deal === past.value!.deal) : undefined
@@ -116,10 +153,17 @@ const pastEntries = computed(() => {
 })
 
 // A new deal or phase clears the lifted card and the tray.
-watch(
-  () => [view.value.phase, info.value.deal],
-  () => ui.reset(),
-)
+watch([() => view.value.phase, () => info.value.deal], () => ui.reset())
+
+/** Closing the hint gives the focus back to "Namig". */
+async function closeHint() {
+  game.closeHint()
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-test=hint]')?.focus({ preventScroll: true })
+}
+
+// "Zakaj?" ends with the deal it belongs to.
+watch([() => info.value.deal, () => past.value?.deal], () => (why.value = null))
 
 function tapCard(card: number) {
   if (!game.canAct) return
@@ -213,7 +257,7 @@ function home() {
 </script>
 
 <template>
-  <div class="table" data-test="table">
+  <div class="table" :class="{ beside: hint?.open }" data-test="table">
     <header class="status on-navy" data-test="status-bar">
       <button type="button" class="icon" data-test="back" :aria-label="t('nav.back')" @click="leave">←</button>
       <span class="chip" data-test="contract-chip">{{ chip }}</span>
@@ -226,22 +270,39 @@ function home() {
 
     <div class="felt" data-test="page">
       <div class="board on-navy">
-        <div class="seat-top"><SeatBox :seat="2" :view="view" :level="info.level" /></div>
-        <div class="middle">
-          <SeatBox :seat="1" :view="view" :level="info.level" />
-          <TrickArea
-            :view="view"
-            :pause="game.pause"
-            :legal="live.legal"
-            :can-act="game.canAct"
-            @packet="(s) => act([s])"
-            @tap="game.clearPause()"
+        <!-- The panel lies over the seats and the trick, never over the hand (criterion 13). -->
+        <div class="stage">
+          <div class="seat-top"><SeatBox :seat="2" :view="view" :level="info.level" /></div>
+          <div class="middle">
+            <SeatBox :seat="1" :view="view" :level="info.level" />
+            <TrickArea
+              :view="view"
+              :pause="game.pause"
+              :legal="live.legal"
+              :can-act="game.canAct"
+              :marks="marks"
+              @packet="(s) => act([s])"
+              @tap="game.clearPause()"
+            />
+            <SeatBox :seat="3" :view="view" :level="info.level" />
+          </div>
+
+          <ExplainPanel
+            v-if="hint?.open"
+            mode="hint"
+            :status="hint.status"
+            :explanation="hint.explanation"
+            :signals="game.signals"
+            @close="closeHint"
           />
-          <SeatBox :seat="3" :view="view" :level="info.level" />
         </div>
 
         <div class="shelf">
-          <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip">{{ strip }}</p>
+          <div class="strip-row">
+            <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip">{{ strip }}</p>
+            <button v-if="hintState === 'ready'" type="button" class="namig" data-test="hint" @click="game.askHint()">{{ t('explain.hint') }}</button>
+            <span v-else-if="hintState === 'loading'" class="namig-wait" data-test="hint-wait">{{ t('model.loading') }}</span>
+          </div>
           <p v-if="game.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
 
           <div class="user-marks">
@@ -259,6 +320,7 @@ function home() {
             :can-act="game.canAct"
             :lifted="ui.lifted"
             :tray="ui.tray"
+            :marks="marks"
             @tap="tapCard"
           />
         </div>
@@ -271,6 +333,7 @@ function home() {
         :lifted="ui.lifted"
         :tray="ui.tray"
         :said="ui.said"
+        :marks="marks"
         @act="act"
         @untray="(c) => ui.tray.splice(ui.tray.indexOf(c), 1)"
         @play="playLifted"
@@ -309,6 +372,9 @@ function home() {
         :review="currentReview"
         :status="currentStatus"
         :tricks-played="view.tricks.length"
+        :hints="info.hints"
+        :explainable="explainable"
+        @why="(k) => explainDecision(live.result!.record, k)"
       />
       <h2>{{ t('session.title') }}</h2>
       <SessionTable :info="info" @open="openDeal" />
@@ -334,6 +400,9 @@ function home() {
         :review="past.outcome.review"
         status="ready"
         :tricks-played="past.outcome.review.tricks.length"
+        :hints="pastHints"
+        :explainable="explainable"
+        @why="(k) => explainDecision(pastRecord, k)"
       />
       <template v-else>
         <p v-if="pastEntries" class="line" data-test="past-entries">{{ pastEntries }}</p>
@@ -343,6 +412,16 @@ function home() {
         <button type="button" class="btn btn-secondary" data-test="past-close" @click="past = null">{{ t('table.close') }}</button>
       </div>
     </div>
+
+    <ExplainPanel
+      v-if="why"
+      :key="why.decision"
+      mode="review"
+      :status="why.status"
+      :explanation="why.explanation"
+      :signals="game.signals"
+      @close="closeWhy"
+    />
 
     <div
       v-if="ui.confirmEnd"
@@ -375,6 +454,15 @@ function home() {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* From 900 px on an open hint stands beside the table (SC-04): the pair is
+   centred. `left`, not a transform: fixed sheets must keep the window as
+   their frame. */
+@media (min-width: 900px) {
+  .table.beside {
+    left: -168px;
+  }
 }
 
 .status {
@@ -467,6 +555,37 @@ function home() {
   align-items: center;
   gap: 4px;
   padding: 0 6px;
+}
+
+/* The seats and the trick: the hint's panel lies over them. */
+.stage {
+  position: relative;
+}
+
+.strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 6px;
+}
+
+.namig {
+  flex: none;
+  min-height: var(--target);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--navy-up);
+  color: var(--on-navy);
+  font-size: var(--t-s);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.namig-wait {
+  font-size: var(--t-s);
+  color: var(--on-navy-soft);
 }
 
 /* The lower part of the table holds the hand. */

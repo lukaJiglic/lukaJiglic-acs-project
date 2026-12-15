@@ -10,7 +10,7 @@ import { prefersReducedMotion } from '../../lib/motion'
 import type { Pause } from '../../stores/game'
 import type { UserView } from '../../engine/types'
 
-const props = defineProps<{ view: UserView; pause: Pause | null; legal: number[]; canAct: boolean }>()
+const props = defineProps<{ view: UserView; pause: Pause | null; legal: number[]; canAct: boolean; marks?: number[] }>()
 const emit = defineEmits<{ packet: [slot: number]; tap: [] }>()
 
 /** The cards on the table: the paused finished trick, or the current one. */
@@ -40,6 +40,10 @@ const packets = computed(() => {
   for (let i = 0; i < 6 / size; i++) out.push({ index: i, cards: talon.slice(i * size, i * size + size) })
   return out
 })
+/** The packet the agent would take (spec 025, criterion 16). */
+const marked = (index: number) => (props.marks ?? []).includes(SLOT.packet(index))
+const packetName = (index: number) => t(marked(index) ? 'packet.agent' : 'packet', { n: index + 1 })
+
 const showTalonLine = computed(() => props.view.phase === 'talonPick' && !props.view.talon)
 
 const cardEls = ref<Record<string, HTMLElement | null>>({})
@@ -85,12 +89,13 @@ watch(
         class="packet"
         :data-slot="SLOT.packet(p.index)"
         :data-test="`packet-${p.index}`"
-        :class="{ taken: view.takenPacket === p.index }"
+        :class="{ taken: view.takenPacket === p.index, agent: marked(p.index) }"
         :disabled="!canAct || !legal.includes(SLOT.packet(p.index))"
-        :aria-label="t('packet', { n: p.index + 1 })"
+        :aria-label="packetName(p.index)"
         @click="emit('packet', SLOT.packet(p.index))"
       >
         <span v-for="c in p.cards" :key="c" class="talon-card"><CardFace :card="c" /></span>
+        <span v-if="marked(p.index)" class="agent-tag" data-test="agent-tag">{{ t('explain.mark') }}</span>
       </button>
     </div>
     <p v-else-if="showTalonLine" class="talon-hidden">{{ t('table.talonHidden') }}</p>
@@ -214,6 +219,7 @@ watch(
 }
 
 .packet {
+  position: relative;
   display: flex;
   gap: 2px;
   padding: 6px;
@@ -226,6 +232,29 @@ watch(
 /* A packet the user may take: ringed in gold, like a playable card. */
 .packet:not(:disabled) {
   box-shadow: 0 0 0 3px var(--gold);
+}
+
+.packet.agent {
+  outline: 3px solid var(--on-navy);
+  outline-offset: 3px;
+}
+
+/* Keyboard focus wins over the agent's ring; the word stays. */
+.packet.agent:focus-visible {
+  outline-color: var(--gold);
+}
+
+.agent-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: var(--r-s);
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: var(--t-s);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .packet:disabled {

@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import CardFace from '../CardFace.vue'
 import { cardLabel, handLayout, sortHand } from '../../game/cards'
 import { SLOT } from '../../game/slots'
+import { t } from '../../i18n'
 
 const props = defineProps<{
   hand: number[]
@@ -17,6 +18,8 @@ const props = defineProps<{
   canAct: boolean
   lifted: number | null
   tray: number[]
+  /** The slots the agent would choose (spec 025, criterion 16). */
+  marks?: number[]
 }>()
 const emit = defineEmits<{ tap: [card: number] }>()
 
@@ -45,6 +48,14 @@ function slotOf(card: number): number | null {
   if (props.mode === 'discard') return SLOT.discard(card)
   return null
 }
+const marked = (card: number) => {
+  const s = slotOf(card)
+  return s !== null && (props.marks ?? []).includes(s)
+}
+
+/** The card's name; the agent's choice is said too. */
+const spoken = (card: number) => (marked(card) ? `${cardLabel(card)}, ${t('explain.mark')}` : cardLabel(card))
+
 const enabled = (card: number) => {
   const s = slotOf(card)
   return props.canAct && s !== null && props.legal.includes(s)
@@ -63,17 +74,28 @@ const enabled = (card: number) => {
           dim: mode !== 'none' && !legal.includes(slotOf(card) ?? -1),
           legal: enabled(card),
           lifted: lifted === card,
+          agent: marked(card),
         }"
         :style="{ marginLeft: k === 0 ? '0px' : `${step(row.length) - cardW}px` }"
         :data-card="card"
         :data-slot="slotOf(card) ?? undefined"
         :disabled="!enabled(card)"
-        :aria-label="cardLabel(card)"
+        :aria-label="spoken(card)"
         :aria-pressed="lifted === card ? 'true' : undefined"
         @click="emit('tap', card)"
       >
         <CardFace :card="card" />
       </button>
+      <!-- Outside the buttons: the next card would cover a word on the card. -->
+      <template v-for="(card, k) in row" :key="`mark-${card}`">
+        <span
+          v-if="marked(card)"
+          class="agent-tag"
+          data-test="agent-tag"
+          aria-hidden="true"
+          :style="{ left: `${k * step(row.length)}px` }"
+        >{{ t('explain.mark') }}</span>
+      </template>
     </div>
   </div>
 </template>
@@ -90,6 +112,7 @@ const enabled = (card: number) => {
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: flex-end;
   min-height: calc(var(--card-w) * 1.5);
@@ -128,6 +151,27 @@ const enabled = (card: number) => {
 
 .hand-card.legal :deep(.card-face) {
   box-shadow: 0 0 0 3px var(--gold), var(--shadow-lift);
+}
+
+/* The agent's choice (spec 025, criterion 16): a light ring around the gold
+   one, and the word across the foot of the card. */
+.hand-card.agent :deep(.card-face) {
+  outline: 3px solid var(--on-navy);
+  outline-offset: 3px;
+}
+
+.agent-tag {
+  position: absolute;
+  bottom: 2px;
+  z-index: 2;
+  padding: 0 4px;
+  border-radius: var(--r-s);
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: var(--t-s);
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
 }
 
 /* The card picked with the first tap rises further. */

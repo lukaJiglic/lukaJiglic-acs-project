@@ -132,6 +132,30 @@ export function bidLines(events: EventView[]): BidLine[] {
   return lines
 }
 
+/** The bidding lines with the decision behind each (spec 025, criterion 22). */
+export function bidRows(review: DealReview): { line: BidLine; decision: number | null }[] {
+  return review.events.flatMap((e, i) => bidLines([e]).map((line) => ({ line, decision: review.decisions.events[i] })))
+}
+
+/** The decision that announced `bonus`; null when nobody did. */
+export function announceDecision(review: DealReview, bonus: number): number | null {
+  const i = review.events.findIndex((e) => e.kind === 'announce' && e.value === bonus)
+  return i < 0 ? null : review.decisions.events[i]
+}
+
+/** The decisions of the kontras on a target, beside `kontrasOn`. */
+export function kontraDecisions(review: DealReview, target: number): (number | null)[] {
+  return review.events.flatMap((e, i) =>
+    e.kind === 'kontra' && e.value === target && e.seat !== null ? [review.decisions.events[i]] : [],
+  )
+}
+
+/** The decision that took the packet; null without a pick. */
+export function packetDecision(review: DealReview): number | null {
+  const i = review.events.findIndex((e) => e.kind === 'talonTaken')
+  return i < 0 ? null : review.decisions.events[i]
+}
+
 /** The talon in its packets; one packet of six when there was no pick. */
 export function packets(review: DealReview): number[][] {
   const size = review.packetSize ?? 6

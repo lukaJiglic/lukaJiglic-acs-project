@@ -196,6 +196,8 @@ struct SessionInfo<'a> {
     rules: RulesInfo,
     /// The level "net"'s temperature in card play, in hundredths (spec 032).
     temperature: Option<u16>,
+    /// The number of hints asked in the current deal (spec 025, criterion 20).
+    hints: usize,
 }
 
 #[derive(Serialize)]
@@ -206,6 +208,7 @@ struct RowInfo<'a> {
     radelci_after: &'a [u8; 4],
     contract: Option<u8>,
     declarer: Option<u8>,
+    hints: usize,
 }
 
 #[wasm_bindgen(js_class = Session)]
@@ -314,6 +317,12 @@ impl WasmSession {
             .map_err(err)
     }
 
+    /// Prepares the hint at the user's decision (spec 025, criterion 21):
+    /// the model reads the deal so far. No hint is counted.
+    pub fn warm(&mut self, model: &WasmModel) -> Result<(), JsError> {
+        self.inner.warm(&model.inner).map_err(err)
+    }
+
     /// The next bot acts. Returns `{"seat":…,"slot":…}`.
     #[wasm_bindgen(js_name = botStep)]
     pub fn bot_step(&mut self) -> Result<String, JsError> {
@@ -351,12 +360,14 @@ impl WasmSession {
                     radelci_after: &r.radelci_after,
                     contract: r.contract,
                     declarer: r.declarer,
+                    hints: r.hints.len(),
                 })
                 .collect(),
             ended: s.settlement(),
             model: s.model().map(LoadedModel::reference),
             temperature: s.temperature(),
             rules: rules_info(s.rules()),
+            hints: s.hints().len(),
         })
     }
 

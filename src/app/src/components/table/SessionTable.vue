@@ -25,20 +25,26 @@ const radelciLabel = (n: number) => `${t('session.radelci')} ${n}`
       </tr>
     </thead>
     <tbody>
-      <tr v-for="row in info.rows" :key="row.deal" data-test="session-row">
-        <td class="num">
-          <button
-            type="button"
-            class="open"
-            data-test="row-review"
-            :aria-label="t('session.review', { n: row.deal })"
-            @click="$emit('open', row.deal)"
-          >
-            {{ row.deal }}
-          </button>
-        </td>
-        <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: row.entries[s] < 0 }">{{ signed(row.entries[s]) }}</td>
-      </tr>
+      <template v-for="row in info.rows" :key="row.deal">
+        <tr data-test="session-row">
+          <td class="num">
+            <button
+              type="button"
+              class="open"
+              data-test="row-review"
+              :aria-label="t('session.review', { n: row.deal })"
+              @click="$emit('open', row.deal)"
+            >
+              {{ row.deal }}
+            </button>
+          </td>
+          <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: row.entries[s] < 0 }">{{ signed(row.entries[s]) }}</td>
+        </tr>
+        <tr v-if="row.hints" class="helped" data-test="row-helped">
+          <td></td>
+          <td colspan="4">{{ t('explain.helpedCount', { n: row.hints }) }}</td>
+        </tr>
+      </template>
       <tr v-if="info.ended" class="penalty" data-test="penalty-row">
         <td>{{ t('session.penalty') }}</td>
         <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: info.ended.penalty[s] < 0 }">
