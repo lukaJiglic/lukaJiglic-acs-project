@@ -20,8 +20,10 @@ let db = 0
 
 afterEach(async () => {
   // Bot loops of the test may still be in flight; stop them, then free.
-  useGameStore().stop()
-  await new Promise((r) => setTimeout(r, 0))
+  const game = useGameStore()
+  game.stop()
+  // A step under way still ends with a save; it belongs to this test's storage.
+  for (let i = 0; i < 2000 && (i < 5 || game.busy); i++) await new Promise((r) => setTimeout(r, 0))
   disposeWorkers()
 })
 
@@ -433,5 +435,66 @@ describe('spec 032, criteria 28 and 29: the temperature steps', () => {
     await w.find('[data-test=level-rules]').trigger('click')
     const pressed = w.findAll('[data-test^=step-]').filter((x) => x.element.tagName === 'BUTTON').map((b) => b.attributes('aria-pressed'))
     expect(pressed).toEqual(['false', 'false', 'false'])
+  })
+})
+
+// The page can be left while the store waits for the engine or the storage.
+// The bots must not start then: nobody is at the table, and "Nadaljuj"
+// starts them again.
+describe('leaving the table while a step is under way', () => {
+  const botSteps = (w: InProcessWorker) => w.sent.filter((r) => r.kind === 'botStep').length
+  const quiet = async () => {
+    for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 0))
+  }
+
+  it('"Začni", then away at once: no bot plays; coming back goes on', async () => {
+    const { game, worker } = await ready()
+    // A seed at which a bot is first to act.
+    for (let i = 0; i < 40; i++) {
+      worker.sent.length = 0
+      const started = game.start('rules')
+      game.stop()
+      await started
+      await quiet()
+      expect(botSteps(worker)).toBe(0)
+      if (game.live!.toAct !== 0) break
+    }
+    expect(game.live!.toAct).not.toBe(0)
+    await game.resume()
+    await quiet()
+    expect(botSteps(worker)).toBeGreaterThan(0)
+  })
+
+  it('a move, then away at once: no bot answers', async () => {
+    const { game, worker } = await ready()
+    await game.start('rules')
+    await settle(game)
+    for (let i = 0; i < 40 && !game.live!.isOver; i++) {
+      worker.sent.length = 0
+      const acted = game.act([game.live!.legal[0]])
+      game.stop()
+      await acted
+      await quiet()
+      expect(botSteps(worker)).toBe(0)
+      if (game.live!.toAct !== 0) return
+    }
+    throw new Error('the user always stayed to act')
+  })
+
+  it('"Nadaljuj", then away at once: no bot plays', async () => {
+    const { game, worker } = await ready()
+    for (let i = 0; i < 40 && (!game.live || game.live.toAct === 0); i++) {
+      const started = game.start('rules')
+      game.stop()
+      await started
+      await quiet()
+    }
+    expect(game.live!.toAct).not.toBe(0)
+    worker.sent.length = 0
+    const resumed = game.resume()
+    game.stop()
+    await resumed
+    await quiet()
+    expect(botSteps(worker)).toBe(0)
   })
 })

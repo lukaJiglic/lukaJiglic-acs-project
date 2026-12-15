@@ -230,6 +230,7 @@ export const useGameStore = defineStore('game', {
      */
     async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string) {
       this.stop()
+      const g = generation
       this.level = level
       this.notice = null
       // An unfinished session that is not resumed is kept as closed, not overwritten.
@@ -247,15 +248,16 @@ export const useGameStore = defineStore('game', {
       this.setLive(st, false)
       useSettings().everStarted.value = true
       await this.save()
-      void this.drive()
+      this.driveAt(g)
     },
 
     /** "Nadaljuj": restore the stored session; an unreadable one is closed and kept (D135). */
     async resume(): Promise<boolean> {
+      let g = generation
       if (this.live && !this.live.info.ended) {
         // The worker may be a step ahead of the page: read its state first.
         this.setLive(await this.request<TableState>({ kind: 'state' }), false)
-        void this.drive()
+        this.driveAt(g)
         return true
       }
       let cur: StoredSession | undefined
@@ -273,7 +275,7 @@ export const useGameStore = defineStore('game', {
       if (levelOf(cur.snapshot) === 'net') {
         // The wait ends with the page that asked: leaving it (stop()) or a
         // second "Nadaljuj" cancels this one (review of spec 022).
-        const g = ++generation
+        g = ++generation
         this.waitingModel = true
         try {
           // A failed load is tried once more: the session resumes later (criterion 13).
@@ -299,7 +301,7 @@ export const useGameStore = defineStore('game', {
         this.moveTimes = []
         this.level = st.info.level
         this.setLive(st, false)
-        void this.drive()
+        this.driveAt(g)
         return true
       } catch (err) {
         if (!(err instanceof EngineError)) throw err
@@ -325,6 +327,7 @@ export const useGameStore = defineStore('game', {
     /** The user's action: one slot, or the discards one after another. */
     async act(slots: number[]) {
       if (!this.canAct) return
+      const g = generation
       this.hint = null
       this.busy = true
       try {
@@ -334,7 +337,7 @@ export const useGameStore = defineStore('game', {
       } finally {
         this.busy = false
       }
-      void this.drive()
+      this.driveAt(g)
     },
 
     /**
@@ -373,6 +376,15 @@ export const useGameStore = defineStore('game', {
     async explainRecord(record: string, decision: number): Promise<Explanation> {
       await this.modelSettled()
       return this.request<Explanation>({ kind: 'explainRecord', record, decision, level: this.live?.info.level })
+    },
+
+    /**
+     * Starts the bots, unless the table was left (`stop()`) since `g` was
+     * read: the caller waited for the engine or the storage in between.
+     * "Nadaljuj" starts them when the user is back.
+     */
+    driveAt(g: number) {
+      if (g === generation) void this.drive()
     },
 
     /** The bots act one at a time, each after the delay of the speed setting. */
@@ -460,10 +472,11 @@ export const useGameStore = defineStore('game', {
 
     async nextDeal() {
       if (!this.live?.isOver || this.ended) return
+      const g = generation
       const st = await this.request<TableState>({ kind: 'nextDeal' })
       this.setLive(st, false)
       await this.save()
-      void this.drive()
+      this.driveAt(g)
     },
 
     /** "Končaj sejo": settles leftover radelci at −70 (in the binding) and keeps the session. */
