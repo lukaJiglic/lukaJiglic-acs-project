@@ -68,3 +68,14 @@ Measured on 2026-12-07 by `python -m tarok_train.signals` on this file (f16 weig
 ## Licence
 
 - CC BY 4.0 (D185), as the cards and the texts of the app.
+
+## The coach's numbers
+
+Measured on 2026-12-15 by `python -m tarok_train.coach_rates` on this file (spec 026, criteria 1 and 2): what a move costs that the coach would stop, by playouts on the true cards. All numbers are in `coach.json` next to this file. In card play, 400 decisions per group and 32 playouts per action, mean loss in points (95%):
+
+| Move in card play | Loss |
+|---|---|
+| played 1% of the time or more, 9 points or more behind by Q | 4.3 (1.5 to 7.4) |
+| played 1% or more, 6 to 9 points behind | 3.1 (1.1 to 5.6) |
+| played under 1%, 9 points or more behind | 32.5 (26.2 to 39.4) |
+| played under 1%, less than 9 points behind | 4.1 (2.3 to 5.8) |
