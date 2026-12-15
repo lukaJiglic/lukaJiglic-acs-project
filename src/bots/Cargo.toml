@@ -166,3 +166,8 @@ required-features = ["arena"]
 [[test]]
 name = "new_action_value"
 required-features = ["arena"]
+
+# Spec 025, criteria 1 to 3: one decision's outputs. Its fixture is JSON.
+[[test]]
+name = "one_decision"
+required-features = ["arena"]

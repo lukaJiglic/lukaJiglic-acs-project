@@ -24,6 +24,7 @@ use tarok_engine::net::{Cache, NetError, Network, Outputs};
 use tarok_engine::{Action, ActionSet, Phase};
 
 use crate::model_rules::{ModelRules, write_rule_inputs};
+use crate::one_decision::OneDecision;
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -539,32 +540,13 @@ impl NetBot {
     /// slot and card. A version 2 network reads the seat's canonical suit
     /// order, and its outputs are put back (spec 034).
     pub fn outputs(&mut self, view: &BotView<'_>) -> Result<Vec<f32>, NetError> {
-        let (order, mut out) = self.canonical_outputs(view)?;
-        real_outputs(order, &mut out);
-        Ok(out)
-    }
-
-    /// The outputs in the order the network reads, and that order.
-    fn canonical_outputs(&mut self, view: &BotView<'_>) -> Result<(SuitOrder, Vec<f32>), NetError> {
-        let order = order_for(self.model.encoding_version(), view.public(), view.own());
-        let o = observe_for(
-            self.model.rules(),
-            view.public(),
-            view.own(),
-            view.legal(),
-            order,
-        );
-        let out = self
-            .seat
-            .step(&self.model, &o.tokens, o.n_tokens, &o.state, &o.mask)?;
-        Ok((order, out))
+        Ok(OneDecision::cached(&self.model, &mut self.seat, view)?.outputs())
     }
 }
 
 impl Bot for NetBot {
     fn act(&mut self, view: &BotView<'_>) -> Choice {
-        let (order, out) = self
-            .canonical_outputs(view)
+        let decision = OneDecision::cached(&self.model, &mut self.seat, view)
             .expect("the network reads the engine's own encoding");
         // Every decision counts, so a draw in card play uses the same
         // uniform number under every rule (spec 032, reading 2).
@@ -575,17 +557,8 @@ impl Bot for NetBot {
         // chooses the same in a suit-permuted deal, draws and ties included
         // (spec 034). For version 1 the order is the identity.
         // Slots 10 and 89 only with the switch trained (spec 036, reading 16).
-        let legal: ActionSet = self
-            .model
-            .rules()
-            .choosable(view.legal())
-            .iter()
-            .map(|a| order.action(a))
-            .collect();
-        let slot = choose(self.rule, phase, &out[..N_ACTIONS], legal, u);
-        let action = Action::from_slot(slot).expect("a legal slot is an action");
         Choice {
-            action: order.real_action(action),
+            action: decision.pick(|logits, legal| choose(self.rule, phase, logits, legal, u)),
             line: None,
         }
     }

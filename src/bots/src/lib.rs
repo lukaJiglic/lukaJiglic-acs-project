@@ -1,6 +1,7 @@
 //! `tarok-bots`: fixed opponents and a fair way to measure against them
 //! (spec 011).
 //!
+//! - [`OneDecision`]: the network's answer at one decision (spec 025).
 //! - [`RandomBot`]: `random` and `silent-random`.
 //! - [`RuleBot`]: the rule bot v0, the numbered heuristics of spec 011.
 //! - [`SearchBot`]: the playout bot of spec 033 (D251): `rule-v0`
@@ -13,6 +14,7 @@
 
 pub mod model_rules;
 pub mod net;
+pub mod one_decision;
 pub mod random;
 pub mod redraw;
 pub mod rule_v0;
@@ -40,6 +42,7 @@ pub mod user_games;
 
 pub use model_rules::{ModelRules, RuleValues};
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
+pub use one_decision::{OneDecision, possible_partners};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;
 pub use search::{Budget, SearchBot, SearchMaker};
