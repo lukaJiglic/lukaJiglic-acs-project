@@ -149,6 +149,24 @@ pub fn review(record: &str) -> Result<String, JsError> {
         .map_err(err)
 }
 
+/// What `model` says about decision `decision` of a finished deal, for the
+/// seat that took it, as JSON (spec 025, criterion 7). `level` names the
+/// bots' level of the deal's session; the record does not hold it. A record
+/// that does not replay is an error, as in `review`.
+#[wasm_bindgen(js_name = explainRecord)]
+pub fn explain_record(
+    model: &WasmModel,
+    record: &str,
+    decision: f64,
+    level_name: Option<String>,
+) -> Result<String, JsError> {
+    let level = level_name.as_deref().map(level).transpose()?;
+    let k = whole(decision, u32::MAX, "decision")? as usize;
+    crate::explain::explain_record(&model.inner, record, k, level)
+        .map(|e| e.to_json())
+        .map_err(err)
+}
+
 /// The version of this binding crate.
 #[wasm_bindgen(js_name = bindingVersion)]
 pub fn binding_version() -> String {
@@ -284,6 +302,16 @@ impl WasmSession {
     /// The user's action as a slot. An illegal slot throws and changes nothing.
     pub fn apply(&mut self, slot_in: f64) -> Result<(), JsError> {
         self.inner.apply_user(slot(slot_in)?).map_err(err)
+    }
+
+    /// What `model` says about the user's decision, as JSON (spec 025,
+    /// criterion 4). An error when the user is not to act or the deal is
+    /// over. The deal does not change.
+    pub fn explain(&mut self, model: &WasmModel) -> Result<String, JsError> {
+        self.inner
+            .explain(&model.inner)
+            .map(|e| e.to_json())
+            .map_err(err)
     }
 
     /// The next bot acts. Returns `{"seat":…,"slot":…}`.
@@ -584,17 +612,18 @@ pub struct WasmModel {
 impl WasmModel {
     #[wasm_bindgen(constructor)]
     pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
-        let model = agent::Model::from_bytes(bytes).map_err(err)?;
-        // Spec 034: the app maps no suit order yet; it plays tarok-c1 (D227).
-        if model.encoding_version() != 1 {
-            return Err(JsError::new(&format!(
-                "this network reads encoding version {}; the app reads version 1",
-                model.encoding_version()
-            )));
-        }
         Ok(WasmModel {
-            inner: Arc::new(model),
+            inner: Arc::new(agent::Model::from_bytes(bytes).map_err(err)?),
         })
+    }
+
+    /// The encoding version the network reads: 1 or 2. The level "net",
+    /// `explain` and `explainRecord` map version 2's suit order themselves.
+    /// `prefix` and `SeatAgent.step` do not: they take and give arrays in
+    /// the network's own order.
+    #[wasm_bindgen(js_name = encodingVersion)]
+    pub fn encoding_version(&self) -> u32 {
+        self.inner.encoding_version()
     }
 
     /// The rule values the model was trained on and those measured (spec

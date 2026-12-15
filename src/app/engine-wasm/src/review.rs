@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 use tarok_engine::record::Record;
-use tarok_engine::{CardSet, Contract, Deal, Game, points};
+use tarok_engine::{Action, CardSet, Contract, Deal, Game, points};
 
 use crate::table::{DealResult, USER, result_of};
 use crate::view::{EventView, TrickView, UserView, cards};
@@ -50,6 +50,32 @@ pub struct DealReview {
     /// Klop only: each seat's points (its tricks and the talon cards given
     /// to them), counted as the engine counts.
     pub seat_points: Option<[u8; 4]>,
+    /// The index in the record of the decision behind each row.
+    pub decisions: RowDecisions,
+}
+
+/// The record's decision index of every row of the review (spec 025,
+/// criterion 8). "Zakaj?" asks `explainRecord` with it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct RowDecisions {
+    /// Beside `events`. None for what no seat decided: the start, a talon
+    /// card turned up, the klop that the auction ends in, the hand laid open.
+    pub events: Vec<Option<u32>>,
+    /// Beside `discards`.
+    pub discards: Vec<u32>,
+    /// Beside `tricks`: the four cards in the order of play.
+    pub tricks: Vec<[u32; 4]>,
+    /// The seats that said nothing in the round of announcements, in the
+    /// order they spoke.
+    pub silent: Vec<SilentSeat>,
+}
+
+/// A seat that announced nothing and raised nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct SilentSeat {
+    pub seat: u8,
+    /// Its first decision in the round.
+    pub decision: u32,
 }
 
 /// Why a review could not be made.
@@ -67,6 +93,12 @@ impl std::error::Error for ReviewError {}
 /// The review of the deal in `record` (criterion 1). A record that does
 /// not replay gives an error and no partial review (criterion 3).
 pub fn review(record: &str) -> Result<DealReview, ReviewError> {
+    let (game, seed) = replayed(record)?;
+    Ok(review_of(&game, seed))
+}
+
+/// The finished game of a record, and the seed of its cards.
+pub(crate) fn replayed(record: &str) -> Result<(Game, u64), ReviewError> {
     let rec = Record::from_json(record)
         .map_err(|e| ReviewError(format!("the record does not replay: {e}")))?;
     let game = rec
@@ -76,7 +108,56 @@ pub fn review(record: &str) -> Result<DealReview, ReviewError> {
         .seed
         .parse()
         .map_err(|_| ReviewError("the record's seed is not a number".into()))?;
-    Ok(review_of(&game, seed))
+    Ok((game, seed))
+}
+
+/// The decisions behind the rows, from the deal played again on `start`.
+fn row_decisions(mut start: Game, game: &Game) -> RowDecisions {
+    let mut rows = RowDecisions::default();
+    let discards = game.full().discards();
+    let mut laid = vec![0u32; discards.len() as usize];
+    let mut plays = Vec::new();
+    // Per seat: its first decision in the round, and whether it spoke.
+    let mut round: Vec<(SilentSeat, bool)> = Vec::new();
+    rows.events.resize(start.public().events().len(), None);
+    for (k, action) in (0u32..).zip(game.full().actions()) {
+        let seat = start.to_act().expect("the deal goes on").index() as u8;
+        match action {
+            Action::Discard(card) => {
+                let place = discards.iter().position(|c| c == card);
+                laid[place.expect("a discard of the deal")] = k;
+            }
+            Action::Play(_) => plays.push(k),
+            Action::Announce(_) | Action::Kontra(_) | Action::BarvniValat | Action::Done => {
+                let spoke = action != Action::Done;
+                match round.iter_mut().find(|(s, _)| s.seat == seat) {
+                    Some((_, said)) => *said |= spoke,
+                    None => round.push((SilentSeat { seat, decision: k }, spoke)),
+                }
+            }
+            _ => {}
+        }
+        let before = rows.events.len();
+        start.apply(action).expect("the deal's own action");
+        // What an action shows is its first new event. Later ones are the
+        // engine's: the talon, the klop, a gift, the open hand.
+        rows.events.resize(start.public().events().len(), None);
+        if let Some(event) = rows.events.get_mut(before) {
+            *event = Some(k);
+        }
+    }
+    rows.discards = laid;
+    // A deal that ends early ends with a whole trick (D163).
+    rows.tricks = plays
+        .chunks_exact(4)
+        .map(|t| [t[0], t[1], t[2], t[3]])
+        .collect();
+    rows.silent = round
+        .into_iter()
+        .filter(|(_, said)| !said)
+        .map(|(seat, _)| seat)
+        .collect();
+    rows
 }
 
 /// The review of a finished `game` dealt from `seed`.
@@ -137,6 +218,7 @@ pub fn review_of(game: &Game, seed: u64) -> DealReview {
         declarer_pile,
         opponents_pile,
         seat_points,
+        decisions: row_decisions(start, game),
     }
 }
 

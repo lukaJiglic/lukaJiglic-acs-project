@@ -7,6 +7,7 @@ import * as mod from '../../src/engine/pkg/tarok_wasm.js'
 import { EngineClient, type WorkerLike } from '../../src/engine/client'
 import { EngineHost, HostError } from '../../src/engine/host'
 import type { Reply, Request } from '../../src/engine/protocol'
+import { SHIPPED_SIGNALS } from '../../src/model/shipped'
 
 let loaded = false
 
@@ -54,7 +55,7 @@ export class InProcessWorker implements WorkerLike {
     const info = this.host.modelInfo()
     if (info) return info
     const { bytes, sha256 } = modelFile()
-    return this.host.setModel(bytes, this.modelName, this.modelSha ?? sha256)
+    return this.host.setModel(bytes, this.modelName, this.modelSha ?? sha256, SHIPPED_SIGNALS)
   }
 }
 

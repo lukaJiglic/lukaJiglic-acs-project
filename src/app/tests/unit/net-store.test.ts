@@ -10,6 +10,7 @@ import { idbStore, type SessionStore } from '../../src/lib/storage'
 import PlayView from '../../src/views/PlayView.vue'
 import { shownTemperature, stepLine, stepOf, STEPS } from '../../src/game/strength'
 import { DEFAULT_TEMPERATURE } from '../../src/engine/protocol'
+import { SHIPPED_SIGNALS } from '../../src/model/shipped'
 import { useSettings } from '../../src/lib/settings'
 import { sl } from '../../src/i18n/sl'
 import { t } from '../../src/i18n'
@@ -72,7 +73,7 @@ describe('spec 022, criterion 17: the worker loads the model once', () => {
     expect(game.model.state).toBe('loading')
     await game.loadModel()
     expect(game.model).toEqual({ state: 'ready', name: 'tarok-c1', rules: { trained: expect.any(Object), measured: expect.any(Object) } })
-    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256, rules: game.model.rules })
+    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256, rules: game.model.rules, signals: SHIPPED_SIGNALS })
     // Only the request crosses to the worker; the reply is the name and hash.
     expect(worker.sent.filter((r) => r.kind === 'loadModel')).toHaveLength(1)
     expect(JSON.stringify(game.$state)).not.toContain('safetensors')

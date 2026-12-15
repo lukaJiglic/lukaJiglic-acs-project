@@ -98,6 +98,141 @@ export interface DealReview {
   opponentsPile: number[]
   /** Klop: each seat's points. */
   seatPoints: Seats<number> | null
+  /** The decision behind each row, for `explainRecord` (spec 025, criterion 8). */
+  decisions: RowDecisions
+}
+
+/** Indices into the record's `decisions`, beside the rows of the review. */
+export interface RowDecisions {
+  /**
+   * One per entry of `events`. Null where no seat decided: the start, the
+   * talon turned up, the klop the auction ends in, a hand laid open.
+   */
+  events: (number | null)[]
+  /** One per card of `discards`. */
+  discards: number[]
+  /** Per trick its four cards, in the order of play. */
+  tricks: Seats<number>[]
+  /**
+   * The seats that said nothing in the round of announcements, in the order
+   * they spoke, each with its first decision there. Empty in klop.
+   */
+  silent: { seat: number; decision: number }[]
+}
+
+// ---- The explanation of one decision (spec 025): `explain` and
+// `explainRecord`, from engine-wasm/src/explain.rs. All of it is read from
+// what the deciding seat knows (D94). "Points" are relative points: the
+// seat's entry minus the mean of the other three. Numbers are unrounded.
+
+export interface Explanation {
+  /** The index of the decision in the deal's record. Live: how many actions the deal has had. */
+  decision: number
+  phase: Exclude<Phase, 'over'>
+  /** The seat that decides. Always 0 live. */
+  seat: number
+  /** Who plays the seat: the user, or a bot of this level. Null when `explainRecord` got no level. */
+  level: 'user' | 'random' | 'rules' | 'net' | null
+  /** The declarer, as far as the auction has named one. */
+  declarer: number | null
+  /** The contract, 0 (klop) to 11, once it is fixed. F2 and F3 are shown from then on. */
+  contract: number | null
+  /** The kontra level per target before the decision; `slotLabel` needs it. */
+  kontra: number[]
+  /** Every legal action, in rising slot order. */
+  actions: ExplainedAction[]
+  /** The agent's choice: the slot it plays at T = 0, ties broken as the bot breaks them. */
+  choice: number
+  /**
+   * Discard phase only: the cards the agent would still lay away, each its
+   * choice after the ones before. The first is `choice`; mark them all.
+   */
+  discardChain: DiscardLink[] | null
+  /**
+   * The parts of the deal's estimated result, in points, in the order of
+   * `DealResult.parts`. They belong to the deal, not to an action. The last,
+   * radelc, is training-only: do not show it (reading 4).
+   */
+  value: number[]
+  partner: PartnerHead
+  /** The seat's role. Null until it has one. */
+  role: Role | null
+  teammate: Teammate
+  /**
+   * Per seat what this seat knows: true on the declarer's side, false an
+   * opponent, null not known. All null in klop.
+   */
+  sides: Seats<boolean | null>
+  facts: Facts
+  /** `explainRecord`: the slot that was played. Null live. */
+  taken: number | null
+}
+
+export interface ExplainedAction {
+  slot: number
+  /** The policy at T = 1, 0 to 1. Over the actions it sums to 1. */
+  pi: number
+  /** The estimated result of the deal after this action, in points. */
+  q: number
+  /**
+   * False only for the moves of a rule switch the network was not trained
+   * with (slots 10 and 89). It never takes them: `pi` is 0 and `q` means nothing.
+   */
+  choosable: boolean
+}
+
+export interface DiscardLink {
+  card: number
+  /** The policy of this card after the cards before it. */
+  pi: number
+}
+
+/**
+ * The partner head. Its four classes: no partner, then the seats one, two
+ * and three places after the deciding seat.
+ */
+export interface PartnerHead {
+  /** The head's raw outputs (logits). */
+  raw: Seats<number>
+  /** Their softmax over all four classes. For shares of the possible seats divide by those seats' sum. */
+  p: Seats<number>
+  /** The seats that can still be the one teammate, as G8 was measured; in the order of the classes. */
+  possible: number[]
+}
+
+/** `partner` is the called partner; `noTeams` is klop. */
+export type Role = 'declarer' | 'partner' | 'opponent' | 'noTeams'
+
+/** What the seat knows about its one teammate. `public`: all four seats know it. */
+export type Teammate =
+  /** Before the contract is fixed, and before the king is called where one is. */
+  | { kind: 'notFixed' }
+  | { kind: 'noTeams' }
+  /** The declarer plays alone. `public` false: this seat is the declarer and holds the called king. */
+  | { kind: 'alone'; public: boolean }
+  /** This seat. `public` false: this seat is the called partner, and only it knows. */
+  | { kind: 'seat'; seat: number; public: boolean }
+  /** A king is called and this seat does not know its teammate: P1. */
+  | { kind: 'hidden' }
+
+/** Where a trula card is, as far as the seat knows. */
+export type TrulaPlace =
+  | 'hand'
+  | 'played'
+  /** Discarded, in the seat's knowledge: its own discards and the taroks shown. */
+  | 'laidAway'
+  /** In the open talon and not taken, or given to a trick in klop. */
+  | 'talon'
+  /** Not seen, or taken from the open talon by another seat. */
+  | 'out'
+
+/** Counted from the seat's view, not guessed by the network (reading 5). */
+export interface Facts {
+  /** Taroks whose place is `out`. */
+  taroksOut: number
+  pagat: TrulaPlace
+  mond: TrulaPlace
+  skis: TrulaPlace
 }
 
 export interface Settlement {

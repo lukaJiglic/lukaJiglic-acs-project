@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { BASE, pwaOptions } from './pwa.config.ts'
+import { shippedCheck } from './shipped-check.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 // APP_BUILD_TAG marks a second build for the update test (criterion 59).
@@ -13,7 +14,7 @@ const appVersion = tag ? `${pkg.version}+${tag}` : pkg.version
 
 export default defineConfig({
   base: BASE,
-  plugins: [vue(), VitePWA(pwaOptions)],
+  plugins: [shippedCheck(), vue(), VitePWA(pwaOptions)],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },

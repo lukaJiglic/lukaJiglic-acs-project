@@ -2,9 +2,9 @@
 // (spec 022, criterion 18; spec 032, criteria 28 and 29). The numbers come
 // from models/<model>/strength.json, which tools/write_strength.py writes
 // from the match files; none is typed here.
-import strength from '../../../../models/tarok-c1/strength.json'
 import { DEFAULT_TEMPERATURE } from '../engine/protocol'
 import { t, type Key } from '../i18n'
+import { SHIPPED_STRENGTH as strength } from '../model/shipped'
 
 export interface Step {
   /** T of card play in hundredths (D218). */
@@ -71,7 +71,7 @@ export function slovenianDate(iso: string): string {
   return `${d}. ${m}. ${y}`
 }
 
-/** "+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · tarok-c1, 5. 12. 2026". */
+/** "+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · <model>, 5. 12. 2026". */
 export function stepLine(step: Step, s: Strength = STRENGTH): string {
   const p = step.points_per_deal
   return t('level.net.line', {

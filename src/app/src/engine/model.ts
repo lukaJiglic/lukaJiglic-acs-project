@@ -1,11 +1,12 @@
 // The released weights (spec 022, criteria 16 and 17). Vite copies the file
 // into the build under a name with its hash, and the service worker
 // precaches it (D53, D64). Only the engine worker imports this file: the
-// page never holds the bytes.
-import strength from '../../../../models/tarok-c1/strength.json'
+// page never holds the bytes. src/model/shipped.ts says which model it is.
+import { SHIPPED_NAME, SHIPPED_SIGNALS, SHIPPED_WEIGHTS } from '../model/shipped'
 
-export const MODEL_NAME: string = strength.model
-export const MODEL_URL: URL = new URL('../../../../models/tarok-c1/model.safetensors', import.meta.url)
+export const MODEL_NAME = SHIPPED_NAME
+export const MODEL_URL = SHIPPED_WEIGHTS
+export const MODEL_SIGNALS = SHIPPED_SIGNALS
 
 /** The SHA-256 of the bytes, as 64 lower-case hex digits. */
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {

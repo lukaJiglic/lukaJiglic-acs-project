@@ -1,6 +1,7 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
 import type { ModelRules } from '../lib/rules'
+import type { ModelSignals } from '../model/signals'
 import type { Level } from '../stores/table'
 
 export type RequestBody =
@@ -23,6 +24,18 @@ export type RequestBody =
   | { kind: 'loadModel' }
   /** The review of a finished deal from its record (spec 023). */
   | { kind: 'review'; record: string }
+  /**
+   * What the network says about the user's decision, as an `Explanation`
+   * (spec 025). Refused when the user is not to act; `noModel` without a
+   * model. The level of the session does not matter.
+   */
+  | { kind: 'explain' }
+  /**
+   * The same for decision `decision` of a finished deal, for the seat that
+   * took it. `level` is the bots' level of the deal's session: the record
+   * does not hold it, and without it a bot's `level` is null.
+   */
+  | { kind: 'explainRecord'; record: string; decision: number; level?: Level }
 
 export type Request = RequestBody & { id: number }
 
@@ -36,11 +49,12 @@ export interface Hello {
   engineVersion: string
 }
 
-/** The loaded model: its name, the SHA-256 of its file and its rule lists (spec 036, reading 14). */
+/** The loaded model: its name, the SHA-256 of its file, its rule lists (spec 036, reading 14) and its measured signals (spec 025). */
 export interface ModelInfo {
   name: string
   sha256: string
   rules: ModelRules
+  signals: ModelSignals
 }
 
 /** Why a request failed, when the page must tell cases apart. */

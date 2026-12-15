@@ -11,6 +11,8 @@
 //!   [`Snapshot`], which a restore replays from the seeds.
 //! - [`UserView`]: what the user's seat may see during a deal (D94).
 //! - [`review`]: everything about a finished deal, from its record (spec 023).
+//! - [`explain`]: what the network says about one decision, and what the
+//!   seat knows there (spec 025).
 //!
 //! - [`agent`]: the trained network (spec 020): weights from bytes, one
 //!   cache per seat, the five outputs as one array.
@@ -21,6 +23,7 @@
 #![forbid(unsafe_code)]
 
 pub mod agent;
+pub mod explain;
 pub mod parity;
 pub mod review;
 pub mod seeds;
@@ -29,6 +32,7 @@ pub mod table;
 pub mod view;
 pub mod wasm;
 
+pub use explain::{Explanation, explain_game, explain_record};
 pub use review::{DealReview, ReviewError, TalonTo, review, review_of};
 pub use seeds::{deal_seed, first_dealer};
 pub use session::{DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot};

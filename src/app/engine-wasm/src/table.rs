@@ -6,11 +6,11 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tarok_bots::net::ChoiceRule;
-use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot};
+use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot, SeatAgent};
 use tarok_engine::{Action, Bonus, Deal, Game, Phase, Rules, Seat, Target, record::Record};
 
+use crate::explain::{Explanation, USER_LEVEL, explain_game};
 use crate::seeds::deal_seed;
-
 use crate::view::UserView;
 
 /// The default temperature of the level "net" in card play, in hundredths:
@@ -103,6 +103,8 @@ pub enum TableError {
     Levels,
     /// The level "net" needs a loaded model (spec 022, criterion 10).
     NoModel,
+    /// The network refused the observation (spec 025).
+    Network(String),
 }
 
 impl fmt::Display for TableError {
@@ -130,6 +132,7 @@ impl fmt::Display for TableError {
             }
             TableError::Levels => write!(f, "the user's seat has no level; each bot seat has one"),
             TableError::NoModel => write!(f, "the level net needs a loaded model"),
+            TableError::Network(why) => write!(f, "the network gave no answer: {why}"),
         }
     }
 }
@@ -186,6 +189,9 @@ pub struct Table {
     game: Game,
     bots: [Option<Box<dyn Bot>>; 4],
     actions: Vec<u16>,
+    /// The network's cache of the user's seat, once a hint was asked, with
+    /// the model it belongs to (spec 025, reading 7).
+    hints: Option<(Arc<Model>, SeatAgent)>,
 }
 
 impl Table {
@@ -291,6 +297,7 @@ impl Table {
             game,
             bots,
             actions: Vec::new(),
+            hints: None,
         })
     }
 
@@ -430,6 +437,31 @@ impl Table {
 
     pub fn view(&self) -> UserView {
         UserView::of(&self.game, USER)
+    }
+
+    /// What `model` says about the user's decision, and what the user knows
+    /// there (spec 025, criteria 4 and 6). Refused when the user is not to
+    /// act. The game does not change.
+    pub fn explain(&mut self, model: &Arc<Model>) -> Result<Explanation, TableError> {
+        match self.to_act() {
+            None => return Err(TableError::Over),
+            Some(USER) => {}
+            Some(_) => return Err(TableError::NotYourTurn),
+        }
+        // Taken out, so an error drops the cache. Another model starts anew.
+        let mut agent = match self.hints.take() {
+            Some((of, agent)) if Arc::ptr_eq(&of, model) => agent,
+            _ => model.new_seat(),
+        };
+        let e = explain_game(
+            model,
+            &mut agent,
+            &self.game,
+            self.actions.len(),
+            Some(USER_LEVEL),
+        )?;
+        self.hints = Some((Arc::clone(model), agent));
+        Ok(e)
     }
 
     /// Every action of the deal so far, as slots.

@@ -210,4 +210,52 @@ A separate Opus review pass read the first draft against the code on 2026-12-12.
 
 ## Results
 
-None yet.
+### Engine half (criteria 1 to 12)
+
+Built 2026-12-15 on the branch `spec-025-engine`, in two commits. The panel (criteria 13 to 28) is not part of it.
+
+| Criterion | Test | Result |
+|---|---|---|
+| 1 | `src/bots/tests/one_decision.rs`, all three tests; the suites `net_bot`, `suit_order`, `rules` | met. `OneDecision::cached` and `OneDecision::whole`. `NetBot` now acts from `OneDecision`; its older tests pass unchanged |
+| 2 | `c02_possible_partners_equals_ppo_on_recorded_decisions`; `src/train/tests/test_spec025.py` | met. 1,530 decisions of 24 deals. The pytest writes the fixture from `ppo.possible_partners` and checks that it still holds |
+| 3a | `c03a_the_cached_and_the_whole_form_are_equal_bit_for_bit` | met. All seven phases, over 150 decisions; also equal to the plain forward pass and to a cache that skips decisions |
+| 3b | `c03b_a_version_2_network_answers_a_permuted_deal_the_same_way` | met. Two planted faults failed it and were removed: the outputs not put back to real slots, and the choice not put back |
+| 4 | `engine-wasm/tests/explain.rs`, the four `c04_` tests; `tests/unit/explain-engine.test.ts`, "criterion 4" | met. The Node test checks the real JSON against the TypeScript type, key by key, in all seven phases |
+| 5 | `c05_explain_does_not_depend_on_hidden_cards` | met. All seven phases. Two planted faults failed it and were removed: the facts read from the next seat's private view, and "alone" read from the whole deal. The pair keeps a bot declarer's hidden discards and the unseen talon where they are; that `explain.rs` reads only a `BotView` covers those |
+| 6 | `c06_explain_refuses_when_the_user_is_not_to_act_or_the_deal_is_over`; the host test of criterion 9 | met |
+| 7 | the five `c07_` tests | met. Three deals at the level "net", one of them under the rules of the preset `taroknet`. At the bots' seats the choice equals what the bot played. Also a deal with radelci, and hints at some decisions only |
+| 8 | `c08_the_review_names_the_decision_of_every_row`; the Node test "criterion 8" | met for the JSON, on 120 deals. The row "brez napovedi" itself is drawn with the panel |
+| 9 | the four Node tests "criterion 9" | met |
+| 10 | `tests/unit/shipped-model.test.ts`, "criterion 10" | met |
+| 11 | the same file, "criterion 11"; a real `vite build` with a field of `signals.json` renamed | met. The build stopped with "signals.json lacks g10.q_taken.per_phase.king call". The file was put back |
+| 12 | the two Node tests "criterion 12" | met |
+
+#### Choices made while building
+
+The spec did not settle these. Each is open to correction.
+
+1. **One code path.** `NetBot` acts from `OneDecision`, so the bot and the panel cannot drift apart. The spec asked only for equal outputs.
+2. **The level of a bot's seat.** A record does not hold it. `explainRecord` takes an optional `level`; the caller has it from the session. Without it `level` is null. Seat 0 is always `user`.
+3. **The choice** is taken at T = 0 whatever the level's temperature (readings 2 and 3). A bot at "Srednje" or "Lažje" can therefore have played another card than `choice`; `taken` has it.
+4. **Slots 10 and 89.** Under rules that make them legal, a network not trained with the switch never takes them. They are listed with π 0 and `choosable: false`; their Q means nothing.
+5. **π sums to 1 over the actions the network chooses from.** The cards of the discard chain each have their own π, after the cards before.
+6. **The discard chain** holds the discards still to make. After a first discard it starts from there. It runs on a copy of the game; a tarok laid down on the copy is removed from the cache again, with a test.
+7. **The partner head** is given raw, and as a softmax over all four classes. The shares over the possible seats are left to the panel, as the template states them.
+8. **`possible`** is exactly `ppo.possible_partners`, as G8 was measured. It does not drop a seat that a kontra showed to be an opponent (D150). `sides` holds that knowledge. See the first point under "For the user".
+9. **The teammate** has five cases: not fixed, no teams (klop), alone, a seat, hidden. `public` says whether all four seats know it. The declarer who holds the called king is alone and only the declarer knows. An opponent knows the other opponent once the partner is public, or once a kontra showed that seat.
+10. **"Taroks out"** counts every tarok the seat cannot place: the other hands, the talon not yet shown, and talon cards another seat took. In a contract without an open talon the hidden talon counts as out. Cards given to tricks in klop count as "talon".
+11. **An open hand** (odprti berač) stays "out" in the facts: the cards can still come. This follows D302.
+12. **Extra fields**: `declarer`, `contract` and `kontra` (a kontra's label needs its level), `role`, `sides`.
+13. **Refusals.** `explain` also refuses once the session has ended. `noModel` is checked before `noSession`. A decision index outside the record is refused.
+14. **Review indices** are a separate object, `decisions`, beside the rows. The older fields did not change. Klop has no round of announcements, so `silent` is empty there.
+15. **Signals.** The worker sends the page a short extract (`ModelInfo.signals`): G8 per role with its decisions and deals, G10's error per phase. A role that was not measured is null. The game store does not keep it yet; the panel's part adds that.
+16. **The build check** is a Vite plugin (`src/app/shipped-check.ts`) that runs in builds only. It also stops when `shipped.ts` names two model folders.
+17. **Version 2.** `NetModel` got `encodingVersion()`. Its low-level calls `prefix` and `SeatAgent.step` stay in the network's own suit order, as the golden check needs.
+18. **Docs.** `docs/encoding.md` section 9a and `docs/architecture.md` now say that the app reads both versions.
+
+#### For the user
+
+- **P1 and a kontra.** After an opponent says kontra, all know that seat is an opponent. `possible` still lists it for the declarer. Proposal: the panel leaves out seats that `sides` shows on the other side. M1's accuracy was measured without that.
+- **P2 has no trained signal.** The partner head's "none" class was never a training target (`ppo.partner_loss` skips it). Measured on opponents' card plays in 600 `rule-v0` deals, partner not public: mean 9e-9 over 1,066 decisions with a partner, 1e-9 over 7 decisions with the declarer truly alone. "Igralec je morda sam: {p} %" would always say 0 %. Proposal: drop P2.
+- **`tarok_env` must be rebuilt** after the merge: its fingerprint counts `src/bots`.
+- **Another shipped model** needs `strength.json` and `signals.json` in its folder; `tarok-c2` and `tarok-c3` have neither. `scripts/check-precache.mjs` and some tests also name `tarok-c1`; they are outside criterion 10.

@@ -11,6 +11,7 @@ use tarok_bots::Model;
 use tarok_bots::net::MAX_TEMPERATURE_HUNDREDTHS;
 use tarok_engine::{Rules, Seat};
 
+use crate::explain::Explanation;
 use crate::seeds::first_dealer;
 use crate::table::{BotMove, Level, Net, Table, TableError};
 
@@ -393,6 +394,16 @@ impl Session {
             return Err(SessionError::Ended);
         }
         self.table.bot_step().map_err(SessionError::Table)
+    }
+
+    /// What `model` says about the user's decision (spec 025): the level of
+    /// the session does not matter. Refused when the user is not to act and
+    /// once the session has ended.
+    pub fn explain(&mut self, model: &Arc<Model>) -> Result<Explanation, SessionError> {
+        if self.ended.is_some() {
+            return Err(SessionError::Ended);
+        }
+        self.table.explain(model).map_err(SessionError::Table)
     }
 
     /// "Naslednja igra": books the finished deal and deals the next one.

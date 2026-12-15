@@ -1,13 +1,16 @@
 // The engine side of the protocol, apart from the worker so the tests can
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
-import type { DealReview, TableState } from './types'
+import type { ModelSignals } from '../model/signals'
+import type { DealReview, Explanation, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
   engineVersion(): string
   /** The review of a finished deal from its JSON record (spec 023). */
   review(record: string): string
+  /** One decision of a finished deal (spec 025, criterion 7). */
+  explainRecord(model: ModelHandle, record: string, decision: number, level?: string): string
   Session: {
     new (seed: bigint, level: string, rules?: string): SessionHandle
     restore(snapshot: string): SessionHandle
@@ -36,6 +39,8 @@ export interface ModelHandle {
 export interface SessionHandle {
   view(): string
   legal(): Uint16Array
+  /** The user's decision (spec 025, criterion 4). */
+  explain(model: ModelHandle): string
   toAct(): number
   apply(slot: number): void
   botStep(): string
@@ -70,7 +75,7 @@ export class EngineHost {
   constructor(private mod: EngineModule) {}
 
   /** Loads the weights once (spec 022, criterion 17). The bytes stay in the worker. */
-  setModel(bytes: Uint8Array, name: string, sha256: string): ModelInfo {
+  setModel(bytes: Uint8Array, name: string, sha256: string, signals: ModelSignals): ModelInfo {
     if (this.model) return { ...this.model.info }
     let handle: ModelHandle
     try {
@@ -79,8 +84,9 @@ export class EngineHost {
       throw new HostError(err instanceof Error ? err.message : String(err), 'noModel')
     }
     const rules = JSON.parse(handle.rules()) as ModelInfo['rules']
-    this.model = { handle, info: { name, sha256, rules } }
-    return { name, sha256, rules }
+    const info: ModelInfo = { name, sha256, rules, signals }
+    this.model = { handle, info }
+    return { ...info }
   }
 
   /** A copy: the reply is cloned to the page. */
@@ -99,6 +105,11 @@ export class EngineHost {
   private live(): SessionHandle {
     if (!this.session) throw new HostError('no session', 'noSession')
     return this.session
+  }
+
+  private net(): ModelHandle {
+    if (!this.model) throw new HostError('an explanation needs a loaded model', 'noModel')
+    return this.model.handle
   }
 
   private state(s: SessionHandle): TableState {
@@ -180,6 +191,13 @@ export class EngineHost {
         case 'review':
           // Needs no session: earlier deals are reviewed from their records.
           return JSON.parse(this.mod.review(req.record)) as DealReview
+        case 'explain': {
+          const net = this.net()
+          return JSON.parse(this.live().explain(net)) as Explanation
+        }
+        case 'explainRecord':
+          // Needs no session, as the review.
+          return JSON.parse(this.mod.explainRecord(this.net(), req.record, req.decision, req.level)) as Explanation
         case 'end': {
           const s = this.live()
           s.end()

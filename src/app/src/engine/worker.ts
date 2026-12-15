@@ -2,7 +2,7 @@
 // thread talks to it only by the messages of protocol.ts.
 import init, * as mod from './pkg/tarok_wasm.js'
 import { EngineHost, HostError } from './host'
-import { MODEL_NAME, MODEL_URL, sha256 } from './model'
+import { MODEL_NAME, MODEL_SIGNALS, MODEL_URL, sha256 } from './model'
 import type { ModelInfo, Reply, Request } from './protocol'
 
 interface WorkerScope {
@@ -23,7 +23,7 @@ function loadModel(): Promise<ModelInfo> {
     const res = await fetch(MODEL_URL)
     if (!res.ok) throw new HostError(`the model did not load: HTTP ${res.status}`, 'noModel')
     const bytes = new Uint8Array(await res.arrayBuffer())
-    return host.setModel(bytes, MODEL_NAME, await sha256(bytes))
+    return host.setModel(bytes, MODEL_NAME, await sha256(bytes), MODEL_SIGNALS)
   })().catch((err: unknown) => {
     loading = null
     throw err instanceof HostError ? err : new HostError(err instanceof Error ? err.message : String(err), 'noModel')
