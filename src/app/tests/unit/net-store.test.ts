@@ -515,6 +515,21 @@ describe('leaving the table and coming back while a step is under way', () => {
     }
   }, 20_000)
 
+  it('"Končaj sejo" while a move is under way: no bot step follows', async () => {
+    const { game, worker } = await ready()
+    for (let i = 0; i < 5; i++) {
+      await game.start('rules')
+      await settle(game)
+      const acted = game.act([game.live!.legal[0]])
+      const ended = game.endSession()
+      worker.sent.length = 0
+      await Promise.all([acted, ended])
+      await quiet()
+      expect(botSteps(worker)).toBe(0)
+      game.close()
+    }
+  }, 20_000)
+
   it('back from Settings, a move before the engine has answered: the bots go on', async () => {
     const { game } = await ready()
     await game.start('rules')

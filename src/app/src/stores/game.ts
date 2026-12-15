@@ -390,10 +390,11 @@ export const useGameStore = defineStore('game', {
 
     /**
      * Starts the bots after a wait for the engine or the storage, unless the
-     * page was left meanwhile. They go on when the user is back.
+     * page was left or the session ended meanwhile. After a leave they go on
+     * when the user is back.
      */
     driveIfSeated() {
-      if (this.seated) void this.drive()
+      if (this.seated && !this.ended) void this.drive()
     },
 
     /** The bots act one at a time, each after the delay of the speed setting. */

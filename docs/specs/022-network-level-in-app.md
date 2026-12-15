@@ -231,3 +231,5 @@ A separate Opus review pass over the diff found no determinism, hidden-informati
 8. The dev server's file access was narrowed from the repository to `src/` and `models/`.
 
 Inferred, not fixed: on a first visit the worker may fetch the weights before the service worker controls the page, so the 7.5 MB can download twice. It costs data once; behaviour is unchanged.
+
+**Added 2026-12-15.** The last point had a worse side. When the two downloads ran at the same time, Chromium's cache could refuse one of them (`ERR_CACHE_WRITE_FAILURE`). On a busy PC the agent failed to load in 13 of 100 first visits. Now the service worker starts after the agent has loaded, and a broken download is tried once more. In 100 starts after that: no collision, agent and service worker there each time. Two costs: a first visit has to stay open a little longer before the app works offline, and a download that hangs without an error leaves that visit without a service worker. Tests: `tests/unit/fetch-weights.test.ts`, `tests/e2e/shell.spec.ts`.
