@@ -1,6 +1,6 @@
 # 036 — the T0 rule toggles and the rules screen SC-07
 
-Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1 to 4 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295).
+Status: **approved** (2026-12-12, D285, D286). All open points as recommended. Any check run is asked separately (D208). Parts 1 to 4 built 2026-12-13 (Results); criterion 3 amended for the scoring values (D295). Part 5, the check run, done 2026-12-15: criterion 30 missed in its third part, the rest met (Results).
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -373,3 +373,76 @@ Prepared, not run. The run waits for the user's explicit yes (D208).
 - **One check added** (review of this preparation): at each checkpoint the network must read the rule inputs. Under each preset but the Default its outputs differ from its own Default outputs by more than 1e-4 somewhere (`--checkpoint`). A run whose observation kept the Default features would otherwise pass every log check. The log must also reach the checkpoint's update (`--until`), so a run that crashed does not pass on a short log.
 - **Time**: the base run took 7,715 s (2 h 9 min) for 1,000 updates.
 - **The review pass** (Opus) found no error in the plan's shares, the tag names or the config. It found that the 26 share checks at three standard errors, read at ten checkpoints, stop about one healthy run in seven (its simulation: 3.1% at update 100, 14.4% over the run). The limit was a decision: Batch 62 A, answered as four (D298). The tool's `--share-sigmas` defaults to four. It also found the two gaps closed above. The NaN check cannot fail on a real log, since the trainer stops on a non-finite number before it logs it; it stays as a guard.
+
+### Part 5: the check run (2026-12-14 and 15, ai-log row 12j)
+
+**The run** (D299). `toggles-check`, 1,000 updates from `tarok-c3`'s checkpoint with the rule inputs: 35,422,093 decisions in 6,937 s (1 h 56 min), exit 0, no illegal action. Every checkpoint from 100 to 1,000 passed every check of criterion 28. The run's log lines are in `docs/progress.md`. The switch S6 was off in the run and in all matches.
+
+**The evaluation** (criterion 29). The f32 export at update 1,000 (SHA-256 `454cbccc…6211731`), on the CPU, 10,000 deals × 8 seatings per match, seeds 36901 to 36914. Points per deal for the new model's seat, with 95% intervals. Files: `src/bots/results/eval/toggles-check/`.
+
+| Rules | against the base (`tarok-c3`) | against `rule-v0` |
+|---|---|---|
+| Default | +1.05 (+0.77 to +1.32) | +5.68 (+5.39 to +5.98) |
+| pagat.com | +0.85 (+0.59 to +1.12) | +5.77 (+5.47 to +6.07) |
+| Majority | +0.58 (+0.31 to +0.86) | +5.74 (+5.44 to +6.03) |
+| Tarok.net | +0.78 (+0.56 to +0.99) | +5.42 (+5.12 to +5.71) |
+| Default, S14 b | +0.88 (+0.61 to +1.15) | +5.82 (+5.52 to +6.11) |
+| Default, S18 b | +0.59 (+0.35 to +0.83) | +6.06 (+5.77 to +6.35) |
+| Default, S40 b | +0.69 (+0.42 to +0.96) | +5.79 (+5.49 to +6.09) |
+
+**The contract tables** (E3, self-play, 10,000 deals per preset, seed 36920). The new model plays two contracts under every preset:
+
+| Rules | ena: share, won, points | solo tri: share, won, points |
+|---|---|---|
+| Default | 76.7%, 68.9%, +20.1 | 23.3%, 77.1%, +42.2 |
+| pagat.com | 76.1%, 68.8%, +19.8 | 23.9%, 77.1%, +41.9 |
+| Majority | 74.9%, 69.1%, +20.3 | 25.1%, 76.8%, +41.2 |
+| Tarok.net | 72.1%, 69.3%, +20.3 | 27.9%, 75.2%, +38.4 |
+
+**The probe** (criterion 20, 2,000 positions per phase, seed 36201). The share of positions whose most likely action changes when only that toggle's input changes:
+
+| Toggle | bidding | contract choice | king call | talon pick | discard | announcements | card play |
+|---|---|---|---|---|---|---|---|
+| S6 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% |
+| S14 | 0.50% | 0.15% | 0.20% | 0.05% | 0.40% | 0.10% | 0.50% |
+| S15 | 0.10% | 0.15% | 0.25% | 0.15% | 0.45% | 0.15% | 0.95% |
+| S18 | 0.15% | 0.05% | 0.20% | 0.05% | 0.30% | 0.15% | 0.85% |
+| S22 | 0.35% | 0.20% | 0.05% | 0.30% | 1.15% | 0.15% | 0.65% |
+| S25 | 0.40% | 0.05% | 0.10% | 0.10% | 0.50% | 0.15% | 0.50% |
+| S26 | 3.20% | 0.55% | 1.80% | 1.55% | 3.65% | 0.85% | 4.50% |
+| S28 | 0.15% | 0.00% | 0.35% | 0.15% | 0.90% | 0.25% | 0.70% |
+| S29 | 0.25% | 0.25% | 0.15% | 0.00% | 0.40% | 0.20% | 0.75% |
+| S31 | 0.45% | 0.25% | 0.25% | 0.25% | 0.60% | 0.45% | 0.60% |
+| S32 | 0.50% | 0.25% | 0.65% | 0.20% | 1.55% | 0.45% | 1.20% |
+| S33 | 0.15% | 0.00% | 0.25% | 0.10% | 0.90% | 0.15% | 1.30% |
+| S40 | 0.30% | 0.05% | 0.00% | 0.10% | 0.90% | 0.15% | 0.55% |
+
+The run's base copied the Default's columns for the toggles and set the new ones to zero (criterion 16). So at update 0 no toggle could move a position (inferred; no probe was run at update 0), and the shares above are what 1,000 updates added. S6 is 0 because its input started neutral and the run never drew it. For scale: `tarok-c1` and `tarok-c2` hold random columns there that were never trained. They reach 0.40% in bidding and 0.90% in card play by noise alone.
+
+| Criterion | Condition | Result |
+|---|---|---|
+| 30, first | against the base under the Default, upper end at least 0 | **met**, +1.05 |
+| 30, second | the same under pagat.com, Majority and Tarok.net | **met**, +0.85, +0.58, +0.78 |
+| 30, third | S26, S31 and S32 each move at least 1% of bidding positions; more solo brez under S31 b | **missed**. S26 moves 3.2%. S31 moves 0.45% and S32 0.50%. Solo brez is never the most likely bid, under a or b |
+| 31 | S14 b, S18 b, S40 b: above 0 against `rule-v0`, upper end at least 0 against the base | **met** for all three. Against `rule-v0` +5.82, +6.06, +5.79; against the base +0.88, +0.59, +0.69 |
+
+So the success of criterion 30 is **missed in its third part**. The run lost nothing against `tarok-c3` under any preset. What the toggles alone cost or gave was not measured (Limits).
+
+**The review of the miss** (D269).
+
+- *A bug?* No sign of one. S26 goes through the same inputs and moves 3.2% of bidding and 4.5% of card play. From the first checkpoint on, the outputs move under every preset other than the Default.
+- *S31.* The condition was probably set too high. The contract-prize tool (spec 039) looked at 40,000 first bids afterwards. Under S31 b solo brez is the best first bid in 0.03% of them, under S31 a in 0.01%. In the second look it lost 18.6 points (−36.4 to −0.8) in the 4 spots where it was picked twice. This is evidence, not proof. The tool finishes the deals with the rule bot and the playout bot, not with the network. It looks at first bids only, and 4 spots are few.
+- *S32.* We cannot tell. S32 says which games give a radelc: berač and higher, any valat, and klop. The network almost never plays the high contracts, and about 0.5% of the training deals gave a radelc (inferred from the log's mean of 0.0205 per deal). The prize tool counts one deal and does not see radelci, so it cannot say whether S32 should change a bid.
+- *The settings.* A likely cause for S32 is the one of spec 039: the network gives the rare contracts almost no probability, so it hardly meets the rule (inference). This run did not test it. It does not explain S31 if solo brez should not be bid anyway.
+
+**What it means** (criterion 32). The criterion names no case for a probe that moves part of the toggles, so this is the session's reading. Default strength did not fall, no preset fell behind, and the rule inputs reach the decisions (S26). The recommendation is to take the plan of draws into the final run as it is. The user decides that in the batch on the final agent (D267). The probe's condition for that run needs a new text. S26 in bidding can stay; it is named after seeing these numbers. S31 should be judged against what the prize tool finds. For S32 and S33 the probe needs positions where a seat holds a radelc. Today every probed deal starts with none, so its numbers for S33 say nothing about the rule.
+
+**Limits.**
+
+- The gain over the base is not a gain from the toggles. The new model had 1,000 more updates. A control run without toggles was not made, so the toggles may also have cost part of a larger gain.
+- One seed, one run.
+- Both models play almost only ena and solo tri. The new one plays less solo tri (11.3% of seat-deals against 18.3% under the Default) and wins more of its games.
+
+**The D98 note** (criterion 31). All three values meet both conditions: S14 b, S18 b and S40 b may go into `measured_rules`. The app ships `tarok-c1` (D227), so nothing changes on the screen now. The values belong to the model file of whatever is released.
+
+**How it was made.** The session that started the evaluation stopped before it was done. Another one finished it on 15 Dec with the same list of matches. The probe ran beside the matches. No weights were released.

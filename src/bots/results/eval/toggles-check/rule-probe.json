@@ -1,0 +1,201 @@
+{
+  "bots_version": "0.1.0",
+  "choice_rule": "likely-before-play",
+  "deals_played": 2700,
+  "engine_version": "0.6.0",
+  "max_deals": 200000,
+  "model": "toggles-check",
+  "positions": {
+    "announcements": 2000,
+    "bidding": 2000,
+    "card play": 2000,
+    "contract choice": 2000,
+    "discard": 2000,
+    "king call": 2000,
+    "talon pick": 2000
+  },
+  "positions_hash": "c4ace6903bf7f215",
+  "positions_per_phase": 2000,
+  "rules_plan": {
+    "default_share": 0.0,
+    "play_share": 0.5,
+    "toggles": [
+      "S15",
+      "S22",
+      "S25",
+      "S26",
+      "S28",
+      "S29",
+      "S31",
+      "S32",
+      "S33",
+      "S14",
+      "S18",
+      "S40"
+    ]
+  },
+  "s31": {
+    "bidding_positions_with_solo_brez_legal": 2000,
+    "solo_brez_a": 0.0,
+    "solo_brez_b": 0.0
+  },
+  "seed": 36201,
+  "toggles": [
+    {
+      "changed": {
+        "announcements": 0.0,
+        "bidding": 0.0,
+        "card play": 0.0,
+        "contract choice": 0.0,
+        "discard": 0.0,
+        "king call": 0.0,
+        "talon pick": 0.0
+      },
+      "toggle": "S6"
+    },
+    {
+      "changed": {
+        "announcements": 0.001,
+        "bidding": 0.005,
+        "card play": 0.005,
+        "contract choice": 0.0015,
+        "discard": 0.004,
+        "king call": 0.002,
+        "talon pick": 0.0005
+      },
+      "toggle": "S14"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.001,
+        "card play": 0.0095,
+        "contract choice": 0.0015,
+        "discard": 0.0045,
+        "king call": 0.0025,
+        "talon pick": 0.0015
+      },
+      "toggle": "S15"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.0015,
+        "card play": 0.0085,
+        "contract choice": 0.0005,
+        "discard": 0.003,
+        "king call": 0.002,
+        "talon pick": 0.0005
+      },
+      "toggle": "S18"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.0035,
+        "card play": 0.0065,
+        "contract choice": 0.002,
+        "discard": 0.0115,
+        "king call": 0.0005,
+        "talon pick": 0.003
+      },
+      "toggle": "S22"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.004,
+        "card play": 0.005,
+        "contract choice": 0.0005,
+        "discard": 0.005,
+        "king call": 0.001,
+        "talon pick": 0.001
+      },
+      "toggle": "S25"
+    },
+    {
+      "changed": {
+        "announcements": 0.0085,
+        "bidding": 0.032,
+        "card play": 0.045,
+        "contract choice": 0.0055,
+        "discard": 0.0365,
+        "king call": 0.018,
+        "talon pick": 0.0155
+      },
+      "toggle": "S26"
+    },
+    {
+      "changed": {
+        "announcements": 0.0025,
+        "bidding": 0.0015,
+        "card play": 0.007,
+        "contract choice": 0.0,
+        "discard": 0.009,
+        "king call": 0.0035,
+        "talon pick": 0.0015
+      },
+      "toggle": "S28"
+    },
+    {
+      "changed": {
+        "announcements": 0.002,
+        "bidding": 0.0025,
+        "card play": 0.0075,
+        "contract choice": 0.0025,
+        "discard": 0.004,
+        "king call": 0.0015,
+        "talon pick": 0.0
+      },
+      "toggle": "S29"
+    },
+    {
+      "changed": {
+        "announcements": 0.0045,
+        "bidding": 0.0045,
+        "card play": 0.006,
+        "contract choice": 0.0025,
+        "discard": 0.006,
+        "king call": 0.0025,
+        "talon pick": 0.0025
+      },
+      "toggle": "S31"
+    },
+    {
+      "changed": {
+        "announcements": 0.0045,
+        "bidding": 0.005,
+        "card play": 0.012,
+        "contract choice": 0.0025,
+        "discard": 0.0155,
+        "king call": 0.0065,
+        "talon pick": 0.002
+      },
+      "toggle": "S32"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.0015,
+        "card play": 0.013,
+        "contract choice": 0.0,
+        "discard": 0.009,
+        "king call": 0.0025,
+        "talon pick": 0.001
+      },
+      "toggle": "S33"
+    },
+    {
+      "changed": {
+        "announcements": 0.0015,
+        "bidding": 0.003,
+        "card play": 0.0055,
+        "contract choice": 0.0005,
+        "discard": 0.009,
+        "king call": 0.0,
+        "talon pick": 0.001
+      },
+      "toggle": "S40"
+    }
+  ]
+}

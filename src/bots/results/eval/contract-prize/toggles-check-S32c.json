@@ -1,0 +1,179 @@
+{
+  "all": {
+    "gain_high": 0.8202264483986462,
+    "gain_low": 0.7025469703485917,
+    "gain_per_first_bid": 0.761386709373619
+  },
+  "bids": [
+    {
+      "bid": "Berac",
+      "chosen_by_model": 0.0,
+      "gain_high": 0.2718485544912277,
+      "gain_low": 0.20237020734515465,
+      "gain_per_first_bid": 0.23710938091819117,
+      "gain_where_picked": 14.90082519517305,
+      "picked": 0.0159125
+    },
+    {
+      "bid": "Dve",
+      "chosen_by_model": 0.016725,
+      "gain_high": 0.1470430848498107,
+      "gain_low": 0.11669389009321106,
+      "gain_per_first_bid": 0.1318684874715109,
+      "gain_where_picked": 1.0100027762298585,
+      "picked": 0.1305625
+    },
+    {
+      "bid": "Ena",
+      "chosen_by_model": 0.37165,
+      "gain_high": 0.04243513280682658,
+      "gain_low": 0.006416447455590394,
+      "gain_per_first_bid": 0.024425790131208488,
+      "gain_where_picked": 0.11831334527105104,
+      "picked": 0.20645
+    },
+    {
+      "bid": "Pass",
+      "chosen_by_model": 0.5757,
+      "gain_high": 0.4309086341950847,
+      "gain_low": 0.3618048998298668,
+      "gain_per_first_bid": 0.39635676701247574,
+      "gain_where_picked": 0.6856345570739304,
+      "picked": 0.5780875
+    },
+    {
+      "bid": "SoloBrez",
+      "chosen_by_model": 0.0,
+      "gain_high": 0.00011089037389250711,
+      "gain_low": -0.001504119409494924,
+      "gain_per_first_bid": -0.0006966145178012084,
+      "gain_where_picked": -6.966145178012084,
+      "picked": 0.0001
+    },
+    {
+      "bid": "SoloDve",
+      "chosen_by_model": 0.0,
+      "gain_high": -0.004759196831109314,
+      "gain_low": -0.023235594628677626,
+      "gain_per_first_bid": -0.01399739572989347,
+      "gain_where_picked": -1.2710461502740948,
+      "picked": 0.0110125
+    },
+    {
+      "bid": "SoloEna",
+      "chosen_by_model": 0.0,
+      "gain_high": 0.010805426055000768,
+      "gain_low": 0.0004276432278974458,
+      "gain_per_first_bid": 0.005616534641449107,
+      "gain_where_picked": 1.7620500835918766,
+      "picked": 0.0031875
+    },
+    {
+      "bid": "SoloTri",
+      "chosen_by_model": 0.035925,
+      "gain_high": 0.0003227997395968511,
+      "gain_low": -0.03891528084664042,
+      "gain_per_first_bid": -0.019296240553521783,
+      "gain_where_picked": -0.3528455415501126,
+      "picked": 0.0546875
+    }
+  ],
+  "contracts_in_order": [
+    "Klop",
+    "Tri",
+    "Dve",
+    "Ena",
+    "SoloTri",
+    "SoloDve",
+    "SoloEna",
+    "Berac",
+    "SoloBrez",
+    "OdprtiBerac",
+    "BarvniValat",
+    "Valat"
+  ],
+  "deals": 40000,
+  "draws": 64,
+  "finisher": "rule-v0 in all four seats",
+  "model_label": "toggles-check",
+  "rules": "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=c,S33=a,S40=a",
+  "second_look": {
+    "bids": [
+      {
+        "bid": "Berac",
+        "gain": 22.726041902244713,
+        "gain_high": 26.055599658253517,
+        "gain_low": 19.39648414623591,
+        "share_of_first_bids": 0.010625,
+        "spots_both_halves": 425,
+        "spots_played": 300,
+        "spots_where_better": 231
+      },
+      {
+        "bid": "Dve",
+        "gain": 0.820833330314296,
+        "gain_high": 1.6575253953273696,
+        "gain_low": -0.015858734698777743,
+        "share_of_first_bids": 0.065225,
+        "spots_both_halves": 2609,
+        "spots_played": 300,
+        "spots_where_better": 105
+      },
+      {
+        "bid": "Ena",
+        "gain": 2.367014080324831,
+        "gain_high": 3.8476511859817197,
+        "gain_low": 0.8863769746679424,
+        "share_of_first_bids": 0.0291,
+        "spots_both_halves": 1164,
+        "spots_played": 300,
+        "spots_where_better": 171
+      },
+      {
+        "bid": "Pass",
+        "gain": 4.1638888940603165,
+        "gain_high": 5.857236770102326,
+        "gain_low": 2.4705410180183067,
+        "share_of_first_bids": 0.057925,
+        "spots_both_halves": 2317,
+        "spots_played": 300,
+        "spots_where_better": 175
+      },
+      {
+        "bid": "SoloDve",
+        "gain": -1.4522056971841,
+        "gain_high": 1.0126708825569168,
+        "gain_low": -3.917082276925117,
+        "share_of_first_bids": 0.002975,
+        "spots_both_halves": 119,
+        "spots_played": 119,
+        "spots_where_better": 54
+      },
+      {
+        "bid": "SoloEna",
+        "gain": -3.8783486832731535,
+        "gain_high": 0.44982324108039595,
+        "gain_low": -8.206520607626704,
+        "share_of_first_bids": 0.0014,
+        "spots_both_halves": 56,
+        "spots_played": 56,
+        "spots_where_better": 23
+      },
+      {
+        "bid": "SoloTri",
+        "gain": 0.7135411090372751,
+        "gain_high": 2.4657145970473504,
+        "gain_low": -1.0386323789728005,
+        "share_of_first_bids": 0.016575,
+        "spots_both_halves": 663,
+        "spots_played": 300,
+        "spots_where_better": 157
+      }
+    ],
+    "draws": 16,
+    "finisher": "rule-v0 before the first card, the playout bot search:16:6 in card play, in all four seats"
+  },
+  "seed": 39002,
+  "spots": 40000,
+  "unit": "points: the seat's entry minus the mean of the other three; the picked bid minus the model's"
+}

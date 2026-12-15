@@ -1,0 +1,680 @@
+{
+  "model": {
+    "bot": "net:src/train/runs/toggles-check-transformer-20261214-143316/export-1000-f32/model.safetensors:likely-before-play",
+    "claims": [
+      {
+        "bonus": "Trula",
+        "claims": 553,
+        "failed": 57,
+        "made": 475,
+        "rate_per_deal": 0.0553,
+        "rate_per_normal_deal": 0.0553,
+        "side": "declarer's side",
+        "success_rate": 0.8928571428571429
+      },
+      {
+        "bonus": "Trula",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "Kralji",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "Kralji",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "KraljUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "KraljUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "PagatUltimo",
+        "claims": 509,
+        "failed": 54,
+        "made": 444,
+        "rate_per_deal": 0.0509,
+        "rate_per_normal_deal": 0.0509,
+        "side": "declarer's side",
+        "success_rate": 0.891566265060241
+      },
+      {
+        "bonus": "PagatUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "Valat",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "Valat",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      }
+    ],
+    "contracts": [
+      {
+        "contract": "ena",
+        "deals": 7206,
+        "declarer_mean_points": 20.316958090480156,
+        "declarer_win_rate": 0.692894809880655,
+        "share": 0.7206
+      },
+      {
+        "contract": "solo tri",
+        "deals": 2794,
+        "declarer_mean_points": 38.42734430923407,
+        "declarer_win_rate": 0.7523264137437365,
+        "share": 0.2794
+      }
+    ],
+    "deals": 10000,
+    "engine_version": "0.6.0",
+    "kontras": [
+      {
+        "count": 1544,
+        "level": "kontra",
+        "rate_per_deal": 0.1544,
+        "success_rate": 0.6884715025906736,
+        "target": "Game",
+        "won": 1063
+      },
+      {
+        "count": 300,
+        "level": "re",
+        "rate_per_deal": 0.03,
+        "success_rate": 0.5733333333333334,
+        "target": "Game",
+        "won": 172
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 30,
+        "level": "kontra",
+        "rate_per_deal": 0.003,
+        "success_rate": 0.26666666666666666,
+        "target": "Trula",
+        "won": 8
+      },
+      {
+        "count": 30,
+        "level": "re",
+        "rate_per_deal": 0.003,
+        "success_rate": 0.7333333333333333,
+        "target": "Trula",
+        "won": 22
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 18,
+        "level": "kontra",
+        "rate_per_deal": 0.0018,
+        "success_rate": 0.6666666666666666,
+        "target": "PagatUltimo",
+        "won": 12
+      },
+      {
+        "count": 4,
+        "level": "re",
+        "rate_per_deal": 0.0004,
+        "success_rate": 0.5,
+        "target": "PagatUltimo",
+        "won": 2
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      }
+    ],
+    "normal_deals": 10000,
+    "seed": 36920
+  },
+  "rule_v0": {
+    "bot": "rule-v0",
+    "claims": [
+      {
+        "bonus": "Trula",
+        "claims": 587,
+        "failed": 105,
+        "made": 475,
+        "rate_per_deal": 0.0587,
+        "rate_per_normal_deal": 0.0639224654252423,
+        "side": "declarer's side",
+        "success_rate": 0.8189655172413793
+      },
+      {
+        "bonus": "Trula",
+        "claims": 83,
+        "failed": 34,
+        "made": 49,
+        "rate_per_deal": 0.0083,
+        "rate_per_normal_deal": 0.009038440596754873,
+        "side": "opponents",
+        "success_rate": 0.5903614457831325
+      },
+      {
+        "bonus": "Kralji",
+        "claims": 172,
+        "failed": 138,
+        "made": 34,
+        "rate_per_deal": 0.0172,
+        "rate_per_normal_deal": 0.01873026244146793,
+        "side": "declarer's side",
+        "success_rate": 0.19767441860465115
+      },
+      {
+        "bonus": "Kralji",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "KraljUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "KraljUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "PagatUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "PagatUltimo",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      },
+      {
+        "bonus": "Valat",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "declarer's side",
+        "success_rate": null
+      },
+      {
+        "bonus": "Valat",
+        "claims": 0,
+        "failed": 0,
+        "made": 0,
+        "rate_per_deal": 0.0,
+        "rate_per_normal_deal": 0.0,
+        "side": "opponents",
+        "success_rate": null
+      }
+    ],
+    "contracts": [
+      {
+        "contract": "dve",
+        "deals": 3184,
+        "declarer_mean_points": 23.71545226130653,
+        "declarer_win_rate": 0.803391959798995,
+        "share": 0.3184
+      },
+      {
+        "contract": "ena",
+        "deals": 4991,
+        "declarer_mean_points": 33.4211580845522,
+        "declarer_win_rate": 0.8094570226407534,
+        "share": 0.4991
+      },
+      {
+        "contract": "klop",
+        "deals": 817,
+        "declarer_mean_points": null,
+        "declarer_win_rate": null,
+        "share": 0.0817
+      },
+      {
+        "contract": "solo dve",
+        "deals": 79,
+        "declarer_mean_points": 60.49367088607595,
+        "declarer_win_rate": 0.8860759493670886,
+        "share": 0.0079
+      },
+      {
+        "contract": "solo ena",
+        "deals": 12,
+        "declarer_mean_points": 109.66666666666667,
+        "declarer_win_rate": 1.0,
+        "share": 0.0012
+      },
+      {
+        "contract": "solo tri",
+        "deals": 326,
+        "declarer_mean_points": 40.49386503067485,
+        "declarer_win_rate": 0.8159509202453987,
+        "share": 0.0326
+      },
+      {
+        "contract": "tri",
+        "deals": 591,
+        "declarer_mean_points": 17.927241962774957,
+        "declarer_win_rate": 0.817258883248731,
+        "share": 0.0591
+      }
+    ],
+    "deals": 10000,
+    "engine_version": "0.6.0",
+    "kontras": [
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Game",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Trula",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Kralji",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "KraljUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "PagatUltimo",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "kontra",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "re",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "sub",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      },
+      {
+        "count": 0,
+        "level": "mort",
+        "rate_per_deal": 0.0,
+        "success_rate": null,
+        "target": "Valat",
+        "won": 0
+      }
+    ],
+    "normal_deals": 9183,
+    "seed": 36920
+  },
+  "rules": {
+    "preset": "taroknet",
+    "text": "S6=b,S14=b,S15=b,S18=b,S22=a,S25=b,S26=b,S28=b,S29=b,S31=b,S32=a,S33=a,S40=b"
+  },
+  "seconds": 292.9770896
+}
