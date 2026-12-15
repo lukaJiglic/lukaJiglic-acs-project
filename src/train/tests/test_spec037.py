@@ -183,7 +183,9 @@ def test_c4_every_config_has_switch_share_zero_and_later_keys_too():
     paths = sorted(CONFIGS.glob("*.toml"))
     assert len(paths) >= 29
     for path in paths:
-        assert train.load_config(path)["rules"]["switch_share"] == 0.0, path.name
+        # Part 4's check run is the one that draws the switch.
+        want = 0.5 if path.name == "contracts-check.toml" else 0.0
+        assert train.load_config(path)["rules"]["switch_share"] == want, path.name
     old = train.load_config(CONFIGS / "smoke-a-ci.toml")
     del old["rules"]["switch_share"]
     assert train.with_later_keys(old)["rules"]["switch_share"] == 0.0
