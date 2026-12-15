@@ -99,7 +99,7 @@ The draft is `docs/specs/026-coach-and-grades.md`. One finding touches a decisio
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|
-| A | Approve criteria 1 to 27 and readings 1 to 12? | (a) approve; (b) correct by number | (a) | They follow D34, D93 and D95. Item B changes D201. |
+| A | Approve criteria 1 to 27 and readings 1 to 12? | (a) approve; (b) correct by number | (a) | They follow D34, D93 and D95, with the number left out for rare moves (reading 3). Item B changes D201 and may narrow D93. |
 | B | The coach and the grades in card play | (a) measure first (criterion 1), then the rule of criterion 2 decides; before the first card D201 stays; (b) keep D201 everywhere, no new measurement; (c) no coach in card play | (a) | The 54 pairs show no loss in card play, but they are too few to rule one out. With (b) a fair player is stopped there about 1.5 times a deal, without evidence. (c) gives up most of the game before it is measured. |
 | C | The thresholds in points: blago, srednje, strogo | (a) 13, 9, 6; (b) 22, 13, 9; (c) correct | (a) | Spec 024's proposal. Gaps from 9 up cost points on average. 6 to 9 is not proven, so only "strogo" stops there. Default: srednje. |
 | D | The grade borders in points | (a) 3, 6, 11, 22 (spec 024), and a rare move before the first card is at least "napaka"; (b) correct | (a) | On the rule bot's decisions the points alone give 82% best, 9% good, 6% inaccuracy, 3% mistake, 1% blunder. "Best" includes moves under 3 points off. |

@@ -12,8 +12,8 @@ Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
 - D34, D36 and D80: coached play and the review with grades are T0. G15 asks for both, end to end.
 - D93: the coach is a banner with "Vzemi nazaj", "Vseeno igraj", "Zakaj?". It works in every phase and has three levels.
-- D95: five grades by points lost against the agent's choice. The number is shown.
-- D201: the measure is the Q gap. An action with π under 1% is always flagged. Open point B asks to change this for card play.
+- D95: five grades by points lost against the agent's choice. The number is shown. Reading 3 leaves it out for rare moves, as D284 decided for the panel.
+- D201: the measure is the Q gap. An action with π under 1% is always flagged. Open point B asks to change this for card play. It can also narrow D93 (no stop in card play) if criterion 1 finds no loss there.
 - D83: the demo shows one stop of the coach.
 
 ## What exists (checked in the code, 2026-12-15)
@@ -76,7 +76,7 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 
 1. **One measure.** Coach, grades and the number on the screen use the same gap, against the agent's choice. Then the number always belongs to the move the banner names.
 2. **A negative gap counts as 0.** No loss is shown.
-3. **No number for a move with π under 1%, in any phase.** Q is not reliable there (spec 024; spec 025 says "ocena ni zanesljiva"). The banner and the review say "redka poteza".
+3. **No number for a move with π under 1%, in any phase.** Q is not reliable there (spec 024; spec 025 says "ocena ni zanesljiva"). The banner and the review say "redka poteza". Before the first card a rare move is at least "napaka" (open point D). In card play it has no grade word, unless criterion 2 lets the coach stop there; then it is "napaka" too.
 4. **The number is an estimate.** The text says "približno {n} točk".
 5. **A discard is judged as one set.** If the set equals the agent's set, it is the same move. Otherwise the app goes through the learner's cards one at a time, the most likely first, and adds up the gaps. The set is rare if one of its cards is. It gets one grade.
 6. **The order of announcements does not matter.** If the agent itself would also make this announcement later in the same turn, the coach does not stop and the grade is "najboljša".
@@ -113,13 +113,13 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 
 ### The measurement
 
-1. A tested script repeats the three tables from a decision record. Its intervals resample whole decisions. It adds playouts on `tarok-c1` in card play: 400 decisions with a move under 1% π and a gap under 9; 400 with one under 1% and a gap of 9 or more; 400 with a move of 1% or more and a gap of 6 or more. 32 playouts per action. The time is measured on 20 decisions first and reported. The record names engine 0.4.0; the script replays it on the installed engine and stops if one policy differs from the record.
-2. The results decide the card-play rule, by a rule fixed now. A group is stopped in card play only if its mean loss is above 3 points and its interval is above 0. If no group passes, the coach does not stop in card play, the grades there show no number, and the user is asked again before the app part is built.
+1. A tested script repeats the three tables from a decision record. Its intervals resample whole decisions. It adds playouts on `tarok-c1` in card play: 400 decisions with a move under 1% π and a gap under 9; 400 with one under 1% and a gap of 9 or more; 400 with a move of 1% or more and a gap of 6 to 9; 400 with such a move and a gap of 9 or more. 32 playouts per action. The time is measured on 20 decisions first and reported. The record names engine 0.4.0; the script replays it on the installed engine and stops if one policy differs from the record.
+2. The results decide the card-play rule, by a rule fixed now. Each of the four groups stands alone. The coach stops moves of a group in card play only if the group's mean loss is above 3 points and its interval is above 0. The grades show points in card play only for groups that pass. If none passes, the coach does not stop in card play (this changes D93), and the user is asked again before the app part is built.
 3. The script runs again on the final agent (D268) before it ships. The user gets both tables.
 
 ### The engine
 
-4. `Session.judge(slots)` takes the intended action, or a whole discard set. It returns per step: the slot, π, Q, `choosable`, the agent's choice and its Q. It also returns whether the agent makes the same announcement later in the turn. The game, the snapshot and the hint count do not change. An illegal set is refused.
+4. `Session.judge(slots)` takes the intended action, or a whole discard set. It returns per step: the slot, π, Q, `choosable`, the agent's choice and its Q. For a discard it also returns the agent's own set. For an announcement it returns whether the agent makes the same one later in the turn. The answer holds what spec 025's panel needs, so "Zakaj?" opens it without a call to `explain`. The game, the snapshot and the hint count do not change. An illegal set is refused.
 5. For one slot the numbers equal `explain`'s at the same decision, bit for bit. For a discard set, a test compares each step with `explain` on a copy that made the earlier discards.
 6. `judgeRecord(record, seat)` returns the same for every decision of that seat in a finished deal. A test: on three deals it equals `judge` live. It takes at most 2 s times 4 for a whole deal.
 7. Two deals that differ only in hidden cards give the same answer.
@@ -135,8 +135,8 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 11. In a coached session the store's `act` judges every user action first. Below the threshold it is made at once. The agent's own move gives a small tick on the strip. At or above the threshold the action is held and the banner replaces the strip.
 12. The banner: "Agent bi igral: {a}. Tvoja poteza: {b}, približno −{n} točk." For a rare move: "Agent bi igral: {a}. Poteze {b} skoraj nikoli ne izbere." Its buttons: "Vzemi nazaj" (primary), "Vseeno igraj", "Zakaj?".
 13. "Vzemi nazaj" leaves the decision open, with the lifted card or the discard tray as before. The learner may pick any action and is judged again. "Vseeno igraj" makes the held action without a second question.
-14. "Zakaj?" opens spec 025's panel at this decision. A word marks the learner's move, next to the agent's.
-15. It works in all seven phases, with one test per phase on a seeded deal. Klop, a solo contract and berač are among them.
+14. "Zakaj?" opens spec 025's panel at this decision. A word marks the learner's move, next to the agent's. A test checks that the hint count stays the same and the deal is not "s pomočjo".
+15. It works in all seven phases (card play as criterion 2 decides), with one test per phase on a seeded deal. Klop, a solo contract and berač are among them.
 16. A reload while the banner is open comes back to the open decision. Nothing was made. That stop stays counted.
 17. The answer takes at most 500 ms at p95, times 4, over a seeded deal.
 18. The snapshot stores whether the session is coached, its strictness, the stops and the moves taken back. Older snapshots still load. The session table and the result sheet show "vodena igra" with both numbers.
@@ -144,7 +144,7 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 
 ### The review
 
-20. Each of the user's decisions with a choice gets a grade: a word, a dot that is not told by colour alone, and the points. A rare move shows "redka poteza" instead of points.
+20. Each of the user's decisions with a choice gets a grade: a word, a dot that is not told by colour alone, and the points. A rare move shows "redka poteza" instead of points (reading 3).
 21. The head of the review shows the number of mistakes and blunders, the total of the points shown, and the number of rare moves next to it.
 22. "Ključni trenutki" lists up to three decisions. Rare moves before the first card come first, in the order they were made. Then the largest losses. A tap opens the section and the panel at that decision.
 23. "Pregledi" in the hub lists the finished deals of the stored sessions, newest first. A tap opens the review.
@@ -160,7 +160,7 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|
-| A | Approve criteria 1 to 27 and readings 1 to 12? | (a) approve; (b) correct by number | (a) | They follow D34, D93 and D95. Item B changes D201. |
+| A | Approve criteria 1 to 27 and readings 1 to 12? | (a) approve; (b) correct by number | (a) | They follow D34, D93 and D95, with the number left out for rare moves (reading 3). Item B changes D201 and may narrow D93. |
 | B | The coach and the grades in card play | (a) measure first (criterion 1), then the rule of criterion 2 decides; before the first card D201 stays; (b) keep D201 everywhere, no new measurement; (c) no coach in card play | (a) | The 54 pairs show no loss in card play, but they are too few to rule one out. With (b) a fair player is stopped there about 1.5 times a deal, without evidence. (c) gives up most of the game before it is measured. |
 | C | The thresholds in points: blago, srednje, strogo | (a) 13, 9, 6; (b) 22, 13, 9; (c) correct | (a) | Spec 024's proposal. Gaps from 9 up cost points on average. 6 to 9 is not proven, so only "strogo" stops there. Default: srednje. |
 | D | The grade borders in points | (a) 3, 6, 11, 22 (spec 024), and a rare move before the first card is at least "napaka"; (b) correct | (a) | On the rule bot's decisions the points alone give 82% best, 9% good, 6% inaccuracy, 3% mistake, 1% blunder. "Best" includes moves under 3 points off. |

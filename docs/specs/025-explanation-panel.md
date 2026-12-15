@@ -278,7 +278,7 @@ Built 2026-12-15 on the same branch, after merging spec 037's app part.
 | 24 | `explain-audit.test.ts` | **G13 met**: 500 decisions, 10,450 clauses, 0 without their signal. Bidding 90, contract choice 30, king call 30, talon pick 30, discard 90, announcements 90, card play 140. Every template came up |
 | 25 | the same file, eight named tests | met, all eight caught |
 | 27 | `tests/e2e/explain.spec.ts`, four tests in Chromium and WebKit | met |
-| 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again | met |
+| 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again. The browser suite ran before the two download fixes below; after them `shell`, `net`, `update` and `explain` ran again in both browsers. Unit suite, type check, lint, style and the repo checks pass. CI: see the progress entry | met |
 
 Screenshots: `docs/design/app-025/`.
 
@@ -293,7 +293,7 @@ A separate Opus pass read the panel's diff and ran probes. It found no leak and 
 - The focus was lost when the panel opened; a marked packet did not say "agent" to a screen reader.
 - The row "brez napovedi" read wrong after the user had already announced something.
 
-**Found beside it: the agent sometimes did not load on a first visit in Chromium** ("model ni na voljo"). The engine worker and the service worker download the weights at the same time, and the browser's cache refuses one of them. On this busy PC it hit 13 of 100 first visits, and once `main`'s CI. The worker now tries once more: 100 of 100 starts load the agent (`75a17fd`).
+**Found beside it: the agent sometimes did not load on a first visit in Chromium** ("model ni na voljo"). The engine worker and the service worker download the weights at the same time, and the browser's cache refuses one of them. On this busy PC it hit 13 of 100 first visits. It is probably also why `main`'s CI failed once. The worker now tries once more (`75a17fd`). The review of that fix showed that the service worker can lose the race too; its install then fails and the app is not there offline until a later visit. So the service worker now starts only after the agent has loaded. In 100 starts after that there was no collision, and both were there every time.
 
 Not changed: an app version from before this spec refuses a stored session that holds hints. That needs a device that goes back to an older version.
 
