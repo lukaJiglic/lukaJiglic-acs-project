@@ -134,3 +134,28 @@ fn bad_headers_are_refused_with_the_name() {
     let why = header(&mismatch);
     assert!(why.contains("default") && why.contains("S14"), "{why}");
 }
+
+/// Records of pagat.com and Majority written before spec 037 hold the
+/// preset's name with the switch off. They still read, replay under their
+/// own toggles and keep their score (spec 037, criterion 18).
+#[test]
+fn a_record_of_a_preset_from_before_the_switch_still_replays() {
+    for name in ["pagat", "majority"] {
+        let off = Rules::preset(name).unwrap().with("S6", 'b').unwrap();
+        let game = seeded_game_c_rules(37_018, [0, 1, 0, 2], off);
+        let mut record = Record::of_game(37_018, &game).unwrap();
+        assert_eq!(record.preset, "custom");
+        record.preset = name.to_string();
+        let replayed = Record::from_json(&record.to_json())
+            .unwrap()
+            .replay()
+            .unwrap();
+        assert_eq!(replayed.public().rules(), off, "{name}");
+        assert_eq!(replayed.score(), game.score(), "{name}");
+    }
+    // Only these two: the Default with the switch on is refused as before.
+    let on = Rules::DEFAULT.with("S6", 'a').unwrap();
+    let mut record = Record::of_game(37_019, &seeded_game_c_rules(37_019, [0; 4], on)).unwrap();
+    record.preset = "default".to_string();
+    assert!(record.replay().is_err());
+}

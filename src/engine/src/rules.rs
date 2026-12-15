@@ -10,7 +10,7 @@
 //!
 //! The switch (S6 and S7 together, D247; spec 010, criteria 46 to 60):
 //! odprti berač and barvni valat, letter a on, b off. It is off in the
-//! Default and in every preset until spec 037 (spec 036, reading 16).
+//! Default and in Tarok.net, on in pagat.com and Majority (spec 037).
 
 use std::fmt;
 
@@ -303,18 +303,20 @@ impl Rules {
     /// The preset names, as records and the `--rules` flag spell them.
     pub const PRESETS: [&'static str; 4] = ["default", "pagat", "majority", "taroknet"];
 
-    /// A preset by name (spec 036, reading 19). The switch is off in all
-    /// of them until spec 037 (reading 16).
+    /// A preset by name (spec 036, reading 19). The switch is on in
+    /// pagat.com and Majority since spec 037 (criterion 18).
     pub fn preset(name: &str) -> Option<Rules> {
         let d = Rules::DEFAULT;
         Some(match name {
             "default" => d,
             "pagat" => Rules {
+                extra_contracts: true,
                 klop_full: KlopFull::MoreThan35,
                 trula_trick: TrulaTrick::AnyOrder,
                 ..d
             },
             "majority" => Rules {
+                extra_contracts: true,
                 discard_taroks: TarokDiscard::OnlyForced,
                 rounding: Rounding::Exact,
                 mondfang: MondfangValue::TwentyOne,
