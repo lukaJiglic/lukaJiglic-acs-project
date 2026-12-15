@@ -1,6 +1,6 @@
 # 037 — odprti berač and barvni valat through training, bots and the app
 
-Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is open. Parts 2 to 4 to come.
+Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is answered: the engine stays, the encoding text is amended (D302). Parts 2 to 4 to come.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -206,4 +206,4 @@ Clippy (`-D warnings`) and fmt clean for the engine and the bots; the bots build
 
 - **Token 26 is never written.** Barvni valat comes from the raise, which writes token 158 (`docs/encoding.md`). Token 26's embedding row is copied from valat's as reading 2 says, but no state holds it.
 - **Barvni valat wins in the trainer test.** Random play never takes all twelve tricks, so the 1,000 steered deals hold only losses. The won case is checked on the raise hands R1 to R3 (criterion 9).
-- **The F4 block and the open hand.** After odprti berač's first trick the declarer's cards are in F2 and F3 for the other seats, but F4 still marks them unseen. `docs/encoding.md` says F4 is "not in own hand, not played, not shown". This is open point 1 of Batch 64.
+- **The F4 block and the open hand.** After odprti berač's first trick the declarer's cards are in F2 and F3 for the other seats, but F4 still marks them unseen. `docs/encoding.md` said F4 is "not in own hand, not played, not shown". The user kept the engine (Batch 64, D302); the encoding text now names the exception.

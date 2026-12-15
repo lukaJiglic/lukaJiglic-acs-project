@@ -112,7 +112,7 @@ All features are 0 or 1 unless a divisor is given. "Per seat" means four entries
 | F1 other seat is void (3 seats × 5) | 15 | 883–897 | srce, karo, pik, križ, taroks; shown by not following |
 | F2 other seat cannot hold the card (3 × 54) | 162 | 898–1059 | seen elsewhere, or the seat is void in its suit |
 | F3 other seat certainly holds the card (3 × 54) | 162 | 1060–1221 | by elimination; includes the revealed called king |
-| F4 card is unseen | 54 | 1222–1275 | not in own hand, not played, not shown |
+| F4 card is unseen | 54 | 1222–1275 | not in own hand, not played, not shown ("shown": the talon and the shown discards; a card of odprti berač's open hand stays unseen here and its place is in F3, D302) |
 | F5 own card is the highest unseen of its suit | 54 | 1276–1329 | taroks count as a suit |
 | F6 derived counts | 16 | 1330–1345 | taroks unseen / 22 (1); unseen per suit / 8 (4); king unseen (4); škis, mond, pagat unseen (3); card points unseen / 70 (1); most taroks each other seat can still hold / 12 (3) |
 | **G. Rules and session** | **36** | | |
