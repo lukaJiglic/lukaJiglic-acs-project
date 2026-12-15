@@ -63,6 +63,9 @@ async function settled(page: Page) {
   let last = ''
   let same = 0
   for (let i = 0; i < 50; i++) {
+    // The grades of the finished deal come from the worker (spec 026): the sheet has not settled
+    // while it says that it is grading. On a slow CI machine that took longer than three reads.
+    await expect(page.locator('[data-test=grades-status]', { hasText: 'ocenjujem' })).toHaveCount(0, { timeout: 60_000 })
     const state = await tableState(page)
     const now = JSON.stringify([state, (await stored(page))?.snapshot])
     same = now === last ? same + 1 : 0
