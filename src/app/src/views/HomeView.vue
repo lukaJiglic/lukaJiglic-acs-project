@@ -18,9 +18,9 @@ interface Tile {
   to: RouteName | null
 }
 
-// D2 order: Učenje, Igra, Svetovalec. Only Igra is built (D176 C).
+// D2 order: Učenje, Igra, Svetovalec. Svetovalec is not built yet (D176 C).
 const tiles: Tile[] = [
-  { id: 'learn', swatch: 'sage', title: 'tile.learn.title', text: 'tile.learn.text', to: null },
+  { id: 'learn', swatch: 'sage', title: 'tile.learn.title', text: 'tile.learn.text', to: 'learn' },
   { id: 'play', swatch: 'clay', title: 'tile.play.title', text: 'tile.play.text', to: 'play' },
   { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: null },
 ]
@@ -43,6 +43,7 @@ const online = useOnline()
 const install = useInstallPrompt()
 const tileEls = ref<HTMLElement[]>([])
 
+const resumeMode = computed(() => t(game.resumable?.mode === 'coached' ? 'mode.coached' : 'mode.play'))
 const firstRun = computed(() => !settings.everStarted.value && !game.resumable)
 const showInstall = computed(() => install.available.value && !settings.installHintDismissed.value)
 
@@ -52,7 +53,7 @@ function go(to: RouteName | null): void {
 
 function resume(): void {
   game.resumeRequested = true
-  navigate('play')
+  navigate(game.resumable?.mode === 'coached' ? 'coached' : 'play')
 }
 
 function dismissInstall(): void {
@@ -80,7 +81,7 @@ onMounted(() => enterStagger(tileEls.value))
       <button v-if="game.resumable" class="resume" type="button" data-test="resume" @click="resume">
         <span class="resume-title">{{ t('home.resume') }}</span>
         <span class="resume-line num">
-          {{ t('home.resumeLine', { mode: t('mode.play'), deal: game.resumable.deal, score: signed(game.resumable.score) }) }}
+          {{ t('home.resumeLine', { mode: resumeMode, deal: game.resumable.deal, score: signed(game.resumable.score) }) }}
         </span>
         <span class="resume-arrow" aria-hidden="true">→</span>
       </button>

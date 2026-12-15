@@ -92,6 +92,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
           type="button"
           class="tray-card"
           :aria-label="t('table.discardTray')"
+          :disabled="!canAct"
           @click="emit('untray', c)"
         >
           <CardFace :card="c" />

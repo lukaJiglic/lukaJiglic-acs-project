@@ -15,6 +15,8 @@ const props = defineProps<{
   status: 'loading' | 'ready' | 'failed'
   explanation: Explanation | null
   signals: ModelSignals | null
+  /** The user's own move to mark next to the agent's (spec 026, criterion 14). */
+  own?: readonly number[]
 }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -35,6 +37,7 @@ const title = computed(() => {
   return t('explain.titleLevel', { seat: seatName(e.seat), level: t(`level.short.${e.level}` as Key) })
 })
 const statusText = computed(() => t(props.status === 'failed' ? 'explain.failed' : 'explain.loading'))
+const isOwn = (slot: number) => props.own?.includes(slot) ?? false
 const width = (share: number) => ({ width: `${Math.round(share * 1000) / 10}%` })
 
 // The panel takes the focus, so a keyboard and a screen reader land on it
@@ -98,7 +101,7 @@ watch(
           data-test="action-row"
           :data-slot="a.slot"
         >
-          <span class="name">{{ a.label }}<span v-if="a.choice" class="tag" data-test="choice-tag">{{ t('explain.mark') }}</span></span>
+          <span class="name">{{ a.label }}<span v-if="a.choice" class="tag" data-test="choice-tag">{{ t('explain.mark') }}</span><span v-if="isOwn(a.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span></span>
           <span class="track"><span class="fill" :style="width(a.share)"></span></span>
           <span class="num" data-test="row-pi">{{ a.pi }}</span>
           <span class="num q" data-test="row-q">{{ a.q }}</span>
@@ -107,7 +110,7 @@ watch(
           <h4>{{ t('explain.rare') }}</h4>
           <ul class="rare">
             <li v-for="r in panel.rare" :key="r.slot" data-test="rare-row" :data-slot="r.slot">
-              {{ r.label }} <span class="soft">{{ r.untrained ? t('explain.untrained') : t('explain.rareNote') }}</span>
+              {{ r.label }}<span v-if="isOwn(r.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span> <span class="soft">{{ r.untrained ? t('explain.untrained') : t('explain.rareNote') }}</span>
             </li>
           </ul>
         </template>
@@ -279,6 +282,12 @@ h4 {
   background: var(--navy);
   color: var(--on-navy);
   font-weight: 400;
+}
+
+.tag.own {
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--navy);
 }
 
 .rare {

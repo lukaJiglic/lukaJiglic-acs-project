@@ -4,6 +4,7 @@
 import { useOnline } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import StrictnessChoice from '../components/StrictnessChoice.vue'
 import { t, type Key } from '../i18n'
 import { downloadRecords, recordsFile } from '../lib/records'
 import { useSettings } from '../lib/settings'
@@ -86,6 +87,13 @@ const moveText = computed(() => {
             <small>{{ t('settings.confirmHint') }}</small>
           </span>
         </label>
+      </section>
+
+      <!-- Spec 026: how strict the coach of "Vodena igra" is. -->
+      <section class="group" data-test="coach-settings">
+        <h2>{{ t('coach.strictness') }}</h2>
+        <StrictnessChoice />
+        <small class="hint">{{ t('coach.strictness.next') }}</small>
       </section>
 
       <section class="group" data-test="records">

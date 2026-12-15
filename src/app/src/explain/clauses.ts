@@ -98,11 +98,11 @@ function points(n: number, form: 'nom' | 'acc', text: string): string {
   const group = r === 1 ? 'one' : r === 2 ? 'two' : r === 3 || r === 4 ? 'few' : 'many'
   return t(`explain.points.${form}.${group}`, { n: text })
 }
-const inPoints = (x: number): string => points(whole(x), 'nom', signed(whole(x)))
+export const inPoints = (x: number): string => points(whole(x), 'nom', signed(whole(x)))
 const byPoints = (x: number): string => points(whole(x), 'acc', String(whole(x)))
 
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1)
-const label = (e: Explanation, slot: number): string =>
+export const label = (e: Explanation, slot: number): string =>
   slot === SLOT.done
     ? t('explain.noMore')
     : lower(slotLabel(slot, slotGroup(slot) === 'kontra' ? e.kontra[slot - SLOT.kontra(0)] : 0))
@@ -110,7 +110,7 @@ const label = (e: Explanation, slot: number): string =>
 const who = (seat: number): string => (seat === 0 ? t('strip.you') : t(`seat.${seat}` as Key))
 
 /** "igral: pik kralj", after "Agent bi". */
-function doing(e: Explanation): string {
+export function doing(e: Explanation): string {
   const slot = e.choice
   const group = slotGroup(slot)
   if (slot === SLOT.pass) return t('explain.do.pass')

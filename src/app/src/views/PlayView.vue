@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import StrictnessChoice from '../components/StrictnessChoice.vue'
 import TableView from '../components/table/TableView.vue'
 import { shownTemperature, stepLine, stepName, stepOf, STEPS, type Step } from '../game/strength'
 import { t } from '../i18n'
@@ -10,6 +11,9 @@ import { useSettings } from '../lib/settings'
 import { useGameStore } from '../stores/game'
 import { useRulesStore } from '../stores/rules'
 import { useTableStore, type Level } from '../stores/table'
+
+/** `coached`: the sheet of "Vodena igra" (spec 026, criterion 10). */
+const props = defineProps<{ coached?: boolean }>()
 
 const game = useGameStore()
 const table = useTableStore()
@@ -24,7 +28,7 @@ const levels: {
   { id: 'rules', title: 'level.rules', text: 'level.rules.text' },
   { id: 'net', title: 'level.net', text: 'level.net.text' },
 ]
-const { netTemperature } = useSettings()
+const { netTemperature, strictness } = useSettings()
 
 /** The step of the level Agent, kept in local storage; the strongest by default (D219). */
 const chosen = computed(() => stepOf(netTemperature.value))
@@ -66,11 +70,18 @@ const stepPressed = (step: Step) => table.level === 'net' && chosen.value === st
 // opens the setup sheet.
 const direct = openedHere()
 game.sit()
+/** The live session belongs to this page: a coached one to "Vodena igra", another to "Igra". */
+const mine = computed(() => !!game.live && !!game.live.info.coach === !!props.coached)
+const storedIsMine = () => !!game.resumable && (game.resumable.mode === 'coached') === !!props.coached
+const title = computed(() => t(props.coached ? 'mode.coached' : 'setup.title'))
+const coachState = computed(() => t(game.model.state === 'failed' ? 'coach.noModel' : 'model.loading'))
+/** The coach is the model itself: without it there is no coached play (spec 026, reading 8). */
+const canStart = computed(() => !!game.client && (!props.coached || netReady.value))
 watch(
   () => game.initialised,
   (ready) => {
-    if (game.live && !game.live.info.ended) void game.resume()
-    else if (ready && !game.live && game.resumable && (direct || game.resumeRequested)) void game.resume()
+    if (mine.value && !game.live!.info.ended) void game.resume()
+    else if (ready && !game.live && storedIsMine() && (direct || game.resumeRequested)) void game.resume()
     game.resumeRequested = false
   },
   { immediate: true },
@@ -83,7 +94,7 @@ onBeforeUnmount(() => game.leaveTable())
 async function start() {
   starting.value = true
   try {
-    await game.start(table.level, chosen.value.temperature_hundredths, rules.text)
+    await game.start(table.level, chosen.value.temperature_hundredths, rules.text, props.coached ? strictness.value : undefined)
   } finally {
     starting.value = false
   }
@@ -91,14 +102,19 @@ async function start() {
 </script>
 
 <template>
-  <TableView v-if="game.live" />
+  <TableView v-if="mine" />
   <div v-else>
-    <PageBar :title="t('setup.title')" />
+    <PageBar :title="title" />
     <main class="column page" data-test="page">
       <p v-if="game.notice" class="notice" data-test="notice">{{ t(game.notice) }}</p>
       <!-- Spec 022, criterion 13: the session waits for the model; the bots do not act. -->
       <p v-if="game.waitingModel" class="notice" data-test="model-wait">{{ t('model.loading') }}</p>
       <section v-else class="sheet" data-test="setup">
+        <template v-if="coached">
+          <p data-test="coach-intro">{{ t('coach.intro') }}</p>
+          <h2>{{ t('coach.strictness') }}</h2>
+          <StrictnessChoice />
+        </template>
         <h2>{{ t('setup.level') }}</h2>
         <div class="levels">
           <template v-for="level in levels" :key="level.id">
@@ -151,7 +167,8 @@ async function start() {
         </button>
         <p class="note" data-test="rules-note">{{ t('setup.rulesNext') }}</p>
 
-        <button type="button" class="btn btn-primary start" data-test="start" :disabled="starting || !game.client" @click="start">
+        <p v-if="coached && !netReady" class="note" data-test="coach-no-model">{{ coachState }}</p>
+        <button type="button" class="btn btn-primary start" data-test="start" :disabled="starting || !canStart" @click="start">
           {{ t('setup.start') }}
         </button>
       </section>

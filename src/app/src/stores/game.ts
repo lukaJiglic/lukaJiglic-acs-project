@@ -6,7 +6,8 @@ import { markRaw } from 'vue'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
-import type { DealReview, Explanation, TableState, TrickView } from '../engine/types'
+import type { DealReview, Explanation, Judgement, TableState, TrickView } from '../engine/types'
+import { DEFAULT_STRICTNESS, stops, verdict, type Strictness, type Verdict } from '../explain/judge'
 import type { Key } from '../i18n'
 import type { ModelRules } from '../lib/rules'
 import { useSettings } from '../lib/settings'
@@ -16,7 +17,8 @@ import type { ModelSignals } from '../model/signals'
 import type { Level } from './table'
 
 export interface ResumeInfo {
-  mode: 'play'
+  /** Coached: "Vodena igra" (spec 026). */
+  mode: 'play' | 'coached'
   /** The deal's number in the session, from 1. */
   deal: number
   /** The user's running total. */
@@ -35,6 +37,15 @@ function snapshotRules(snapshot: string): string {
   }
 }
 
+/** Is a stored snapshot that of a coached session (spec 026, criterion 18)? */
+function coachedSnapshot(snapshot: string): boolean {
+  try {
+    return !!(JSON.parse(snapshot) as { coach?: unknown }).coach
+  } catch {
+    return false
+  }
+}
+
 /** A finished trick held on the table before it goes to its winner. */
 export interface Pause {
   /** Tells pauses apart: the state holds a proxy, not the object made here. */
@@ -50,6 +61,15 @@ export interface Hint {
   explanation: Explanation | null
   /** The panel is open. Closed, the agent's move stays marked. */
   open: boolean
+}
+
+/** An action the coach holds back until the user decides (spec 026, criteria 11 to 14). */
+export interface Held {
+  slots: number[]
+  judgement: Judgement
+  verdict: Verdict
+  /** "Zakaj?": the panel is open at this decision. */
+  why: boolean
 }
 
 // Things outside the reactive state: the store of sessions, the clock and
@@ -158,6 +178,12 @@ export const useGameStore = defineStore('game', {
     /** The loaded model's measured signals (spec 025), for the explanation panel. */
     signals: null as ModelSignals | null,
     hint: null as Hint | null,
+    /** Coached play: the action held by the banner. Nothing was made yet. */
+    held: null as Held | null,
+    /** Coached play: the user's last action was the agent's own (criterion 11). */
+    agreed: false,
+    /** Coached play: the model failed, and the deal goes on without the coach (reading 8). */
+    coachOff: false,
     /** The agent's move times in this page, in ms: request to reply in the worker. */
     moveTimes: [] as number[],
     /** "Nadaljuj" on a session of the level "net" waits for the model (criterion 13). */
@@ -165,7 +191,7 @@ export const useGameStore = defineStore('game', {
   }),
   getters: {
     /** The user may act now: the user's turn, nothing pending. */
-    canAct: (s) => !!s.live && !s.live.isOver && s.live.toAct === 0 && !s.busy && !s.pause,
+    canAct: (s) => !!s.live && !s.live.isOver && s.live.toAct === 0 && !s.busy && !s.pause && !s.held,
     ended: (s) => !!s.live?.info.ended,
   },
   actions: {
@@ -215,7 +241,7 @@ export const useGameStore = defineStore('game', {
         this.storage = 'ok'
         const cur = await sessions.loadCurrent()
         this.resumable =
-          cur && cur.status === 'open' ? { mode: 'play', deal: cur.deal, score: cur.score, rules: snapshotRules(cur.snapshot) } : null
+          cur && cur.status === 'open' ? { mode: coachedSnapshot(cur.snapshot) ? 'coached' : 'play', deal: cur.deal, score: cur.score, rules: snapshotRules(cur.snapshot) } : null
       } catch {
         this.storage = 'off'
         this.resumable = null
@@ -229,11 +255,15 @@ export const useGameStore = defineStore('game', {
      * session keeps it; "Nadaljuj" takes it from the snapshot (reading 6).
      * `rules`: the text form of the rules chosen on SC-07; without it the
      * Default (spec 036, criterion 23). The session keeps them.
+     * `coach`: the strictness of a coached session (spec 026), which needs
+     * the model at every level of the bots.
      */
-    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string) {
+    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string, coach?: Strictness) {
       this.stop()
       this.level = level
       this.notice = null
+      this.agreed = false
+      this.coachOff = false
       // An unfinished session that is not resumed is kept as closed, not overwritten.
       if (this.storage !== 'off') {
         try {
@@ -243,7 +273,7 @@ export const useGameStore = defineStore('game', {
           this.storage = 'off'
         }
       }
-      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature, rules })
+      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature, rules, coach })
       // Settings' move times are those of this session (criterion 32).
       this.moveTimes = []
       this.setLive(st, false)
@@ -271,8 +301,11 @@ export const useGameStore = defineStore('game', {
         return false
       }
       // A session of the level "net" needs the model (criterion 13). It
-      // waits for the load; if the load fails, the session stays open.
-      if (levelOf(cur.snapshot) === 'net') {
+      // waits for the load; if the load fails, the session stays open. A
+      // coached session waits too (spec 026, criterion 19); with other bots
+      // it then goes on without the coach (reading 8).
+      const net = levelOf(cur.snapshot) === 'net'
+      if (net || coachedSnapshot(cur.snapshot)) {
         // The wait ends with the page that asked: leaving it (stop()) or a
         // second "Nadaljuj" cancels this one (review of spec 022).
         const g = ++generation
@@ -285,7 +318,7 @@ export const useGameStore = defineStore('game', {
           if (g === generation) this.waitingModel = false
         }
         if (g !== generation) return false
-        if (this.model.state !== 'ready') {
+        if (net && this.model.state !== 'ready') {
           this.notice = 'model.unavailable'
           return false
         }
@@ -300,6 +333,9 @@ export const useGameStore = defineStore('game', {
         const st = await this.request<TableState>({ kind: 'restore', snapshot: cur.snapshot })
         this.moveTimes = []
         this.level = st.info.level
+        this.agreed = false
+        // Said before the first move, not after it (spec 026, reading 8).
+        this.coachOff = !!st.info.coach && this.model.state !== 'ready'
         this.setLive(st, false)
         this.driveIfSeated()
         return true
@@ -325,18 +361,105 @@ export const useGameStore = defineStore('game', {
     },
 
     /** The user's action: one slot, or the discards one after another. */
-    async act(slots: number[]) {
-      if (!this.canAct) return
+    async act(slots: number[]): Promise<boolean> {
+      if (!this.canAct) return false
+      this.agreed = false
+      if (this.live?.info.coach) {
+        const go = await this.judge(slots)
+        if (!go) return false
+      }
+      await this.make(slots)
+      return true
+    },
+
+    /** Makes the action; the coach has nothing more to say here. */
+    async make(slots: number[]) {
       this.hint = null
       this.busy = true
       try {
-        const st = await this.request<TableState>({ kind: 'apply', slots })
+        // A copy: a held action is reactive state, which a message cannot carry.
+        const st = await this.request<TableState>({ kind: 'apply', slots: [...slots] })
         this.setLive(st)
         await this.save()
       } finally {
         this.busy = false
       }
       this.driveIfSeated()
+    },
+
+    /**
+     * The coach (spec 026, criterion 11): true when the action may be made.
+     * At or above the threshold it is held, the stop is counted and stored,
+     * and the banner asks. The answer of a table that was left is dropped:
+     * the decision stays open.
+     */
+    async judge(slots: number[]): Promise<boolean> {
+      const strictness = this.live?.info.coach ?? DEFAULT_STRICTNESS
+      const g = generation
+      this.busy = true
+      try {
+        let judgement: Judgement
+        try {
+          judgement = await this.request<Judgement>({ kind: 'judge', slots: [...slots] })
+        } catch (err) {
+          // Reading 8: without the model the deal goes on without the coach.
+          console.error(err)
+          this.coachOff = true
+          return g === generation
+        }
+        this.coachOff = false
+        if (g !== generation) return false
+        const v = verdict(judgement)
+        if (!stops(v, judgement.explanation.phase, strictness)) {
+          this.agreed = v.kind === 'same'
+          return true
+        }
+        // Counted and stored first, so a reload at the banner keeps the stop (criterion 16).
+        await this.note('stop')
+        if (g !== generation) return false
+        // An asked hint stays marked: it counts, so "Vzemi nazaj" keeps it.
+        if (this.hint) this.hint.open = false
+        this.held = { slots: [...slots], judgement, verdict: v, why: false }
+        return false
+      } finally {
+        this.busy = false
+      }
+    },
+
+    /** Counts a stop or a move taken back, and stores it (criteria 16 and 18). */
+    async note(what: 'stop' | 'takenBack') {
+      try {
+        this.setLive(await this.request<TableState>({ kind: 'coachNote', what }), false)
+        await this.save()
+      } catch (err) {
+        console.error(err)
+      }
+    },
+
+    /** "Vzemi nazaj": the decision is open again (criterion 13). */
+    async takeBack() {
+      if (!this.held) return
+      this.held = null
+      await this.note('takenBack')
+    },
+
+    /** "Vseeno igraj": the held action, without a second question (criterion 13). */
+    async playHeld() {
+      const held = this.held
+      if (!held || this.busy) return
+      this.held = null
+      await this.make(held.slots)
+    },
+
+    /** "Zakaj?" at the banner: the panel of spec 025. No hint is counted (criterion 14). */
+    showHeldWhy(open: boolean) {
+      if (this.held) this.held.why = open
+    },
+
+    /** Every decision of the user in a finished deal, for the grades (criteria 20 to 24). */
+    async judgeRecord(record: string): Promise<Judgement[]> {
+      await this.modelSettled()
+      return this.request<Judgement[]>({ kind: 'judgeRecord', record, seat: 0 })
     },
 
     /**
@@ -448,6 +571,9 @@ export const useGameStore = defineStore('game', {
     stop() {
       generation++
       this.hint = null
+      // Nothing was made: the decision is open when the user is back.
+      this.held = null
+      this.agreed = false
       this.waitingModel = false
       this.clearPause()
     },
@@ -483,6 +609,7 @@ export const useGameStore = defineStore('game', {
     async nextDeal() {
       if (!this.live?.isOver || this.ended) return
       const st = await this.request<TableState>({ kind: 'nextDeal' })
+      this.agreed = false
       this.setLive(st, false)
       await this.save()
       this.driveIfSeated()
@@ -542,7 +669,7 @@ export const useGameStore = defineStore('game', {
       }
       this.resumable = st.info.ended
         ? null
-        : { mode: 'play', deal: record.deal, score: record.score, rules: snapshotRules(record.snapshot) }
+        : { mode: st.info.coach ? 'coached' : 'play', deal: record.deal, score: record.score, rules: snapshotRules(record.snapshot) }
       if (this.storage === 'off') return
       try {
         if (st.info.ended) {

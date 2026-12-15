@@ -251,6 +251,7 @@ describe('criterion 37: the hand', () => {
       const sent: number[][] = []
       game.act = async (slots: number[]) => {
         sent.push(slots)
+        return true
       }
       const card = w.find('[data-test=hand] button:not([disabled])')
       await card.trigger('click')

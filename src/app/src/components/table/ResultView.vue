@@ -2,8 +2,11 @@
      Every number is one of the engine's score parts or comes from the
      engine's review of the deal's record. -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide, ref } from 'vue'
 import DealReviewSections from './DealReviewSections.vue'
+import GradesHead from './GradesHead.vue'
+import { GRADES_KEY } from '../../explain/grades'
+import type { DealGrades } from '../../explain/judge'
 import { kontraFactor, resultLines } from '../../game/result'
 import { difference, klopRules } from '../../game/review'
 import { signed, t, type Key } from '../../i18n'
@@ -21,8 +24,25 @@ const props = defineProps<{
   hints?: number
   /** Each decision of the review gets "Zakaj?" (spec 025, criterion 22). */
   explainable?: boolean
+  /** A deal of coached play: the coach's stops and the moves taken back (spec 026, criterion 18). */
+  coached?: { stops: number; takenBack: number } | null
+  /** The grades of the user's decisions (spec 026, criteria 20 to 22); left out, none are shown. */
+  gradeStatus?: 'loading' | 'ready' | 'failed'
+  grades?: DealGrades | null
 }>()
 const emit = defineEmits<{ why: [decision: number] }>()
+
+provide(
+  GRADES_KEY,
+  computed(() => new Map((props.grades?.list ?? []).map((g) => [g.decision, g]))),
+)
+const sections = ref<InstanceType<typeof DealReviewSections> | null>(null)
+/** A key moment: its section opens and the panel comes up at the decision. */
+async function moment(decision: number) {
+  await sections.value?.reveal(decision)
+  emit('why', decision)
+}
+const coachedText = computed(() => (props.coached ? t('coach.deal', { n: props.coached.stops, m: props.coached.takenBack }) : ''))
 
 const contractName = computed(() => (props.result.contract === null ? '' : t(`contract.${props.result.contract}` as Key)))
 const kontras = computed(() =>
@@ -130,6 +150,7 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
         <dd v-for="(l, i) in klopLines" :key="i" class="klop-rule" data-test="klop-rule" :data-kind="l.kind">{{ l.text }}</dd>
       </template>
     </dl>
+    <p v-if="coached" class="note" data-test="coached">{{ coachedText }}</p>
     <p v-if="hints" class="note" data-test="helped">{{ t('explain.helpedCount', { n: hints }) }}</p>
     <p v-if="diffText" class="diff" data-test="difference">{{ diffText }}</p>
     <p v-if="declarerTricks" class="diff" data-test="declarer-tricks">{{ declarerTricks }}</p>
@@ -159,7 +180,8 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
       </div>
     </details>
 
-    <DealReviewSections v-if="review" :review="review" :explainable="explainable" @why="(k) => emit('why', k)" />
+    <GradesHead v-if="review && gradeStatus" :status="gradeStatus" :grades="grades ?? null" @moment="moment" />
+    <DealReviewSections v-if="review" ref="sections" :review="review" :explainable="explainable" @why="(k) => emit('why', k)" />
     <p v-else class="note quiet" data-test="review-status">
       {{ statusText }}
     </p>

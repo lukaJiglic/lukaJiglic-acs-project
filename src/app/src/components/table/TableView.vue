@@ -3,9 +3,12 @@
      the result and session sheet (SC-05) at the end of a deal. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { DealReview, Explanation } from '../../engine/types'
+import type { DealReview } from '../../engine/types'
 import { explainPanel } from '../../explain/clauses'
+import { banner } from '../../explain/banner'
+import { useGrades, useWhy } from '../../explain/useReview'
 import ActionBar from './ActionBar.vue'
+import CoachBanner from './CoachBanner.vue'
 import ExplainPanel from './ExplainPanel.vue'
 import HandView from './HandView.vue'
 import OpenHand from './OpenHand.vue'
@@ -77,27 +80,43 @@ const hintState = computed(() => {
   return game.model.state
 })
 
-// "Zakaj?" in the review (criterion 22): one panel over the sheet.
-const why = ref<{ decision: number; status: 'loading' | 'ready' | 'failed'; explanation: Explanation | null } | null>(null)
-let whyFrom: HTMLElement | null = null
+// Coached play (spec 026): the banner stands in the strip's place while an
+// action is held; its "Zakaj?" opens the same panel and counts no hint.
+const held = computed(() => game.held)
+const bannerText = computed(() => (held.value ? banner(held.value.judgement, held.value.verdict) : ''))
+const heldSlots = computed(() => held.value?.judgement.steps.map((s) => s.slot) ?? [])
+const coached = computed(() => !!info.value.coach)
+const modeName = computed(() => t(coached.value ? 'mode.coached.short' : 'mode.play'))
+const tick = computed(() => `· ✓ ${t('coach.same')}`)
+/** The banner is gone and took the focus with it: to the lifted card, or to the strip. */
+async function focusTable() {
+  await nextTick()
+  const lifted = ui.lifted === null ? null : document.querySelector<HTMLElement>(`[data-test=hand] button[data-slot="${SLOT.play(ui.lifted)}"]`)
+  ;(lifted ?? document.querySelector<HTMLElement>('[data-test=strip]'))?.focus({ preventScroll: true })
+}
+async function takeBack() {
+  await game.takeBack()
+  await focusTable()
+}
+async function playHeld() {
+  const slots = held.value?.slots ?? []
+  await game.playHeld()
+  made(slots)
+  await focusTable()
+}
+/** The move is not made yet, so the panel does not say "Odigrano"; its row carries a word. */
+const heldExplanation = computed(() => (held.value ? { ...held.value.judgement.explanation, taken: null } : null))
+async function showHeldWhy() {
+  game.showHeldWhy(true)
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-test=explain]')?.scrollIntoView?.({ block: 'nearest' })
+}
+function closeHeldWhy() {
+  game.showHeldWhy(false)
+  document.querySelector<HTMLElement>('[data-test=coach-why]')?.focus({ preventScroll: true })
+}
+
 const explainable = computed(() => game.model.state !== 'failed')
-async function explainDecision(record: string, decision: number) {
-  whyFrom = document.activeElement as HTMLElement | null
-  why.value = { decision, status: 'loading', explanation: null }
-  const mine = why.value
-  let next: typeof why.value
-  try {
-    next = { decision, status: 'ready', explanation: await game.explainRecord(record, decision) }
-  } catch (err) {
-    console.warn(err)
-    next = { decision, status: 'failed', explanation: null }
-  }
-  if (why.value === mine) why.value = next
-}
-function closeWhy() {
-  why.value = null
-  whyFrom?.focus()
-}
 
 const showResult = computed(() => live.value.isOver && !game.pause && live.value.result !== null)
 
@@ -162,6 +181,19 @@ const pastEntries = computed(() => {
   return row ? row.entries.map((e, s) => `${t(`seat.${s}` as Key)} ${signed(e)}`).join(' · ') : ''
 })
 
+// Spec 026, criteria 20 to 22: the grades of the deal on the sheet, and of
+// an earlier deal opened from the session table.
+const { status: gradeStatus, grades } = useGrades(computed(() => (currentReview.value ? review.value!.record : null)))
+const { status: pastGradeStatus, grades: pastGrades } = useGrades(computed(() => pastRecord.value || null))
+/** The coach's counts of a deal, or null when the session is not coached. */
+const countsOf = (row: { stops?: number; takenBack?: number } | undefined) =>
+  coached.value ? { stops: row?.stops ?? 0, takenBack: row?.takenBack ?? 0 } : null
+const currentCoached = computed(() => countsOf(info.value))
+const pastCoached = computed(() => countsOf(info.value.rows.find((r) => r.deal === past.value?.deal)))
+
+// "Zakaj?" in the review (criterion 22): one panel over the sheet.
+const { why, own: whyOwn, ask: explainDecision, close: closeWhy } = useWhy(() => (past.value ? pastGrades.value : grades.value))
+
 // A new deal or phase clears the lifted card and the tray.
 watch([() => view.value.phase, () => info.value.deal], () => ui.reset())
 
@@ -187,8 +219,7 @@ function tapCard(card: number) {
   if (!live.value.legal.includes(slot)) return
   // Criterion 37: a tap lifts, a second tap plays; with confirm off one tap plays.
   if (!confirmPlay.value || ui.lifted === card) {
-    ui.lifted = null
-    void game.act([slot])
+    send([slot])
   } else {
     ui.lifted = card
   }
@@ -196,15 +227,31 @@ function tapCard(card: number) {
 
 function playLifted() {
   if (ui.lifted === null) return
-  const slot = SLOT.play(ui.lifted)
-  ui.lifted = null
-  void game.act([slot])
+  send([SLOT.play(ui.lifted)])
 }
 
-function act(slots: number[]) {
+/** The action was made: nothing is lifted or picked any more. */
+function made(slots: number[]) {
+  ui.lifted = null
   ui.tray = []
-  if (view.value.phase === 'announcements' && slots.some((s) => s !== SLOT.done)) ui.said = true
-  void game.act(slots)
+  if (view.value.phase === 'announcements' && live.value.toAct === 0 && slots.some((s) => s !== SLOT.done)) ui.said = true
+}
+
+/**
+ * Sends the user's action. The coach may hold it: then the lifted card and
+ * the discard tray stay as they are (spec 026, criterion 13).
+ */
+function send(slots: number[]) {
+  if (!coached.value) {
+    ui.lifted = null
+    ui.tray = []
+    if (view.value.phase === 'announcements' && slots.some((s) => s !== SLOT.done)) ui.said = true
+    void game.act(slots)
+    return
+  }
+  void game.act(slots).then((done) => {
+    if (done) made(slots)
+  })
 }
 
 // A new turn in the round starts with nothing said.
@@ -267,11 +314,11 @@ function home() {
 </script>
 
 <template>
-  <div class="table" :class="{ beside: hint?.open }" data-test="table">
+  <div class="table" :class="{ beside: hint?.open || held?.why }" data-test="table">
     <header class="status on-navy" data-test="status-bar">
       <button type="button" class="icon" data-test="back" :aria-label="t('nav.back')" @click="leave">←</button>
       <span class="chip" data-test="contract-chip">{{ chip }}</span>
-      <span class="badge" data-test="mode-badge">{{ t('mode.play') }}</span>
+      <span class="badge" data-test="mode-badge">{{ modeName }}</span>
       <button type="button" class="score" data-test="score" @click="ui.sessionSheetOpen = true">
         {{ t('table.score', { score: signed(info.totals[0]) }) }}
       </button>
@@ -292,7 +339,7 @@ function home() {
               :legal="live.legal"
               :can-act="game.canAct"
               :marks="marks"
-              @packet="(s) => act([s])"
+              @packet="(s) => send([s])"
               @tap="game.clearPause()"
             />
             <SeatBox :seat="3" :view="view" :level="info.level" />
@@ -306,16 +353,30 @@ function home() {
             :signals="game.signals"
             @close="closeHint"
           />
+          <ExplainPanel
+            v-else-if="held?.why"
+            mode="hint"
+            status="ready"
+            :explanation="heldExplanation"
+            :signals="game.signals"
+            :own="heldSlots"
+            @close="closeHeldWhy"
+          />
         </div>
         <OpenHand v-if="openHand && (openHand.seat === 1 || openHand.seat === 3)" :seat="openHand.seat" :cards="openHand.cards" />
 
         <div class="shelf">
-          <div class="strip-row">
-            <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip">{{ strip }}</p>
+          <CoachBanner v-if="held" :text="bannerText" @back="takeBack" @play="playHeld" @why="showHeldWhy" />
+          <div v-else class="strip-row">
+            <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip" tabindex="-1">
+              {{ strip }}<span v-if="game.agreed" class="tick" data-test="coach-tick">{{ tick }}</span>
+            </p>
             <button v-if="hintState === 'ready'" type="button" class="namig" data-test="hint" @click="game.askHint()">{{ t('explain.hint') }}</button>
             <span v-else-if="hintState === 'loading'" class="namig-wait" data-test="hint-wait">{{ t('model.loading') }}</span>
           </div>
           <p v-if="game.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
+
+          <p v-if="coached && game.coachOff" class="line" data-test="coach-off">{{ t('coach.off') }}</p>
 
           <div class="user-marks">
             <span v-if="view.dealer === 0" class="mark" data-test="user-dealer">{{ t('table.dealer') }}</span>
@@ -348,7 +409,7 @@ function home() {
         :said="ui.said"
         :marks="marks"
         :extra-contracts="extraContracts"
-        @act="act"
+        @act="send"
         @untray="(c) => ui.tray.splice(ui.tray.indexOf(c), 1)"
         @play="playLifted"
         @last-trick="ui.lastTrickOpen = true"
@@ -387,6 +448,9 @@ function home() {
         :status="currentStatus"
         :tricks-played="view.tricks.length"
         :hints="info.hints"
+        :coached="currentCoached"
+        :grade-status="explainable ? gradeStatus : undefined"
+        :grades="grades"
         :explainable="explainable"
         @why="(k) => explainDecision(live.result!.record, k)"
       />
@@ -415,6 +479,9 @@ function home() {
         status="ready"
         :tricks-played="past.outcome.review.tricks.length"
         :hints="pastHints"
+        :coached="pastCoached"
+        :grade-status="explainable ? pastGradeStatus : undefined"
+        :grades="pastGrades"
         :explainable="explainable"
         @why="(k) => explainDecision(pastRecord, k)"
       />
@@ -434,6 +501,7 @@ function home() {
       :status="why.status"
       :explanation="why.explanation"
       :signals="game.signals"
+      :own="whyOwn"
       @close="closeWhy"
     />
 
@@ -612,6 +680,12 @@ function home() {
   padding: 8px 10px 0;
   font-size: var(--t-s);
   color: var(--on-navy-soft);
+}
+
+.tick {
+  margin-left: 6px;
+  color: var(--on-navy);
+  font-weight: 400;
 }
 
 /* The user's turn: gold and bold on navy (criterion 9). */

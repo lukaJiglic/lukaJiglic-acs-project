@@ -2,7 +2,9 @@
 <script setup lang="ts">
 import { route } from './lib/router'
 import HomeView from './views/HomeView.vue'
+import LearnView from './views/LearnView.vue'
 import PlayView from './views/PlayView.vue'
+import ReviewsView from './views/ReviewsView.vue'
 import RulesView from './views/RulesView.vue'
 import SettingsView from './views/SettingsView.vue'
 import { useGameStore } from './stores/game'
@@ -18,13 +20,18 @@ const sessionRules = computed(() => {
   if (game.live) return cleanValues(game.live.info.rules?.values ?? {})
   return game.resumable ? valuesOfText(game.resumable.rules) : undefined
 })
-/** The D98 note is about the agent: only for a session of the level net. */
-const sessionNet = computed(() => (game.live ? game.live.info.level === 'net' : game.level === 'net'))
+/** The D98 note is about the agent: for a session of the level net, and for a coached one (spec 026, reading 9). */
+const sessionNet = computed(() =>
+  game.live ? game.live.info.level === 'net' || !!game.live.info.coach : game.level === 'net' || game.resumable?.mode === 'coached',
+)
 </script>
 
 <template>
   <HomeView v-if="route === 'home'" />
-  <PlayView v-else-if="route === 'play'" />
+  <LearnView v-else-if="route === 'learn'" />
+  <PlayView v-else-if="route === 'coached'" key="coached" coached />
+  <ReviewsView v-else-if="route === 'reviews'" />
+  <PlayView v-else-if="route === 'play'" key="play" />
   <RulesView v-else-if="route === 'rules'" />
   <!-- Without a session (an ended one, a direct link) the screen shows the next session's rules. -->
   <RulesView v-else-if="route === 'sessionRules'" :session="sessionRules" :agent="sessionNet" />

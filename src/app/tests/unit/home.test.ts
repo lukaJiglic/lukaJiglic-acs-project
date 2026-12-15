@@ -30,12 +30,10 @@ describe('criterion 28: header, tiles and links', () => {
     const w = mountHome()
     const tiles = w.findAll('[data-test^=tile-]')
     expect(tiles.map((x) => x.attributes('data-test'))).toEqual(['tile-learn', 'tile-play', 'tile-adviser'])
-    for (const id of ['tile-learn', 'tile-adviser']) {
-      const tile = w.find(`[data-test=${id}]`)
-      expect(tile.attributes('aria-disabled')).toBe('true')
-      expect(tile.text()).toContain(t('common.soon'))
-    }
-    expect(w.find('[data-test=tile-play]').attributes('aria-disabled')).toBeUndefined()
+    const tile = w.find('[data-test=tile-adviser]')
+    expect(tile.attributes('aria-disabled')).toBe('true')
+    expect(tile.text()).toContain(t('common.soon'))
+    for (const id of ['tile-learn', 'tile-play']) expect(w.find(`[data-test=${id}]`).attributes('aria-disabled')).toBeUndefined()
   })
 
   it('each tile leads with a colour swatch', () => {
@@ -60,9 +58,15 @@ describe('criterion 28: header, tiles and links', () => {
     expect(window.location.hash).toBe('#/igra')
   })
 
-  it('a dimmed tile does nothing', async () => {
+  it('the Učenje tile opens the hub (spec 026, criterion 10)', async () => {
     const w = mountHome()
     await w.find('[data-test=tile-learn]').trigger('click')
+    expect(window.location.hash).toBe('#/ucenje')
+  })
+
+  it('a dimmed tile does nothing', async () => {
+    const w = mountHome()
+    await w.find('[data-test=tile-adviser]').trigger('click')
     expect(window.location.hash).toBe('')
   })
 })

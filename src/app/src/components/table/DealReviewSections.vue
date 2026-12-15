@@ -2,7 +2,8 @@
      announcements, the bidding, the talon, the tricks and the hands. Each
      section folds; all start folded (D b). Every line is a template (D16). -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject, nextTick, ref } from 'vue'
+import GradeMark from './GradeMark.vue'
 import WhyButton from './WhyButton.vue'
 import CardFace from '../CardFace.vue'
 import { cardLabel, sortHand } from '../../game/cards'
@@ -19,6 +20,7 @@ import {
   type BidLine,
   type KontraSaid,
 } from '../../game/review'
+import { GRADES_KEY } from '../../explain/grades'
 import { t, type Key } from '../../i18n'
 import type { DealReview } from '../../engine/types'
 
@@ -28,6 +30,40 @@ const props = defineProps<{
   explainable?: boolean
 }>()
 const emit = defineEmits<{ why: [decision: number] }>()
+
+const grades = inject(GRADES_KEY, null)
+/** A discard has one grade for all its cards (spec 026, reading 5). */
+const discardGrade = computed(() => {
+  for (const k of props.review.decisions.discards) {
+    const found = k === null ? undefined : grades?.value.get(k)
+    if (found) return found
+  }
+  return undefined
+})
+
+/**
+ * The user's graded decisions that no line of the round shows: "naprej"
+ * after an own announcement, or after another seat's (spec 026, criterion 20).
+ */
+const later = computed(() => {
+  const { events, silent } = props.review.decisions
+  return [...(grades?.value.values() ?? [])].filter(
+    (g) => g.phase === 'announcements' && !events.includes(g.decision) && !silent.some((s) => s.decision === g.decision),
+  )
+})
+
+/** Opens the section that holds a decision and brings it into view (spec 026, criterion 22). */
+const root = ref<HTMLElement | null>(null)
+async function reveal(decision: number) {
+  const at = root.value?.querySelector<HTMLElement>(`[data-decision="${decision}"]`)
+  const section = at?.closest('details')
+  if (!at || !section) return
+  section.open = true
+  await nextTick()
+  at.scrollIntoView?.({ block: 'center' })
+  at.focus({ preventScroll: true })
+}
+defineExpose({ reveal })
 
 const seatName = (s: number) => t(`seat.${s}` as Key)
 const SEP = ' · '
@@ -59,6 +95,7 @@ function bidText(l: BidLine): string {
 
 const kontraText = (k: KontraSaid) => t('review.kontraSaid', { level: t(`kontra.${k.level - 1}` as Key), seat: seatName(k.seat) })
 const silentText = (seat: number) => t('review.silent', { seat: seatName(seat) })
+const noMoreText = t('review.noMore', { seat: seatName(0) })
 const cardText = (seat: number, card: number) => `${seatName(seat)}, ${cardLabel(card)}`
 const announceText = (a: Announcement) => t('review.announcedBy', { bonus: t(`bonus.${a.bonus}` as Key), seat: seatName(a.seat) })
 /** The kontras on a target, each with its decision. */
@@ -77,7 +114,7 @@ function factText(a: Announcement): string {
 </script>
 
 <template>
-  <div class="review" data-test="review">
+  <div ref="root" class="review" data-test="review">
     <details data-test="sec-announcements">
       <summary>{{ t('review.announcements') }}</summary>
       <ul class="lines">
@@ -97,6 +134,10 @@ function factText(a: Announcement): string {
         <li v-for="s in explainable ? review.decisions.silent : []" :key="`silent-${s.seat}`" data-test="silent-row">
           {{ silentText(s.seat) }}
           <WhyButton v-if="explainable" :decision="s.decision" :what="silentText(s.seat)" @why="(k) => emit('why', k)" />
+        </li>
+        <li v-for="g in explainable ? later : []" :key="`later-${g.decision}`" data-test="later-row">
+          {{ noMoreText }}
+          <WhyButton :decision="g.decision" :what="noMoreText" @why="(k) => emit('why', k)" />
         </li>
       </ul>
     </details>
@@ -134,10 +175,10 @@ function factText(a: Announcement): string {
         </div>
       </div>
       <p v-if="review.discards.length" class="row" data-test="discards">
-        <span class="label">{{ t('review.discards') }}</span>
+        <span class="label">{{ t('review.discards') }}<GradeMark v-if="discardGrade" :verdict="discardGrade.verdict" /></span>
         <span class="cards"><span v-for="(c, i) in review.discards" :key="c" class="laid">
           <span class="mini"><CardFace :card="c" /></span>
-          <WhyButton v-if="explainable" :decision="review.decisions.discards[i]" :what="`${t('review.discards')}, ${cardLabel(c)}`" @why="(k) => emit('why', k)" />
+          <WhyButton v-if="explainable" :decision="review.decisions.discards[i]" ungraded :what="`${t('review.discards')}, ${cardLabel(c)}`" @why="(k) => emit('why', k)" />
         </span></span>
       </p>
       <p class="quiet" data-test="talon-to">{{ t(`review.talonTo.${review.talonTo}` as Key) }}</p>

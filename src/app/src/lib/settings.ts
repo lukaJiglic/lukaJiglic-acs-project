@@ -1,6 +1,7 @@
 // Settings in localStorage through VueUse (D58, criterion 52).
 import { useStorage } from '@vueuse/core'
 import { computed, type WritableComputedRef } from 'vue'
+import { DEFAULT_STRICTNESS, STRICTNESS, type Strictness } from '../explain/judge'
 import { DEFAULT_TEMPERATURE } from '../engine/protocol'
 import { SPEED_ORDER, type Speed } from './speed'
 
@@ -12,14 +13,17 @@ export interface Settings {
   everStarted: boolean
   /** The temperature step of the level Agent, T in hundredths (spec 032, criterion 29). */
   netTemperature: number
+  /** How strict the coach is in the next coached session (spec 026). */
+  strictness: Strictness
 }
 
 export const SETTINGS_KEY = 'tarok.settings'
-const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE }
+const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE, strictness: DEFAULT_STRICTNESS }
 
 /** A stored value of an older version falls back to the default. */
 function valid<K extends keyof Settings>(k: K, v: Settings[K]): Settings[K] {
   if (k === 'speed') return (SPEED_ORDER.includes(v as Speed) ? v : DEFAULTS.speed) as Settings[K]
+  if (k === 'strictness') return (STRICTNESS.includes(v as Strictness) ? v : DEFAULTS.strictness) as Settings[K]
   return typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k]
 }
 
@@ -41,5 +45,6 @@ export function useSettings(): SettingRefs {
     installHintDismissed: field('installHintDismissed'),
     everStarted: field('everStarted'),
     netTemperature: field('netTemperature'),
+    strictness: field('strictness'),
   }
 }

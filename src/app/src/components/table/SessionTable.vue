@@ -40,6 +40,11 @@ const radelciLabel = (n: number) => `${t('session.radelci')} ${n}`
           </td>
           <td v-for="s in [0, 1, 2, 3]" :key="s" class="num" :class="{ neg: row.entries[s] < 0 }">{{ signed(row.entries[s]) }}</td>
         </tr>
+        <!-- Spec 026, criterion 18: every deal of a coached session says so. -->
+        <tr v-if="info.coach" class="helped" data-test="row-coached">
+          <td></td>
+          <td colspan="4">{{ t('coach.deal', { n: row.stops ?? 0, m: row.takenBack ?? 0 }) }}</td>
+        </tr>
         <tr v-if="row.hints" class="helped" data-test="row-helped">
           <td></td>
           <td colspan="4">{{ t('explain.helpedCount', { n: row.hints }) }}</td>
