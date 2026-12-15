@@ -21,7 +21,7 @@ let db = 0
 afterEach(async () => {
   // Bot loops of the test may still be in flight; stop them, then free.
   const game = useGameStore()
-  game.stop()
+  game.leaveTable()
   // A step under way still ends with a save; it belongs to this test's storage.
   for (let i = 0; i < 2000 && (i < 5 || game.busy); i++) await new Promise((r) => setTimeout(r, 0))
   disposeWorkers()
@@ -439,62 +439,119 @@ describe('spec 032, criteria 28 and 29: the temperature steps', () => {
 })
 
 // The page can be left while the store waits for the engine or the storage.
-// The bots must not start then: nobody is at the table, and "Nadaljuj"
-// starts them again.
-describe('leaving the table while a step is under way', () => {
+// The bots must not start then: nobody is at the table. And they must never
+// stay silent while the user sits there.
+describe('leaving the table and coming back while a step is under way', () => {
+  type Game = ReturnType<typeof useGameStore>
   const botSteps = (w: InProcessWorker) => w.sent.filter((r) => r.kind === 'botStep').length
-  const quiet = async () => {
-    for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 0))
+  const quiet = async (n = 50) => {
+    for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0))
+  }
+  /** It is the user's turn or the deal is over, at the latest after a while. */
+  async function goesOn(game: Game) {
+    const done = () => !game.busy && !game.pause && !!game.live && (game.live.isOver || game.live.toAct === 0)
+    for (let i = 0; i < 400 && !done(); i++) {
+      if (game.pause) game.clearPause()
+      await new Promise((r) => setTimeout(r, 0))
+    }
+    return done()
   }
 
-  it('"Začni", then away at once: no bot plays; coming back goes on', async () => {
-    const { game, worker } = await ready()
-    // A seed at which a bot is first to act.
-    for (let i = 0; i < 40; i++) {
-      worker.sent.length = 0
-      const started = game.start('rules')
-      game.stop()
-      await started
-      await quiet()
-      expect(botSteps(worker)).toBe(0)
-      if (game.live!.toAct !== 0) break
-    }
-    expect(game.live!.toAct).not.toBe(0)
-    await game.resume()
-    await quiet()
-    expect(botSteps(worker)).toBeGreaterThan(0)
-  })
-
-  it('a move, then away at once: no bot answers', async () => {
+  it('a move, then away at once: no bot answers; back again, they do', async () => {
     const { game, worker } = await ready()
     await game.start('rules')
     await settle(game)
     for (let i = 0; i < 40 && !game.live!.isOver; i++) {
       worker.sent.length = 0
       const acted = game.act([game.live!.legal[0]])
-      game.stop()
+      game.leaveTable()
       await acted
       await quiet()
       expect(botSteps(worker)).toBe(0)
-      if (game.live!.toAct !== 0) return
+      const bots = game.live!.toAct !== 0
+      game.sit()
+      await game.resume()
+      expect(await goesOn(game)).toBe(true)
+      if (bots) {
+        expect(botSteps(worker)).toBeGreaterThan(0)
+        return
+      }
     }
     throw new Error('the user always stayed to act')
   })
 
-  it('"Nadaljuj", then away at once: no bot plays', async () => {
+  it('"Začni", then Home before the table is there: no bot plays', async () => {
     const { game, worker } = await ready()
-    for (let i = 0; i < 40 && (!game.live || game.live.toAct === 0); i++) {
-      const started = game.start('rules')
-      game.stop()
-      await started
+    let botsFirst = 0
+    for (let i = 0; i < 12; i++) {
+      worker.sent.length = 0
+      game.resumable = null // the setup sheet, not the session before
+      const w = mount(PlayView)
+      await flushPromises()
+      await w.find('[data-test=start]').trigger('click')
+      expect(game.live).toBe(null)
+      w.unmount()
       await quiet()
+      if (game.live!.toAct !== 0) botsFirst++
+      expect(botSteps(worker)).toBe(0)
+      game.close()
     }
-    expect(game.live!.toAct).not.toBe(0)
-    worker.sent.length = 0
-    const resumed = game.resume()
-    game.stop()
-    await resumed
-    await quiet()
-    expect(botSteps(worker)).toBe(0)
+    expect(botsFirst).toBeGreaterThan(0)
+  }, 20_000)
+
+  it('"Začni", Home and back before the table is there: the bots play', async () => {
+    const { game } = await ready()
+    for (let i = 0; i < 12; i++) {
+      game.resumable = null // the setup sheet, not the session before
+      const w = mount(PlayView)
+      await flushPromises()
+      await w.find('[data-test=start]').trigger('click')
+      expect(game.live).toBe(null)
+      w.unmount()
+      const back = mount(PlayView)
+      expect(await goesOn(game)).toBe(true)
+      back.unmount()
+      game.close()
+    }
+  }, 20_000)
+
+  it('back from Settings, a move before the engine has answered: the bots go on', async () => {
+    const { game } = await ready()
+    await game.start('rules')
+    await settle(game)
+    let w: ReturnType<typeof mount> | null = null
+    for (let i = 0; i < 12 && !game.live!.isOver; i++) {
+      w?.unmount()
+      w = mount(PlayView)
+      await game.act([game.live!.legal[0]])
+      expect(await goesOn(game)).toBe(true)
+    }
+    w?.unmount()
   })
+
+  it('a first bid while "Začni" still saves: the bots go on', async () => {
+    const store = idbStore(`net-slow-${db}`)
+    const slow = Object.create(store) as SessionStore
+    slow.saveCurrent = async (r) => {
+      await new Promise((f) => setTimeout(f, 30))
+      await store.saveCurrent(r)
+    }
+    setSessionStore(slow)
+    const { game, worker } = await ready()
+    const post = worker.postMessage.bind(worker)
+    worker.postMessage = (req) => void (req.kind === 'apply' ? setTimeout(() => post(req), 80) : post(req))
+    let first = 0
+    for (let i = 0; i < 8; i++) {
+      const started = game.start('rules')
+      while (!game.live) await new Promise((r) => setTimeout(r, 0))
+      if (game.live.toAct === 0) {
+        first++
+        await game.act([game.live.legal[0]])
+      }
+      await started
+      expect(await goesOn(game)).toBe(true)
+      game.close()
+    }
+    expect(first).toBeGreaterThan(0)
+  }, 20_000)
 })

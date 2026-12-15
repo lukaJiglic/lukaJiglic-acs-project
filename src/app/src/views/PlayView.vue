@@ -65,6 +65,7 @@ const stepPressed = (step: Step) => table.level === 'net' && chosen.value === st
 // Home, and after a reload of the table (criteria 29, 49). The Igra tile
 // opens the setup sheet.
 const direct = openedHere()
+game.sit()
 watch(
   () => game.initialised,
   (ready) => {
@@ -75,10 +76,9 @@ watch(
   { immediate: true },
 )
 
-// Leaving the page ends a "Nadaljuj" that still waits for the model.
-onBeforeUnmount(() => {
-  if (game.waitingModel) game.stop()
-})
+// Leaving the page stops the bots, also those of a "Začni" that is still
+// under way, and ends a "Nadaljuj" that waits for the model.
+onBeforeUnmount(() => game.leaveTable())
 
 async function start() {
   starting.value = true
