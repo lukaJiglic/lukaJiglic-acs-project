@@ -93,6 +93,17 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 65 — rare contracts, spec 037's check run, two points of spec 025 (asked 2026-12-15)
+
+The finding: the network plays ena and solo tri only. Spec 037's check run would give it under 0.1 tries of odprti berač in 1,000 updates, so it would learn nothing. The evidence and the draft fix are in `docs/specs/039-rare-contracts.md`.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Spec 039: teach the network the contracts it has dropped, berač first | (a) approve spec 039 with its open points A to E as recommended; (b) correct by number; (c) no, keep the network as it is | (a) | Berač is better than the network's bid on 1% of first bids, by 22.7 points. No run so far could find it. |
+| B | Spec 037's check run | (a) do not run it; odprti berač and barvni valat stay playable in the app, the network does not bid them, and the D98 note stays; (b) run it after spec 039's trial with guided bids for both; (c) run it as specified | (a) | Odprti berač loses 14.6 points on average when a good player holds all seats. (c) would teach nothing. (b) costs a second run; ask again if spec 039's trial works and time is left. Amends D267: the final agent would not bid the two contracts. |
+| C | Spec 025, the sentence P2 "Igralec je morda sam" | (a) drop it; (b) keep it | (a) | The network has no trained signal for it: the mean is between 1e-9 and 9e-9. |
+| D | Spec 025, the partner sentence P1 after a kontra | (a) leave out seats already shown as opponents; (b) show them as the network gives them | (a) | A seat that said kontra to the declarer cannot be the partner. The network's head still lists it. |
+
 ## Batch 64 — spec 037 part 1: the F4 block under the open hand (asked 2026-12-15, answered the same day: "I accept"; see D302)
 
 Found by criterion 4's test. After odprti berač's first trick the other seats see the declarer's hand. The engine puts those cards in F2 and F3 (the declarer certainly holds them; nobody else can). F4 ("card is unseen") still marks them. `docs/encoding.md` defines F4 as "not in own hand, not played, not shown". The card-location loss counts F4 cards; F5 (own highest card of a suit among the unseen) and F6 (unseen counts and points) read F4 too.
