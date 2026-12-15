@@ -1,6 +1,6 @@
 # 026 — Coached play and review grades
 
-Status: **approved** (2026-12-15, D306 to D308). In execution.
+Status: **built** 2026-12-15 (approved D306 to D308). Open: criterion 3 on the final agent, the phone check (`docs/manual-tests/026-coach.md`).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -153,7 +153,7 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 ### The whole
 
 25. A Playwright test in both browsers: start a coached deal, a planned bad move, the banner, "Zakaj?", "Vzemi nazaj", another move, the end of the deal, a grade in the review.
-26. `docs/manual-tests.md` gets a script for G15: one coached deal and one review, by hand on the phone.
+26. `docs/manual-tests/026-coach.md` is a script for G15: one coached deal and one review, by hand on the phone.
 27. All suites, `check:style`, the repo checks and a separate review pass. CI green. Screenshots at 390 × 800 go to the user.
 
 ## Open points (Batch 66)
@@ -182,3 +182,51 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 - `feat(app): coached play` (10 to 19).
 - `feat(app): grades in the deal review` (20 to 24).
 - `docs(spec): spec 026 done` (25 to 27).
+
+## Results
+
+### Criteria 1 to 3: the measurement in card play (2026-12-15)
+
+`tarok_train/coach_rates.py` repeats the three tables above from the record and adds the playouts in card play: `tarok-c1`, 400 decisions per group, 32 playouts per action. File: `models/tarok-c1/coach.json`.
+
+| Group in card play | Mean loss in points (95%) | Mean gap by Q | Passes |
+|---|---|---|---|
+| π 1% or more, gap 9 or more | 4.3 (1.5 to 7.4) | 11.4 | yes |
+| π 1% or more, gap 6 to 9 | 3.1 (1.1 to 5.6) | 7.1 | yes |
+| π under 1%, gap 9 or more | 32.5 (26.2 to 39.4) | 16.0 | yes |
+| π under 1%, gap under 9 | 4.1 (2.3 to 5.8) | 2.1 | yes |
+
+All four groups pass the rule of criterion 2. So the coach stops in card play as D201 says, and the grades show points there from a gap of 6 up.
+
+- **Three groups pass narrowly.** Their mean is 3.1 to 4.3 points, the limit was 3.
+- **In card play the number on the screen is too high for common moves.** A move with a gap of 9 or more costs 4.3 points on average, not 11.4. The word "približno" does not say this. An open question for the user.
+- **The 54 pairs of the first sample misled.** They gave 1.1 points for rare cards. The larger sample gives 4.1 and 32.5.
+- **Time:** the first 20 decisions took 194 s, start-up included; all 1,600 took 367 s.
+- Criterion 3 stays open: the script runs again on the final agent (D268). The group "gap 6 to 9" passes with 3.1 against a limit of 3, so it is then run with a second seed too.
+
+### Criteria 4 to 24: the app (2026-12-15)
+
+- **The engine:** `judge.rs` with `Session.judge` and `judgeRecord`; the session stores coached or not, the strictness, the stops and the moves taken back (format unchanged for older snapshots).
+- **The rules:** `src/app/src/explain/judge.ts` holds every number.
+- **The screens:** the hub `#/ucenje`, the coached setup and table `#/vodena-igra`, the list `#/pregledi`, the banner, the marks in the review, the head "Tvoje poteze" with "Ključni trenutki".
+- **Screenshots:** `docs/design/app-026/`, 390 × 800.
+
+Decided while building, each open to correction:
+
+1. In a discard every negative gap counts as 0 before the sum.
+2. "Najboljša" (gap under 3) shows no points. In card play a gap under 6 shows none either; it was not measured.
+3. In card play a rare move is at least "napaka" too (reading 3, as criterion 2 decided).
+4. A stop and a move taken back count once per decision.
+5. The banner uses the panel's verb: "Agent bi licitiral: ena." in the bidding, "Agent bi igral: …" in card play.
+6. A new strictness applies from the next coached session on.
+7. A coached session continues only under "Vodena igra", a plain one only under "Igra".
+8. The signs of the grades are ✓, +, ?!, ?, ??.
+9. Leaving the table while the coach thinks drops the move. The decision stays open.
+10. The mark at the top of the table says "Vodena", because "Vodena igra" pushed out the contract.
+
+11. Esc on the banner takes the move back.
+12. A coached session is continued with "Nadaljuj" on Home. The hub opens the setup sheet, as "Igra" does.
+
+The separate review found six faults, all fixed: graded "naprej" decisions without a line in the review; no note of D98 in a coached session with rule bots; no word about a failed model before the first move; a discard tray that could be changed under the banner; a wrong text in Settings; and a discard wrongly called forced under S14 b.
+
+The browser test found one fault that the unit tests had missed: "Vseeno igraj" did nothing, because the held move could not be sent to the worker. Fixed. The unit tests' worker now refuses the same messages as the browser's.

@@ -1,6 +1,6 @@
 # 025 — The explanation panel, layers 1 and 2
 
-Status: **approved** (2026-12-12, D284). All open points as recommended. **Built** on 2026-12-15 (Results). Open: the user's check on the phone (criterion 21) and Batch 65 C and D. Any check run is asked separately (D208).
+Status: **approved** (2026-12-12, D284). All open points as recommended. **Built** on 2026-12-15 (Results). Batch 65 C and D are answered as built (D305). Open: the user's check on the phone (criterion 21). Any check run is asked separately (D208).
 
 Tool and model: Claude Code, side session of the main session, claude-opus-5-5 (D152).
 
@@ -299,7 +299,7 @@ Not changed: an app version from before this spec refuses a stored session that 
 
 #### Choices made while building
 
-19. **P2 is left out and P1 leaves out seats that a kontra showed as opponents**, as proposed under "For the user". Both are asked in Batch 65 (C, D).
+19. **P2 is left out and P1 leaves out seats that a kontra showed as opponents**, as proposed under "For the user". Both are confirmed (D305).
 20. **Hints are counted per decision.** Asking twice at one decision counts once.
 21. **A discard of more than one card gets an extra line**, D1: "Ocene spodaj veljajo za prvo karto: …". The numbers belong to the first card only.
 22. **Layer 2 lists rare moves without a bar.** Criterion 27 says one bar per legal action; open point C says no number under 1%. The list follows C.

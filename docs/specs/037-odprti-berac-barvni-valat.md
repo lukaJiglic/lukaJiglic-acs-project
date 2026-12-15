@@ -1,6 +1,6 @@
 # 037 — odprti berač and barvni valat through training, bots and the app
 
-Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is answered: the engine stays, the encoding text is amended (D302). Part 2 (WASM and the app) built on 2026-12-15. Part 4 prepared, not run: its finding goes to Batch 65. Part 3 to come.
+Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Parts 1 and 2 built, part 4 not run** (D304): part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is answered: the engine stays, the encoding text is amended (D302). Part 2 (WASM and the app) built on 2026-12-15. Part 4 is prepared and is not run (D304): both contracts stay playable, the network does not bid them, the note of D98 stays. Part 3 to come.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
