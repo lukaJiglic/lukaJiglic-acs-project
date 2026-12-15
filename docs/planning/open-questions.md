@@ -76,6 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. **Open: Batch 68 (berač, the final agent) and Batch 67 (specs 028 and 029).**
 
 ## Clarifications
 
@@ -92,6 +93,20 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 68 — berač once more, and the way to the final agent (asked 2026-12-15, open)
+
+What the two runs of D309 showed (spec 039, Results, parts 3 and 4):
+
+- The network learned to bid berač in 35 updates and lost it again. The likely cause is in the loss. A replacement passes its first test, on gradients alone. A replay test decides before any long run.
+- Run 2's checkpoint 300 has 600 more updates than `toggles-check`. Head to head no difference shows: +0.02 points per deal (−0.23 to +0.28). Against the rule bot, on the same deals, it scores +6.61 and `toggles-check` +5.68.
+
+| Item | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Approve part 5 of spec 039 (criteria 19 to 25)? | (a) approve; (b) correct by number; (c) train the bid on played-out values as labels instead; (d) leave berač out of the final agent | (a) | The likely fault is found and the fix is small. Note criterion 25: it asks for a quarter fewer missed berač bids, where criterion 12 asked for half. The most berač can bring is about 0.24 points per first bid. (c) needs a new tool and more time before 5 Jan. It is the next step if (a) fails. |
+| B | The yes for training (D208) | (a) the replay test of criterion 23 (180 updates on copies), and the run of 1,000 updates (about 2 h) if the test passes; (b) the replay test only; (c) no | (a) | The test is about a fifth of the run's length and can stop the run before it starts. |
+| C | What the final agent is built from (D267, freeze 5 Jan) | (a) the line of fine-tunes: from `toggles-check`, from run 2's checkpoint 300, or from run 3 if it succeeds, one more run with a falling learning rate, with its own plan and yes; (b) from scratch with suit symmetry; (c) `toggles-check` as it is | (a) | The two latest runs from scratch lost to `tarok-c2` (spec 034: −4.8 and −5.8 points per deal). 600 more updates of fine-tuning, with guided bids in them, gained 0.93 points against the rule bot and nothing measurable head to head. A falling rate is a common remedy for a plateau. It is untested on a fine-tune here, and both losing runs from scratch used one (D235). The run's plan picks the starting checkpoint. (c) stays as the fallback. |
+| D | Release `toggles-check` as `tarok-c4`, in `models/` only? | (a) yes; (b) not now | (a) | It beats `tarok-c3` by +1.05 points per deal, with no loss under any preset. Run 2's checkpoint 300 is level with it head to head, but it was measured under the Default only. Its `MODEL.md` names the missed probe condition (spec 036, criterion 30). The app changes only with the final agent. |
 
 ## Batch 67 — specs 028 and 029, and one point of spec 026 (asked 2026-12-15, open)
 

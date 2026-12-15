@@ -12,6 +12,25 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)
+
+**Done:**
+- Batches 65 and 66 answered (D303 to D308). Two training runs approved (D309).
+- Spec 039 parts 1 and 2: the hand score, `new_action_value` for any bid, and guided bids in the trainer.
+- Run log, run 1: `rare-berac-transformer-20261215-2045-transformer`, config `rare-berac.toml`, from `toggles-check`'s checkpoint 1,000, commit `b7a9e46`. Hypothesis: criterion 9 of spec 039. **Stopped at update 300** by criterion 10. Review: the check read a number with a standard error of about 23 points. The warm-up had worked: the advantage at the guided bid went from −27 to +35 points.
+- Fixed: the log and the checks read the advantage and the bid's own probability. New tool `tarok_train.guided_advantage`.
+- Run log, run 2: `rare-berac-2-20261215-2154-transformer`, config `rare-berac-2.toml`, from run 1's checkpoint 300, commit `68e3426`. Hypothesis: criterion 18. **Stopped at update 300** by criterion 17. The bid rose from 4e-7 to 60% in 59 updates, then fell in several steps to about 1e-39.
+- Likely cause, found by a separate review and supported by a measurement on gradients: the clipped loss takes a rising rare bid down and never repairs a fall. A replacement is drafted (spec 039, part 5; Batch 68).
+- Spec 026 built: coached play, the grades in the review, the hub "Učenje" and the list "Pregledi". A separate review found six faults and the browser test one more; all fixed.
+- Drafts of specs 028 (lessons and rule cards) and 029 (the adviser), both corrected after a separate review; Batch 67.
+**Measurements:**
+- The coach in card play, 1,600 decisions of `tarok-c1`: a common move with a gap of 9 or more costs 4.3 points on average (1.5 to 7.4). The app shows about 11.
+- Run 2's checkpoint 300 against the base, 10,000 deals × 8 seatings: +0.02 points per deal (−0.23 to +0.28). Against `rule-v0`: +6.61 (+6.33 to +6.90), the base +5.68 on the same deals.
+- Berač by hand score (run 1's checkpoint 300): 58% won from 1 above the threshold, 48% from 0 to 1, 27% more than 2 below.
+- Tests: the app 410 unit and 110 browser tests; `test_spec039.py` 34.
+**Broken:** the network bids no berač. One CI run failed on a race in a browser test (it read the grades too early); the test is fixed.
+**Next:** Batch 68, then Batch 67. The phone checks of specs 025 and 026.
+
 ## 2026-12-15 — spec 037 part 2, spec 025, the evaluation of spec 036's check run (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12j)
 
 **Done:**
