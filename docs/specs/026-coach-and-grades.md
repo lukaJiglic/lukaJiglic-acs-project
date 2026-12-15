@@ -1,6 +1,6 @@
 # 026 — Coached play and review grades
 
-Status: **draft** (2026-12-15), corrected after a separate review pass. Nothing is built before the user approves the acceptance criteria (D70, D73). The open points are Batch 66.
+Status: **approved** (2026-12-15, D306 to D308). In execution.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 

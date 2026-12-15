@@ -1,6 +1,6 @@
 # 039 — Training the contracts the network has dropped
 
-Status: **draft** (2026-12-15). Not approved; asked as Batch 65. No training run is started by this spec without its own yes (D208).
+Status: **approved** (2026-12-15, D303). In execution. The trial run has its yes (D309).
 
 Tool and model: Claude Code, main session, claude-opus-5-5.
 

@@ -93,7 +93,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 66 — spec 026, the coach and the grades (asked 2026-12-15)
+## Batch 66 — spec 026, the coach and the grades (asked 2026-12-15, answered the same day: "I accept all"; see D306 to D308)
 
 The draft is `docs/specs/026-coach-and-grades.md`. One finding touches a decision. D201 says a move with π under 1% is always flagged. Before the first card such moves are expensive (+17 to +331 points). In card play 54 pairs show no loss: +1 (−6 to +8). That is too few to decide, so item B asks to measure first.
 
@@ -107,7 +107,7 @@ The draft is `docs/specs/026-coach-and-grades.md`. One finding touches a decisio
 | F | The labels: najboljša, dobra, netočnost, napaka, groba napaka | (a) as drafted; (b) correct | (a) | D95 leaves the words to the user. |
 | G | Spec 039's GPU trial and this spec at the same time? | (a) yes; (b) one after the other | (a) | They share no files. Criterion 1 runs on the CPU, so it slows the trial a little. |
 
-## Batch 65 — rare contracts, spec 037's check run, two points of spec 025 (asked 2026-12-15)
+## Batch 65 — rare contracts, spec 037's check run, two points of spec 025 (asked 2026-12-15, answered the same day: "I accept all"; see D303 to D305)
 
 The finding: the network plays ena and solo tri only. Spec 037's check run would give it under 0.1 tries of odprti berač in 1,000 updates, so it would learn nothing. The evidence and the draft fix are in `docs/specs/039-rare-contracts.md`.
 
