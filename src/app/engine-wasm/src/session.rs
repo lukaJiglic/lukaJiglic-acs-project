@@ -12,8 +12,9 @@ use tarok_bots::net::MAX_TEMPERATURE_HUNDREDTHS;
 use tarok_engine::{Rules, Seat};
 
 use crate::explain::Explanation;
+use crate::judge::Judgement;
 use crate::seeds::first_dealer;
-use crate::table::{BotMove, Level, Net, Table, TableError};
+use crate::table::{BotMove, Level, Net, Table, TableError, USER};
 
 /// −70 for each radelc left at the end of a session (D88).
 pub const RADELC_LEFT: i32 = -70;
@@ -86,6 +87,33 @@ pub struct DealRow {
     /// writes as before spec 025.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hints: Vec<u32>,
+    /// Coached play (spec 026, criterion 18): the decisions at which the
+    /// coach stopped the user, and those of them where the user took the
+    /// move back. Left out when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stops: Vec<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taken_back: Vec<u32>,
+}
+
+/// How strict the coach is (spec 026). The points behind it are in the app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Strictness {
+    Mild,
+    Medium,
+    Strict,
+}
+
+impl Strictness {
+    pub fn from_name(name: &str) -> Option<Strictness> {
+        match name {
+            "mild" => Some(Strictness::Mild),
+            "medium" => Some(Strictness::Medium),
+            "strict" => Some(Strictness::Strict),
+            _ => None,
+        }
+    }
 }
 
 /// The end of a session.
@@ -127,6 +155,8 @@ pub enum SessionError {
     },
     /// A temperature above 10 (spec 032, criterion 23).
     Temperature(u16),
+    /// The session is not coached, or the coach did not stop here (spec 026).
+    NoStop,
 }
 
 impl fmt::Display for SessionError {
@@ -153,6 +183,7 @@ impl fmt::Display for SessionError {
                 "a session of model {} ({}) does not resume with model {} ({})",
                 found.name, found.sha256, loaded.name, loaded.sha256
             ),
+            SessionError::NoStop => write!(f, "the coach did not stop at this decision"),
             SessionError::Temperature(t) => write!(
                 f,
                 "temperature {t} hundredths is above {MAX_TEMPERATURE_HUNDREDTHS}"
@@ -173,6 +204,11 @@ pub struct CurrentDeal {
     /// As [`DealRow::hints`], for the deal in play.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hints: Vec<u32>,
+    /// As [`DealRow::stops`] and [`DealRow::taken_back`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stops: Vec<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taken_back: Vec<u32>,
 }
 
 /// What is stored after every action (criterion 52). It holds the seed
@@ -201,6 +237,10 @@ pub struct Snapshot {
     /// hold it, are sessions under the Default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rules: Option<String>,
+    /// A coached session ("Vodena igra") and its strictness (spec 026,
+    /// criterion 18). Left out in the other sessions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coach: Option<Strictness>,
 }
 
 impl Snapshot {
@@ -227,6 +267,11 @@ pub struct Session {
     table: Table,
     /// The decisions of the current deal with a hint, rising.
     hints: Vec<u32>,
+    /// Coached play: its strictness, and the current deal's stops and moves
+    /// taken back, by decision, rising.
+    coach: Option<Strictness>,
+    stops: Vec<u32>,
+    taken_back: Vec<u32>,
     ended: Option<Settlement>,
 }
 
@@ -297,6 +342,9 @@ impl Session {
             rows: Vec::new(),
             table,
             hints: Vec::new(),
+            coach: None,
+            stops: Vec::new(),
+            taken_back: Vec::new(),
             ended: None,
         })
     }
@@ -359,6 +407,8 @@ impl Session {
                 declarer: result.declarer,
                 record: result.record,
                 hints: self.hints.clone(),
+                stops: self.stops.clone(),
+                taken_back: self.taken_back.clone(),
             });
         }
     }
@@ -436,9 +486,75 @@ impl Session {
             .map_err(SessionError::Table)
     }
 
+    /// What `model` says about the user's intended action, or a whole
+    /// discard set (spec 026, criterion 4). Refused as `explain` is, and for
+    /// an illegal action or set. Not a hint: nothing is counted and the
+    /// snapshot stays the same.
+    pub fn judge(&mut self, model: &Arc<Model>, slots: &[u16]) -> Result<Judgement, SessionError> {
+        if self.ended.is_some() {
+            return Err(SessionError::Ended);
+        }
+        self.table.judge(model, slots).map_err(SessionError::Table)
+    }
+
     /// The decisions of the current deal at which a hint was asked.
     pub fn hints(&self) -> &[u32] {
         &self.hints
+    }
+
+    /// Makes the session a coached one, for all its deals.
+    pub fn set_coach(&mut self, strictness: Strictness) {
+        self.coach = Some(strictness);
+    }
+
+    pub fn coach(&self) -> Option<Strictness> {
+        self.coach
+    }
+
+    /// The coach stopped the user's action at this decision. Counted once
+    /// per decision, so a stop seen again after a reload is still one.
+    pub fn note_stop(&mut self) -> Result<(), SessionError> {
+        let k = self.coached_decision()?;
+        if self.stops.last() != Some(&k) {
+            self.stops.push(k);
+        }
+        Ok(())
+    }
+
+    /// The user took the stopped action back. Counted once per decision.
+    pub fn note_taken_back(&mut self) -> Result<(), SessionError> {
+        let k = self.coached_decision()?;
+        if self.stops.last() != Some(&k) {
+            return Err(SessionError::NoStop);
+        }
+        if self.taken_back.last() != Some(&k) {
+            self.taken_back.push(k);
+        }
+        Ok(())
+    }
+
+    /// The user's decision in a coached session.
+    fn coached_decision(&self) -> Result<u32, SessionError> {
+        if self.ended.is_some() {
+            return Err(SessionError::Ended);
+        }
+        if self.coach.is_none() {
+            return Err(SessionError::NoStop);
+        }
+        match self.table.to_act() {
+            None => Err(SessionError::Table(TableError::Over)),
+            Some(USER) => Ok(self.table.actions().len() as u32),
+            Some(_) => Err(SessionError::Table(TableError::NotYourTurn)),
+        }
+    }
+
+    /// The coach's stops in the current deal, and the moves taken back.
+    pub fn stops(&self) -> &[u32] {
+        &self.stops
+    }
+
+    pub fn taken_back(&self) -> &[u32] {
+        &self.taken_back
     }
 
     /// "Naslednja igra": books the finished deal and deals the next one.
@@ -464,6 +580,8 @@ impl Session {
         )
         .expect("the session holds the model its level needs");
         self.hints.clear();
+        self.stops.clear();
+        self.taken_back.clear();
         Ok(())
     }
 
@@ -510,11 +628,14 @@ impl Session {
                 radelci: self.table.radelci(),
                 actions: self.table.actions(),
                 hints: self.hints.clone(),
+                stops: self.stops.clone(),
+                taken_back: self.taken_back.clone(),
             },
             ended: self.ended,
             model: self.model.as_ref().map(LoadedModel::reference),
             temperature: self.temperature,
             rules: (!default).then(|| self.rules.to_string()),
+            coach: self.coach,
         }
     }
 
@@ -638,6 +759,9 @@ impl Session {
             rows: s.rows.clone(),
             table,
             hints: s.current.hints.clone(),
+            coach: s.coach,
+            stops: s.current.stops.clone(),
+            taken_back: s.current.taken_back.clone(),
             ended: s.ended,
         })
     }

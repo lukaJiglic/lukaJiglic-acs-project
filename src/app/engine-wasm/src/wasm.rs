@@ -11,7 +11,7 @@ use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
 use wasm_bindgen::prelude::*;
 
 use crate::agent::{self, OUTPUT_LEN};
-use crate::session::{LoadedModel, Session, Snapshot};
+use crate::session::{LoadedModel, Session, Snapshot, Strictness};
 use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table};
 
 fn err(e: impl std::fmt::Display) -> JsError {
@@ -167,6 +167,17 @@ pub fn explain_record(
         .map_err(err)
 }
 
+/// What `model` says about every decision of `seat` in a finished deal, as a
+/// JSON list in the order of play (spec 026, criterion 6). A discard set is
+/// one entry. A record that does not replay is an error, as in `review`.
+#[wasm_bindgen(js_name = judgeRecord)]
+pub fn judge_record(model: &WasmModel, record: &str, seat_in: f64) -> Result<String, JsError> {
+    let index = whole(seat_in, 3, "seat")? as usize;
+    crate::judge::judge_record(&model.inner, record, Seat::ALL[index])
+        .map(|list| json(&list))
+        .map_err(err)
+}
+
 /// The version of this binding crate.
 #[wasm_bindgen(js_name = bindingVersion)]
 pub fn binding_version() -> String {
@@ -198,6 +209,11 @@ struct SessionInfo<'a> {
     temperature: Option<u16>,
     /// The number of hints asked in the current deal (spec 025, criterion 20).
     hints: usize,
+    /// A coached session's strictness (spec 026, criterion 18), and the
+    /// current deal's numbers of stops and of moves taken back.
+    coach: Option<Strictness>,
+    stops: usize,
+    taken_back: usize,
 }
 
 #[derive(Serialize)]
@@ -209,6 +225,8 @@ struct RowInfo<'a> {
     contract: Option<u8>,
     declarer: Option<u8>,
     hints: usize,
+    stops: usize,
+    taken_back: usize,
 }
 
 #[wasm_bindgen(js_class = Session)]
@@ -317,6 +335,38 @@ impl WasmSession {
             .map_err(err)
     }
 
+    /// What `model` says about the user's intended action, or a whole discard
+    /// set, as JSON (spec 026, criterion 4). Nothing is made and no hint is
+    /// counted. An illegal action or set throws.
+    pub fn judge(&mut self, model: &WasmModel, slots: &[u16]) -> Result<String, JsError> {
+        self.inner
+            .judge(&model.inner, slots)
+            .map(|j| j.to_json())
+            .map_err(err)
+    }
+
+    /// Makes the session a coached one: `mild`, `medium` or `strict` (spec
+    /// 026, criterion 18).
+    #[wasm_bindgen(js_name = setCoach)]
+    pub fn set_coach(&mut self, strictness: &str) -> Result<(), JsError> {
+        let s = Strictness::from_name(strictness)
+            .ok_or_else(|| err(format!("unknown strictness {strictness}")))?;
+        self.inner.set_coach(s);
+        Ok(())
+    }
+
+    /// The coach stopped the user's action at this decision.
+    #[wasm_bindgen(js_name = noteStop)]
+    pub fn note_stop(&mut self) -> Result<(), JsError> {
+        self.inner.note_stop().map_err(err)
+    }
+
+    /// The user took the stopped action back.
+    #[wasm_bindgen(js_name = noteTakenBack)]
+    pub fn note_taken_back(&mut self) -> Result<(), JsError> {
+        self.inner.note_taken_back().map_err(err)
+    }
+
     /// Prepares the hint at the user's decision (spec 025, criterion 21):
     /// the model reads the deal so far. No hint is counted.
     pub fn warm(&mut self, model: &WasmModel) -> Result<(), JsError> {
@@ -361,6 +411,8 @@ impl WasmSession {
                     contract: r.contract,
                     declarer: r.declarer,
                     hints: r.hints.len(),
+                    stops: r.stops.len(),
+                    taken_back: r.taken_back.len(),
                 })
                 .collect(),
             ended: s.settlement(),
@@ -368,6 +420,9 @@ impl WasmSession {
             temperature: s.temperature(),
             rules: rules_info(s.rules()),
             hints: s.hints().len(),
+            coach: s.coach(),
+            stops: s.stops().len(),
+            taken_back: s.taken_back().len(),
         })
     }
 

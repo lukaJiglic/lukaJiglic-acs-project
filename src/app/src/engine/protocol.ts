@@ -1,5 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
+import type { Strictness } from '../explain/judge'
 import type { ModelRules } from '../lib/rules'
 import type { ModelSignals } from '../model/signals'
 import type { Level } from '../stores/table'
@@ -12,8 +13,9 @@ export type RequestBody =
    * without it the strongest step, T = 0 (D219). Other levels ignore it.
    * `rules`: the text form or a preset name; without it the Default (spec
    * 036, criterion 21). The session keeps them for all its deals.
+   * `coach`: a coached session with this strictness (spec 026).
    */
-  | { kind: 'start'; seed: string; level: Level; temperature?: number; rules?: string }
+  | { kind: 'start'; seed: string; level: Level; temperature?: number; rules?: string; coach?: Strictness }
   | { kind: 'restore'; snapshot: string }
   | { kind: 'state' }
   | { kind: 'apply'; slots: number[] }
@@ -30,6 +32,16 @@ export type RequestBody =
    * model. The level of the session does not matter.
    */
   | { kind: 'explain' }
+  /**
+   * What the network says about the user's intended action, or a whole
+   * discard set, as a `Judgement` (spec 026). Nothing is made and no hint is
+   * counted. Refused like `explain`, and for an illegal action or set.
+   */
+  | { kind: 'judge'; slots: number[] }
+  /** The same for every decision of `seat` in a finished deal: a list of `Judgement`. */
+  | { kind: 'judgeRecord'; record: string; seat: number }
+  /** The coach stopped the user here, or the user took the move back (spec 026, criterion 18). */
+  | { kind: 'coachNote'; what: 'stop' | 'takenBack' }
   /** Prepares the next `explain` at the user's decision. Counts no hint; answers null. */
   | { kind: 'warm' }
   /**

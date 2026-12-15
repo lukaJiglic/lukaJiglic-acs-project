@@ -10,6 +10,7 @@ use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot, SeatAgent};
 use tarok_engine::{Action, Bonus, Deal, Game, Phase, Rules, Seat, Target, record::Record};
 
 use crate::explain::{Explanation, USER_LEVEL, explain_game};
+use crate::judge::{Judgement, judge_game};
 use crate::seeds::deal_seed;
 use crate::view::UserView;
 
@@ -443,6 +444,27 @@ impl Table {
     /// there (spec 025, criteria 4 and 6). Refused when the user is not to
     /// act. The game does not change.
     pub fn explain(&mut self, model: &Arc<Model>) -> Result<Explanation, TableError> {
+        self.with_seat(model, |agent, game, k| {
+            explain_game(model, agent, game, k, Some(USER_LEVEL))
+        })
+    }
+
+    /// What `model` says about `slots`, before the user makes them: one
+    /// action, or a whole discard set (spec 026, criterion 4). Refused as
+    /// `explain` is, and for an illegal action or set. The game does not
+    /// change.
+    pub fn judge(&mut self, model: &Arc<Model>, slots: &[u16]) -> Result<Judgement, TableError> {
+        self.with_seat(model, |agent, game, k| {
+            judge_game(model, agent, game, k, Some(USER_LEVEL), slots)
+        })
+    }
+
+    /// Asks the user's seat of `model`, whose cache the table keeps.
+    fn with_seat<T>(
+        &mut self,
+        model: &Arc<Model>,
+        ask: impl FnOnce(&mut SeatAgent, &Game, usize) -> Result<T, TableError>,
+    ) -> Result<T, TableError> {
         match self.to_act() {
             None => return Err(TableError::Over),
             Some(USER) => {}
@@ -453,15 +475,9 @@ impl Table {
             Some((of, agent)) if Arc::ptr_eq(&of, model) => agent,
             _ => model.new_seat(),
         };
-        let e = explain_game(
-            model,
-            &mut agent,
-            &self.game,
-            self.actions.len(),
-            Some(USER_LEVEL),
-        )?;
+        let answer = ask(&mut agent, &self.game, self.actions.len())?;
         self.hints = Some((Arc::clone(model), agent));
-        Ok(e)
+        Ok(answer)
     }
 
     /// Every action of the deal so far, as slots.

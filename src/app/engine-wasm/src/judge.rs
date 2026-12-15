@@ -1,0 +1,228 @@
+//! What the network says about an action before it is made, and about every
+//! decision of one seat in a finished deal (spec 026, criteria 4 to 7): the
+//! JSON of the coach and of the grades. No threshold and no text: the rules
+//! are in the app (`src/explain/judge.ts`).
+//!
+//! The information rule (D94): everything is read through [`explain_game`]
+//! and [`answer`], so from the view of the seat that decides.
+
+use serde::Serialize;
+use tarok_bots::{Model, SeatAgent};
+use tarok_engine::{Action, Deal, Game, Phase, Seat};
+
+use crate::explain::{
+    ActionView, Explanation, USER_LEVEL, action_views, answer, explain_game, view_of,
+};
+use crate::review::{ReviewError, replayed};
+use crate::table::{TableError, USER};
+
+/// One action against the network's own. A discard set has one step per card.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Step {
+    pub slot: u16,
+    pub pi: f64,
+    /// The estimated result after the action, in relative points.
+    pub q: f64,
+    /// See [`ActionView::choosable`].
+    pub choosable: bool,
+    /// What the network does at this step.
+    pub choice: u16,
+    pub choice_q: f64,
+}
+
+/// The JSON of `judge`, and one entry of `judgeRecord`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Judgement {
+    /// The decision, as `explain` gives it: "Zakaj?" opens the panel with
+    /// it. `taken` is the slot of the first step.
+    pub explanation: Explanation,
+    /// One step. For a discard set one per card, the most likely card first,
+    /// each after the ones before it (reading 5).
+    pub steps: Vec<Step>,
+    /// Discard phase: the cards the network would lay away, rising.
+    pub own_set: Option<Vec<u8>>,
+    /// Announcements: the network says the same later in this turn (reading
+    /// 6). Always false for "naprej".
+    pub same_later: bool,
+}
+
+impl Judgement {
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).expect("a judgement serialises")
+    }
+}
+
+fn step(actions: &[ActionView], choice: u16, slot: u16) -> Result<Step, TableError> {
+    let find = |s: u16| actions.iter().find(|a| a.slot == s);
+    let it = find(slot).ok_or(TableError::Illegal { slot })?;
+    Ok(Step {
+        slot,
+        pi: it.pi,
+        q: it.q,
+        choosable: it.choosable,
+        choice,
+        choice_q: find(choice).expect("the choice is legal").q,
+    })
+}
+
+/// The most likely of `slots` that is legal now; the lower slot in a tie.
+fn likeliest(actions: &[ActionView], slots: &[u16]) -> Option<u16> {
+    let mut best: Option<&ActionView> = None;
+    for a in actions.iter().filter(|a| slots.contains(&a.slot)) {
+        if best.is_none_or(|b| a.pi > b.pi) {
+            best = Some(a);
+        }
+    }
+    best.map(|a| a.slot)
+}
+
+/// The steps of a whole discard set, on a copy of the game.
+fn discard_steps(
+    model: &Model,
+    agent: &mut SeatAgent,
+    game: &Game,
+    first: &Explanation,
+    slots: &[u16],
+) -> Result<Vec<Step>, TableError> {
+    let mut left = slots.to_vec();
+    let mut copy = game.clone();
+    let mut now = (first.actions.clone(), first.choice);
+    let mut steps = Vec::with_capacity(slots.len());
+    loop {
+        let slot = likeliest(&now.0, &left).ok_or(TableError::Illegal { slot: left[0] })?;
+        steps.push(step(&now.0, now.1, slot)?);
+        // One card only: a card named twice stays and is illegal next time.
+        left.swap_remove(left.iter().position(|&s| s == slot).expect("taken from it"));
+        copy.apply(Action::from_slot(usize::from(slot)).expect("a legal slot"))
+            .expect("the step is legal");
+        if left.is_empty() {
+            return Ok(steps);
+        }
+        if copy.phase() != Phase::Discard {
+            return Err(TableError::Illegal { slot: left[0] });
+        }
+        let view = view_of(&copy)?;
+        let answered = answer(model, agent, &view)?;
+        now = (
+            action_views(&view, &answered),
+            answered.most_likely().slot() as u16,
+        );
+    }
+}
+
+/// True if the network, left to itself, takes `wanted` later in this turn.
+fn says_later(
+    model: &Model,
+    agent: &mut SeatAgent,
+    game: &Game,
+    choice: u16,
+    wanted: u16,
+) -> Result<bool, TableError> {
+    let seat = game.to_act();
+    let mut copy = game.clone();
+    let mut slot = choice;
+    loop {
+        let action = Action::from_slot(usize::from(slot)).expect("a legal slot");
+        copy.apply(action).expect("the choice is legal");
+        if action == Action::Done || copy.to_act() != seat || copy.phase() != game.phase() {
+            return Ok(false);
+        }
+        slot = answer(model, agent, &view_of(&copy)?)?.most_likely().slot() as u16;
+        if slot == wanted {
+            return Ok(true);
+        }
+    }
+}
+
+/// What the network says about `slots` at the decision that `game` waits
+/// for: one action, or all the discards still to make, in any order. An
+/// illegal action or set is refused. The game does not change, and `agent`
+/// keeps the tokens of the real game only. After an error the cache must be
+/// thrown away.
+pub fn judge_game(
+    model: &Model,
+    agent: &mut SeatAgent,
+    game: &Game,
+    decision: usize,
+    level: Option<&'static str>,
+    slots: &[u16],
+) -> Result<Judgement, TableError> {
+    let mut explanation = explain_game(model, agent, game, decision, level)?;
+    let own_set = explanation.discard_chain.as_ref().map(|chain| {
+        let mut cards: Vec<u8> = chain.iter().map(|link| link.card).collect();
+        cards.sort_unstable();
+        cards
+    });
+    let wanted = own_set.as_ref().map_or(1, Vec::len);
+    if slots.len() != wanted {
+        let slot = slots.last().copied().unwrap_or(u16::MAX);
+        return Err(TableError::Illegal { slot });
+    }
+    let real = agent.len();
+    let steps = if own_set.is_some() {
+        discard_steps(model, agent, game, &explanation, slots)?
+    } else {
+        vec![step(&explanation.actions, explanation.choice, slots[0])?]
+    };
+    let same_later = game.phase() == Phase::Announcements
+        && slots[0] != explanation.choice
+        && Action::from_slot(usize::from(slots[0])) != Some(Action::Done)
+        && says_later(model, agent, game, explanation.choice, slots[0])?;
+    agent.truncate(real);
+    explanation.taken = Some(steps[0].slot);
+    Ok(Judgement {
+        explanation,
+        steps,
+        own_set,
+        same_later,
+    })
+}
+
+/// The judgements of every decision that `seat` took in the finished deal
+/// in `record`, in order (criterion 6). A discard set is one entry, at its
+/// first card. The record is refused as the review refuses it.
+pub fn judge_record(
+    model: &Model,
+    record: &str,
+    seat: Seat,
+) -> Result<Vec<Judgement>, ReviewError> {
+    let (game, seed) = replayed(record)?;
+    let public = game.public();
+    let mut at = Game::with_rules(
+        &Deal::from_seed(seed),
+        public.dealer(),
+        public.radelci(),
+        public.rules(),
+    );
+    let actions: Vec<Action> = game.full().actions().collect();
+    let mut agent = model.new_seat();
+    let level = (seat == USER).then_some(USER_LEVEL);
+    let mut out = Vec::new();
+    let mut k = 0;
+    while k < actions.len() {
+        let mut taken = 1;
+        if at.to_act() == Some(seat) {
+            if at.phase() == Phase::Discard {
+                taken = actions[k..]
+                    .iter()
+                    .take_while(|a| matches!(a, Action::Discard(_)))
+                    .count();
+            }
+            let slots: Vec<u16> = actions[k..k + taken]
+                .iter()
+                .map(|a| a.slot() as u16)
+                .collect();
+            out.push(
+                judge_game(model, &mut agent, &at, k, level, &slots)
+                    .map_err(|e| ReviewError(e.to_string()))?,
+            );
+        }
+        for &action in &actions[k..k + taken] {
+            at.apply(action).expect("the record replays");
+        }
+        k += taken;
+    }
+    Ok(out)
+}

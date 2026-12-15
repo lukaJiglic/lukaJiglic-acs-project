@@ -275,7 +275,7 @@ pub fn facts(public: PublicView<'_>, own: PrivateView<'_>) -> Facts {
 }
 
 /// The view of the seat to act in `game`: all that an explanation reads.
-fn view_of(game: &Game) -> Result<BotView<'_>, TableError> {
+pub(crate) fn view_of(game: &Game) -> Result<BotView<'_>, TableError> {
     let seat = game.to_act().ok_or(TableError::Over)?;
     Ok(BotView::new(
         game.public(),
@@ -285,7 +285,7 @@ fn view_of(game: &Game) -> Result<BotView<'_>, TableError> {
 }
 
 /// The network's answer at the decision of `view`, by the seat's cache.
-fn answer(
+pub(crate) fn answer(
     model: &Model,
     agent: &mut SeatAgent,
     view: &BotView<'_>,
@@ -296,6 +296,25 @@ fn answer(
 /// The policy of one action.
 fn pi_of(policy: &[(Action, f64)], action: Action) -> Option<f64> {
     policy.iter().find(|(a, _)| *a == action).map(|&(_, p)| p)
+}
+
+/// Every legal action of the view with its policy and estimate, in rising
+/// slot order.
+pub(crate) fn action_views(view: &BotView<'_>, answered: &OneDecision) -> Vec<ActionView> {
+    let policy = answered.probabilities();
+    let out = answered.outputs();
+    view.legal()
+        .iter()
+        .map(|a| {
+            let pi = pi_of(&policy, a);
+            ActionView {
+                slot: a.slot() as u16,
+                pi: pi.unwrap_or(0.0),
+                q: f64::from(out[N_ACTIONS + a.slot()]) * POINTS,
+                choosable: pi.is_some(),
+            }
+        })
+        .collect()
 }
 
 /// The network's discards from this decision to the end of the phase, on a
@@ -345,22 +364,9 @@ pub fn explain_game(
     let (public, own) = (view.public(), view.own());
     let answered = answer(model, agent, &view)?;
     let choice = answered.most_likely();
-    let policy = answered.probabilities();
     let out = answered.outputs();
     debug_assert_eq!(out.len(), OUTPUT_LEN);
-    let actions = view
-        .legal()
-        .iter()
-        .map(|a| {
-            let pi = pi_of(&policy, a);
-            ActionView {
-                slot: a.slot() as u16,
-                pi: pi.unwrap_or(0.0),
-                q: f64::from(out[N_ACTIONS + a.slot()]) * POINTS,
-                choosable: pi.is_some(),
-            }
-        })
-        .collect();
+    let actions = action_views(&view, &answered);
     let discard_chain = if public.phase() == Phase::Discard {
         Some(discard_chain(model, agent, game, &answered)?)
     } else {

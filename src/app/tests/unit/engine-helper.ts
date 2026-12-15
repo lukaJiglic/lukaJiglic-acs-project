@@ -38,7 +38,9 @@ export class InProcessWorker implements WorkerLike {
   /** The name and hash given to the model (another hash plays another model). */
   modelName = 'tarok-c1'
   modelSha: string | null = null
-  postMessage(req: Request): void {
+  postMessage(message: Request): void {
+    // As the browser does: a reactive object or a function throws here.
+    const req = structuredClone(message)
     this.sent.push(req)
     let reply: Reply
     try {

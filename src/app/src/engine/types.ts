@@ -181,6 +181,33 @@ export interface ExplainedAction {
   choosable: boolean
 }
 
+/**
+ * What the agent says about an action before it is made, or about one
+ * decision of a finished deal (spec 026): `judge` and `judgeRecord`, from
+ * engine-wasm/src/judge.rs. The rules are in `src/explain/judge.ts`.
+ */
+export interface Judgement {
+  /** The decision as `explain` gives it; `taken` is the slot of the first step. */
+  explanation: Explanation
+  /** One step; for a discard set one per card, the most likely card first. */
+  steps: JudgedStep[]
+  /** Discard phase: the cards the agent would lay away, rising. */
+  ownSet: number[] | null
+  /** Announcements: the agent says the same later in this turn. */
+  sameLater: boolean
+}
+
+export interface JudgedStep {
+  slot: number
+  pi: number
+  /** The estimated result after the action, in points. */
+  q: number
+  choosable: boolean
+  /** What the agent does at this step. */
+  choice: number
+  choiceQ: number
+}
+
 export interface DiscardLink {
   card: number
   /** The policy of this card after the cards before it. */
@@ -256,9 +283,17 @@ export interface SessionInfo {
     declarer: number | null
     /** Hints asked in the deal: above 0 it was played "s pomočjo" (spec 025, criterion 20). */
     hints?: number
+    /** Coached play (spec 026, criterion 18): decisions the coach stopped at, and of those the moves taken back. */
+    stops?: number
+    takenBack?: number
   }[]
   /** Hints asked in the current deal. */
   hints?: number
+  /** A coached session's strictness; null otherwise (spec 026, criterion 18). */
+  coach?: 'mild' | 'medium' | 'strict' | null
+  /** The coach's stops and the moves taken back in the current deal. */
+  stops?: number
+  takenBack?: number
   ended: Settlement | null
   /** The model of the level "net" (spec 022): its name and SHA-256. */
   model?: { name: string; sha256: string } | null

@@ -24,6 +24,7 @@
 
 pub mod agent;
 pub mod explain;
+pub mod judge;
 pub mod parity;
 pub mod review;
 pub mod seeds;
@@ -33,8 +34,11 @@ pub mod view;
 pub mod wasm;
 
 pub use explain::{Explanation, explain_game, explain_record};
+pub use judge::{Judgement, judge_game, judge_record};
 pub use review::{DealReview, ReviewError, TalonTo, review, review_of};
 pub use seeds::{deal_seed, first_dealer};
-pub use session::{DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot};
+pub use session::{
+    DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot, Strictness,
+};
 pub use table::{BotMove, DealResult, Level, Table, TableError, USER, result_of};
 pub use view::UserView;

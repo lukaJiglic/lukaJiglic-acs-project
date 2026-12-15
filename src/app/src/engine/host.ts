@@ -2,7 +2,7 @@
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { DealReview, Explanation, TableState } from './types'
+import type { DealReview, Explanation, Judgement, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -11,6 +11,8 @@ export interface EngineModule {
   review(record: string): string
   /** One decision of a finished deal (spec 025, criterion 7). */
   explainRecord(model: ModelHandle, record: string, decision: number, level?: string): string
+  /** Every decision of a seat in a finished deal (spec 026, criterion 6). */
+  judgeRecord(model: ModelHandle, record: string, seat: number): string
   Session: {
     new (seed: bigint, level: string, rules?: string): SessionHandle
     restore(snapshot: string): SessionHandle
@@ -41,8 +43,13 @@ export interface SessionHandle {
   legal(): Uint16Array
   /** The user's decision (spec 025, criterion 4). */
   explain(model: ModelHandle): string
+  /** The user's intended action or discard set (spec 026, criterion 4). */
+  judge(model: ModelHandle, slots: Uint16Array): string
   /** Reads the deal so far, so the next `explain` is quick (criterion 21). */
   warm(model: ModelHandle): void
+  setCoach(strictness: string): void
+  noteStop(): void
+  noteTakenBack(): void
   toAct(): number
   apply(slot: number): void
   botStep(): string
@@ -60,6 +67,9 @@ export class HostError extends Error {
     super(message)
   }
 }
+
+/** The action slots of the engine (docs/encoding.md section 5). */
+const SLOTS = 160
 
 function codeOf(message: string): ErrorCode {
   if (message.includes('needs a loaded model')) return 'noModel'
@@ -158,6 +168,7 @@ export class EngineHost {
                 )
               : new this.mod.Session(BigInt(req.seed), req.level, req.rules),
           )
+          if (req.coach) this.live().setCoach(req.coach)
           return this.state(this.live())
         }
         case 'restore': {
@@ -197,6 +208,20 @@ export class EngineHost {
           const net = this.net()
           return JSON.parse(this.live().explain(net)) as Explanation
         }
+        case 'judge': {
+          // The module takes 16-bit slots: a larger number would be cut to another slot.
+          if (req.slots.some((s) => !Number.isInteger(s) || s < 0 || s >= SLOTS)) throw new HostError(`no such action: ${req.slots}`, 'other')
+          const net = this.net()
+          return JSON.parse(this.live().judge(net, Uint16Array.from(req.slots))) as Judgement
+        }
+        case 'coachNote': {
+          const s = this.live()
+          if (req.what === 'stop') s.noteStop()
+          else s.noteTakenBack()
+          return this.state(s)
+        }
+        case 'judgeRecord':
+          return JSON.parse(this.mod.judgeRecord(this.net(), req.record, req.seat)) as Judgement[]
         case 'warm':
           this.live().warm(this.net())
           return null
