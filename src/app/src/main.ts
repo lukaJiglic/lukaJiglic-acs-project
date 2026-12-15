@@ -15,7 +15,8 @@ game.connect(startEngine())
 document.title = t('app.name')
 game.hello().catch((err: unknown) => console.error(err))
 // The network loads in the worker; nothing waits for it (D64; spec 022).
-void game.loadModel()
+// The service worker follows: it precaches the same weights, and two downloads
+// at once can fail in Chromium's cache. loadModel never rejects.
+void game.loadModel().then(startServiceWorker)
 void game.init()
 app.mount('#app')
-startServiceWorker()

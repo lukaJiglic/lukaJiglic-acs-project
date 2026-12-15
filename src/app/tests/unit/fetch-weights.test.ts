@@ -1,7 +1,7 @@
-// The weights' download (spec 022, criterion 17). On a first visit the
-// worker and the service worker load the same file at the same time, and
-// Chromium's cache can refuse one of them (ERR_CACHE_WRITE_FAILURE; seen in
-// 1 of 25 starts). The worker then loads once more, past that cache.
+// The weights' download (spec 022, criterion 17). Two downloads of the same
+// file at once can fail in Chromium's cache (ERR_CACHE_WRITE_FAILURE; 13 of
+// 100 first visits before the service worker waited for the model). The
+// worker then loads once more, past that cache.
 import { describe, expect, it, vi } from 'vitest'
 import { fetchWeights } from '../../src/engine/fetch-weights'
 

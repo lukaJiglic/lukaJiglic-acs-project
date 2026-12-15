@@ -94,3 +94,25 @@ test.describe('criterion 32: routes reload at the Pages address, also offline', 
     await expect(page.locator('[data-test=net]')).toHaveText('brez povezave')
   })
 })
+
+// Both load the weights on a first visit. At the same time, Chromium's cache
+// can refuse one of them; if that is the service worker, its install fails
+// and the app is not there offline (criterion 58) until a later visit.
+test('a first visit: the service worker starts only after the agent has loaded', async ({ page }) => {
+  let release = () => {}
+  const gate = new Promise<void>((r) => (release = r))
+  let asked = 0
+  await page.route('**/model-*.safetensors', async (route) => {
+    asked++
+    await gate
+    await route.continue()
+  })
+  const registrations = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)
+  await page.goto(BASE + '#/igra')
+  await expect.poll(() => asked).toBe(1)
+  await page.waitForTimeout(1000)
+  expect(await registrations()).toBe(0)
+  release()
+  await page.locator('[data-test=net-steps]').waitFor()
+  await expect.poll(registrations).toBe(1)
+})
