@@ -1,6 +1,6 @@
 # 037 — odprti berač and barvni valat through training, bots and the app
 
-Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is answered: the engine stays, the encoding text is amended (D302). Parts 2 to 4 to come.
+Status: **approved** (2026-12-12, D286). All open points as recommended. Any check run is asked separately (D208). **Being built**: part 1 built on branch `spec-037-part1`: the Rust side and E8 on 2026-12-14, criteria 3, 4 and 5 (the binding, the trainer, `rule_inputs.py`) on 2026-12-15. Batch 64 (the F4 block under the open hand) is answered: the engine stays, the encoding text is amended (D302). Part 2 (WASM and the app) built on 2026-12-15. Part 4 prepared, not run: its finding goes to Batch 65. Part 3 to come.
 
 Tool and model: Claude Code, side session from the main session, claude-opus-5-5 (D152).
 
@@ -207,3 +207,54 @@ Clippy (`-D warnings`) and fmt clean for the engine and the bots; the bots build
 - **Token 26 is never written.** Barvni valat comes from the raise, which writes token 158 (`docs/encoding.md`). Token 26's embedding row is copied from valat's as reading 2 says, but no state holds it.
 - **Barvni valat wins in the trainer test.** Random play never takes all twelve tricks, so the 1,000 steered deals hold only losses. The won case is checked on the raise hands R1 to R3 (criterion 9).
 - **The F4 block and the open hand.** After odprti berač's first trick the declarer's cards are in F2 and F3 for the other seats, but F4 still marks them unseen. `docs/encoding.md` said F4 is "not in own hand, not played, not shown". The user kept the engine (Batch 64, D302); the encoding text now names the exception.
+
+### Part 2: WASM and the app (2026-12-15, ai-log row 12j)
+
+| # | Evidence | Result |
+|---|---|---|
+| 12 | `src/app/engine-wasm/tests/extra_contracts.rs` (3 tests): whole sessions of both contracts at the levels random, rules and net; every bot choice legal; the review replays the record; under the Default neither action is offered | pass |
+| 13 | `tests/unit/extra-contracts.test.ts`: the ladder with the switch on has "Odprti berač" between solo brez and valat, enabled only when legal, at the contract choice too; with the switch off the ladder is as before | pass |
+| 14 | the same file: "Barvni valat" beside the announcements and "Brez napovedi"; the chip changes. The bubble of a bot's raise is tested with the user's raise moved to each bot's seat: no bot level raises by chance, and no seed with a sure hand for `rule-v0` is known. Its raise is tested on the hands R1 to R3 in `src/bots/tests` | pass |
+| 15 | the same file and the browser test: no open hand before trick 1 ends, then the declarer's cards at every seat until its last card is played | pass |
+| 16 | the same file: the winner of every trick shown is the engine's | pass |
+| 17 | the same file: lost deals at −90 and −125, a won odprti berač at +90, a won barvni valat at +125 (seed 206451), no partner, no card points, a radelc for every seat, the early end; −90 × 16 and −125 × 16 from the engine's golden records (both lost); the review names the raise | pass |
+| 18 | `tests/unit/rules.test.ts`, `src/engine/tests/rules_toggles.rs`, `toggles_record.rs`: the switch is a row of SC-07; pagat.com and Majority have it on | pass |
+| 19 | `tests/e2e/extra-contracts.spec.ts`, Chromium and WebKit, 360 × 800, pagat.com: odprti berač by a bot and by the user to the end; barvni valat raised by the user, with a trick where a tarok loses to the led suit | pass |
+
+Screenshots (Chromium, 360 × 800) in `docs/design/app-037/`: `licitacija.png` (the ladder), `odprti-berac.png` (the open hand in trick 2), `odprti-berac-rezultat.png`, `barvni-valat-zvisanje.png` (the raise), `barvni-valat-stihi.png` (tarok XIX loses to the diamond queen).
+
+**Choices made while building** (for the user to read):
+
+- **The open hand is a row across the board** under the trick, with "odprte karte: {seat}". Open point F (a) says "at the declarer's seat". A side seat is about 90 px wide at 360 px; twelve cards do not fit there at a readable size. For the top seat the row lies under that seat.
+- **The user as declarer** sees the mark "tvoje karte so odprte" beside the own hand, not a second copy of the cards.
+- **pagat.com and Majority now have the switch on** in the engine too (spec 036 reading 19). A record saved under these names before today has the switch off. It is still accepted and its own toggles count. The engine version stays 0.6.0. The same holds for match results: spec 036's files named pagat and majority were played with the switch off (`S6=b` in their `rules.text`); a new match under these names has it on.
+- **A device that had stored pagat.com with the switch off** now shows "Po meri".
+- **Majority's warning does not list S7.** The source leaves S7 open, and spec 036 reading 19 lists such cells. But S6 and S7 are one switch (D247), and S6 is on there. A line "S7 as in the Default" would be wrong.
+- **Barvni valat has its own early-end text**, because it ends when the declarer loses a trick, not when one is taken.
+- **The review shows the raise as its own line** after the bids.
+
+### Part 4: the check fine-tune (preparation, 2026-12-15, ai-log row 12j)
+
+Prepared, not run. **The run as specified cannot teach the two contracts; it should not start as it is** (the finding below).
+
+- **Config** `src/train/configs/contracts-check.toml`: `toggles-check.toml` key by key, except the name, the seed (37) and `switch_share` 0.5 (open point A). A test checks this (`test_c21_*`).
+- **Start**: `rule_inputs.py --new-actions` on the model of spec 036's check run (`checkpoint-001000.pt` of `toggles-check-transformer-20261214-143316`, SHA-256 `4e377aa0…`) wrote `runs/contracts-check-start/checkpoint-001000-contracts.pt`. On 500 states with the switch off it equals its base at every legal slot: largest difference 0.
+- **The checks of criterion 22** are in `tarok_train/rules_check.py`: `--switch-start` for the start, and more checks in `--run` when the config draws the switch. Tests: `tests/test_spec037_part4.py` (13 tests; a planted fault for each check).
+- **One check added**: a run must be expected to try each new action at least 200 times. PPO learns only from the actions it samples.
+
+**The finding.** The started model plays 5,000 switch-on deals in all four seats, sampling as in training:
+
+| Action | Legal at | Mean probability | Highest | Tries expected in the run (128,000 switch-on deals) |
+|---|---|---|---|---|
+| berač (slot 8), the source | 28,955 decisions | 1.1e-6 | 8.6e-4 | – |
+| odprti berač (slot 10) | 28,955 | 1.1e-7 | 8.6e-5 | under 0.1 |
+| valat said (slot 81), the source | 25,659 | 7.0e-6 | 1.3e-3 | – |
+| the raise (slot 89) | 1,239 | 4.0e-7 | 8.3e-6 | 0.01 |
+
+The model plays two contracts only: ena in 75% of those deals, solo tri in 25%. Spec 033 found the same for `tarok-c2` (E3). It gave up berač, klop, tri, dve and the higher solos long ago. A tenth of a probability near zero is zero, so reading 2's start keeps the new actions silent. The run would take about 2 h 10 min and end with no deal of either contract. Criterion 10 would report no decisions, and E4 would fail.
+
+Criterion 22's first check (at most a tenth of the source) passes, because both shares are 0. It guards against too many tries, not too few.
+
+**Is odprti berač worth teaching?** The prize tool of spec 039 says no on average. With `rule-v0` in all seats it gains 19.0 points over the model's bid (all picks). With the playout bot playing the cards in all seats it loses 14.6 (95%: −19.2 to −10.0; the first 300 spots where both halves agree). Plain berač under the Default gains 22.7 (+19.3 to +26.0) and the network never bids it.
+
+The same holds for the final agent's run (D267) if it starts from this family, and for every contract the model has dropped. Spec 039 (draft) proposes the fix; Batch 65 asks.

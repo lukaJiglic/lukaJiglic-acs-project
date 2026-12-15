@@ -278,8 +278,8 @@ pub fn built_hands() -> [CardSet; 4] {
 }
 
 /// Spec 036, criterion 5: the four presets and 16 rule sets drawn from
-/// seed 36, each toggle's letter uniform, the switch off. Each with a label
-/// for failure messages.
+/// seed 36, each toggle's letter uniform, the switch off in the drawn ones.
+/// Each with a label for failure messages.
 pub fn rule_sets() -> Vec<(String, tarok_engine::Rules)> {
     use tarok_engine::Rules;
     let mut sets: Vec<(String, Rules)> = Rules::PRESETS

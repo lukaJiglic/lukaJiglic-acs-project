@@ -15,8 +15,8 @@ const ORDER: [&str; 13] = [
     "S6", "S14", "S15", "S18", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33", "S40",
 ];
 
-/// Reading 19's table, one row per preset, in the order of `ORDER`. The
-/// switch is off in every preset until spec 037 (reading 16).
+/// Reading 19's table, one row per preset, in the order of `ORDER`. From
+/// spec 037 (criterion 18) the switch is on in pagat.com and Majority.
 const PRESETS: [(&str, &str); 4] = [
     (
         "default",
@@ -24,11 +24,11 @@ const PRESETS: [(&str, &str); 4] = [
     ),
     (
         "pagat",
-        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=a,S29=a,S31=a,S32=a,S33=a,S40=b",
+        "S6=a,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=a,S29=a,S31=a,S32=a,S33=a,S40=b",
     ),
     (
         "majority",
-        "S6=b,S14=b,S15=a,S18=a,S22=a,S25=b,S26=a,S28=b,S29=b,S31=a,S32=a,S33=a,S40=b",
+        "S6=a,S14=b,S15=a,S18=a,S22=a,S25=b,S26=a,S28=b,S29=b,S31=a,S32=a,S33=a,S40=b",
     ),
     (
         "taroknet",
@@ -78,10 +78,8 @@ fn presets_follow_reading_19() {
         let rules = Rules::preset(name).unwrap();
         assert_eq!(rules.to_string(), text, "{name}");
         assert_eq!(rules.preset_name(), name);
-        assert!(
-            !rules.extra_contracts,
-            "{name}: the switch waits for spec 037"
-        );
+        let on = ["pagat", "majority"].contains(&name);
+        assert_eq!(rules.extra_contracts, on, "{name}");
     }
     assert_eq!(Rules::preset("default"), Some(Rules::DEFAULT));
     assert_eq!(Rules::preset("tarok.net"), None);

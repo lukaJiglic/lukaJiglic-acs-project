@@ -41,7 +41,8 @@ fn range(phase: Phase) -> std::ops::Range<usize> {
         Phase::KingCall => 13..17,
         Phase::TalonPick => 17..23,
         Phase::Discard => 23..77,
-        Phase::Announcements => 77..89,
+        // 89 is the raise to barvni valat, with the switch on.
+        Phase::Announcements => 77..90,
         Phase::Play => 90..144,
         Phase::Over => unreachable!("no action after the end"),
     }
@@ -179,7 +180,16 @@ fn every_rule_set_plays_whole_deals() {
         }
         // The random play reaches klop, the normal and the high contracts.
         assert!(contracts[Contract::Klop.index()] > 0, "{label}: no klop");
-        assert!(contracts[Contract::Tri.index()] > 0, "{label}: no tri");
+        // Tri alone is too rare here: it loses the auction to every other bid.
+        let normal: u32 = (1..=6).map(|i| contracts[i]).sum();
+        assert!(normal > 0, "{label}: no normal contract");
+        for contract in [Contract::OdprtiBerac, Contract::BarvniValat] {
+            assert_eq!(
+                contracts[contract.index()] > 0,
+                rules.extra_contracts,
+                "{label}: {contract}"
+            );
+        }
         assert!(contracts[Contract::Berac.index()] > 0, "{label}: no berač");
     }
 }

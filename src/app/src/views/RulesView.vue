@@ -45,7 +45,7 @@ const notTrained = computed(() =>
 
 const warning = computed(() => (preset.value === 'custom' ? null : PRESET_WARNINGS[preset.value]))
 const hasWarning = computed(
-  () => !!warning.value && (warning.value.unknown.length > 0 || warning.value.notInApp.length > 0 || warning.value.switchLater),
+  () => !!warning.value && (warning.value.unknown.length > 0 || warning.value.notInApp.length > 0),
 )
 /** A toggle's name for a warning; S7 is the S6/S7 row. */
 const nameOf = (id: string) => (ROWS[id === 'S7' ? 'S6' : id]?.name ?? id).toLowerCase()
@@ -54,7 +54,7 @@ const names = (ids: string[]) => [...new Set(ids.map(nameOf))].join(', ')
 const greyed = (row: ToggleRow) => (row.kind === 't0' ? greyedBy(row.id, values.value) : null)
 const disabled = (row: ToggleRow) => readOnly.value || row.kind !== 't0' || !!greyed(row)
 const chosen = (row: ToggleRow): string =>
-  row.kind === 't0' ? values.value[row.id as keyof RuleValues] : row.kind === 'switch' ? 'b' : (row.plays ?? 'a')
+  row.kind === 't0' ? values.value[row.id as keyof RuleValues] : (row.plays ?? 'a')
 
 function pick(row: ToggleRow, letter: string) {
   if (!disabled(row)) rules.set(row.id, letter)
@@ -89,7 +89,6 @@ function pick(row: ToggleRow, letter: string) {
         <div v-if="hasWarning && warning" class="warning" data-test="rules-warning">
           <p v-if="warning.unknown.length">{{ t('rules.warnUnknown', { names: names(warning.unknown) }) }}</p>
           <p v-if="warning.notInApp.length">{{ t('rules.warnNotInApp', { names: names(warning.notInApp) }) }}</p>
-          <p v-if="warning.switchLater">{{ t('rules.warnSwitch') }}</p>
         </div>
       </section>
 
@@ -99,7 +98,6 @@ function pick(row: ToggleRow, letter: string) {
           <div class="row-head">
             <span class="row-name">{{ row.name }}</span>
             <span v-if="row.kind === 'later'" class="tag">{{ t('rules.later') }}</span>
-            <span v-else-if="row.kind === 'switch'" class="tag">{{ t('rules.soon') }}</span>
           </div>
           <p class="row-line">{{ row.line }}</p>
           <p v-if="row.kind === 'later'" class="plays">

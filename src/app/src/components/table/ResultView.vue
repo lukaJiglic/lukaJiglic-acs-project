@@ -47,7 +47,8 @@ const early = computed(() => {
   if (n >= 12) return null
   const c = props.result.contract
   if (c === 7 || c === 9) return t('result.earlyBerac', { n })
-  if (c === 10 || c === 11) return t('result.earlyValat', { n })
+  if (c === 10) return t('result.earlyBarvni', { n })
+  if (c === 11) return t('result.earlyValat', { n })
   return t('result.earlyOther', { n })
 })
 /** Criterion 5: the difference before and after rounding to 5, then the kontra and the radelc. */

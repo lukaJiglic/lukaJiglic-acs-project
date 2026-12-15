@@ -443,6 +443,12 @@ fn play_random_full(
                 if action == Action::Announce(Bonus::Valat) && (choice / 3) % 8 != 1 {
                     action = Action::Done;
                 }
+                // The raise to barvni valat comes after "done" in slot
+                // order, so it is never among the others. It is taken one
+                // time in two (spec 037: the switch is on in two presets).
+                if legal.contains(Action::BarvniValat) && choice.is_multiple_of(2) {
+                    action = Action::BarvniValat;
+                }
             }
             game.apply(action).expect("a legal action is accepted");
             continue;

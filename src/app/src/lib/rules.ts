@@ -1,8 +1,8 @@
 // The rules screen SC-07 (spec 036, criteria 22 to 24): the toggles of
 // docs/planning/rule-switches.md section 2, without the 3-player ones
-// (S36 to S39), in its groups. The twelve T0 toggles can be changed; the
-// switch S6/S7 is one row, off until spec 037; every later toggle shows
-// the value the app plays. The engine is the source of the T0 letters and
+// (S36 to S39), in its groups. The twelve T0 toggles and the switch S6/S7,
+// one row (D247), can be changed; every later toggle shows the value the
+// app plays. The engine is the source of the T0 letters and
 // the presets: tests/unit/rules.test.ts checks this file against
 // rulesCatalog() of the WASM module.
 
@@ -35,8 +35,8 @@ export const PRESET_NAMES: PresetName[] = ['default', 'pagat', 'majority', 'taro
 /** Each preset's letters (spec 036, reading 19; the engine's `Rules::preset`). */
 export const PRESETS: Record<PresetName, RuleValues> = {
   default: { ...DEFAULT_RULES },
-  pagat: { ...DEFAULT_RULES, S28: 'a', S40: 'b' },
-  majority: { ...DEFAULT_RULES, S14: 'b', S25: 'b', S29: 'b', S40: 'b' },
+  pagat: { ...DEFAULT_RULES, S6: 'a', S28: 'a', S40: 'b' },
+  majority: { ...DEFAULT_RULES, S6: 'a', S14: 'b', S25: 'b', S29: 'b', S40: 'b' },
   taroknet: { ...DEFAULT_RULES, S14: 'b', S15: 'b', S18: 'b', S25: 'b', S26: 'b', S29: 'b', S31: 'b', S40: 'b' },
 }
 
@@ -57,16 +57,15 @@ export interface Option {
 }
 
 /**
- * One row of the screen. `kind`: "t0" can be changed; "switch" is the
- * S6/S7 row, off until spec 037; "later" shows `plays`, the value the app
- * plays, with the tag "še ni na voljo".
+ * One row of the screen. `kind`: "t0" can be changed; "later" shows
+ * `plays`, the value the app plays, with the tag "še ni na voljo".
  */
 export interface ToggleRow {
   id: string
   name: string
   line: string
   options: Option[]
-  kind: 't0' | 'switch' | 'later'
+  kind: 't0' | 'later'
   /** A later toggle's value in the app (rule-switches.md section 7). */
   plays?: string
 }
@@ -110,13 +109,7 @@ export const GROUPS: RuleGroup[] = [
       later('S3', 'Višja igra', 'Ali sme zmagovalec licitacije igrati višjo igro.', [o('a', 'da'), o('b', 'ne, samo licitirano')], 'a'),
       later('S4', 'Klop', 'Ali se igra klop, ko vsi rečejo naprej.', [o('a', 'da'), o('b', 'ne')], 'a'),
       later('S5', 'Pikolo', 'Igra, v kateri igralec pobere natanko en štih.', [o('a', 'ne'), o('b', 'da, 70'), o('c', 'da, 35')], 'a'),
-      {
-        id: 'S6',
-        name: 'Odprti berač in barvni valat',
-        line: 'Berač z odprtimi kartami in valat, v katerem barve pobijejo taroke.',
-        options: [o('a', 'vključeno'), o('b', 'izključeno')],
-        kind: 'switch',
-      },
+      t0('S6', 'Odprti berač in barvni valat', 'Berač z odprtimi kartami in valat, v katerem barve pobijejo taroke.', [o('a', 'vključeno'), o('b', 'izključeno')]),
       later('S8', 'Vrednost barvnega valata', 'Koliko je vreden barvni valat.', [o('a', '125'), o('b', 'po igri: 125, 150, 175, 250')], 'a'),
       later('S9', 'Barvni valat s partnerjem', 'Ali se igra s partnerjem lahko zviša v barvni valat.', [o('a', 'ne'), o('b', 'da')], 'a'),
       later('S10', 'Barve pred taroki', 'Ali mora igralec v barvnem valatu najprej igrati barve.', [o('a', 'ne'), o('b', 'da')], 'a'),
@@ -186,17 +179,17 @@ export const ROWS: Record<string, ToggleRow> = Object.fromEntries(GROUPS.flatMap
 /**
  * Each preset's warning (reading 19, rule-switches.md section 4): what its
  * source does not say ("?" → the Default) and its T1 or T2 values the app
- * does not have (the Default holds). Until spec 037 the switch is off in
- * every preset (reading 16).
+ * does not have (the Default holds). Majority's source does not settle S7,
+ * but S6 and S7 are one switch (D247) and S6 is on there, so S7 is not
+ * listed: the Default does not hold for it.
  */
-export const PRESET_WARNINGS: Record<PresetName, { unknown: string[]; notInApp: string[]; switchLater: boolean }> = {
-  default: { unknown: [], notInApp: [], switchLater: false },
-  pagat: { unknown: [], notInApp: ['S1', 'S24', 'S34', 'S35'], switchLater: true },
-  majority: { unknown: ['S7', 'S19', 'S20', 'S22', 'S31'], notInApp: ['S24', 'S34', 'S35'], switchLater: true },
+export const PRESET_WARNINGS: Record<PresetName, { unknown: string[]; notInApp: string[] }> = {
+  default: { unknown: [], notInApp: [] },
+  pagat: { unknown: [], notInApp: ['S1', 'S24', 'S34', 'S35'] },
+  majority: { unknown: ['S19', 'S20', 'S22', 'S31'], notInApp: ['S24', 'S34', 'S35'] },
   taroknet: {
     unknown: ['S3', 'S7', 'S10', 'S13', 'S16', 'S22'],
     notInApp: ['S8', 'S9', 'S11', 'S12', 'S19', 'S20', 'S24', 'S30', 'S34', 'S35'],
-    switchLater: false,
   },
 }
 
@@ -219,8 +212,6 @@ export function cleanValues(stored: unknown): RuleValues {
     const row = ROWS[id]
     if (typeof v === 'string' && row.options.some((op) => op.letter === v)) out[id] = v
   }
-  // The switch stays off until spec 037 (reading 16).
-  out.S6 = 'b'
   return out
 }
 

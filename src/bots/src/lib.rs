@@ -24,6 +24,8 @@ pub mod view;
 #[cfg(feature = "arena")]
 pub mod arena;
 #[cfg(feature = "arena")]
+pub mod contract_prize;
+#[cfg(feature = "arena")]
 pub mod decision_loss;
 #[cfg(feature = "arena")]
 pub mod eval_tables;

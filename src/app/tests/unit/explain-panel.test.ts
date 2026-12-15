@@ -1,6 +1,8 @@
 // Spec 025, criteria 13, 16, 18 to 20, 22: the panel at the table and in the
 // review, on real decisions from the engine in-process. Written from the
 // criteria.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -12,6 +14,7 @@ import type { RequestBody } from '../../src/engine/protocol'
 import type { DealReview, Explanation, TableState } from '../../src/engine/types'
 import { SHIPPED_SIGNALS } from '../../src/model/shipped'
 import { explainPanel } from '../../src/explain/clauses'
+import { bidRows } from '../../src/game/review'
 import { SLOT } from '../../src/game/slots'
 import { t } from '../../src/i18n'
 import { useGameStore } from '../../src/stores/game'
@@ -337,5 +340,23 @@ describe('open point J: a discard whose first card is forced', () => {
     const ids = explainPanel(forced, SHIPPED_SIGNALS).layer1.map((c) => c.id)
     expect(ids.slice(0, 3)).toEqual(['T1', 'D1', 'T9'])
     expect(explainPanel({ ...forced, discardChain: chain.slice(0, 1) }, SHIPPED_SIGNALS).layer1[0].id).toBe('T2')
+  })
+})
+
+describe('criterion 22 with spec 037: the raise to barvni valat', () => {
+  it('its review row opens the decision of the raise', () => {
+    const record = readFileSync(join(__dirname, '../../../engine/tests/golden/record_barvni_valat_seed_42.json'), 'utf8')
+    const review = ask<DealReview>({ kind: 'review', record })
+    const raise = bidRows(review).filter((r) => r.line.kind === 'raise')
+    expect(raise).toHaveLength(1)
+    const chosen = (JSON.parse(record) as { decisions: { chosen: number }[] }).decisions.map((d) => d.chosen)
+    expect(chosen[raise[0].decision!]).toBe(SLOT.barvniValat)
+    const e = ask<Explanation>({ kind: 'explainRecord', record, decision: raise[0].decision! })
+    // The shipped network never trained with the raise: it is listed without a number.
+    const p = explainPanel(e, SHIPPED_SIGNALS)
+    expect(p.rare.find((r) => r.slot === SLOT.barvniValat)?.untrained).toBe(true)
+    const w = mount(ExplainPanel, { props: { mode: 'review', status: 'ready', explanation: e, signals: SHIPPED_SIGNALS } })
+    expect(w.get('[data-id=R1]').text()).toContain('barvni valat')
+    w.unmount()
   })
 })

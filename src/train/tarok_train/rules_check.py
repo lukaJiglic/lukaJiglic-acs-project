@@ -22,6 +22,21 @@ Run (cmd, from src\\train, venv active):
     python -m tarok_train.rules_check --run runs\\RUN --base runs\\BASE --config configs\\toggles-check.toml
     python -m tarok_train.rules_check --start runs\\BASE\\checkpoint-001000.pt runs\\toggles-check-start.pt
 
+A run that also draws the switch S6 (spec 037, criterion 22) gets more checks:
+
+- `check_switch_off`: the start (after `rule_inputs.py --new-actions`) equals its base on Default
+  states, at the legal slots.
+- `check_new_actions`: the started model plays 5,000 switch-on deals in all seats. Its share of
+  odprti berač bids (slot 10), overall and where berač (slot 8) is masked, is at most a tenth of
+  berač's share; its share of raises (slot 89) at most a tenth of announced valat's (slot 81).
+  Each limit has three standard errors on top. The check also asks that the run would try each
+  new action at least 200 times: an action the start never samples is never learnt.
+- in `check_log`: the two new contracts together stay under 5% of the switch-on deals, over
+  updates 51 to 100 and each later 100. Each contract's declarer win rate is read every 200 of
+  its deals; a fall over two reads in a row is reported, it does not fail the run.
+
+    python -m tarok_train.rules_check --switch-start runs\\BASE\\checkpoint-001000.pt runs\\START.pt
+
 Prints one line per check and exits 1 when any check fails. Writes nothing.
 """
 
@@ -45,6 +60,11 @@ SHARE_SIGMAS = 4.0  # D298: 26 share checks read at ten checkpoints
 LOSS_TAGS = ("loss/critic", "loss/critic_difference")
 DEAL_SUM_LIMIT = 1e-3  # points; a seat-deal's rewards sum to zero up to float error
 START_LIMIT = 1e-5
+NEW_CONTRACTS = ("odprti_berac", "barvni_valat")  # spec 037: the names in the log's tags
+NEW_CONTRACT_LIMIT = 0.05  # spec 037, criterion 22: of the switch-on deals, both together
+READ_DEALS = 200  # spec 037, criterion 22: deals of a new contract per win-rate read
+SWITCH_FEATURE = 1368  # docs/encoding.md, G2: the switch S6 is on
+BERAC, ODPRTI_BERAC, VALAT_SAID, RAISE = 8, 10, 81, 89  # action slots
 
 
 @dataclass
@@ -110,6 +130,46 @@ def base_levels(base: Path) -> dict:
     return {tag: _window_mean(_series(values, tag), last) for tag in tags}
 
 
+def win_rate_reads(values: dict, name: str) -> list:
+    """(last update, deals, win rate) of each read: one per READ_DEALS deals of the contract."""
+    deals, wins = _series(values, f"rules/{name}_deals"), _series(values, f"rules/{name}_declarer_wins")
+    reads, played, won = [], 0.0, 0.0
+    for update in sorted(deals):
+        played += deals[update]
+        won += wins.get(update, 0.0)
+        if played >= READ_DEALS:
+            reads.append((update, int(played), won / played))
+            played = won = 0.0
+    return reads
+
+
+def new_contract_checks(values: dict, last: int) -> list:
+    """Spec 037, criterion 22: how often the two new contracts are played, and how they go."""
+    report = []
+    share, deals = _series(values, "rules/switch_deal_share"), _series(values, "deals/count")
+    played = [_series(values, f"rules/{name}_deals") for name in NEW_CONTRACTS]
+    for start, end in [(51, 100)] + [(s, s + 99) for s in range(101, last + 1, WINDOW)]:
+        if end > last:
+            break
+        steps = range(start, end + 1)
+        missing = [s for s in steps if s not in share or s not in deals or any(s not in p for p in played)]
+        name = f"new contracts {start}-{end}"
+        on = 0.0 if missing else sum(share[s] * deals[s] for s in steps)
+        if missing or on <= 0:
+            report.append(Check(name, False, f"no counts in the log for {len(missing)} updates" if missing else "no switch-on deal"))
+            continue
+        new = sum(p[s] for p in played for s in steps)
+        report.append(Check(name, new / on < NEW_CONTRACT_LIMIT, f"{new:.0f} of {on:.0f} switch-on deals, {new / on:.2%} (limit {NEW_CONTRACT_LIMIT:.0%})"))
+    for name in NEW_CONTRACTS:
+        reads = win_rate_reads(values, name)
+        rates = [rate for _, _, rate in reads]
+        text = ", ".join(f"{rate:.1%} to update {update}" for update, _, rate in reads) or f"no read yet (fewer than {READ_DEALS} deals)"
+        if any(a > b > c for a, b, c in zip(rates, rates[1:], rates[2:])):
+            text += "; REPORT: the win rate fell over two reads in a row"
+        report.append(Check(f"wins {name}", True, text))
+    return report
+
+
 def check_log(run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: float = SHARE_SIGMAS) -> list:
     """The log checks. `until`: the update the log must reach (a checkpoint's), 0 for any.
     `share_sigmas`: the limit of the share checks in binomial standard errors."""
@@ -168,27 +228,32 @@ def check_log(run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: f
         se = math.sqrt(planned * (1.0 - planned) / runs) if runs else math.nan
         ok = abs(got - planned) <= share_sigmas * se
         report.append(Check(name, ok, f"{got:.4f}, planned {planned:.4f} (SE {se:.4f} over {runs:.0f} runs)"))
+    if plan.get("switch_share", 0.0) > 0.0:
+        report += new_contract_checks(values, last)
     return report
+
+
+def load_networks(path: Path) -> tuple:
+    """(actor, critic, network kind, the checkpoint's data) on the CPU."""
+    import torch
+
+    from .model import build_critic, build_network
+
+    data = torch.load(path, map_location="cpu", weights_only=True)
+    net = build_network(data["config"]["model"], data["network"]).eval()
+    critic = build_critic(data["config"]["model"]).eval()
+    net.load_state_dict(data["model"])
+    critic.load_state_dict(data["critic"])
+    return net, critic, data["network"], data
 
 
 def check_start(base_checkpoint: Path, start_checkpoint: Path, states: int = 500) -> list:
     """The start's outputs under each preset against the base's under the Default."""
     import tarok_env
-    import torch
-
-    from .model import build_critic, build_network
-
-    def load(path):
-        data = torch.load(path, map_location="cpu", weights_only=True)
-        net = build_network(data["config"]["model"], data["network"]).eval()
-        critic = build_critic(data["config"]["model"]).eval()
-        net.load_state_dict(data["model"])
-        critic.load_state_dict(data["critic"])
-        return net, critic, data["network"]
 
     rows = stored_states(states)
-    base_net, base_critic, kind = load(base_checkpoint)
-    start_net, start_critic, _ = load(start_checkpoint)
+    base_net, base_critic, kind, _ = load_networks(base_checkpoint)
+    start_net, start_critic, _, _ = load_networks(start_checkpoint)
     want = outputs(base_net, base_critic, kind, rows, rows["state"], rows["critic"])
     report = []
     for preset in tarok_env.RULE_PRESETS:
@@ -199,31 +264,146 @@ def check_start(base_checkpoint: Path, start_checkpoint: Path, states: int = 500
     return report
 
 
-def check_reads(checkpoint: Path, states: int = 500, limit: float = 1e-4) -> list:
+def check_switch_off(base_checkpoint: Path, start_checkpoint: Path, states: int = 500) -> list:
+    """Spec 037: with the switch off the start equals its base. The Q of slots 10 and 89 is copied
+    from 8 and 81, so the outputs per slot are compared at the legal slots."""
+    import torch
+
+    rows = stored_states(states)
+    base_net, base_critic, kind, _ = load_networks(base_checkpoint)
+    start_net, start_critic, _, _ = load_networks(start_checkpoint)
+    mask = torch.from_numpy(rows["mask"])
+    largest = 0.0
+    for index, (a, b) in enumerate(
+        zip(
+            outputs(base_net, base_critic, kind, rows, rows["state"], rows["critic"]),
+            outputs(start_net, start_critic, kind, rows, rows["state"], rows["critic"]),
+        )
+    ):
+        gap = (a - b).abs()
+        if index == 1:  # Q per slot
+            gap = gap.masked_fill(~mask, 0.0)
+        largest = max(largest, float(gap.max()))
+    return [Check("start, switch off", largest < START_LIMIT, f"largest difference {largest:.3g} on {states} states")]
+
+
+def tenth_check(name: str, new: tuple, source: tuple) -> Check:
+    """(times taken, times legal) of a new action and of its source: at most a tenth of the
+    source's share, plus three standard errors of the difference."""
+    if not new[1]:
+        return Check(name, True, "never legal")
+    p, q = new[0] / new[1], source[0] / max(source[1], 1)
+    se = math.sqrt(p * (1 - p) / new[1] + q * (1 - q) / max(source[1], 1) / 100.0)
+    limit = q / 10.0 + SIGMAS * se
+    return Check(name, p <= limit, f"{new[0]} of {new[1]} ({p:.3%}); its source {source[0]} of {source[1]} ({q:.3%}); limit {limit:.3%}")
+
+
+def tries_check(name: str, per_deal: float, run_deals: float) -> Check:
+    """Whether a run would try the action at all: the tries its start policy expects over the run's
+    switch-on deals. PPO learns only from actions it samples; with fewer than READ_DEALS tries the
+    run says nothing about the action (found on the real start, 2026-12-15)."""
+    tries = per_deal * run_deals
+    return Check(name, tries >= READ_DEALS, f"{tries:.3g} tries expected over {run_deals:.0f} switch-on deals (at least {READ_DEALS} wanted)")
+
+
+def check_new_actions(start_checkpoint: Path, deals: int = 5000, tables: int = 500, seed: int = 3722, run_deals: float = 128_000) -> list:
+    """Spec 037, criterion 22, update 0: the started model plays `deals` deals with the switch on
+    in all four seats, sampling as in training. Counted at every decision of each table's first deal.
+
+    A share is the times the action was taken over the decisions where it was legal. Where both are
+    legal the start is at a tenth of berač by its making; where berač is masked, nothing promises it
+    (spec 037, reading 2), and that also moves the overall share.
+
+    `run_deals`: the switch-on deals of the planned run (1,000 updates of 512 deals, a quarter of
+    them switch-on), for the expected number of tries."""
+    import torch
+
+    from .env import EngineEnv
+    from .evaluate import chunk_seeds, network_agent
+
+    net, _, kind, data = load_networks(start_checkpoint)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    make_agent = network_agent(net.to(device), data["config"]["model"], device, seed)
+    plan = {"default_share": 0.0, "play_share": 0.0, "toggles": [], "switch_share": 1.0}
+    counts = {key: np.zeros(2, dtype=np.int64) for key in ("berac", "open", "both", "open_alone", "valat", "raise")}
+
+    def count(key, legal, taken):
+        counts[key] += (int(taken.sum()), int(legal.sum()))
+
+    expected = {ODPRTI_BERAC: 0.0, RAISE: 0.0}  # the summed probability of each new action
+    chunks = chunk_seeds(deals, tables, seed)
+
+    def add_expected(obs, rows):
+        if not len(rows):
+            return
+        mask = torch.from_numpy(obs["mask"][rows]).to(device)
+        state = torch.from_numpy(obs["state"][rows]).to(device)
+        with torch.no_grad():
+            if kind == "transformer":
+                tokens = torch.from_numpy(obs["tokens"][rows]).long().to(device)
+                out = net.forward_prefix(tokens, torch.from_numpy(obs["n_tokens"][rows]).long().to(device), state, mask)
+            else:
+                out = net(state, mask)
+        chance = out.logits.masked_fill(~mask, float("-inf")).softmax(-1)
+        for slot in expected:
+            expected[slot] += float(chance[:, slot].double().sum())
+
+    for chunk in chunks:
+        env = EngineEnv(tables, chunk, 6, rules=plan)
+        agent = make_agent(tables)
+        rows = np.arange(tables)
+        playing = np.ones(tables, dtype=bool)
+        while playing.any():
+            obs = env.observe()
+            action = np.asarray(agent(rows, obs)).astype(np.int64)
+            mask = obs["mask"]
+            add_expected(obs, np.flatnonzero(playing & (mask[:, ODPRTI_BERAC] | mask[:, RAISE])))
+            for key, slot in (("berac", BERAC), ("open", ODPRTI_BERAC), ("valat", VALAT_SAID), ("raise", RAISE)):
+                legal = playing & mask[:, slot]
+                count(key, legal, legal & (action == slot))
+            alone = playing & mask[:, ODPRTI_BERAC] & ~mask[:, BERAC]
+            count("open_alone", alone, alone & (action == ODPRTI_BERAC))
+            both = playing & mask[:, ODPRTI_BERAC] & mask[:, BERAC]
+            count("both", both, both & (action == ODPRTI_BERAC))
+            done, _, _ = env.step(action)
+            playing &= ~done
+    got = {key: (int(v[0]), int(v[1])) for key, v in counts.items()}
+    return [
+        tenth_check("start odprti berac", got["open"], got["berac"]),
+        tenth_check("start odprti berac, berac legal", got["both"], got["berac"]),
+        tenth_check("start odprti berac, berac masked", got["open_alone"], got["berac"]),
+        tenth_check("start raise", got["raise"], got["valat"]),
+        tries_check("tries odprti berac", expected[ODPRTI_BERAC] / (len(chunks) * tables), run_deals),
+        tries_check("tries raise", expected[RAISE] / (len(chunks) * tables), run_deals),
+    ]
+
+
+def check_reads(checkpoint: Path, states: int = 500, limit: float = 1e-4, switch: bool = False) -> list:
     """A trained checkpoint reads the rule inputs: under each preset but the Default its outputs
     differ from its own Default outputs by more than `limit` somewhere (review of part 5: a run
     whose observation kept the Default features would pass every log check). The start was equal
-    under every preset (`check_start`), so a difference is what the run learned."""
+    under every preset (`check_start`), so a difference is what the run learned.
+
+    `switch` (spec 037): also under the Default with only the switch on. Its inputs start at zero."""
     import tarok_env
-    import torch
 
-    from .model import build_critic, build_network
-
-    data = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    net = build_network(data["config"]["model"], data["network"]).eval()
-    critic = build_critic(data["config"]["model"]).eval()
-    net.load_state_dict(data["model"])
-    critic.load_state_dict(data["critic"])
+    net, critic, kind, _ = load_networks(checkpoint)
     rows = stored_states(states)
-    own = outputs(net, critic, data["network"], rows, rows["state"], rows["critic"])
+    own = outputs(net, critic, kind, rows, rows["state"], rows["critic"])
     report = []
     for preset in tarok_env.RULE_PRESETS:
         if preset == "default":
             continue
         text = tarok_env.rules_text(preset)
-        got = outputs(net, critic, data["network"], rows, under(rows["state"], text), under(rows["critic"], text))
+        got = outputs(net, critic, kind, rows, under(rows["state"], text), under(rows["critic"], text))
         largest = max(float((a - b).abs().max()) for a, b in zip(own, got))
         report.append(Check(f"reads {preset}", largest > limit, f"largest difference from the Default {largest:.3g} (more than {limit:g} wanted)"))
+    if switch:
+        state, critic_rows = rows["state"].copy(), rows["critic"].copy()
+        state[:, SWITCH_FEATURE] = critic_rows[:, SWITCH_FEATURE] = 1.0
+        got = outputs(net, critic, kind, rows, state, critic_rows)
+        largest = max(float((a - b).abs().max()) for a, b in zip(own, got))
+        report.append(Check("reads the switch", largest > limit, f"largest difference from the switch off {largest:.3g} (more than {limit:g} wanted)"))
     return report
 
 
@@ -274,6 +454,8 @@ def main(argv=None) -> int:
     parser.add_argument("--base", help="the base run's folder")
     parser.add_argument("--config", help="the run's config (its [rules] plan)")
     parser.add_argument("--start", nargs=2, metavar=("BASE_CHECKPOINT", "START_CHECKPOINT"))
+    parser.add_argument("--switch-start", nargs=2, metavar=("BASE_CHECKPOINT", "START_CHECKPOINT"), help="spec 037: the start of a run that draws the switch")
+    parser.add_argument("--deals", type=int, default=5000, help="with --switch-start: switch-on deals played")
     parser.add_argument("--states", type=int, default=500)
     parser.add_argument("--until", type=int, default=0, help="with --run: the update the log must reach")
     parser.add_argument("--checkpoint", help="with --run: also check that this checkpoint reads the rule inputs")
@@ -281,14 +463,18 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.start:
         report = check_start(Path(args.start[0]), Path(args.start[1]), args.states)
+    elif args.switch_start:
+        report = check_switch_off(Path(args.switch_start[0]), Path(args.switch_start[1]), args.states)
+        report += check_new_actions(Path(args.switch_start[1]), args.deals)
     elif args.run and args.base and args.config:
         from .train import load_config
 
-        report = check_log(Path(args.run), Path(args.base), load_config(Path(args.config))["rules"], args.until, args.share_sigmas)
+        plan = load_config(Path(args.config))["rules"]
+        report = check_log(Path(args.run), Path(args.base), plan, args.until, args.share_sigmas)
         if args.checkpoint:
-            report += check_reads(Path(args.checkpoint), args.states)
+            report += check_reads(Path(args.checkpoint), args.states, switch=plan["switch_share"] > 0.0)
     else:
-        parser.error("give --start, or --run, --base and --config")
+        parser.error("give --start, --switch-start, or --run, --base and --config")
     for check in report:
         print(check.line())
     failed = [check.name for check in report if not check.ok]

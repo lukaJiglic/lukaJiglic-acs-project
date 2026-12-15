@@ -3,7 +3,8 @@
 //! It is written from spec 010 criteria 11 to 33 and 25a with the answers
 //! D160 to D166, seat by seat. It does not call the engine's `score`
 //! module or the pile accessors of the views. For klop and the high
-//! contracts (berač, solo brez, valat) it reads the finished tricks, the
+//! contracts (berač, solo brez, valat, and with the switch on odprti
+//! berač and barvni valat) it reads the finished tricks, the
 //! klop gifts, the kontra level on the game and the radelci at the start
 //! from the public view. Trick winners come from the tests' own
 //! `reference_winner` and card points from `points::count` (spec 002).
@@ -51,11 +52,29 @@ fn seat_at(leader: Seat, position: usize) -> Seat {
 /// The winner of each finished trick, found from the cards.
 fn winners(game: &Game) -> Vec<Seat> {
     let any_order = game.public().rules().trula_trick == TrulaTrick::AnyOrder;
+    let colour = game.public().contract() == Some(Contract::BarvniValat);
     game.public()
         .tricks()
         .iter()
-        .map(|trick| seat_at(trick.leader, reference_winner_rules(trick.cards, any_order)))
+        .map(|trick| {
+            let position = if colour && !trick.cards[0].is_tarok() {
+                colour_winner(trick.cards)
+            } else {
+                reference_winner_rules(trick.cards, any_order)
+            };
+            seat_at(trick.leader, position)
+        })
         .collect()
+}
+
+/// Barvni valat with a suit led (spec 010, criterion 54): the highest card
+/// of that suit takes the trick; a tarok does not. Cards of one suit rise
+/// with the card index (`docs/encoding.md` section 1).
+fn colour_winner(cards: [Card; 4]) -> usize {
+    (0..4)
+        .filter(|&i| cards[i].suit() == cards[0].suit())
+        .max_by_key(|&i| cards[i].index())
+        .unwrap()
 }
 
 /// Spec 036, S32 (reading 10): does this deal give every seat a radelc?
@@ -102,9 +121,8 @@ pub fn second_score_c(game: &Game) -> SecondC {
     let start = public.radelci();
     match contract {
         Contract::Klop => klop(game, start),
-        Contract::Berac | Contract::SoloBrez | Contract::Valat => high(game, contract, start),
-        other if other.is_normal() => normal(game, start),
-        other => panic!("{other} is not played in flow C"),
+        normal_contract if normal_contract.is_normal() => normal(game, start),
+        _ => high(game, contract, start),
     }
 }
 
@@ -206,12 +224,15 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
     let (value, won) = match contract {
         // Criteria 18 and 19: no trick taken. The deal may stop at the
         // declarer's first trick.
-        Contract::Berac => {
+        // Odprti berač is berač with an open hand, worth 90 (spec 010,
+        // criterion 50).
+        Contract::Berac | Contract::OdprtiBerac => {
             assert!(
                 tricks.len() == 12 || winners.last() == Some(&declarer),
                 "berač ends early only on the declarer's trick"
             );
-            (70, declarer_tricks == 0)
+            let value = if contract == Contract::Berac { 70 } else { 90 };
+            (value, declarer_tricks == 0)
         }
         // Criteria 20 to 22: the declarer's tricks only; the talon is the
         // opponents'.
@@ -259,12 +280,18 @@ fn high(game: &Game, contract: Contract, start: [u8; 4]) -> SecondC {
         }
         // Criteria 24 and 25: all twelve tricks. The deal may stop at the
         // declarer's first lost trick.
-        Contract::Valat => {
+        // Barvni valat: the same, worth 125 (spec 010, criterion 58).
+        Contract::Valat | Contract::BarvniValat => {
             assert!(
                 tricks.len() == 12 || winners.last().is_some_and(|&w| w != declarer),
                 "valat ends early only on a lost trick"
             );
-            (500, tricks.len() == 12 && declarer_tricks == 12)
+            let value = if contract == Contract::Valat {
+                500
+            } else {
+                125
+            };
+            (value, tricks.len() == 12 && declarer_tricks == 12)
         }
         _ => unreachable!(),
     };

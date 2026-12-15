@@ -171,3 +171,12 @@ required-features = ["arena"]
 [[test]]
 name = "one_decision"
 required-features = ["arena"]
+
+# Spec 039 (draft): what the contracts a model never plays could be worth.
+[[bin]]
+name = "contract_prize"
+required-features = ["arena"]
+
+[[test]]
+name = "contract_prize"
+required-features = ["arena"]

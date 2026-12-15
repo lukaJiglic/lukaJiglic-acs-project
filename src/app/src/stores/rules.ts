@@ -37,7 +37,7 @@ export const useRulesStore = defineStore('rules', () => {
     return greyedBy(id, values.value)
   }
 
-  /** Sets a T0 toggle; the switch, later toggles, greyed ones and unknown letters are refused. */
+  /** Sets a T0 toggle or the switch; later toggles, greyed ones and unknown letters are refused. */
   function set(id: string, letter: string) {
     const row = ROWS[id]
     if (!row || row.kind !== 't0' || greyed(id)) return

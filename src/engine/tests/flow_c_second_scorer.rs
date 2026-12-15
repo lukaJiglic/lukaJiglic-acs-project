@@ -141,5 +141,13 @@ fn second_scorer_agrees_under_every_rule_set() {
                 "{label}: {contract} never played"
             );
         }
+        // Spec 037: pagat.com and Majority have the switch on.
+        for contract in [Contract::OdprtiBerac, Contract::BarvniValat] {
+            assert_eq!(
+                contracts[contract.index()] > 0,
+                rules.extra_contracts,
+                "{label}: {contract}"
+            );
+        }
     }
 }

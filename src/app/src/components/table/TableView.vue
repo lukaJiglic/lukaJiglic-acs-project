@@ -8,6 +8,7 @@ import { explainPanel } from '../../explain/clauses'
 import ActionBar from './ActionBar.vue'
 import ExplainPanel from './ExplainPanel.vue'
 import HandView from './HandView.vue'
+import OpenHand from './OpenHand.vue'
 import ResultView from './ResultView.vue'
 import SeatBox from './SeatBox.vue'
 import SessionTable from './SessionTable.vue'
@@ -34,6 +35,15 @@ const chip = computed(() => {
   if (c === null) return t('table.contractNone')
   const name = t(`contract.${c}` as Key)
   return view.value.calledKing !== null ? `${name} · ${t(`king.${(view.value.calledKing - 29) / 8}` as Key)}` : name
+})
+
+/** The switch S6 of the session's rules (spec 037). */
+const extraContracts = computed(() => info.value.rules?.values.S6 === 'a')
+
+/** Odprti berač after trick 1: the declarer's cards, open to all (spec 037, criterion 15). */
+const openHand = computed(() => {
+  const v = view.value
+  return v.declarer !== null && v.shownHand?.length ? { seat: v.declarer, cards: v.shownHand } : null
 })
 
 const handMode = computed(() =>
@@ -273,6 +283,7 @@ function home() {
         <!-- The panel lies over the seats and the trick, never over the hand (criterion 13). -->
         <div class="stage">
           <div class="seat-top"><SeatBox :seat="2" :view="view" :level="info.level" /></div>
+          <OpenHand v-if="openHand?.seat === 2" :seat="2" :cards="openHand.cards" />
           <div class="middle">
             <SeatBox :seat="1" :view="view" :level="info.level" />
             <TrickArea
@@ -296,6 +307,7 @@ function home() {
             @close="closeHint"
           />
         </div>
+        <OpenHand v-if="openHand && (openHand.seat === 1 || openHand.seat === 3)" :seat="openHand.seat" :cards="openHand.cards" />
 
         <div class="shelf">
           <div class="strip-row">
@@ -309,6 +321,7 @@ function home() {
             <span v-if="view.dealer === 0" class="mark" data-test="user-dealer">{{ t('table.dealer') }}</span>
             <span v-if="view.forehand === 0 && view.phase === 'bidding'" class="mark" data-test="user-forehand">{{ t('table.forehand') }}</span>
             <span v-if="view.declarer === 0" class="mark declarer" data-test="user-declarer">{{ t('table.declarer') }}</span>
+            <span v-if="openHand?.seat === 0" class="mark open" data-test="user-open">{{ t('table.openHandYou') }}</span>
             <span v-if="view.declarer === 0 && view.shownDiscards.length" class="shown" data-test="user-shown-discards">
               <span v-for="c in view.shownDiscards" :key="c" class="mini"><CardFace :card="c" /></span>
             </span>
@@ -334,6 +347,7 @@ function home() {
         :tray="ui.tray"
         :said="ui.said"
         :marks="marks"
+        :extra-contracts="extraContracts"
         @act="act"
         @untray="(c) => ui.tray.splice(ui.tray.indexOf(c), 1)"
         @play="playLifted"
@@ -631,6 +645,11 @@ function home() {
 .mark.declarer {
   background: var(--on-navy);
   color: var(--text);
+  font-weight: 700;
+}
+
+.mark.open {
+  color: var(--gold);
   font-weight: 700;
 }
 

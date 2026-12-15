@@ -40,8 +40,9 @@
 //! **The rules (spec 036, criterion 9).** `preset` is "default",
 //! "pagat", "majority", "taroknet" or "custom". `toggles` holds every T0
 //! toggle of [`Rules::TOGGLES`] with its letter, the switch S6 included. A
-//! named preset must match its toggles. The replay plays under these
-//! rules. A record of version 1 held the nine scoring toggles of the
+//! named preset must match its toggles, but pagat.com and Majority may hold
+//! the switch off, as they did before spec 037. The replay plays under
+//! these rules. A record of version 1 held the nine scoring toggles of the
 //! Default; it reads as the Default.
 //!
 //! **Another engine version (D135).** `engine_version` names the engine
@@ -202,7 +203,8 @@ fn toggles_of(rules: Rules) -> BTreeMap<String, String> {
 
 /// The rules a record of version 2 names. Every toggle must be known, have
 /// a known letter and be present; the preset must be a known name and, if
-/// it is not "custom", match the toggles.
+/// it is not "custom", match the toggles. One exception: pagat.com and
+/// Majority with the switch off, as they were before spec 037.
 fn rules_of(preset: &str, toggles: &BTreeMap<String, String>) -> Result<Rules, RecordError> {
     let mut rules = Rules::DEFAULT;
     for (name, letter) in toggles {
@@ -233,9 +235,12 @@ fn rules_of(preset: &str, toggles: &BTreeMap<String, String>) -> Result<Rules, R
                 "preset \"{preset}\" is not one of default, pagat, majority, taroknet or custom"
             )));
         };
+        // pagat.com and Majority had the switch off until spec 037: a record
+        // of before holds their name with S6 b, and its toggles count.
+        let before_the_switch = |id: &str| id == "S6" && named.extra_contracts;
         if let Some(id) = Rules::TOGGLES
             .iter()
-            .find(|&&id| named.letter(id) != rules.letter(id))
+            .find(|&&id| named.letter(id) != rules.letter(id) && !before_the_switch(id))
         {
             return Err(RecordError::Header(format!(
                 "preset \"{preset}\" does not match the toggles: {id} is \"{}\"",
