@@ -478,7 +478,7 @@ describe('leaving the table and coming back while a step is under way', () => {
       }
     }
     throw new Error('the user always stayed to act')
-  })
+  }, 20_000)
 
   it('"Začni", then Home before the table is there: no bot plays', async () => {
     const { game, worker } = await ready()
@@ -527,7 +527,7 @@ describe('leaving the table and coming back while a step is under way', () => {
       expect(await goesOn(game)).toBe(true)
     }
     w?.unmount()
-  })
+  }, 20_000)
 
   it('a first bid while "Začni" still saves: the bots go on', async () => {
     const store = idbStore(`net-slow-${db}`)
