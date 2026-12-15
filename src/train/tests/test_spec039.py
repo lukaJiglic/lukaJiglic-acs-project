@@ -534,14 +534,29 @@ def test_the_advantage_tool_reads_a_checkpoint_and_takes_no_step(monkeypatch):
     engine()
     from tarok_train import guided_advantage
 
-    monkeypatch.setattr(HandScore, "passes", lambda self, hands: np.ones(len(hands), dtype=bool))
+    # A hand with the first card scores 1 above the true threshold, any other hand 2 below it.
+    true = HandScore.load("configs/berac-score.json").threshold
+    monkeypatch.setattr(HandScore, "score", lambda self, hands: true + np.where(np.asarray(hands)[:, 0] > 0.5, 1.0, -2.0))
     monkeypatch.setattr(ppo, "update", lambda *a, **k: pytest.fail("the tool may not train"))
     cfg = ci_cfg()
     cfg["ppo"]["collection"] = "aligned"
     cfg["guided"] = {"share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 0}
-    out = guided_advantage.measure(cfg, None, 1, 5, CPU)
+    out = guided_advantage.measure(cfg, None, 1, 5, CPU, shift=3.0)
     assert out["bid"]["count"] > 0 and np.isfinite(out["bid"]["advantage"]["mean"])
     assert out["naming"]["count"] <= out["bid"]["count"]
+    assert sum(band["bids"] for band in out["by_score"]) == out["bid"]["count"]
+    assert sum(band["played"] for band in out["by_score"]) == out["naming"]["count"]
+    assert [band["from"] for band in out["by_score"]] == [-2.0, 1.0]  # the shift lets the weak hands in
+    assert out["step_nats"]["the bid"]["nats"] > 0 and out["step_nats"]["naprej"]["nats"] > 0
+
+
+def test_the_bands_of_the_advantage_tool_by_hand():
+    from tarok_train.guided_advantage import by_score
+
+    low, high = by_score([(-9.0, -0.2, -1.4, True), (-2.5, -0.4, 0.2, False), (1.0, 1.0, 1.4, True)])
+    assert (low["from"], low["to"], low["bids"], low["played"], low["win_rate"]) == (None, -2.0, 2, 1, 0.0)
+    assert low["advantage"]["mean"] == pytest.approx(-15.0) and low["result"]["mean"] == pytest.approx(-70.0)
+    assert (high["from"], high["to"], high["bids"], high["win_rate"]) == (1.0, None, 1, 1.0)
 
 
 def test_c10_the_default_reward_leaves_out_deals_with_a_guided_bid(monkeypatch):

@@ -1,0 +1,611 @@
+{
+ "what": "Nats one minibatch moves the mean log-probability of berac on picked hands, momentum included, to first order; gradients only. Keys: loss, then nats the bid has already moved in the update.",
+ "checkpoints": {
+  "rare-berac-2 100": {
+   "step_nats": 3.3572529803495854,
+   "old": {
+    "-6": {
+     "minibatches": 22,
+     "mean": -0.0,
+     "sd": 0.23,
+     "min": -0.38,
+     "max": 0.41
+    },
+    "-4": {
+     "minibatches": 22,
+     "mean": 0.01,
+     "sd": 0.24,
+     "min": -0.36,
+     "max": 0.43
+    },
+    "-2": {
+     "minibatches": 22,
+     "mean": 0.14,
+     "sd": 0.31,
+     "min": -0.33,
+     "max": 0.74
+    },
+    "0": {
+     "minibatches": 22,
+     "mean": 0.73,
+     "sd": 1.4,
+     "min": -2.23,
+     "max": 4.7
+    },
+    "1": {
+     "minibatches": 22,
+     "mean": -0.92,
+     "sd": 1.69,
+     "min": -7.51,
+     "max": 0.36
+    },
+    "2": {
+     "minibatches": 22,
+     "mean": -2.02,
+     "sd": 2.93,
+     "min": -10.03,
+     "max": 0.36
+    },
+    "3": {
+     "minibatches": 22,
+     "mean": -3.58,
+     "sd": 4.01,
+     "min": -12.04,
+     "max": 0.36
+    },
+    "4": {
+     "minibatches": 22,
+     "mean": -5.0,
+     "sd": 4.49,
+     "min": -12.15,
+     "max": 0.36
+    },
+    "6": {
+     "minibatches": 22,
+     "mean": -5.8,
+     "sd": 4.99,
+     "min": -12.16,
+     "max": 0.36
+    }
+   },
+   "old, a negative bid in the batch": {
+    "-6": {
+     "minibatches": 13,
+     "mean": -0.04,
+     "sd": 0.24,
+     "min": -0.38,
+     "max": 0.41
+    },
+    "-4": {
+     "minibatches": 13,
+     "mean": -0.03,
+     "sd": 0.24,
+     "min": -0.36,
+     "max": 0.43
+    },
+    "-2": {
+     "minibatches": 13,
+     "mean": 0.05,
+     "sd": 0.28,
+     "min": -0.33,
+     "max": 0.57
+    },
+    "0": {
+     "minibatches": 13,
+     "mean": 0.03,
+     "sd": 0.91,
+     "min": -2.23,
+     "max": 1.38
+    },
+    "1": {
+     "minibatches": 13,
+     "mean": -1.58,
+     "sd": 1.93,
+     "min": -7.51,
+     "max": -0.23
+    },
+    "2": {
+     "minibatches": 13,
+     "mean": -3.44,
+     "sd": 3.09,
+     "min": -10.03,
+     "max": -0.72
+    },
+    "3": {
+     "minibatches": 13,
+     "mean": -6.08,
+     "sd": 3.45,
+     "min": -12.04,
+     "max": -2.06
+    },
+    "4": {
+     "minibatches": 13,
+     "mean": -8.49,
+     "sd": 2.08,
+     "min": -12.15,
+     "max": -5.57
+    },
+    "6": {
+     "minibatches": 13,
+     "mean": -9.85,
+     "sd": 1.47,
+     "min": -12.16,
+     "max": -6.3
+    }
+   },
+   "new": {
+    "-6": {
+     "minibatches": 22,
+     "mean": 2.5,
+     "sd": 1.45,
+     "min": 0.42,
+     "max": 6.06
+    },
+    "-4": {
+     "minibatches": 22,
+     "mean": 1.77,
+     "sd": 1.11,
+     "min": 0.13,
+     "max": 4.7
+    },
+    "-2": {
+     "minibatches": 22,
+     "mean": 1.03,
+     "sd": 0.82,
+     "min": -0.17,
+     "max": 3.33
+    },
+    "0": {
+     "minibatches": 22,
+     "mean": 0.3,
+     "sd": 0.68,
+     "min": -1.1,
+     "max": 1.95
+    },
+    "1": {
+     "minibatches": 22,
+     "mean": -0.07,
+     "sd": 0.69,
+     "min": -2.1,
+     "max": 1.25
+    },
+    "2": {
+     "minibatches": 22,
+     "mean": -0.44,
+     "sd": 0.76,
+     "min": -3.09,
+     "max": 0.56
+    },
+    "3": {
+     "minibatches": 22,
+     "mean": -0.81,
+     "sd": 0.88,
+     "min": -4.07,
+     "max": 0.36
+    },
+    "4": {
+     "minibatches": 22,
+     "mean": -1.18,
+     "sd": 1.03,
+     "min": -5.05,
+     "max": 0.16
+    },
+    "6": {
+     "minibatches": 22,
+     "mean": -1.91,
+     "sd": 1.36,
+     "min": -6.98,
+     "max": -0.23
+    }
+   },
+   "new, a negative bid in the batch": {
+    "-6": {
+     "minibatches": 13,
+     "mean": 2.29,
+     "sd": 1.46,
+     "min": 0.42,
+     "max": 5.62
+    },
+    "-4": {
+     "minibatches": 13,
+     "mean": 1.51,
+     "sd": 1.06,
+     "min": 0.13,
+     "max": 4.12
+    },
+    "-2": {
+     "minibatches": 13,
+     "mean": 0.73,
+     "sd": 0.71,
+     "min": -0.17,
+     "max": 2.61
+    },
+    "0": {
+     "minibatches": 13,
+     "mean": -0.06,
+     "sd": 0.54,
+     "min": -1.1,
+     "max": 1.08
+    },
+    "1": {
+     "minibatches": 13,
+     "mean": -0.45,
+     "sd": 0.59,
+     "min": -2.1,
+     "max": 0.32
+    },
+    "2": {
+     "minibatches": 13,
+     "mean": -0.84,
+     "sd": 0.71,
+     "min": -3.09,
+     "max": -0.09
+    },
+    "3": {
+     "minibatches": 13,
+     "mean": -1.23,
+     "sd": 0.87,
+     "min": -4.07,
+     "max": -0.46
+    },
+    "4": {
+     "minibatches": 13,
+     "mean": -1.62,
+     "sd": 1.06,
+     "min": -5.05,
+     "max": -0.83
+    },
+    "6": {
+     "minibatches": 13,
+     "mean": -2.4,
+     "sd": 1.46,
+     "min": -6.98,
+     "max": -1.33
+    }
+   }
+  },
+  "rare-berac-2 200": {
+   "step_nats": 4.454155213199556,
+   "old": {
+    "-6": {
+     "minibatches": 22,
+     "mean": 0.07,
+     "sd": 0.24,
+     "min": -0.3,
+     "max": 0.54
+    },
+    "-4": {
+     "minibatches": 22,
+     "mean": 0.09,
+     "sd": 0.23,
+     "min": -0.28,
+     "max": 0.54
+    },
+    "-2": {
+     "minibatches": 22,
+     "mean": 0.29,
+     "sd": 0.33,
+     "min": -0.13,
+     "max": 1.06
+    },
+    "0": {
+     "minibatches": 22,
+     "mean": 0.98,
+     "sd": 2.62,
+     "min": -2.19,
+     "max": 8.44
+    },
+    "1": {
+     "minibatches": 22,
+     "mean": -1.89,
+     "sd": 2.41,
+     "min": -6.43,
+     "max": 0.41
+    },
+    "2": {
+     "minibatches": 22,
+     "mean": -4.44,
+     "sd": 5.3,
+     "min": -13.78,
+     "max": 0.41
+    },
+    "3": {
+     "minibatches": 22,
+     "mean": -5.96,
+     "sd": 6.23,
+     "min": -14.63,
+     "max": 0.41
+    },
+    "4": {
+     "minibatches": 22,
+     "mean": -6.32,
+     "sd": 6.46,
+     "min": -14.75,
+     "max": 0.41
+    },
+    "6": {
+     "minibatches": 22,
+     "mean": -6.37,
+     "sd": 6.51,
+     "min": -14.77,
+     "max": 0.41
+    }
+   },
+   "old, a negative bid in the batch": {
+    "-6": {
+     "minibatches": 11,
+     "mean": 0.08,
+     "sd": 0.24,
+     "min": -0.22,
+     "max": 0.54
+    },
+    "-4": {
+     "minibatches": 11,
+     "mean": 0.1,
+     "sd": 0.22,
+     "min": -0.16,
+     "max": 0.54
+    },
+    "-2": {
+     "minibatches": 11,
+     "mean": 0.24,
+     "sd": 0.32,
+     "min": -0.08,
+     "max": 1.06
+    },
+    "0": {
+     "minibatches": 11,
+     "mean": -0.16,
+     "sd": 2.82,
+     "min": -2.19,
+     "max": 8.44
+    },
+    "1": {
+     "minibatches": 11,
+     "mean": -3.84,
+     "sd": 1.99,
+     "min": -6.43,
+     "max": -0.68
+    },
+    "2": {
+     "minibatches": 11,
+     "mean": -8.94,
+     "sd": 3.95,
+     "min": -13.78,
+     "max": -2.16
+    },
+    "3": {
+     "minibatches": 11,
+     "mean": -11.97,
+     "sd": 2.29,
+     "min": -14.63,
+     "max": -6.13
+    },
+    "4": {
+     "minibatches": 11,
+     "mean": -12.69,
+     "sd": 1.52,
+     "min": -14.75,
+     "max": -9.66
+    },
+    "6": {
+     "minibatches": 11,
+     "mean": -12.79,
+     "sd": 1.45,
+     "min": -14.77,
+     "max": -10.09
+    }
+   },
+   "new": {
+    "-6": {
+     "minibatches": 22,
+     "mean": 3.89,
+     "sd": 2.25,
+     "min": 0.61,
+     "max": 9.56
+    },
+    "-4": {
+     "minibatches": 22,
+     "mean": 2.74,
+     "sd": 1.74,
+     "min": 0.15,
+     "max": 7.27
+    },
+    "-2": {
+     "minibatches": 22,
+     "mean": 1.59,
+     "sd": 1.32,
+     "min": -0.32,
+     "max": 4.96
+    },
+    "0": {
+     "minibatches": 22,
+     "mean": 0.43,
+     "sd": 1.08,
+     "min": -1.55,
+     "max": 2.63
+    },
+    "1": {
+     "minibatches": 22,
+     "mean": -0.15,
+     "sd": 1.08,
+     "min": -2.58,
+     "max": 1.46
+    },
+    "2": {
+     "minibatches": 22,
+     "mean": -0.73,
+     "sd": 1.17,
+     "min": -3.62,
+     "max": 0.8
+    },
+    "3": {
+     "minibatches": 22,
+     "mean": -1.31,
+     "sd": 1.32,
+     "min": -4.64,
+     "max": 0.41
+    },
+    "4": {
+     "minibatches": 22,
+     "mean": -1.89,
+     "sd": 1.51,
+     "min": -5.67,
+     "max": 0.03
+    },
+    "6": {
+     "minibatches": 22,
+     "mean": -3.05,
+     "sd": 1.99,
+     "min": -7.71,
+     "max": -0.72
+    }
+   },
+   "new, a negative bid in the batch": {
+    "-6": {
+     "minibatches": 11,
+     "mean": 3.68,
+     "sd": 2.37,
+     "min": 0.61,
+     "max": 8.66
+    },
+    "-4": {
+     "minibatches": 11,
+     "mean": 2.35,
+     "sd": 1.77,
+     "min": 0.15,
+     "max": 6.4
+    },
+    "-2": {
+     "minibatches": 11,
+     "mean": 1.02,
+     "sd": 1.22,
+     "min": -0.32,
+     "max": 4.13
+    },
+    "0": {
+     "minibatches": 11,
+     "mean": -0.32,
+     "sd": 0.85,
+     "min": -1.55,
+     "max": 1.85
+    },
+    "1": {
+     "minibatches": 11,
+     "mean": -0.99,
+     "sd": 0.82,
+     "min": -2.58,
+     "max": 0.7
+    },
+    "2": {
+     "minibatches": 11,
+     "mean": -1.66,
+     "sd": 0.91,
+     "min": -3.62,
+     "max": -0.45
+    },
+    "3": {
+     "minibatches": 11,
+     "mean": -2.32,
+     "sd": 1.1,
+     "min": -4.64,
+     "max": -0.94
+    },
+    "4": {
+     "minibatches": 11,
+     "mean": -2.99,
+     "sd": 1.35,
+     "min": -5.67,
+     "max": -1.21
+    },
+    "6": {
+     "minibatches": 11,
+     "mean": -4.32,
+     "sd": 1.91,
+     "min": -7.71,
+     "max": -1.74
+    }
+   }
+  }
+ },
+ "gain_of_guided_over_own_bid_points": {
+  "r1-300": {
+   "0 to 1": {
+    "mean": 50,
+    "se": 20
+   },
+   "1 to 99": {
+    "mean": 70,
+    "se": 15
+   },
+   "0 to 99": {
+    "mean": 64,
+    "se": 12
+   }
+  },
+  "r2-100": {
+   "0 to 1": {
+    "mean": 28,
+    "se": 24
+   },
+   "1 to 99": {
+    "mean": 69,
+    "se": 21
+   },
+   "0 to 99": {
+    "mean": 52,
+    "se": 16
+   }
+  },
+  "r2-200": {
+   "0 to 1": {
+    "mean": -23,
+    "se": 33
+   },
+   "1 to 99": {
+    "mean": 78,
+    "se": 26
+   },
+   "0 to 99": {
+    "mean": 38,
+    "se": 21
+   }
+  },
+  "r2-300": {
+   "0 to 1": {
+    "mean": -6,
+    "se": 24
+   },
+   "1 to 99": {
+    "mean": 39,
+    "se": 24
+   },
+   "0 to 99": {
+    "mean": 20,
+    "se": 17
+   }
+  },
+  "pooled": {
+   "0 to 0.5": {
+    "guided": 290,
+    "mean": 12,
+    "se": 16
+   },
+   "0.5 to 1": {
+    "guided": 191,
+    "mean": 27,
+    "se": 21
+   },
+   "0 to 1": {
+    "guided": 481,
+    "mean": 18,
+    "se": 12
+   },
+   "1 to 99": {
+    "guided": 719,
+    "mean": 66,
+    "se": 10
+   }
+  }
+ }
+}

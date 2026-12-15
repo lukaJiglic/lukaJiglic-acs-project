@@ -1,6 +1,6 @@
 # 039 — Training the contracts the network has dropped
 
-Status: **approved** (2026-12-15, D303). In execution. The trial run has its yes (D309).
+Status: **approved** (2026-12-15, D303). Parts 1 to 4 done: runs 1 and 2 (D309) were stopped by their checks, and criterion 12 is missed. Part 5 is a draft (Batch 68).
 
 Tool and model: Claude Code, main session, claude-opus-5-5.
 
@@ -108,6 +108,21 @@ Planned by Claude after the review of run 1 (Results, part 3), under the user's 
     - The tenfold check says that the bid moves. It does not say that the run will reach criterion 18.
 18. **Hypothesis.** The advantage at the bid is about +35 points at the start, so the bid's probability rises from about 5e-7 from the first updates on. By update 1,000 berač is the most likely bid on at least 20% of the passing hands. Strength under the Default does not fall. Evaluation, success and what each result means: criteria 11 to 13, against the same base.
 
+### Part 5: a loss that holds a rare bid (draft, Batch 68; not approved)
+
+19. **The anchored loss**, for guided actions only (the bid and the naming): −A·Δ + ½·Δ². Δ is the new minus the stored log-probability, and A is the normalised advantage, cut to ±3. The loss is lowest at Δ = A, so it pulls the bid towards a move of at most 3 nats per update, with the same strength from both sides. This is a pull, not a limit: steps can overshoot, and the next update starts from where the last step ended. On picked hands that were not guided, the term ½·Δ² on the slot of berač is added, so the bid is held there too. A key `loss` in `[guided]`: `"clipped"` (as before, bit-equal) or `"anchored"`.
+20. Only hands with a score of 1 or more above the threshold are guided. A key `margin`, 0 in the older configs. The logs read the picked hands by the same margin.
+21. **A floor** as insurance: on every picked hand, `floor_weight` × max(0, log `floor` − log-probability of berač) is added to the loss. `floor` = 0.01 and `floor_weight` = 1; 0 switches it off. The log holds the share of picked hands under the floor.
+22. The log also holds, per update: the lowest and the mean log-probability of berač on the picked hands, its change since the update before, and the largest ratio at a guided action.
+23. **A replay test before the run**, with the floor off. It takes optimiser steps, so it needs a yes. All of it runs on copies that are thrown away.
+    - 40 single updates from run 2's checkpoint 200 with its saved Adam state, with each loss. The old loss must show at least 3 falls of the mean log-probability of more than 5 nats (run 2 had 12 in the 50 updates after that checkpoint). If it does not, cause 1 is not confirmed, and the work stops there with a report.
+    - The new loss must show no fall of more than 5 nats, and a mean change above 0.
+    - Then 100 updates in a row from the same checkpoint with the new loss. The cumulative rule of criterion 24 must not fire.
+24. **The run**: 1,000 updates from run 1's checkpoint 300, about 2 hours. It stops early if a check of criterion 17 fails, or if the mean log-probability of berač on the picked hands lies more than 5 nats below its best 10-update mean so far. On run 2's log this rule fires at update 89. The floor holds the bid at about 1%, so the exception of criterion 17 for a learned bid counts from 5% here, not from 1%.
+25. **Success**, all four: the first two parts of criterion 12; berač is the most likely bid on at least half of the picked hands over the last 100 updates; the share of missed berač bids falls by at least a quarter. Criterion 12 asks for a half. The score without a margin passes only 47% of the hands where berač is better, and the margin keeps about 56% of the passing hands. So a half would need the bid to spread to hands that are never guided.
+
+Expected, to compare with: with the cut at ±3 the mean advantage is +0.74 ± 0.10 on these hands (run 1's checkpoint 300). Half of them are guided and the other half are held, so the bid can rise by about 0.4 nats per update. From 5e-7 to 1% that is about 27 updates, the floor not counted. Run 2 took about 33.
+
 ### All parts
 
 14. Tests pass; a separate review pass over each part's diff; CI green.
@@ -195,3 +210,58 @@ The base's −27.0 mixes two groups. Where the guided seat won the auction (1,31
 So the last check of criterion 10 stopped a run in which the critic had learned what it had to. Better play of berač by the declarers is **not** shown: their win rate was 57% over updates 51 to 100 and 54% over 251 to 300, and criterion 9 expected a rise. The check is replaced by criterion 17.
 
 **Not known.** The strength of checkpoint 300 was not measured. Whether the push is enough to bring the bid from 5e-7 to the top is the question of run 2.
+
+### Part 4: run 2, stopped at update 300 (2026-12-15)
+
+`rare-berac-2-20261215-2154-transformer`, from run 1's checkpoint 300, commit `68e3426`. At update 100, 40 of 41 checks passed. Only `loss/critic` failed, at 1.59 times the base; the second exception of criterion 17 covers that. At update 300, 43 of 44 passed, and the probability of the bid failed. The run was stopped by that rule. Checkpoints 100, 200 and 300 are kept.
+
+**The bid was learned, and lost again.** Means over 50 updates, on the hands that pass the score:
+
+| Updates | Probability of berač | Most likely bid on | The network's own berači | Their win rate | Mean advantage at the guided bid |
+|---|---|---|---|---|---|
+| 1–50 | 6.3% | 5% | 286 | 30% | +39.8 |
+| 51–100 | 19.4% | 19% | 597 | 41% | +35.6 |
+| 101–150 | 7.4% | 7% | 159 | 45% | +46.0 |
+| 151–200 | 1.0% | 1% | 11 | 18% | +50.9 |
+| 201–250 | 1.1% | 1% | 11 | 27% | +38.5 |
+| 251–300 | 2e-9 | 0% | 0 | – | +62.8 |
+
+The probability peaked at 60% (update 59). Then it fell and came back about four times, with later peaks of 0.4, 0.4 and 0.3, and ended near 1e-39. The mean advantage at the guided bids was above 0 in every one of these windows (below 0 in 46 of the 305 updates). So the push has the right sign on average, and something else takes the bid away.
+
+**Cause 1, the likely one: the clipped loss takes a rising bid down and never repairs a fall.** A separate review found this; the first draft of this section called it a random walk. PPO multiplies a sample's push by the ratio of the new to the stored probability, and clips on one side only:
+
+- The bid rises within an update. The ratio of a guided bid is then far above 1, because the stored probability is tiny. Its push up is clipped. A guided bid with a negative advantage is not clipped, and its push down grows with the ratio. Between a quarter and a half of the guided bids have a negative advantage.
+- The bid falls within an update. The ratio goes to 0, and the push up of the good bids goes to 0 with it.
+
+Measured on gradients, without a training step: how far one minibatch moves the mean log-probability of berač on the picked hands, in nats, its momentum included, when the bid has already moved by so much in the update (22 minibatches per checkpoint, with the saved state of Adam; to first order; `src/train/bench_results/039-loss-gradients.json`). "Proposed" is the loss of part 5.
+
+| Already moved by | Old loss, checkpoint 100 | Old, 200 | Proposed, 100 | Proposed, 200 |
+|---|---|---|---|---|
+| −4 | 0.0 | +0.1 | +1.8 | +2.7 |
+| −2 | +0.1 | +0.3 | +1.0 | +1.6 |
+| 0 | +0.7 | +1.0 | +0.3 | +0.4 |
+| +2 | −2.0 | −4.4 | −0.4 | −0.7 |
+| +4 | −5.0 | −6.3 | −1.2 | −1.9 |
+
+The steps are also large for this bid. One coherent step moves berač by 1.4 nats at run 1's checkpoint 300, and by 3.4 and 4.5 at run 2's checkpoints 100 and 200. "Naprej" on the same hands moves by 0.01 at run 1's checkpoint. From update 227 to 228 the mean probability fell from 0.087 to 1e-15. `ppo/approx_kl` stayed at 0.005, because the bid is rare. `loss/policy` showed two large spikes (updates 181 and 231), and no check read them.
+
+Not settled: the estimates are linear. They do not give the largest single falls (30 to 50 nats), and most of those show no spike of the loss. The replay test of part 5 is there to settle it.
+
+**Cause 2: the network bids berač on weaker hands too, and loses there.** Most of its own berači are on hands the score does not pass: over updates 41 to 70 it played about 22 of them per update, while the 11 passing hands left to it, at a probability of 0.3, account for about 3. They won 30 to 45%, the guided ones 50 to 58%. The value falls quickly with the score. Checkpoint 300 of run 1, 50 batches, all hands guided down to 3 below the threshold (`src/train/bench_results/039-value-by-score-run1-300.json`):
+
+| Score above the threshold | Bids | Mean advantage | Result when played | Won |
+|---|---|---|---|---|
+| under −2 | 1,988 | −17 ± 6 | −105 ± 12 | 27% |
+| −2 to −1.5 | 681 | −7 ± 10 | −95 ± 19 | 36% |
+| −1.5 to −1 | 558 | +19 ± 11 | −40 ± 20 | 35% |
+| −1 to 0 | 769 | +29 ± 10 | −21 ± 18 | 42% |
+| 0 to 1 | 483 | +31 ± 12 | −38 ± 28 | 48% |
+| 1 and more | 619 | +83 ± 12 | +71 ± 24 | 58% |
+
+Against what the network does by itself on the same kind of hand, the review measured a gain of +66 ± 10 points at 1 and above, and +18 ± 12 between 0 and 1 (four checkpoints together). So the clear gain is on 56% of the picked hands. The likely link: to the network the hands are similar, so a loss on the weak ones also takes the bid from the good ones. This was not tested apart from cause 1. It can have played a part in the decline over updates 69 to 93. It cannot explain the final collapse: after update 154 the network played only 11 berači of its own.
+
+**What this means** (criterion 13). No case written there fits: the bid rose a hundred-thousandfold, was the most likely bid on a third of the passing hands over updates 51 to 70, and did not stay. Criterion 12 is missed, because the network of checkpoint 300 bids no berač. Nothing is released from runs 1 and 2.
+
+**Strength.** Checkpoint 300, f32 export, 10,000 deals × 8 seatings under the Default against the base (seed 39311): +0.02 points per deal (−0.23 to +0.28). Against `rule-v0` (seed 36905): +6.61 (+6.33 to +6.90); the base on the same deals +5.68 (+5.39 to +5.98). The difference is +0.93 ± 0.41, the two intervals taken as independent. It plays ena and solo tri only (E3: 7,102 and 2,897 of 10,000 deals; the base 7,670 and 2,330). So after 600 more updates, with guided bids in them, the network is stronger against the rule bot and no difference shows against the base. Against the rule bot it plays dve again (4.0% of deal-plays, the base under 0.1%). It was measured under the Default only. Files: `src/bots/results/eval/rare-berac-2-300/`.
+
+**To watch.** The gain of a guided berač over the network's own bid fell over the checkpoints: +64, +52, +38, +20 points (± 12 to 21). The defenders may be learning to play against it.
