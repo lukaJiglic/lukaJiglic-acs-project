@@ -85,7 +85,7 @@ def measure(cfg: dict, checkpoint, batches: int, seed: int, device, shift: float
     trainer.critic.eval()
     rows = {"bid": [], "naming": []}
     score = trainer.guided.hand_score
-    threshold = score.threshold
+    threshold = score.threshold - cfg["guided"]["margin"]  # the score's own threshold
     score.threshold = threshold - shift
     scored, step = [], None
     for _ in range(batches):

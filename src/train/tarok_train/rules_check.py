@@ -60,6 +60,9 @@ SHARE_SIGMAS = 4.0  # D298: 26 share checks read at ten checkpoints
 GUIDED_BIDS = 200  # spec 039, criterion 10: guided bids by update 100
 PROBABILITY_RISE = 10.0  # spec 039, criterion 17: the bid's own probability, 300 updates after its loss is on
 LEARNT = 0.01  # spec 039, criterion 17: from this probability on the bid counts as learnt
+LEARNT_WITH_FLOOR = 0.05  # spec 039, criterion 24: the floor itself holds the bid near 0.01
+BID_FALL = 5.0  # spec 039, criterion 24: nats under the best BID_WINDOW-update mean so far
+BID_WINDOW = 10
 LOSS_TAGS = ("loss/critic", "loss/critic_difference")
 DEAL_SUM_LIMIT = 1e-3  # points; a seat-deal's rewards sum to zero up to float error
 START_LIMIT = 1e-5
@@ -174,11 +177,12 @@ def new_contract_checks(values: dict, last: int) -> list:
 
 
 def check_log(
-    run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: float = SHARE_SIGMAS, warmup: int = 0
+    run: Path, base: Path, plan: dict, until: int = 0, share_sigmas: float = SHARE_SIGMAS, warmup: int = 0,
+    learnt: float = LEARNT,
 ) -> list:
     """The log checks. `until`: the update the log must reach (a checkpoint's), 0 for any.
     `share_sigmas`: the limit of the share checks in binomial standard errors. `warmup`: the
-    updates without the policy loss at a guided bid (spec 039)."""
+    updates without the policy loss at a guided bid (spec 039). `learnt`: see `guided_checks`."""
     values = scalars(Path(run))
     levels = base_levels(base)
     last = max(_series(values, "loss/total"))
@@ -237,19 +241,32 @@ def check_log(
     if plan.get("switch_share", 0.0) > 0.0:
         report += new_contract_checks(values, last)
     if _series(values, "guided/bids"):
-        report += guided_checks(values, last, warmup)
+        report += guided_checks(values, last, warmup, learnt)
     return report
 
 
-def guided_checks(values: dict, last: int, warmup: int = 0) -> list:
+def bid_fall(series: dict) -> int | None:
+    """The first update at which the mean log-probability of the bid lies more than BID_FALL nats
+    under the best mean of BID_WINDOW updates in a row before it (spec 039, criterion 24). None: never."""
+    steps = sorted(series)
+    best = -math.inf
+    for k, step in enumerate(steps):
+        if series[step] < best - BID_FALL:
+            return step
+        if k + 1 >= BID_WINDOW:
+            best = max(best, float(np.mean([series[s] for s in steps[k + 1 - BID_WINDOW : k + 1]])))
+    return None
+
+
+def guided_checks(values: dict, last: int, warmup: int = 0, learnt: float = LEARNT) -> list:
     """Spec 039, criteria 10 and 17, for a run with guided bids: at least GUIDED_BIDS of them by
     update 100, and then what the bid learns.
 
     A log with the advantage at the guided bids (part 4) is read by two numbers: the mean
     advantage over the 50 updates before the bid's loss is on (at update 100 without a warm-up)
     is above 0, and 300 updates later the network's own probability of the bid is at least
-    PROBABILITY_RISE times that of the first 50 updates. A bid whose probability is LEARNT or
-    more passes both: the critic then expects the bid, so its advantage goes to 0.
+    PROBABILITY_RISE times that of the first 50 updates. A bid whose probability is `learnt` or
+    more (LEARNT, or LEARNT_WITH_FLOOR in a run with a floor) passes both: the critic then expects the bid, so its advantage goes to 0.
 
     An older log has only the declarers' mean entry, which at update 300 may not be below that
     of updates 51 to 100 (criterion 10). Its noise is larger than any change it could show.
@@ -271,20 +288,32 @@ def guided_checks(values: dict, last: int, warmup: int = 0) -> list:
             early, late = mean(*tags, 51, 100), mean(*tags, 251, 300)
             report.append(Check("guided entry at update 300", late >= early, f"{late:+.1f} points, {early:+.1f} at update 100"))
         return report
+    held = _series(values, "guided/logp_mean")
+    if held:  # part 5
+        fall = bid_fall(held)
+        now = f"mean log-probability {held[max(held)]:.2f} at update {max(held)}"
+        report.append(Check("the bid is held", fall is None, now if fall is None else f"lost at update {fall}; {now}"))
+        # With a floor near 0.01 a learnt bid can be lost by less than BID_FALL nats. Reported, not a check.
+        if last >= 100:
+            shares = [mean("guided/probability", "guided/spots", end - 49, end) for end in range(100, last + 1, 50)]
+            text = f"{shares[-1]:.3f} over the last 50 updates read, best {max(shares):.3f}"
+            if max(shares) >= learnt > shares[-1]:
+                text += "; REPORT: the bid was learnt and has fallen back"
+            report.append(Check("the bid's probability", True, text))
     on = max(warmup, 100)
     if last >= on:
         gain = mean("guided/bid_advantage", "guided/bid_advantage_count", on - 49, on)
         chance = mean("guided/probability", "guided/spots", on - 49, on)
         report.append(Check(
-            f"guided advantage at update {on}", gain > 0.0 or chance >= LEARNT,
+            f"guided advantage at update {on}", gain > 0.0 or chance >= learnt,
             f"{gain:+.1f} points over 50 updates (above 0 wanted), the bid's probability {chance:.2e}",
         ))
     if last >= warmup + 300:
         tags = "guided/probability", "guided/spots"
         early, late = mean(*tags, 1, 50), mean(*tags, warmup + 251, warmup + 300)
         report.append(Check(
-            f"guided probability at update {warmup + 300}", late >= min(PROBABILITY_RISE * early, LEARNT),
-            f"{late:.2e}, {early:.2e} in the first 50 updates (at least {PROBABILITY_RISE:g} times that, or {LEARNT:g}, wanted)",
+            f"guided probability at update {warmup + 300}", late >= min(PROBABILITY_RISE * early, learnt),
+            f"{late:.2e}, {early:.2e} in the first 50 updates (at least {PROBABILITY_RISE:g} times that, or {learnt:g}, wanted)",
         ))
     return report
 
@@ -527,7 +556,8 @@ def main(argv=None) -> int:
 
         cfg = load_config(Path(args.config))
         plan = cfg["rules"]
-        report = check_log(Path(args.run), Path(args.base), plan, args.until, args.share_sigmas, cfg["guided"]["warmup"])
+        learnt = LEARNT_WITH_FLOOR if cfg["guided"]["floor_weight"] > 0 else LEARNT
+        report = check_log(Path(args.run), Path(args.base), plan, args.until, args.share_sigmas, cfg["guided"]["warmup"], learnt)
         if args.checkpoint:
             report += check_reads(Path(args.checkpoint), args.states, switch=plan["switch_share"] > 0.0)
     else:

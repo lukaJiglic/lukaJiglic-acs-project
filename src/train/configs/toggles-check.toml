@@ -96,6 +96,10 @@ share = 0.0               # spec 039: off; no bid is guided
 contract = "berac"        # spec 039: unused while share is 0
 score_file = "configs/berac-score.json"  # spec 039: unused while share is 0
 warmup = 0                # spec 039: unused while share is 0
+loss = "clipped"          # spec 039, criterion 19: PPO's loss at a guided bid, unused while share is 0
+margin = 0.0              # spec 039, criterion 20: unused while share is 0
+floor = 0.01              # spec 039, criterion 21: unused while floor_weight is 0
+floor_weight = 0.0        # spec 039, criterion 21: no floor
 
 [entropy_control]
 # The entropy controller (D127; spec 008, criteria 16 and 17). After every update, for each phase:

@@ -15,6 +15,8 @@ No hyperparameter has a default here. All come from the config's [ppo] table.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -158,6 +160,61 @@ def clipped_policy_loss(logp_new, logp_old, advantage, clip, weight):
     return -surrogate.mean()
 
 
+# Spec 039, criterion 19: the advantage of a guided action is cut to this many standard deviations.
+ANCHOR_CUT = 3.0
+
+
+@dataclass(frozen=True)
+class GuidedLoss:
+    """How the guided contract's bid is learnt (spec 039, part 5)."""
+
+    slot: int  # the contract's action slot
+    anchored: bool  # the anchored loss (criterion 19); False: the clipped loss for every action
+    floor: float  # criterion 21: the probability under which a picked hand's bid is lifted
+    floor_weight: float  # 0: no floor
+
+
+def guided_policy_loss(logp, log_probs, old, advantage, clip, weight, rule: GuidedLoss, guided, picked, bid_old):
+    """The policy loss of a minibatch with guided bids, and the part the guided contract adds to it.
+
+    Over n decisions: logp and old are the new and the stored log-probability of the action
+    taken, log_probs (n, slots) the new ones of every slot. guided: a guided bid or naming.
+    picked: a first bid on a hand that passes the score; there bid_old is the stored
+    log-probability of the contract.
+
+    Why not the clipped loss (spec 039, Results, part 4): a guided bid is stored with a tiny
+    probability, so its ratio is far above 1 after a small rise. The push up is then clipped, the
+    push down of a bid with a negative advantage is not and grows with the ratio. After a fall the
+    ratio is near 0 and nothing pushes the bid back.
+
+    Anchored, with step = new - stored: a guided action adds -A step + step²/2. It is lowest at a
+    step of A, the advantage cut to +-ANCHOR_CUT, and pulls as hard from below as from above. A
+    picked hand that was not guided adds step²/2 on the contract's slot, so the bid is held there.
+    The floor adds floor_weight x (log floor - log-probability) on a picked hand under the floor.
+    Every term counts in the same mean over all decisions as the clipped loss.
+    """
+    if not rule.anchored and rule.floor_weight == 0.0:
+        return clipped_policy_loss(logp, old, advantage, clip, weight), logp.new_zeros(())
+    bid = log_probs[:, rule.slot]
+    part = logp.new_zeros(())
+    if rule.anchored:
+        # The guided rows leave the clipped loss: a ratio of 1 there, so that nothing can overflow.
+        ones = torch.ones_like(old) if weight is None else weight
+        clipped = clipped_policy_loss(
+            torch.where(guided, old, logp), old, advantage, clip, torch.where(guided, torch.zeros_like(ones), ones)
+        )
+        step = torch.where(guided, logp - old, torch.zeros_like(logp))
+        pull = advantage.clamp(-ANCHOR_CUT, ANCHOR_CUT)
+        held = torch.where(picked & ~guided, bid - bid_old, torch.zeros_like(logp))
+        part = part + ((0.5 * step**2 - pull * step) * ones + 0.5 * held**2).sum() / len(logp)
+    else:
+        clipped = clipped_policy_loss(logp, old, advantage, clip, weight)
+    if rule.floor_weight > 0.0:
+        under = torch.where(picked, float(np.log(rule.floor)) - bid, torch.zeros_like(logp)).clamp(min=0.0)
+        part = part + rule.floor_weight * under.sum() / len(logp)
+    return clipped + part, part
+
+
 def policy_entropy(log_probs, mask):
     """Entropy of each masked policy row."""
     return -(log_probs.exp() * log_probs.masked_fill(~mask, 0.0)).sum(dim=-1)
@@ -235,7 +292,9 @@ def phase_of(state):
     return state[..., start : start + width].argmax(dim=-1)
 
 
-def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy_weights=None) -> dict:
+def compute_losses(
+    out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy_weights=None, guided: GuidedLoss | None = None
+) -> dict:
     """Every loss term and the weighted total, over the valid decisions of the minibatch.
 
     out.logits are the masked logits of the heads: illegal actions hold -inf, so
@@ -243,8 +302,10 @@ def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy
     entropy_weights: None, or one entropy weight per phase (the entropy controller).
     Each decision's entropy then counts with the weight of its phase instead of
     `entropy_weight`. Nothing else changes.
+    guided: None, or how the guided contract's bid is learnt (spec 039, part 5).
     Returns the terms by name, "total", "weighted" (each term as it enters the
-    total) and "logp" (the log-probability of the actions taken, under these weights).
+    total), "logp" (the log-probability of the actions taken, under these weights) and
+    "guided" (the part of "policy" that the guided contract adds; a monitor, not a term).
     """
     v = batch.valid
     action = batch.action[v][:, None]
@@ -254,11 +315,18 @@ def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy
     form, delta = cfg_ppo["value_loss"], cfg_ppo["huber_delta"]
     entropy = policy_entropy(log_probs, batch.mask[v])
 
+    usual = (
+        batch.logp[v], _advantages(batch, cfg_ppo), cfg_ppo["clip_range"],
+        None if batch.policy_weight is None else batch.policy_weight[v],
+    )
+    if guided is None:
+        policy, guided_part = clipped_policy_loss(logp, *usual), logp.new_zeros(())
+    else:
+        policy, guided_part = guided_policy_loss(
+            logp, log_probs, *usual, guided, batch.guided[v], batch.picked[v], batch.bid_logp[v]
+        )
     terms = {
-        "policy": clipped_policy_loss(
-            logp, batch.logp[v], _advantages(batch, cfg_ppo), cfg_ppo["clip_range"],
-            None if batch.policy_weight is None else batch.policy_weight[v],
-        ),
+        "policy": policy,
         "entropy": entropy.mean(),
         "critic": value_error(value[v], batch.lambda_return[v], form, delta).sum(dim=-1).mean(),
         "value_head": value_error(out.value[v], realised, form, delta).sum(dim=-1).mean(),
@@ -283,6 +351,7 @@ def compute_losses(out: Outputs, value, batch: Minibatch, cfg_ppo: dict, entropy
         "weighted": weighted,
         "logp": logp,
         "critic_difference": critic_difference,
+        "guided": guided_part,
     }
 
 
@@ -308,11 +377,15 @@ def trunk_parameters(net) -> list:
 
 
 def update(
-    net, critic, optimizer, deals: SeatDeals, cfg_ppo: dict, device, rng: np.random.Generator, entropy_weights=None
+    net, critic, optimizer, deals: SeatDeals, cfg_ppo: dict, device, rng: np.random.Generator, entropy_weights=None,
+    guided: GuidedLoss | None = None,
 ) -> dict:
     """`epochs` passes over the seat-deals in minibatches of `update_batch`. Returns the mean losses.
 
     entropy_weights: None, or the entropy weight of each phase (see `compute_losses`).
+    guided: None, or the rule of the guided contract. It adds two logs (spec 039, criterion 22):
+    "loss/guided", and "guided/log_ratio_max", the largest rise of a guided action's
+    log-probability over its stored value in any minibatch: the logarithm of the largest ratio.
 
     Actor and critic are clipped apart, each to `gradient_clip`, so a large
     critic gradient cannot shrink the actor's step. (The value, Q and auxiliary
@@ -328,7 +401,7 @@ def update(
     """
     net.train()
     critic.train()
-    names = ("total", *TERMS, "critic_difference")
+    names = ("total", *TERMS, "critic_difference", *(() if guided is None else ("guided",)))
     sums = torch.zeros(len(names) + 2, device=device)  # the loss parts, then KL and clipped decisions
     # Per phase: entropy sum and decisions; then the same over the decisions with two or more legal slots.
     phases = torch.zeros(4, len(C.PHASES), device=device)
@@ -336,6 +409,7 @@ def update(
     guess = torch.zeros(2, 3, device=device)  # partner head, card head: hits, hits of a uniform guess, cases
     if entropy_weights is not None:
         entropy_weights = entropy_weights.to(device)
+    largest_step = torch.full((), -torch.inf, device=device)
     weight = 0
     limit = float(np.log1p(cfg_ppo["clip_range"]))
     first = {}
@@ -344,8 +418,11 @@ def update(
             index = np.sort(index)
             batch = deals.to_torch(device, index)
             out, value = evaluate(net, critic, batch)
-            losses = compute_losses(out, value, batch, cfg_ppo, entropy_weights)
+            losses = compute_losses(out, value, batch, cfg_ppo, entropy_weights, guided)
             difference = batch.logp[batch.valid] - losses["logp"].detach()
+            if guided is not None:
+                steps = torch.where(batch.guided[batch.valid], -difference, largest_step.new_full((), -torch.inf))
+                largest_step = torch.maximum(largest_step, steps.max())
             if not first:
                 first["ppo/behaviour_mismatch"] = difference.abs().max()
                 trunk = trunk_parameters(net)
@@ -403,6 +480,8 @@ def update(
     stats["aux/card_guess"] = guess[1][1] / max(guess[1][2], 1)
     stats["ppo/approx_kl"] = sums[-2]
     stats["ppo/clip_fraction"] = sums[-1]
+    if guided is not None and torch.isfinite(largest_step):  # no guided action in this update: no number
+        stats["guided/log_ratio_max"] = float(largest_step)
     stats.update({name: float(value) for name, value in first.items()})
     return stats
 

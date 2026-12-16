@@ -106,9 +106,13 @@ def test_c02_the_fit_finds_a_planted_formula():
 # ---- criterion 4: the config ----
 
 
+# The keys of part 5 as the runs before it had them.
+OLD_LOSS = {"loss": "clipped", "margin": 0.0, "floor": 0.01, "floor_weight": 0.0}
+
+
 def guided_cfg(share=0.5, warmup=0, **overrides):
     cfg = small(**{"ppo.collection": "aligned", **overrides})
-    cfg["guided"] = {"share": share, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": warmup}
+    cfg["guided"] = {"share": share, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": warmup, **OLD_LOSS}
     return cfg
 
 
@@ -168,7 +172,7 @@ def test_c04_off_is_off_and_a_guide_that_finds_no_hand_changes_no_weight():
 def test_c08_the_trial_is_the_check_run_but_for_the_name_the_seed_and_the_guide():
     trial, base = train.load_config(CONFIGS / "rare-berac.toml"), train.load_config(CONFIGS / "toggles-check.toml")
     assert trial.pop("guided") == {
-        "share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 300,
+        "share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 300, **OLD_LOSS,
     }
     base.pop("guided")
     assert (trial["run"].pop("name"), trial["run"].pop("seed")) == ("rare-berac", 39)
@@ -402,7 +406,7 @@ def test_c07_the_engine_run_logs_and_plays_the_guided_bids(monkeypatch):
     engine()
     cfg = ci_cfg(**{"run.network": "mlp", "env.tables": 256, "ppo.seat_deals_per_update": 2048})
     cfg["ppo"]["collection"] = "aligned"
-    cfg["guided"] = {"share": 1.0, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 1}
+    cfg["guided"] = {"share": 1.0, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 1, **OLD_LOSS}
     monkeypatch.setattr(HandScore, "passes", lambda self, hands: np.ones(len(hands), dtype=bool))
     trainer = train.Trainer(cfg, CPU)
     watch = Watch(trainer)
@@ -540,7 +544,7 @@ def test_the_advantage_tool_reads_a_checkpoint_and_takes_no_step(monkeypatch):
     monkeypatch.setattr(ppo, "update", lambda *a, **k: pytest.fail("the tool may not train"))
     cfg = ci_cfg()
     cfg["ppo"]["collection"] = "aligned"
-    cfg["guided"] = {"share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 0}
+    cfg["guided"] = {"share": 0.5, "contract": "berac", "score_file": "configs/berac-score.json", "warmup": 0, **OLD_LOSS}
     out = guided_advantage.measure(cfg, None, 1, 5, CPU, shift=3.0)
     assert out["bid"]["count"] > 0 and np.isfinite(out["bid"]["advantage"]["mean"])
     assert out["naming"]["count"] <= out["bid"]["count"]

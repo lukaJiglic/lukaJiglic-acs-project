@@ -90,6 +90,10 @@ share = 0.5               # spec 039, open point B (a), D303: one half of the pa
 contract = "berac"        # spec 039, open point C (a), D303: berač only
 score_file = "configs/berac-score.json"  # spec 039, criterion 2: the fitted hand score
 warmup = 300              # spec 039, reading 4 and open point D (a), D303: updates without the bid's policy loss
+loss = "clipped"          # spec 039, criterion 19: PPO's loss at a guided bid, as before
+margin = 0.0              # spec 039, criterion 20: as before
+floor = 0.01              # spec 039, criterion 21: unused while floor_weight is 0
+floor_weight = 0.0        # spec 039, criterion 21: no floor
 
 [entropy_control]
 # The entropy controller (D127; spec 008, criteria 16 and 17). After every update, for each phase:

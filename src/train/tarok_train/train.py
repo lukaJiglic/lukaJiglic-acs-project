@@ -152,6 +152,11 @@ SCHEMA = {
         "contract": str,
         "score_file": str,
         "warmup": int,
+        # Part 5: the loss of a guided action, the margin on the score, the floor under the bid.
+        "loss": str,
+        "margin": float,
+        "floor": float,
+        "floor_weight": float,
     },
     "entropy_control": {
         "enabled": bool,
@@ -230,7 +235,14 @@ LATER_KEYS = {
     ("guided", "contract"): "berac",
     ("guided", "score_file"): "configs/berac-score.json",
     ("guided", "warmup"): 0,
+    ("guided", "loss"): "clipped",  # spec 039, part 5: the runs before it had PPO's loss at every action
+    ("guided", "margin"): 0.0,
+    ("guided", "floor"): 0.01,
+    ("guided", "floor_weight"): 0.0,
 }
+
+# [guided] loss: how a guided action is learnt (spec 039, criterion 19).
+GUIDED_LOSSES = ("clipped", "anchored")
 
 # The two contracts behind the switch S6 (spec 037), by their names in contract.BIDS.
 NEW_CONTRACTS = ("odprti berac", "barvni valat")
@@ -472,6 +484,16 @@ def validate_guided(cfg: dict) -> None:
         raise ConfigError("share in [guided] must be between 0 and 1")
     if guided["warmup"] < 0:
         raise ConfigError("warmup in [guided] must be 0 or more")
+    if guided["loss"] not in GUIDED_LOSSES:
+        raise ConfigError(f"loss in [guided] must be one of {GUIDED_LOSSES}, got {guided['loss']!r}")
+    if guided["margin"] < 0.0:
+        raise ConfigError("margin in [guided] must be 0 or more")
+    if not 0.0 < guided["floor"] < 1.0:
+        raise ConfigError("floor in [guided] must be above 0 and below 1")
+    if guided["floor_weight"] < 0.0:
+        raise ConfigError("floor_weight in [guided] must be 0 or more")
+    if guided["floor_weight"] > 0.0 and guided["warmup"] > 0:
+        raise ConfigError("floor_weight above 0 needs warmup = 0 in [guided]: the floor would raise the bid in the warm-up")
     if guided["contract"] not in C.BIDS[1:]:
         raise ConfigError(f"unknown contract {guided['contract']!r} in [guided]: the contracts are {C.BIDS[1:]}")
     if guided["share"] == 0.0:
@@ -762,7 +784,7 @@ class Trainer:
         bids = None
         if self.guided is not None:  # spec 039: a guided bid replaces the network's draw
             own = ~frozen_rows & ~self.rule[rows, seat] & self.fresh[rows]
-            action, logp, bids = self.guided.act(rows, seat, obs_rows, own, action, logp, out.logits)
+            action, logp, bids, picked = self.guided.act(rows, seat, obs_rows, own, action, logp, out.logits)
         # The slots the environment gets: mapped back to the real suits (spec 034).
         env_action = action if self.suit_map is None else self.suit_map.real_slots(obs_rows["suit_order"], action)
         rule_rows = self.rule[rows, seat]
@@ -791,7 +813,9 @@ class Trainer:
                 logp=logp[keep],
                 value=value,
                 version=self.deal_version[rows[keep]],
-                **({} if bids is None else {"guided": bids[keep]}),
+                **({} if bids is None else {
+                    "guided": bids[keep], "picked": picked[keep], "bid_logp": self.guided.bid_logp[keep],
+                }),
             )
         self.decisions += int((~frozen_rows & ~rule_rows).sum())
         self.frozen_decisions += int(frozen_rows.sum())
@@ -1004,7 +1028,7 @@ class Trainer:
         stats.update(
             ppo.update(
                 self.net, self.critic, self.optimizer, deals, cfg_ppo, self.device, self.rng,
-                self.entropy.tensor(self.device),
+                self.entropy.tensor(self.device), None if self.guided is None else self.guided.loss,
             )
         )
         self._synchronise()

@@ -39,6 +39,8 @@ ROW_FIELDS = {
     "version": np.int32,  # the number of updates done when the action was taken
     "potential": np.float32,  # spec 038: the acting seat's potential in points (0 where none is given)
     "guided": np.bool_,  # spec 039: the action was a guided bid, not the network's draw
+    "picked": np.bool_,  # spec 039, part 5: a first bid on a hand that passes the score
+    "bid_logp": np.float32,  # spec 039, part 5: there, the network's log-probability of the guided contract; else 0
 }
 
 
@@ -60,6 +62,9 @@ class Minibatch:
     lambda_return: torch.Tensor = None  # (B, S, parts) the critic's target
     realised: torch.Tensor = None  # (B, S, parts) the realised return, per score part
     policy_weight: torch.Tensor = None  # (B, S) spec 039: weight of the decision's policy loss; None is 1
+    guided: torch.Tensor = None  # (B, S) spec 039: a guided bid or naming
+    picked: torch.Tensor = None  # (B, S) spec 039, part 5: a first bid on a hand that passes
+    bid_logp: torch.Tensor = None  # (B, S) spec 039, part 5: the stored log-probability of the bid there
 
     @property
     def unseen(self):
@@ -92,6 +97,8 @@ class SeatDeals:
     version: np.ndarray  # (G, S) updates done when the action was taken
     potential: np.ndarray = None  # (G, S) spec 038: the seat's potential in points at each decision
     guided: np.ndarray = None  # (G, S) spec 039: a guided bid
+    picked: np.ndarray = None  # (G, S) spec 039, part 5
+    bid_logp: np.ndarray = None  # (G, S) spec 039, part 5
     policy_weight: np.ndarray = None  # (G, S) spec 039: set by the trainer during a warm-up, else None
     advantage: np.ndarray = None  # set by ppo.prepare
     lambda_return: np.ndarray = None
@@ -133,6 +140,9 @@ class SeatDeals:
             lambda_return=tensor(self.lambda_return),
             realised=tensor(self.realised),
             policy_weight=tensor(self.policy_weight),
+            guided=tensor(self.guided),
+            picked=tensor(self.picked),
+            bid_logp=tensor(self.bid_logp),
         )
 
 
@@ -156,6 +166,8 @@ class Rollout:
         rows.setdefault("version", np.zeros(len(rows["tables"]), dtype=np.int32))
         rows.setdefault("potential", np.zeros(len(rows["tables"]), dtype=np.float32))
         rows.setdefault("guided", np.zeros(len(rows["tables"]), dtype=bool))
+        rows.setdefault("picked", np.zeros(len(rows["tables"]), dtype=bool))
+        rows.setdefault("bid_logp", np.zeros(len(rows["tables"]), dtype=np.float32))
         if set(rows) != set(ROW_FIELDS):
             raise ValueError(f"rows must have exactly the fields {tuple(ROW_FIELDS)} and tokens")
         tables = np.asarray(rows["tables"])
@@ -299,4 +311,6 @@ class Rollout:
             version=padded("version", fill=-1),
             potential=padded("potential"),
             guided=padded("guided"),
+            picked=padded("picked"),
+            bid_logp=padded("bid_logp"),
         )

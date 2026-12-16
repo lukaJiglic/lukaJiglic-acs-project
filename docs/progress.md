@@ -12,6 +12,18 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-16 — spec 039 part 5: a loss that holds a rare bid (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12l)
+
+**Done:**
+- Batch 68 answered, all as recommended (D310 to D313).
+- Built: the anchored loss, the margin on the hand score, the floor, the new logs, the stop rule for a lost bid, and the replay test (`tarok_train.replay`). The config of run 3, `rare-berac-3.toml`. The tests were written first. A separate review found no fault in the loss; its six points on the test and the checks are fixed.
+- `tarok_train.export --measured`: a release can name the rule values that passed spec 036, criterion 31.
+**Measurements:**
+- At run 2's checkpoint 200, where the replay test starts, the mean log-probability of berač on the picked hands is about −30.
+- On the mock a planted bid that always wins passes 1% between updates 40 and 50 with the anchored loss, and in under 20 with the clipped one. A bid that always loses stays at about 1 to 2% with the floor.
+**Broken:** `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
+**Next:** the replay test, the release check of `tarok-c4` and, if the test passes, run 3. They wait for the graphics card, which another project of the user is using.
+
 ## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)
 
 **Done:**
