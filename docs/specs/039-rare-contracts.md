@@ -1,6 +1,6 @@
 # 039 — Training the contracts the network has dropped
 
-Status: **approved** (2026-12-15, D303). Parts 1 to 4 done: runs 1 and 2 (D309) were stopped by their checks, and criterion 12 is missed. Part 5 is approved (2026-12-16, D310, D311) and in work.
+Status: **approved** (2026-12-15, D303). Parts 1 to 4 done: runs 1 and 2 (D309) were stopped by their checks, and criterion 12 is missed. Part 5 is built (2026-12-16, D310, D311); its replay test stopped on its first rule, so the new loss was not tried and run 3 did not start (Results). Next: Batch 69.
 
 Tool and model: Claude Code, main session, claude-opus-5-5.
 
@@ -282,7 +282,33 @@ Against what the network does by itself on the same kind of hand, the review mea
 | 20 | Key `margin`, for the guided bids and for the logs | pass |
 | 21 | Keys `floor` and `floor_weight`. A floor together with a warm-up is refused: it would raise the bid before the loss is on | pass |
 | 22 | `guided/logp_mean`, `guided/logp_min`, `guided/logp_change`, `guided/under_floor`, `guided/log_ratio_max`, `loss/guided`. The largest ratio is logged as its logarithm, because the ratio itself can overflow and a number that is not finite stops a run | pass |
-| 23 | `tarok_train.replay` | built, not run yet |
-| 24 | `rare-berac-3.toml`; `rules_check.bid_fall`; the 5% limit in a run with a floor | built, not run yet |
+| 23 | `tarok_train.replay` | built and run: **stopped, not passed** (below) |
+| 24 | `rare-berac-3.toml`; `rules_check.bid_fall`; the 5% limit in a run with a floor | built. The run did not start (D311) |
 
 A gap the review found: with the floor on, a learnt bid can fall from 60% back to 1% and the rule of criterion 24 does not fire, because that is a fall of 4 nats. The check now prints a line "REPORT: the bid was learnt and has fallen back". It does not stop the run; criterion 25 decides at the end.
+
+### Part 5: the replay test, stopped (2026-12-16)
+
+**The result.** The test of criterion 23 did not pass. The old loss showed 2 falls of more than 5 nats in 40 updates; 3 were required. So by the rule fixed before the test, cause 1 is not confirmed and the work stops. The new loss was not run. Run 3 did not start, and D311 gives no further run. File: `src/train/bench_results/039-replay.json`.
+
+Measured with the old loss, 40 single updates from run 2's checkpoint 200, on 72 fixed hands that no update trains on. The unit is nats of the mean log-probability of berač. On each update's own guided hands the picture is the same: mean −0.97 ± 0.35, 16 rises, and 3 falls of more than 5 nats (−5.38, −6.03, −6.23). The criterion names the fixed hands, so the verdict stays:
+
+| | Updates | Mean change | Updates with a rise |
+|---|---|---|---|
+| All | 40 | −0.84 (± 0.32, standard error) | 16 |
+| Mean advantage of the guided bids above 0 | 30 | −0.64 (± 0.39) | 16 |
+| Mean advantage 0 or below | 10 | −1.45 (± 0.49) | 0 |
+
+- The two largest falls are −5.12 and −5.07. The largest rise is +4.44.
+- The mean advantage of the guided bids was +35 points, and above 0 in 30 of the 40 updates.
+- The start lies at −30.0. At that value berač is never bid.
+
+**The review** (D269).
+
+- *What the numbers say for cause 1.* The old loss takes the bid down on average although the advantage asks for it to go up. That is the direction cause 1 predicts. But the 10 updates with an advantage of 0 or below give 43% of the whole fall. In the 30 others the 95% interval is about −1.43 to +0.16, so a fall is not shown there.
+- *What they say against it.* The large falls are rarer than expected: 2 and not about 4. Both lie just over the limit. One of them (seed 43028, −5.07) had a mean advantage of −88 points, so the bid was meant to fall. Only the other (seed 43027, −5.12, advantage +46) fits cause 1.
+- *The test was weak.* It counted rare large falls, at a start where the bid is already lost. Before the test, the chance of fewer than 3 falls with a right diagnosis was put at 0.16. The mean change over all 40 updates uses every update and not two of them.
+- *The mistake.* The main criterion should have been the mean change, and the test should have run both losses. As it was built, a stop on the old loss says nothing about the new one.
+- *Not known.* Whether the new loss holds the bid. No update with it has been made on the real network.
+
+**Ways on** (Batch 69 A). Run the half that was not tested, with a criterion on the mean; leave berač out of the final agent; or teach the bid from played-out deals as labels. The first changes a criterion after its numbers were seen. This is said openly in the batch, and it needs a new yes (D208).

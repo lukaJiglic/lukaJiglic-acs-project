@@ -76,7 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
-- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). No batch is open.
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). The replay test of spec 039 part 5 stopped on its first rule; **Batch 69 is open**.
 
 ## Clarifications
 
@@ -93,6 +93,25 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16, open)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The approved stop rule fired: 2 large falls with the old loss, 3 were required. By that rule cause 1 is not confirmed and the work stops there. The new loss was not tried. What next for berač? | (a) test the new loss all the same: the same 40 seeds, judged on the mean change, and if it passes 100 updates in a row and then one run of 1,000 updates; (b) leave berač out of the final agent; (c) teach the bid from played-out deals as labels (the next step named in D310), a new part with its own criteria and a new tool | (b) for now | The weak card play in defence comes first, and it touches every deal. Berač is worth at most about 0.24 points per first bid. (a) takes about 16 minutes of updates on the graphics card (140 × 7 s) plus the start, and code changes in `replay.py`. (c) needs a new tool and time before 5 Jan. **(a) also drops a gate and changes a criterion after its numbers were seen.** (a) and (c) need your yes to training (D208). |
+| B | The panel "Zakaj?" still shows points in card play. Its second layer ("Več", already open in the review) lists an estimate per move; sentences T5, T6 and T7 of the first layer state the difference. It opens from "Namig", from the coach and from the adviser. D318 took the number out of the coach's line, the grades and the adviser. | (a) in card play the panel keeps the share of each move and the expected result of the deal, but no points per move and no difference; (b) the panel stays as it is | (a) | Two moves at −55 and −59 show the same difference that D318 hides, and it is too large for card play. |
+
+Criterion for A (a), fixed now, before any update with the new loss. Two things change against criterion 23: the gate on the old loss is dropped, and "the mean is above 0" becomes "the whole 95% interval is above 0".
+
+- 40 single updates with the new loss, on the seeds of the old one. The mean change is above 0 with its whole 95% interval. No fall of more than 5 nats.
+- The paired difference to the old loss is above 0 with its whole 95% interval.
+- Then 100 updates in a row. The stop rule of criterion 24 does not fire.
+- All updates of the test run on copies that are thrown away. If a step fails, no run starts.
+- The change is measured on the 72 fixed hands that no update trains on. The interval is the mean ± 2.02 standard errors (t, 39 degrees of freedom).
+
+How strong this test is. With a true gain of +0.4 nats per update, the whole interval lies above 0 in about 23% of tests if single updates spread as with the old loss (SD 2.0), in 69% at SD 1.0 and in 94% at SD 0.7. So a miss would not show that the new loss fails. The rule over 100 updates would stop a loss that works in about 4% of cases at +0.4 nats and in 24% at +0.2.
+
+Code for A (a), in `tarok_train/replay.py`: read a stopped file, drop the gate on the old loss, judge by the interval and the paired difference, put a gate between the single updates and the 100 in a row, and check that the 72 hands are the same ones (mean −30.0267).
 
 ## Batch 68 — berač once more, and the way to the final agent (asked 2026-12-15, answered 2026-12-16: "Accept Batch 68"; see D310 to D313)
 
