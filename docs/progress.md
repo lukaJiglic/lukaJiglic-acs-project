@@ -20,6 +20,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - **The user reported weak, random-looking cards, mainly in defence.** The cause was looked for: the app plays the network's own choice, and the network itself gives its cards away at random in some spots. A fix without training is prototyped and measured: the network proposes, redrawn hands decide. Spec 040 is a draft, Batch 70 asks.
 - Spec 029, Svetovalec: the app part is built and merged. Two separate reviews, 26 points, all fixed but one question for the user (Batch 69 B).
 - D318: no number of points in card play.
+- Batches 70 and 71 answered, all as recommended (D324 to D331). Spec 041 built: pagat ultimo is written by its player only, engine 0.7.0, switch S41. Spec 040 built: the search decides the cards of the level "Agent", "Namig", the coach, the adviser and the review. Part 2 of it: the networks read the called suit as pik (D332), so the king of spades is no longer preferred.
+- The user reported poor bidding: at least one agent wants to play ena in every deal. Measured (spec 042). Ena pays today, because the defenders are weak; with 3 or 4 taroks it may not. Spec 042 is drafted: the network learns from the search, the test of one network or several, then the bidding. Batch 72 asks.
+- A separate review over specs 040 and 041: 8 points. Fixed: the king call still depended on the names of the other suits; the light warm step; the mark of the agent's card among the rare ones; tests that claimed too much. Written down for the user: P7.
 - `tarok_train.export --measured`: a release can name the rule values that passed spec 036, criterion 31.
 **Measurements:**
 - At run 2's checkpoint 200, where the replay test starts, the mean log-probability of berač on the picked hands is about −30.
@@ -30,8 +33,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - Where a teammate already wins the trick and only the points are left to choose, `tarok-c1` gives less than it could in 58.8% of spots; a random card does so in 56.1% (3,000 deals).
 - The fix on 3,000 fresh deals, one seat with it and three without: `tarok-c1` +2.05 points per deal (+1.65 to +2.46), `tarok-c4` +1.92 (+1.53 to +2.32). More in spec 040.
 - Defence against the declarer's side, 3,000 deals with the same contracts: `tarok-c1` beats `rule-v0` by 13 to 25 points per deal on the declarer's side and by only 5 to 7 in defence. `tarok-c4` defends 4 to 5 points better than `tarok-c1`, and with the search 8 to 12 better.
+- The search on 7,000 fresh deals (seed 88001), `tarok-c4`: +1.85 points per deal (+1.54 to +2.16), above 0 in every role; as a declarer's opponent +1.70 and +0.59.
+- The 20 test hands with the search and home suits: `tarok-c1` 14, `tarok-c4` 16.
+- One decision in the module under Node: median 20.5 ms, p95 29.0 ms.
+- `tarok-c4`'s bidding: a seat bids ena or more in every deal; 75.7% ena, 24.4% solo tri.
+- The king call, `tarok-c4`, 4,000 deals: pik in 32.1% of 3,046 calls, before the fix 92.7%. No difference in strength shown.
+- Tests: engine 441, bots 212, engine-wasm 86, Vitest 463, Python 689 collected (one held a fixed count and is corrected, one compares clocks and passes only on a quiet machine), tools 130, all pass; the 7 Python tests marked slow were not run. Playwright, the whole run before the last corrections: 110 pass; 4 failed on two sessions whose stored entries were from before S41; written again, they pass in both browsers.
 **Broken:** the first push of the day had a red `bots` run: the source scan of spec 011 did not know the new module `stand_in.rs`. Only the new module's tests had been run before it, not the whole crate. The module builds its own deal and plays no seat, so it is excepted like `redraw.rs` and held to the same ban on the full view. Also, `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
-**Next:** Batch 70 (the fix of the agent's cards), Batch 71 (pagat ultimo is written by its player only, D323; spec 041), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
+**Next:** `tarok-c4` into the app (D325). Batch 72 (spec 042), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
 
 ## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)
 
