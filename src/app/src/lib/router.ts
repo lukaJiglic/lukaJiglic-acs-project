@@ -2,7 +2,7 @@
 // links, and a hash route reloads offline without a 404 trick.
 import { ref } from 'vue'
 
-export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'settings' | 'rules' | 'sessionRules'
+export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'adviser' | 'settings' | 'rules' | 'sessionRules'
 
 // SC-07 (spec 036, criterion 23): the rules for the next session, and the
 // live session's rules, read-only, from the table menu.
@@ -13,6 +13,8 @@ const HASHES: Record<RouteName, string> = {
   coached: '#/vodena-igra',
   reviews: '#/pregledi',
   play: '#/igra',
+  // SC-03 in Adviser mode (spec 029).
+  adviser: '#/svetovalec',
   settings: '#/nastavitve',
   rules: '#/pravila',
   sessionRules: '#/pravila-seje',

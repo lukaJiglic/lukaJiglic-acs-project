@@ -18,11 +18,11 @@ interface Tile {
   to: RouteName | null
 }
 
-// D2 order: Učenje, Igra, Svetovalec. Svetovalec is not built yet (D176 C).
+// D2 order: Učenje, Igra, Svetovalec. Svetovalec since spec 029.
 const tiles: Tile[] = [
   { id: 'learn', swatch: 'sage', title: 'tile.learn.title', text: 'tile.learn.text', to: 'learn' },
   { id: 'play', swatch: 'clay', title: 'tile.play.title', text: 'tile.play.text', to: 'play' },
-  { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: null },
+  { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: 'adviser' },
 ]
 const links: { id: string; label: Key; to: RouteName | null }[] = [
   { id: 'rules', label: 'link.rules', to: 'rules' },

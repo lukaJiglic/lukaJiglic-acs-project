@@ -94,6 +94,18 @@ pub enum Refusal {
     NotFound,
 }
 
+/// An action of this phase, legal or not.
+fn fits_phase(phase: Phase, action: Action) -> bool {
+    match action {
+        Action::Pass | Action::Bid(_) => matches!(phase, Phase::Bidding | Phase::ContractChoice),
+        Action::CallKing(_) => phase == Phase::KingCall,
+        Action::TakePacket(_) => phase == Phase::TalonPick,
+        Action::Discard(_) => phase == Phase::Discard,
+        Action::Play(_) => phase == Phase::Play,
+        _ => phase == Phase::Announcements,
+    }
+}
+
 /// What may be entered next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Possible {
@@ -449,6 +461,9 @@ impl StandIn {
         action: Action,
         memo: Option<&mut Memo>,
     ) -> Result<Plan, Refusal> {
+        if !fits_phase(game.phase(), action) {
+            return Err(Refusal::NotNow);
+        }
         let public = game.public();
         let legal = game.legal_actions().contains(action);
         let as_it_is = |fact| Plan {

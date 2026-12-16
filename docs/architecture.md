@@ -100,6 +100,18 @@ The coach and the grades (spec 026): `engine-wasm/src/judge.rs` returns π and Q
 
 The panel: `src/explain/clauses.ts` turns the JSON and the model's measured signals into clauses (an id, an i18n key, its values). `ExplainPanel.vue` only renders them. "Namig" asks `explain` at the user's turn; the session counts the decisions with a hint and keeps the count in the snapshot. "Zakaj?" in the deal review asks `explainRecord`. At each turn of the user the page sends `warm`: the worker's model reads the deal so far, so a first hint late in a deal is quick. `tests/unit/explain-audit.test.ts` is the audit G13.
 
+### The adviser at a real table — built (spec 029)
+
+The learner enters a deal played with real cards. `src/bots` finds a stand-in deal: a whole deal that fits every entry so far. The engine plays it, so the rules, the views and the network's input are the engine's own. Hidden cards differ from the true ones, and the learner's view does not depend on them (tested on 1,000 deals). `engine-wasm/src/adviser.rs` holds the evening: the hand, the list of entries, the possible cards, the refusals with the entries they contradict, undo, and the record with a mark and the cards nobody saw.
+
+- The worker keeps the evening beside the session of play, with its own messages (`adviserStart`, `adviserEnter`, `adviserJudge` and others).
+- `src/stores/adviser.ts` is the fourth store: the order "intended move, the agent's move, the real move", the correction of an earlier entry with the rest entered again, and saving after every entry. The open evening and the finished ones lie in IndexedDB under their own keys.
+- `views/AdviserView.vue` and `components/adviser/` are the screens A-1 to A-8. `game/entries.ts` writes an entry as text.
+- The names the learner gives the seats replace "Levi", "Zgornji" and "Desni" while the page is open (`seatNames` in `i18n`). They stay on the device.
+- The explanation, the grades and the review are those of play. `explainRecord` gets no bot level for an entered deal.
+
+In card play the coach, the grades and the adviser give a word and no number (D318).
+
 ## Shared formats — planned
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).

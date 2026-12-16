@@ -2,7 +2,7 @@
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { DealReview, Explanation, Judgement, TableState } from './types'
+import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -28,6 +28,27 @@ export interface EngineModule {
     restoreWithModel(snapshot: string, model: ModelHandle, name: string, sha256: string): SessionHandle
   }
   NetModel: new (bytes: Uint8Array) => ModelHandle
+  Adviser: {
+    new (dealer: number, radelci: Uint8Array, rules?: string): AdviserHandle
+    restore(snapshot: string): AdviserHandle
+  }
+}
+
+/** An evening at a real table (spec 029). */
+export interface AdviserHandle {
+  view(): string
+  setHand(cards: Uint8Array): void
+  /** Nothing when the entry was taken, else the refusal as JSON. */
+  enter(entry: string): string | undefined
+  undo(): boolean
+  judge(model: ModelHandle, slots: Uint16Array): string
+  warm(model: ModelHandle): void
+  nextDeal(): void
+  dropDeal(): void
+  record(deal: number): string | undefined
+  end(): string
+  snapshot(): string
+  free(): void
 }
 
 /** A loaded network in the module. */
@@ -71,17 +92,31 @@ export class HostError extends Error {
 /** The action slots of the engine (docs/encoding.md section 5). */
 const SLOTS = 160
 
+const CARDS = 54
+
+// The module takes 16-bit slots and 8-bit cards: a larger number would be cut to another one.
+function slotsOf(slots: number[]): Uint16Array {
+  if (slots.some((s) => !Number.isInteger(s) || s < 0 || s >= SLOTS)) throw new HostError(`no such action: ${slots}`, 'other')
+  return Uint16Array.from(slots)
+}
+
+function bytes(values: number[], max: number, what: string): Uint8Array {
+  if (values.some((v) => !Number.isInteger(v) || v < 0 || v > max)) throw new HostError(`no such ${what}: ${values}`, 'other')
+  return Uint8Array.from(values)
+}
+
 function codeOf(message: string): ErrorCode {
   if (message.includes('needs a loaded model')) return 'noModel'
   if (message.includes('does not resume with model')) return 'otherModel'
   if (message.includes('does not replay on engine') || message.includes('was written by engine')) return 'otherEngine'
   if (message.includes('does not replay')) return 'replay'
-  if (message.includes('snapshot')) return 'snapshot'
+  if (message.includes('snapshot') || message.includes('the stored session cannot be read')) return 'snapshot'
   return 'other'
 }
 
 export class EngineHost {
   private session: SessionHandle | null = null
+  private adviser: AdviserHandle | null = null
   private model: { handle: ModelHandle; info: ModelInfo } | null = null
 
   constructor(private mod: EngineModule) {}
@@ -110,6 +145,8 @@ export class EngineHost {
   dispose(): void {
     this.session?.free()
     this.session = null
+    this.adviser?.free()
+    this.adviser = null
     this.model?.handle.free()
     this.model = null
   }
@@ -117,6 +154,21 @@ export class EngineHost {
   private live(): SessionHandle {
     if (!this.session) throw new HostError('no session', 'noSession')
     return this.session
+  }
+
+  private evening(): AdviserHandle {
+    if (!this.adviser) throw new HostError('no adviser session', 'noSession')
+    return this.adviser
+  }
+
+  private seatUp(a: AdviserHandle): AdviserState {
+    this.adviser?.free()
+    this.adviser = a
+    return this.adviserState(a)
+  }
+
+  private adviserState(a: AdviserHandle): AdviserState {
+    return { ...JSON.parse(a.view()), snapshot: a.snapshot() }
   }
 
   private net(): ModelHandle {
@@ -209,10 +261,9 @@ export class EngineHost {
           return JSON.parse(this.live().explain(net)) as Explanation
         }
         case 'judge': {
-          // The module takes 16-bit slots: a larger number would be cut to another slot.
-          if (req.slots.some((s) => !Number.isInteger(s) || s < 0 || s >= SLOTS)) throw new HostError(`no such action: ${req.slots}`, 'other')
+          const slots = slotsOf(req.slots)
           const net = this.net()
-          return JSON.parse(this.live().judge(net, Uint16Array.from(req.slots))) as Judgement
+          return JSON.parse(this.live().judge(net, slots)) as Judgement
         }
         case 'coachNote': {
           const s = this.live()
@@ -233,6 +284,68 @@ export class EngineHost {
           s.end()
           return this.state(s)
         }
+        case 'adviserStart':
+          return this.seatUp(new this.mod.Adviser(req.dealer, bytes(req.radelci, 255, 'radelci'), req.rules))
+        case 'adviserRestore':
+          return this.seatUp(this.mod.Adviser.restore(req.snapshot))
+        case 'adviserHand': {
+          const a = this.evening()
+          a.setHand(bytes(req.cards, CARDS - 1, 'card'))
+          return this.adviserState(a)
+        }
+        case 'adviserEnter': {
+          const a = this.evening()
+          let taken = 0
+          let refusal: AdviserRefusal | null = null
+          const back = () => {
+            for (; taken > 0; taken--) a.undo()
+          }
+          try {
+            for (const entry of req.entries) {
+              const why = a.enter(JSON.stringify(entry))
+              if (why !== undefined) {
+                refusal = JSON.parse(why) as AdviserRefusal
+                break
+              }
+              taken++
+            }
+          } catch (err) {
+            back()
+            throw err
+          }
+          if (refusal && !req.keep) back()
+          return { state: this.adviserState(a), taken, refusal } satisfies AdviserAnswer
+        }
+        case 'adviserUndo': {
+          const a = this.evening()
+          for (let i = 0; i < req.steps; i++) if (!a.undo()) break
+          return this.adviserState(a)
+        }
+        case 'adviserJudge': {
+          const slots = slotsOf(req.slots)
+          const net = this.net()
+          return JSON.parse(this.evening().judge(net, slots)) as Judgement
+        }
+        case 'adviserWarm':
+          this.evening().warm(this.net())
+          return null
+        case 'adviserNext': {
+          const a = this.evening()
+          a.nextDeal()
+          return this.adviserState(a)
+        }
+        case 'adviserDrop': {
+          const a = this.evening()
+          a.dropDeal()
+          return this.adviserState(a)
+        }
+        case 'adviserEnd': {
+          const a = this.evening()
+          a.end()
+          return this.adviserState(a)
+        }
+        case 'adviserRecord':
+          return this.evening().record(req.deal) ?? null
         default:
           throw new HostError(`unknown request ${(req as { kind: string }).kind}`, 'other')
       }

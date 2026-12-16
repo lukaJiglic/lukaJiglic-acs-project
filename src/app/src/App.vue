@@ -1,6 +1,7 @@
 <!-- The shell: the routes of this slice. -->
 <script setup lang="ts">
 import { route } from './lib/router'
+import AdviserView from './views/AdviserView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
 import PlayView from './views/PlayView.vue'
@@ -32,6 +33,7 @@ const sessionNet = computed(() =>
   <PlayView v-else-if="route === 'coached'" key="coached" coached />
   <ReviewsView v-else-if="route === 'reviews'" />
   <PlayView v-else-if="route === 'play'" key="play" />
+  <AdviserView v-else-if="route === 'adviser'" />
   <RulesView v-else-if="route === 'rules'" />
   <!-- Without a session (an ended one, a direct link) the screen shows the next session's rules. -->
   <RulesView v-else-if="route === 'sessionRules'" :session="sessionRules" :agent="sessionNet" />

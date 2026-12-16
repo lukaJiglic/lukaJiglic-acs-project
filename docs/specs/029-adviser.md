@@ -1,6 +1,6 @@
 # 029 — The adviser: entering a real deal
 
-Status: **approved** 2026-12-16 (D314 to D318). In execution.
+Status: **approved** 2026-12-16 (D314 to D318). Built the same day (Results). Open: criterion 17, the manual test with real cards and a watch.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -98,3 +98,34 @@ The engine plays a full deal. At a real table the app knows only the learner's 1
 - Checked in the code: the redraw, its rules and its output; `judge` reads the learner's views only.
 - Not checked: how long one redraw takes in the browser. The module has no thread pool there.
 - Inferred: about 90 taps per deal (screen spec). Not measured.
+
+## Results (2026-12-16)
+
+| # | Criterion | Where | Result |
+|---|---|---|---|
+| 1, 5 | `Adviser` takes every entry and steps back | `engine-wasm/src/adviser.rs`, its tests | pass |
+| 2 | The encoding is that of the true deal | `src/bots/tests/stand_in.rs`: 1,000 deals, all twelve contracts, 51,559 own decisions | pass |
+| 3 | Refusals name the entries; "not found" is another answer | `stand_in.rs`, `adviser-store.test.ts` | pass |
+| 4 | The possible cards | `stand_in.rs` | pass |
+| 6 | Time of one entry | 1.6 ms at p95 natively; the module in Node stays under the limit (`adviser-deal.test.ts`) | pass |
+| 7 to 12 | Entering | `adviser-store.test.ts` (22), `adviser-view.test.ts` (9), `evening-deals.test.ts`, `adviser.spec.ts` | pass |
+| 13 to 15 | The score, the record, the next deal, the end | `adviser.rs` tests, `adviser-store.test.ts` | pass |
+| 16 | One full deal in Chromium and WebKit | `tests/e2e/adviser.spec.ts` | pass |
+| 17 | One real deal, timed | `docs/manual-tests/029-adviser.md` | **open**, needs the user |
+| 18 | Suites, review, screenshots | `docs/design/app-029/`, 13 screenshots | pass |
+
+Built as: the page `#/svetovalec` (`AdviserView.vue`, `components/adviser/`), one store (`stores/adviser.ts`), the evening in IndexedDB after every tap.
+
+Decided while building, each open to correction:
+
+1. "Popravi" goes back to the wrong entry and enters the rest again by itself. Where the rest does not fit, it stops and asks.
+2. An announcement put in or taken out moves the silences after it. A silence falls away by itself only when nobody owes it any more. "Preskoči ta vnos" drops an old entry that did not happen. A slip during a correction leaves the old entry in line.
+3. While the model is loading or missing, and during a correction, no comparison follows. The page then asks "Kaj si igral?" and not "Kaj bi igral?".
+4. A second tap on the same pad within 250 ms does not count for the next seat.
+5. A tap on a card that cannot be there goes to the engine, which says why, also for the learner's own cards in play. The model is not asked. The menu and the refusal offer "Popravi svoje karte".
+6. The evenings stand in "Pregledi" beside the sessions of play, the newest first, the open one too.
+7. The names of the other players stay on the device. They are not in the export of records.
+
+Two separate reviews. The first found 15 points, the worst being a correction that lost one entry per tap. The second looked at the fixes and found 11 more, four of them other ways in which a correction lost entries. All are fixed and have tests, except one question for the user: the panel "Zakaj?" still shows points in card play (Batch 69 B). The changes after the second review were tested, not reviewed a third time.
+
+Not checked: a phone, a screen reader, two tabs at once.

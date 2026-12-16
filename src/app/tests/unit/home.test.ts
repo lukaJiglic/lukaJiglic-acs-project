@@ -26,14 +26,11 @@ describe('criterion 28: header, tiles and links', () => {
     expect([t('net.online'), t('net.offline')]).toContain(w.find('[data-test=net]').text())
   })
 
-  it('has the three tiles in the order of D2, unbuilt ones dimmed "kmalu"', () => {
+  it('has the three tiles in the order of D2, all live since spec 029', () => {
     const w = mountHome()
     const tiles = w.findAll('[data-test^=tile-]')
     expect(tiles.map((x) => x.attributes('data-test'))).toEqual(['tile-learn', 'tile-play', 'tile-adviser'])
-    const tile = w.find('[data-test=tile-adviser]')
-    expect(tile.attributes('aria-disabled')).toBe('true')
-    expect(tile.text()).toContain(t('common.soon'))
-    for (const id of ['tile-learn', 'tile-play']) expect(w.find(`[data-test=${id}]`).attributes('aria-disabled')).toBeUndefined()
+    for (const id of ['tile-learn', 'tile-play', 'tile-adviser']) expect(w.find(`[data-test=${id}]`).attributes('aria-disabled')).toBeUndefined()
   })
 
   it('each tile leads with a colour swatch', () => {
@@ -64,9 +61,17 @@ describe('criterion 28: header, tiles and links', () => {
     expect(window.location.hash).toBe('#/ucenje')
   })
 
-  it('a dimmed tile does nothing', async () => {
+  it('the Svetovalec tile opens the adviser (spec 029)', async () => {
     const w = mountHome()
     await w.find('[data-test=tile-adviser]').trigger('click')
+    expect(window.location.hash).toBe('#/svetovalec')
+  })
+
+  it('a dimmed link says "kmalu" and does nothing', async () => {
+    const w = mountHome()
+    const link = w.find('[data-test=link-levels]')
+    expect(link.text()).toContain(t('common.soon'))
+    await link.trigger('click')
     expect(window.location.hash).toBe('')
   })
 })

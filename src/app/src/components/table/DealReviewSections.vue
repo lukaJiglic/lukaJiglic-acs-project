@@ -209,6 +209,8 @@ function factText(a: Announcement): string {
         <span class="label">{{ seatName(s) }}</span>
         <span class="cards"><span v-for="c in h" :key="c" class="mini"><CardFace :card="c" /></span></span>
       </div>
+      <!-- An entered deal shows only what was seen (spec 029, criterion 14). -->
+      <p v-if="review.entered?.unseen.length" class="quiet" data-test="unseen">{{ t('adviser.unseen', { n: review.entered.unseen.length }) }}</p>
     </details>
   </div>
 </template>
