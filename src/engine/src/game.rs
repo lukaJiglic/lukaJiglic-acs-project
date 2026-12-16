@@ -1177,6 +1177,29 @@ impl<'a> PublicView<'a> {
         self.game.round.announced(bonus)
     }
 
+    /// Could the seat to speak take `action` in the round of announcements
+    /// if it held the called king (`king`) and the pagat (`pagat`), or if it
+    /// did not? Read from the public state alone, so every seat can ask it
+    /// (spec 029: an entered deal does not know the other hands). False
+    /// outside the round.
+    pub fn could_say(&self, action: Action, king: bool, pagat: bool) -> bool {
+        let game = self.game;
+        if game.phase != Phase::Announcements {
+            return false;
+        }
+        match action {
+            Action::BarvniValat => game.may_raise(),
+            Action::Announce(Bonus::PagatUltimo) => {
+                pagat
+                    && !game.contract.is_some_and(Contract::is_high)
+                    && game.round.announced(Bonus::PagatUltimo).is_none()
+            }
+            _ => game
+                .round_actions_of(game.round.speaker(), king)
+                .contains(action),
+        }
+    }
+
     /// The kontra level of the game or of a bonus: 0 none, 1 kontra, 2 re,
     /// 3 sub, 4 mort.
     pub fn kontra_level(&self, target: Target) -> u8 {

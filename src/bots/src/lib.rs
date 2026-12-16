@@ -19,6 +19,7 @@ pub mod random;
 pub mod redraw;
 pub mod rule_v0;
 pub mod search;
+pub mod stand_in;
 pub mod view;
 
 #[cfg(feature = "arena")]
