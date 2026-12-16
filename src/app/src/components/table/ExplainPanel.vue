@@ -110,7 +110,7 @@ watch(
           <h4>{{ t('explain.rare') }}</h4>
           <ul class="rare">
             <li v-for="r in panel.rare" :key="r.slot" data-test="rare-row" :data-slot="r.slot">
-              {{ r.label }}<span v-if="isOwn(r.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span> <span class="soft">{{ r.untrained ? t('explain.untrained') : t('explain.rareNote') }}</span>
+              {{ r.label }}<span v-if="r.choice" class="tag" data-test="choice-tag">{{ t('explain.mark') }}</span><span v-if="isOwn(r.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span> <span class="soft">{{ r.untrained ? t('explain.untrained') : t('explain.rareNote') }}</span>
             </li>
           </ul>
         </template>

@@ -71,7 +71,14 @@ function wanted(e: Explanation): Said[] {
   if (cards >= 2 || e.actions.length >= 2) say('T1', 'explain.T1', { action: sentence(e) })
   else say('T2', 'explain.T2', { action: name(e, e.choice) })
   if (cards >= 2) say('D1', 'explain.D1', { action: name(e, e.choice) })
-  if (e.actions.length > 1) {
+  const p = e.play
+  if (p && p.network !== e.choice) {
+    // Spec 040, criterion 11: the sentence of who changed the card.
+    const action = name(e, p.network)
+    const slots = e.actions.map((a) => a.slot).sort((a, b) => a - b)
+    if (p.decider === 'search') say('T10', 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse })
+    else say('T11', e.choice === slots[slots.length - 1] ? 'explain.T11.mate' : 'explain.T11.opponent', { action })
+  } else if (e.actions.length > 1) {
     if (!(mine.pi < 0.9)) say('T3', 'explain.T3', { pi: pct(mine.pi) })
     if (!(mine.pi >= 0.5)) say('T4', 'explain.T4', { pi: pct(mine.pi) })
     const read = e.actions.filter((a) => a !== mine && a.pi >= 0.01).sort((a, b) => b.q - a.q)
@@ -84,7 +91,7 @@ function wanted(e: Explanation): Said[] {
       if (m <= -6) say('T7', 'explain.T7', { m: by(-m), action })
     }
   }
-  say('T9', 'explain.T9', { q: result(mine.q), mae: round(S.qError[e.phase]) })
+  if (mine.pi >= 0.01 || e.actions.length === 1) say('T9', 'explain.T9', { q: result(mine.q), mae: round(S.qError[e.phase]) })
   if (e.taken !== null) say('R1', 'explain.R1', { action: name(e, e.taken) })
   const seats = mates(e)
   const role = e.role === 'declarer' ? 'declarer' : 'opponent'
@@ -230,7 +237,7 @@ describe('criterion 24: G13, every clause backed by its signal', () => {
     for (const n of Object.values(QUOTA)) expect(n).toBeGreaterThanOrEqual(30)
     expect(count).toEqual(QUOTA)
     // Every template came up at least once, so none went unchecked.
-    for (const id of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'D1', 'P1', 'F1', 'F2', 'F3', 'M1', 'M2', 'R1'])
+    for (const id of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'D1', 'P1', 'F1', 'F2', 'F3', 'M1', 'M2', 'R1'])
       expect(ids[id] ?? 0, id).toBeGreaterThan(0)
   }, 600_000)
 })
@@ -289,6 +296,11 @@ const FAULTS: [string, Fault][] = [
     '(h) the training-only part shown',
     (e, p) => ({ ...p, parts: [...p.parts, { id: 'B3' as const, part: 9, key: 'session.radelci' as const, value: sign(round(e.value[9])) }] }),
   ],
+  [
+    '(i) the count of the worse deals left out',
+    (_, p) => swap(p, 'T10', (c) => ({ params: { ...c.params, worse: 0, better: Number(c.params.better) + 1 } })),
+  ],
+  ['(j) the points rule turned round', (_, p) => swap(p, 'T11', (c) => ({ key: c.key === 'explain.T11.mate' ? 'explain.T11.opponent' : 'explain.T11.mate' }))],
 ]
 
 describe('criterion 25: the audit catches each planted fault', () => {

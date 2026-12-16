@@ -16,8 +16,9 @@ summary (`a`, `b`; spec 032, criterion 8). From the arena the trained
 model must be bot A, and the choice rule in A's name is written out.
 
 The steps come from the Rust arena's summaries. A file's choice rule must
-give the step's T: `likely-everywhere` is T = 0, `likely-before-play` is
-T = 1, `tempered-X` is T = X.
+give the step's T: `likely-everywhere` and `search` (the most likely
+action with the search in card play, spec 040) are T = 0,
+`likely-before-play` is T = 1, `tempered-X` is T = X.
 
 Usage (cmd, from the repo root), one --step T NAME FILE per step:
 
@@ -43,7 +44,7 @@ REWARD_SCALE = 50
 # The net bot's choice rules (src/bots/src/net.rs, spec 032). The arena
 # adds the rule to the bot's name, except the default `draw`. A tempered
 # rule is `tempered-T` (spec 032, criterion 23).
-CHOICE_RULES = ("draw", "likely-before-play", "likely-everywhere", "drop-under-10")
+CHOICE_RULES = ("draw", "likely-before-play", "likely-everywhere", "drop-under-10", "search")
 TEMPERED = re.compile(r"tempered-(.*)")
 
 # The largest T in hundredths, as MAX_TEMPERATURE_HUNDREDTHS in net.rs.
@@ -73,7 +74,7 @@ def format_hundredths(hundredths: int) -> str:
 def hundredths_of_choice(choice: str | None) -> int | None:
     """The temperature a choice rule plays in card play, in hundredths;
     None for a rule without one (draw, drop-under-10, the Python file)."""
-    if choice == "likely-everywhere":
+    if choice in ("likely-everywhere", "search"):
         return 0
     if choice == "likely-before-play":
         return 100
@@ -89,8 +90,9 @@ def hundredths_of_choice(choice: str | None) -> int | None:
 def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[str, str | None]:
     """The opponent's name and, for an arena summary, A's choice rule.
 
-    The arena names a net `net:PATH` or `net:PATH:RULE`; PATH must be the
-    model folder's own `model.safetensors`."""
+    The arena names a net `net:PATH` or `net:PATH:RULE`, with `:home-suits`
+    after PATH when the net reads the called suit as pik, as in the app
+    (spec 040); PATH must be the model folder's own `model.safetensors`."""
     if "b_name" in data:
         return data["b_name"], None
     a, b = data.get("a"), data.get("b")
@@ -105,7 +107,8 @@ def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[
     if last in CHOICE_RULES or TEMPERED.fullmatch(last):
         weights, choice = head, last
         hundredths_of_choice(choice)
-    elif not last.endswith(".safetensors"):
+    weights = weights.removesuffix(":home-suits")
+    if not weights.endswith(".safetensors"):
         raise SystemExit(f"{match_path}: bot A {a!r} is neither a weight file nor a file and a choice rule")
     w = PureWindowsPath(weights)
     if w.name != "model.safetensors" or w.parent.name != model_dir.resolve().name:

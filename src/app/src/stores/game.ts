@@ -410,7 +410,7 @@ export const useGameStore = defineStore('game', {
         this.coachOff = false
         if (g !== generation) return false
         const v = verdict(judgement)
-        if (!stops(v, judgement.explanation.phase, strictness)) {
+        if (!stops(v, strictness)) {
           this.agreed = v.kind === 'same'
           return true
         }

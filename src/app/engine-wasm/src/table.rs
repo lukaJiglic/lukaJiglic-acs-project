@@ -9,7 +9,7 @@ use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Bot, BotKind, BotView, Key, Letter, Model, NetBot, SeatAgent};
 use tarok_engine::{Action, Bonus, Deal, Game, Phase, Rules, Seat, Target, record::Record};
 
-use crate::explain::{Explanation, USER_LEVEL, explain_game};
+use crate::explain::{Explanation, USER_LEVEL, explain_game, warm_game};
 use crate::judge::{Judgement, judge_game};
 use crate::seeds::deal_seed;
 use crate::view::UserView;
@@ -21,7 +21,9 @@ pub const DEFAULT_TEMPERATURE: u16 = 0;
 /// The network of the level "net" and its temperature in card play, in
 /// hundredths (spec 032 part 1b). Its bots take the most likely action
 /// before the first card and draw at temperature T in card play:
-/// `ChoiceRule::Tempered(temperature)`.
+/// `ChoiceRule::Tempered(temperature)`. At T = 0, the strongest step, the
+/// network proposes the card and redrawn hands decide (spec 040):
+/// `ChoiceRule::Search`.
 #[derive(Clone)]
 pub struct Net {
     pub model: Arc<Model>,
@@ -31,7 +33,10 @@ pub struct Net {
 impl Net {
     /// The choice rule of the level's bots.
     pub fn rule(&self) -> ChoiceRule {
-        ChoiceRule::Tempered(self.temperature)
+        match self.temperature {
+            0 => ChoiceRule::Search,
+            t => ChoiceRule::Tempered(t),
+        }
     }
 }
 
@@ -447,6 +452,12 @@ impl Table {
         self.with_seat(model, |agent, game, k| {
             explain_game(model, agent, game, k, Some(USER_LEVEL))
         })
+    }
+
+    /// `model` reads the deal up to the user's decision, so the next answer
+    /// is quick. Refused as `explain` is.
+    pub fn warm(&mut self, model: &Arc<Model>) -> Result<(), TableError> {
+        self.with_seat(model, |agent, game, _| warm_game(model, agent, game))
     }
 
     /// What `model` says about `slots`, before the user makes them: one

@@ -1,7 +1,7 @@
 // Spec 025, criteria 14, 15 and 26: the templates on hand-made explain JSON,
 // each on both sides of its thresholds, and the labels of the 144 slots.
 import { describe, expect, it } from 'vitest'
-import type { Explanation, ExplainedAction } from '../../src/engine/types'
+import type { ExplainedAction, Explanation, PlayView } from '../../src/engine/types'
 import { CLOSE_CALL, explainPanel, type ClauseId } from '../../src/explain/clauses'
 import { slotLabel } from '../../src/game/slots'
 import { t } from '../../src/i18n'
@@ -28,6 +28,7 @@ function play(over: Partial<Explanation> = {}): Explanation {
     kontra: [0, 0, 0, 0, 0, 0],
     actions: [act(95, 0.01, 1.2), act(97, 0.004, 60), act(134, 0.286, 2.1), act(135, 0.7, 12.4)],
     choice: 135,
+    play: null,
     discardChain: null,
     value: [10.2, -3.4, 0.4, 0, 0, 0, 0, -1.6, 0, 44],
     partner: head([0.001, 0.1, 0.5, 0.2], [2, 3]),
@@ -105,6 +106,37 @@ describe('criterion 26: layer 1 at its thresholds', () => {
     const words = [1, 2, 3, 4, 5, 11, 101, 102, 0].map((q) => text(two(0.6, q, 0.4, q), 'T9')!.match(/: (.*) \(/)![1])
     expect(words).toEqual(['+1 točka', '+2 točki', '+3 točke', '+4 točke', '+5 točk', '+11 točk', '+101 točka', '+102 točki', '0 točk'])
     expect(text(two(0.6, -0.4, 0.4, 0), 'T9')).toContain(': 0 točk ')
+  })
+})
+
+/** What the draws said, when the card is not the network's own. */
+const found = (decider: PlayView['decider'], network: number): PlayView => ({ decider, network, draws: 32, better: 12, worse: 4, cards: [] })
+
+describe('spec 040, criterion 11: the card is not the network’s own', () => {
+  const ts = (over: Partial<Explanation>) => ids(over).filter((x) => x.startsWith('T'))
+
+  it('T10 names the network’s card and both counts, the worse one too', () => {
+    const over = { choice: 134, play: found('search', 135) }
+    expect(text(over, 'T10')).toBe(
+      'Mreža sama bi igrala: pik kralj. Agent je skrite karte 32-krat razdelil na novo in odigral vse možnosti do konca. Njegova karta je bila boljša 12-krat, slabša 4-krat, sicer enaka.',
+    )
+    // The network's certainty and margins are about its own card.
+    expect(ts(over)).toEqual(['T1', 'T10', 'T9'])
+  })
+
+  it('T11 names the rule: most points to a teammate, fewest to an opponent', () => {
+    const actions = [act(132, 0.6, 1), act(134, 0.2, 1), act(135, 0.2, 1)]
+    expect(text({ actions, choice: 135, play: found('points', 132) }, 'T11')).toContain('Štih gre soigralcu')
+    expect(text({ actions, choice: 132, play: found('points', 135) }, 'T11')).toContain('Štih gre nasprotniku')
+    expect(ts({ actions, choice: 135, play: found('points', 132) })).toEqual(['T1', 'T11', 'T9'])
+  })
+
+  it('a card the network gives under 1 % has no number', () => {
+    expect(ts({ choice: 97, play: found('search', 135) })).toEqual(['T1', 'T10'])
+  })
+
+  it('where the network’s card stays, the sentences are as before', () => {
+    expect(ids({ play: found('network', 135) })).toEqual(ids())
   })
 })
 
@@ -189,12 +221,18 @@ describe('criterion 26: layer 2', () => {
       [134, 'pik dama', '+2', '29 %', false],
       [95, 'tarok VI', '+1', '1 %', false],
     ])
-    expect(p.rare).toEqual([{ id: 'B2', slot: 97, label: 'tarok VIII', untrained: false }])
+    expect(p.rare).toEqual([{ id: 'B2', slot: 97, label: 'tarok VIII', untrained: false, choice: false }])
+  })
+
+  it('the agent’s card is marked among the rare ones too, when the draws chose it', () => {
+    const p = panel({ choice: 97, play: found('search', 135) })
+    expect(p.actions.some((r) => r.choice)).toBe(false)
+    expect(p.rare.filter((r) => r.choice).map((r) => r.slot)).toEqual([97])
   })
 
   it('a move of a rule the network was not trained with is listed as such', () => {
     const p = panel({ phase: 'bidding', contract: null, actions: [act(0, 1, 0), act(10, 0, 80, false)], choice: 0 })
-    expect(p.rare).toEqual([{ id: 'B2', slot: 10, label: 'odprti berač', untrained: true }])
+    expect(p.rare).toEqual([{ id: 'B2', slot: 10, label: 'odprti berač', untrained: true, choice: false }])
   })
 
   it('B3 parts of 1 point or more, their sum, and never the training-only part', () => {

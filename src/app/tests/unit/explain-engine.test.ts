@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { EngineHost, HostError } from '../../src/engine/host'
 import type { RequestBody } from '../../src/engine/protocol'
 import type {
+  CardAgainst,
   DealReview,
   DiscardLink,
   ExplainedAction,
@@ -12,6 +13,7 @@ import type {
   Facts,
   PartnerHead,
   Phase,
+  PlayView,
   Role,
   TableState,
   Teammate,
@@ -147,6 +149,16 @@ const explanation = object<Explanation>({
   kontra: list(int(0, 4), 6),
   actions: list(object<ExplainedAction>({ slot: int(0, 143), pi: share, q: finite, choosable: bool })),
   choice: int(0, 143),
+  play: orNull(
+    object<PlayView>({
+      decider: oneOf<PlayView['decider']>({ network: true, points: true, search: true }),
+      network: int(0, 143),
+      draws: int(0, 32),
+      better: int(0, 32),
+      worse: int(0, 32),
+      cards: list(object<CardAgainst>({ slot: int(0, 143), loss: finite, error: finite })),
+    }),
+  ),
   discardChain: orNull(list(object<DiscardLink>({ card: int(0, 53), pi: share }))),
   value: list(finite, 10),
   partner: object<PartnerHead>({ raw: list(finite, 4), p: list(share, 4), possible: list(seat) }),

@@ -92,7 +92,7 @@ describe('spec 022, criterion 17: the worker loads the model once', () => {
 })
 
 describe('spec 022, criteria 11 and 32: a net session in the store', () => {
-  it('plays at the level net, stores version 3 with the model and T, and times the bot steps', async () => {
+  it('plays at the level net, stores version 5 with the model, T and the rules, and times the bot steps', async () => {
     const store = idbStore(`net-${++db}`)
     setSessionStore(store)
     const { game } = await ready()
@@ -102,7 +102,9 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     expect(game.live!.info.level).toBe('net')
     expect(game.live!.info.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
     const snap = JSON.parse((await store.loadCurrent())!.snapshot)
-    expect(snap.snapshot_version).toBe(3)
+    // The formats without rules hold the Default of before S41 (spec 041).
+    expect(snap.snapshot_version).toBe(5)
+    expect(snap.rules).toContain('S41=b')
     expect(snap.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
     // Spec 032, criterion 29: without a step the strongest, T = 0 (D219).
     expect(snap.temperature).toBe(0)
@@ -112,7 +114,7 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     expect(game.moveTimes.length).toBe(bots)
   })
 
-  it('a session at another level keeps version 1 and is not timed', async () => {
+  it('a session at another level stores version 4 and is not timed', async () => {
     const store = idbStore(`net-${++db}`)
     setSessionStore(store)
     const { game } = await ready()
@@ -120,7 +122,7 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     await game.start('rules')
     await settle(game)
     const snap = JSON.parse((await store.loadCurrent())!.snapshot)
-    expect(snap.snapshot_version).toBe(1)
+    expect(snap.snapshot_version).toBe(4)
     expect(snap.model).toBeUndefined()
     expect(snap.temperature).toBeUndefined()
     expect(game.live!.info.temperature).toBeNull()
@@ -279,7 +281,8 @@ describe('spec 022, criterion 26: a stored session of spec 019 resumes after the
       const store = idbStore(`net-${++db}`)
       setSessionStore(store)
       const first = await ready()
-      await first.game.start('rules')
+      // The rules of that time: the side's pagat ultimo (spec 041, criterion 5).
+      await first.game.start('rules', undefined, 'S41=a')
       await settle(first.game)
       const before = first.game.live!
       expect(JSON.parse((await store.loadCurrent())!.snapshot).snapshot_version).toBe(1)
@@ -288,6 +291,7 @@ describe('spec 022, criterion 26: a stored session of spec 019 resumes after the
       if (load) await game.loadModel()
       expect(await game.resume()).toBe(true)
       expect(game.live!.view).toEqual(before.view)
+      expect(game.live!.info.rules?.values.S41).toBe('a')
     }
   })
 })

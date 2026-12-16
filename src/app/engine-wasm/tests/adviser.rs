@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
-use tarok_bots::{Bot, BotView, Model, RuleBot};
+use tarok_bots::net::{ChoiceRule, NetBot};
+use tarok_bots::{Bot, BotView, Key, Letter, Model, RuleBot};
 use tarok_engine::record::Record;
 use tarok_engine::{Action, Deal, EventKind, Game, Phase, Rules, Seat};
 use tarok_wasm::judge::judge_game;
@@ -17,7 +18,11 @@ fn model() -> Arc<Model> {
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../models/tarok-c1/model.safetensors");
-        Arc::new(Model::from_bytes(&std::fs::read(path).unwrap()).unwrap())
+        Arc::new(
+            Model::from_bytes(&std::fs::read(path).unwrap())
+                .unwrap()
+                .with_home_suits(),
+        )
     }))
 }
 
@@ -169,7 +174,7 @@ fn c01_the_view_never_shows_a_card_that_was_not_entered() {
 #[test]
 fn c02_the_advice_is_that_of_the_true_deal() {
     let model = model();
-    let mut judged = 0;
+    let (mut judged, mut searched) = (0, 0);
     for seed in 0..12u64 {
         let dealer = Seat::ALL[(seed % 4) as usize];
         let radelci = [0, 1, 0, 0];
@@ -188,10 +193,24 @@ fn c02_the_advice_is_that_of_the_true_deal() {
             let truth = judge_game(&model, &mut fresh, game, k, Some("user"), &[slot]).unwrap();
             let said = adviser.judge(&model, &[slot]).unwrap();
             assert_eq!(said, truth, "seed {seed}, decision {k}");
+            // Spec 040, criterion 9: the card is the agent's, also when the
+            // draws changed the network's.
+            let key = Key {
+                seed: 1,
+                deal: seed,
+                seat: 0,
+                letter: Letter::B,
+            };
+            let mut bot = NetBot::with_rule(Arc::clone(&model), key, ChoiceRule::Search);
+            let view = BotView::new(game.public(), game.private(USER), game.legal_actions());
+            let card = bot.act(&view).action.slot() as u16;
+            assert_eq!(said.explanation.choice, card, "seed {seed}, decision {k}");
+            let play = said.explanation.play.as_ref();
+            searched += u32::from(play.is_some_and(|p| p.network != card));
             judged += 1;
         });
     }
-    assert!(judged > 120, "{judged}");
+    assert!(judged > 120 && searched > 5, "{judged} {searched}");
 }
 
 #[test]

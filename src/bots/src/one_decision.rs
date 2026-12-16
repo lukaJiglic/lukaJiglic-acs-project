@@ -5,12 +5,36 @@
 use tarok_engine::encode::{N_ACTIONS, SuitOrder};
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::NetError;
-use tarok_engine::{Action, ActionSet, PublicPartner, Seat};
+use tarok_engine::{Action, ActionSet, CardSet, Phase, PublicPartner, Seat, Suit};
 
 use crate::net::{
     Model, SeatAgent, most_likely, observe_for, order_for, probabilities, real_outputs,
 };
 use crate::view::BotView;
+
+/// The suit order that swaps `suit` with pik and leaves the other two.
+pub fn home(suit: Suit) -> SuitOrder {
+    let mut places = [0, 1, 2, 3];
+    places.swap(usize::from(suit.index()), usize::from(Suit::Pik.index()));
+    SuitOrder::from_places(places).expect("a permutation")
+}
+
+/// `suit` in the place of pik and the other three in the places left, in
+/// the order of the seat's dealt hand ([`SuitOrder::from_hand`]: longest
+/// first, then the higher cards). So the network's answer does not depend on
+/// the names of the suits. Kings with exactly the same share go to the first
+/// suit, as every tie does.
+fn home_by_hand(suit: Suit, dealt: CardSet) -> SuitOrder {
+    let by_hand = SuitOrder::from_hand(dealt);
+    let mut rest: Vec<Suit> = Suit::ALL.into_iter().filter(|&s| s != suit).collect();
+    rest.sort_by_key(|&s| by_hand.suit(s).index());
+    let mut places = [Suit::Pik.index(); 4];
+    let free = Suit::ALL.into_iter().filter(|&s| s != Suit::Pik);
+    for (s, place) in rest.into_iter().zip(free) {
+        places[usize::from(s.index())] = place.index();
+    }
+    SuitOrder::from_places(places).expect("a permutation")
+}
 
 /// What the network says at one decision. The seat is observed as the net
 /// bot observes it: the encoder, the rule inputs the model may read (spec
@@ -34,7 +58,26 @@ impl OneDecision {
         seat: &mut SeatAgent,
         view: &BotView<'_>,
     ) -> Result<OneDecision, NetError> {
+        if model.home_suits() {
+            if view.public().phase() == Phase::KingCall {
+                return OneDecision::king_call(model, seat, view);
+            }
+            if let Some(called) = view.public().called_suit() {
+                return OneDecision::read(model, seat, view, home(called));
+            }
+        }
         let order = order_for(model.encoding_version(), view.public(), view.own());
+        OneDecision::read(model, seat, view, order)
+    }
+
+    /// The decision read in the suit order `order`.
+    fn read(
+        model: &Model,
+        seat: &mut SeatAgent,
+        view: &BotView<'_>,
+        order: SuitOrder,
+    ) -> Result<OneDecision, NetError> {
+        seat.read_in(order);
         let o = observe_for(
             model.rules(),
             view.public(),
@@ -50,6 +93,51 @@ impl OneDecision {
             .map(|a| order.action(a))
             .collect();
         Ok(OneDecision { order, legal, out })
+    }
+
+    /// The king call of a network with home suits (spec 040, part 2). The
+    /// network is asked once per legal king, each time with that king's
+    /// suit in the place of pik and the others by the hand, how likely it
+    /// calls it there. These numbers, scaled to a sum of 1, are the policy;
+    /// so no suit is preferred for its name. The estimate of each king is the one of its
+    /// own question. The other outputs are those of the chosen king.
+    fn king_call(
+        model: &Model,
+        seat: &mut SeatAgent,
+        view: &BotView<'_>,
+    ) -> Result<OneDecision, NetError> {
+        // The talon is taken after the call: the hand is the dealt one.
+        let dealt = view.own().hand();
+        let mut best: Option<(f32, Vec<f32>)> = None;
+        let mut logits = vec![f32::NEG_INFINITY; N_ACTIONS];
+        let mut q = vec![0.0; N_ACTIONS];
+        for action in view.legal().iter() {
+            let Action::CallKing(suit) = action else {
+                unreachable!("only kings are called in the king call");
+            };
+            let asked = OneDecision::read(model, seat, view, home_by_hand(suit, dealt))?;
+            let p = asked
+                .probabilities()
+                .into_iter()
+                .find(|(a, _)| *a == action)
+                .expect("a legal king")
+                .1;
+            let slot = action.slot();
+            let out = asked.outputs();
+            logits[slot] = p.max(f64::from(f32::MIN_POSITIVE)).ln() as f32;
+            q[slot] = out[N_ACTIONS + slot];
+            if best.as_ref().is_none_or(|(l, _)| logits[slot] > *l) {
+                best = Some((logits[slot], out));
+            }
+        }
+        let mut out = best.expect("a legal king").1;
+        out[..N_ACTIONS].copy_from_slice(&logits);
+        out[N_ACTIONS..2 * N_ACTIONS].copy_from_slice(&q);
+        Ok(OneDecision {
+            order: SuitOrder::IDENTITY,
+            legal: view.legal(),
+            out,
+        })
     }
 
     /// The whole-prefix form: the same bits, with no cache.

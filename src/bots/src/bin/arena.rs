@@ -12,7 +12,10 @@
 //! `--a-choice RULE` / `--b-choice RULE` (spec 032; default `draw`):
 //! draw, likely-before-play, likely-everywhere, drop-under-10, or
 //! tempered:T (most likely before the first card, temperature T in card
-//! play; T from 0 to 10 with at most two decimals; spec 032 part 1b).
+//! play; T from 0 to 10 with at most two decimals; spec 032 part 1b), or
+//! search (the app's strongest step, spec 040). `--home-suits`: the nets
+//! read the called suit as pik, as in the app (spec 040, part 2);
+//! `--b-plain-suits` leaves B's net without it, to measure it.
 //! `--rules PRESET|SPEC` plays every game under a preset (`default`,
 //! `pagat`, `majority`, `taroknet`) or the text form `S14=b,S25=b,...`;
 //! the default is the Default (spec 036, criterion 19). The summary names
@@ -27,9 +30,9 @@ use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Model, NetMaker};
 use tarok_engine::Rules;
 
-const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--threads N] [--rules PRESET|SPEC] [--overwrite]\n\
+const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--home-suits [--b-plain-suits]] [--threads N] [--rules PRESET|SPEC] [--overwrite]\n\
 bots: random, silent-random, rule-v0, net (needs --model; --b-model gives B its own)\n\
-rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals)";
+rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals), search";
 
 struct Args {
     a: String,
@@ -41,6 +44,10 @@ struct Args {
     b_model: Option<PathBuf>,
     a_choice: ChoiceRule,
     b_choice: ChoiceRule,
+    /// The nets read the called suit as pik.
+    home_suits: bool,
+    /// B's net does not, all the same.
+    b_plain_suits: bool,
     threads: usize,
     overwrite: bool,
     rules: Rules,
@@ -57,6 +64,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut a_choice = ChoiceRule::Draw;
     let mut b_choice = ChoiceRule::Draw;
     let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut home_suits = false;
+    let mut b_plain_suits = false;
     let mut overwrite = false;
     let mut rules = Rules::DEFAULT;
     while let Some(flag) = args.next() {
@@ -72,6 +81,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--a-choice" => a_choice = rule(&value()?)?,
             "--b-choice" => b_choice = rule(&value()?)?,
             "--threads" => threads = value()?.parse().map_err(|e| format!("--threads: {e}"))?,
+            "--home-suits" => home_suits = true,
+            "--b-plain-suits" => b_plain_suits = true,
             "--overwrite" => overwrite = true,
             "--rules" => rules = rules_arg(&value()?).map_err(|e| format!("--rules: {e}"))?,
             other => return Err(format!("unknown option {other}")),
@@ -87,6 +98,8 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
         b_model,
         a_choice,
         b_choice,
+        home_suits,
+        b_plain_suits,
         threads,
         overwrite,
         rules,
@@ -118,11 +131,18 @@ fn main() -> ExitCode {
         eprintln!("--b-model is for a net bot as B, not {}\n{USAGE}", args.b);
         return ExitCode::from(2);
     }
-    let load = |path: &PathBuf| -> Result<(Arc<Model>, String), String> {
+    let load = |path: &PathBuf, home_suits: bool| -> Result<(Arc<Model>, String), String> {
         std::fs::read(path)
             .map_err(|e| e.to_string())
             .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()))
-            .map(|model| (Arc::new(model), format!("net:{}", path.display())))
+            .map(|model| match home_suits {
+                // As the app plays it (spec 040, part 2).
+                true => (
+                    Arc::new(model.with_home_suits()),
+                    format!("net:{}:home-suits", path.display()),
+                ),
+                false => (Arc::new(model), format!("net:{}", path.display())),
+            })
             .map_err(|e| format!("{}: {e}", path.display()))
     };
     // A's net comes from --model; B's from --b-model, else from --model.
@@ -133,7 +153,7 @@ fn main() -> ExitCode {
             eprintln!("net needs --model\n{USAGE}");
             return ExitCode::from(2);
         }
-        (Some(path), true) => match load(path) {
+        (Some(path), true) => match load(path, args.home_suits) {
             Ok(net) => Some(net),
             Err(e) => {
                 eprintln!("{e}");
@@ -142,8 +162,13 @@ fn main() -> ExitCode {
         },
         (_, false) => None,
     };
-    let b_net = match &args.b_model {
-        Some(path) => match load(path) {
+    let b_home = args.home_suits && !args.b_plain_suits;
+    let b_path = match &args.b_model {
+        None if args.b == "net" && args.b_plain_suits => args.model.as_ref(),
+        own => own.as_ref(),
+    };
+    let b_net = match b_path {
+        Some(path) => match load(path, b_home) {
             Ok(net) => Some(net),
             Err(e) => {
                 eprintln!("{e}");

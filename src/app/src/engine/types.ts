@@ -148,6 +148,8 @@ export interface Explanation {
   actions: ExplainedAction[]
   /** The agent's choice: the slot it plays at T = 0, ties broken as the bot breaks them. */
   choice: number
+  /** How the card was found (spec 040). Card play with two or more legal cards only. */
+  play: PlayView | null
   /**
    * Discard phase only: the cards the agent would still lay away, each its
    * choice after the ones before. The first is `choice`; mark them all.
@@ -171,6 +173,32 @@ export interface Explanation {
   facts: Facts
   /** `explainRecord`: the slot that was played. Null live. */
   taken: number | null
+}
+
+/**
+ * How the agent's card was found: the network proposes, then the hidden
+ * cards are dealt again `draws` times and every legal card is played out.
+ */
+export interface PlayView {
+  /** Who decided: the network's card stayed, the points rule, or the draws. */
+  decider: 'network' | 'points' | 'search'
+  /** The network's most likely card. */
+  network: number
+  /** 0 if no draw could be made. */
+  draws: number
+  /** On how many draws the choice did better, and worse, than the network's card. */
+  better: number
+  worse: number
+  /** Every legal card against the choice, in rising slot order; empty without draws. */
+  cards: CardAgainst[]
+}
+
+export interface CardAgainst {
+  slot: number
+  /** What the card would lose against the choice, in points; negative if the draws alone speak for it. */
+  loss: number
+  /** The standard error of `loss`. */
+  error: number
 }
 
 export interface ExplainedAction {

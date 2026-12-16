@@ -26,7 +26,8 @@ fn model() -> Arc<Model> {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../models/tarok-c1/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        Arc::new(Model::from_bytes(&bytes).unwrap())
+        // As `NetModel` loads it in the module.
+        Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
     }))
 }
 
@@ -112,7 +113,15 @@ fn c04_explain_holds_the_decision() {
             assert!(e.actions.iter().all(|a| a.q.is_finite() && a.choosable));
             let best = e.actions.iter().map(|a| a.pi).fold(0.0, f64::max);
             let chosen = e.actions.iter().find(|a| a.slot == e.choice).unwrap();
-            assert_eq!(chosen.pi, best, "{at}");
+            // In card play the draws may choose another card (spec 040); the
+            // network's own card is then named beside it.
+            match &e.play {
+                Some(play) => {
+                    let own = e.actions.iter().find(|a| a.slot == play.network).unwrap();
+                    assert_eq!(own.pi, best, "{at}");
+                }
+                None => assert_eq!(chosen.pi, best, "{at}"),
+            }
             let head: f64 = e.partner.p.iter().sum();
             assert!((head - 1.0).abs() < 1e-9, "{at}");
             // The chain: in the discard phase, all the discards still to make.

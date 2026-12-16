@@ -125,7 +125,11 @@ fn c12_both_contracts_at_the_level_net() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../models/tarok-c1/model.safetensors");
     let model = LoadedModel {
-        model: Arc::new(Model::from_bytes(&std::fs::read(path).unwrap()).unwrap()),
+        model: Arc::new(
+            Model::from_bytes(&std::fs::read(path).unwrap())
+                .unwrap()
+                .with_home_suits(),
+        ),
         name: "tarok-c1".into(),
         sha256: "test".into(),
     };

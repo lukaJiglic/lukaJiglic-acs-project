@@ -170,6 +170,17 @@ class Spec032Criterion28Steps(unittest.TestCase):
             s = ws.strength(arena_file(Path(d), "t.json", f"{NET}:tempered-1.5"), MODEL)
         self.assertEqual(s["choice"], "tempered-1.5")
 
+    def test_the_apps_net_is_read_with_its_search_and_home_suits(self):
+        # Spec 040: the strongest step searches, every step reads the called suit as pik.
+        self.assertEqual(ws.hundredths_of_choice("search"), 0)
+        for rule, choice in ((":search", "search"), (":tempered-3", "tempered-3"), ("", "draw")):
+            with tempfile.TemporaryDirectory() as d:
+                s = ws.strength(arena_file(Path(d), "t.json", f"{NET}:home-suits{rule}"), MODEL)
+            self.assertEqual(s["choice"], choice)
+        for bad in (f"{NET}:search:home-suits", f"{NET}:home-suits:greedy"):
+            with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit):
+                ws.strength(arena_file(Path(d), "t.json", bad), MODEL)
+
     def test_the_steps_are_written_strongest_first(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

@@ -249,15 +249,21 @@ describe('criterion 12: the banner with a number', () => {
     await reachStop(game, 'play')
     const j = JSON.parse(JSON.stringify(game.held!.judgement)) as Judgement
     const step = { ...j.steps[0], pi: 0.2, q: 1.2, choiceQ: 14 }
-    const own = `Agent bi igral: ${label(j.explanation, j.explanation.choice)}. Tvoja poteza: ${ownMove(j)}`
+    // The network's card stayed, and the user's lost 12.8 on the redrawn hands.
+    j.explanation.play = { decider: 'network', network: j.explanation.choice, draws: 32, better: 0, worse: 0, cards: [{ slot: step.slot, loss: 12.8, error: 2 }] }
+    const says = `Agent bi igral: ${label(j.explanation, j.explanation.choice)}.`
+    const own = `${says} Tvoja poteza: ${ownMove(j)}`
     const v = verdict({ ...j, steps: [step] })
     // Card play: the word, no number (D318).
     expect(v).toMatchObject({ rare: false, points: null, grade: 'mistake' })
     expect(banner({ ...j, steps: [step] }, v)).toBe(`${own} (${gradeWord(v)}).`)
-    const before = verdict({ ...j, explanation: { ...j.explanation, phase: 'bidding' }, steps: [step] })
+    const before = verdict({ ...j, explanation: { ...j.explanation, phase: 'bidding', play: null }, steps: [step] })
     expect(before.points).toBe(13)
     expect(banner({ ...j, steps: [step] }, before)).toBe(`${own}, približno −13 točk.`)
     expect(banner({ ...j, steps: [step] }, { ...v, kind: 'unjudged' })).toContain('agent ne zna oceniti')
+    // Spec 040, criterion 11: where the search changed the card, the banner says so.
+    const changed = { ...j, explanation: { ...j.explanation, play: { ...j.explanation.play!, decider: 'search' as const, network: step.slot, better: 11, worse: 5 } } }
+    expect(banner({ ...changed, steps: [step] }, v)).toMatch(/^Agent bi .*Mreža sama bi igrala: .*boljša 11-krat, slabša 5-krat.*Tvoja poteza: /)
   }, SLOW)
 })
 

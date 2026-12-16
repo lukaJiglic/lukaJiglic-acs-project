@@ -25,6 +25,7 @@ use tarok_engine::{Action, ActionSet, Phase};
 
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
+use crate::play_choice::choose_card;
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -143,6 +144,7 @@ pub fn observe_for(
 pub struct Model {
     net: Network,
     rules: ModelRules,
+    home_suits: bool,
 }
 
 impl Model {
@@ -151,7 +153,26 @@ impl Model {
     pub fn from_bytes(bytes: &[u8]) -> Result<Model, NetError> {
         let net = Network::from_bytes(bytes)?;
         let rules = ModelRules::from_metadata(net.metadata()).map_err(NetError::Format)?;
-        Ok(Model { net, rules })
+        Ok(Model {
+            net,
+            rules,
+            home_suits: false,
+        })
+    }
+
+    /// The same network, reading the called suit as pik (spec 040, part 2).
+    /// `tarok-c1` and its fine-tunes called pik in nearly every deal they
+    /// learned from, so that is the suit they know as the called one. The
+    /// rules treat the suits alike. Only for encoding version 1: version 2
+    /// has its own order, and there this changes nothing.
+    pub fn with_home_suits(mut self) -> Model {
+        self.home_suits = self.encoding_version() != CANONICAL_VERSION;
+        self
+    }
+
+    /// See [`Model::with_home_suits`].
+    pub fn home_suits(&self) -> bool {
+        self.home_suits
     }
 
     /// What the network was trained on and what was measured.
@@ -184,6 +205,7 @@ impl Model {
     pub fn new_seat(&self) -> SeatAgent {
         SeatAgent {
             cache: self.net.new_cache(),
+            order: SuitOrder::IDENTITY,
         }
     }
 }
@@ -191,9 +213,20 @@ impl Model {
 /// One seat's agent: the cache of its tokens in the current deal.
 pub struct SeatAgent {
     cache: Cache,
+    /// The suit order the cached tokens were read in.
+    order: SuitOrder,
 }
 
 impl SeatAgent {
+    /// From here on the seat reads in `order`. Tokens read in another one
+    /// are dropped.
+    pub(crate) fn read_in(&mut self, order: SuitOrder) {
+        if order != self.order {
+            self.cache.clear();
+            self.order = order;
+        }
+    }
+
     pub fn step(
         &mut self,
         model: &Model,
@@ -440,6 +473,10 @@ pub enum ChoiceRule {
     /// plays as `LikelyEverywhere`, T = 1 as `LikelyBeforePlay`. Not in
     /// [`ChoiceRule::ALL`].
     Tempered(u16),
+    /// The most likely action before the first card; in card play the
+    /// network proposes and redrawn hands decide ([`crate::play_choice`],
+    /// spec 040). Not in [`ChoiceRule::ALL`].
+    Search,
 }
 
 impl ChoiceRule {
@@ -459,6 +496,7 @@ impl ChoiceRule {
             ChoiceRule::LikelyEverywhere => "likely-everywhere".into(),
             ChoiceRule::DropUnder10 => "drop-under-10".into(),
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
+            ChoiceRule::Search => "search".into(),
         }
     }
 
@@ -472,16 +510,22 @@ impl ChoiceRule {
         {
             return parse_hundredths(t).map(ChoiceRule::Tempered);
         }
-        ChoiceRule::ALL.into_iter().find(|r| r.name() == name)
+        ChoiceRule::ALL
+            .into_iter()
+            .chain([ChoiceRule::Search])
+            .find(|r| r.name() == name)
     }
 }
 
-/// The slot `rule` picks in `phase` with the uniform number `u`.
+/// The slot `rule` picks in `phase` with the uniform number `u`. `Search`
+/// needs the view as well: here it gives the network's proposal.
 pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, u: f64) -> usize {
     match rule {
         ChoiceRule::Draw => draw(logits, legal, u),
         ChoiceRule::LikelyBeforePlay if phase == Phase::Play => draw(logits, legal, u),
-        ChoiceRule::LikelyBeforePlay | ChoiceRule::LikelyEverywhere => most_likely(logits, legal),
+        ChoiceRule::LikelyBeforePlay | ChoiceRule::LikelyEverywhere | ChoiceRule::Search => {
+            most_likely(logits, legal)
+        }
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
         ChoiceRule::Tempered(_) => most_likely(logits, legal),
@@ -553,6 +597,14 @@ impl Bot for NetBot {
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
+        if self.rule == ChoiceRule::Search
+            && let Some(card) = choose_card(&decision, view)
+        {
+            return Choice {
+                action: card.action,
+                line: None,
+            };
+        }
         // The choice is made in the network's order, so a version 2 bot
         // chooses the same in a suit-permuted deal, draws and ties included
         // (spec 034). For version 1 the order is the identity.

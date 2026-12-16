@@ -1,0 +1,251 @@
+//! The agent's card (spec 040): the network proposes, redrawn hands decide.
+//!
+//! In card play with two or more legal cards:
+//!
+//! 1. The network's most likely card is the base. Where little but the
+//!    points is left to decide ([`points_card`]), the card of the points
+//!    rule takes its place (reading 6).
+//! 2. The cards hidden from the seat are dealt again [`REDRAWS`] times. Each
+//!    legal card is played on every draw and `rule-v0` finishes the deal.
+//!    The network's base gives way to the best mean plus [`LAMBDA`] times
+//!    ln(the network's probability). The card of the points rule gives way
+//!    only to a card that is better on the same draws by more than
+//!    [`SURE`] standard errors.
+//!
+//! Everything comes from the seat's own [`BotView`], the random numbers of
+//! the draws too ([`view_stream`]). So the bot, the hint, the coach, the
+//! adviser and the review choose the same card for the same view (reading 2).
+
+use tarok_engine::{Action, Card, Contract, Phase};
+
+use crate::net::observe_views;
+use crate::one_decision::OneDecision;
+use crate::random::mix;
+use crate::rule_v0::trick_winner;
+use crate::search::evaluate;
+use crate::view::BotView;
+
+/// Draws per decision.
+pub const REDRAWS: usize = 32;
+/// The weight of ln(the network's probability), in relative points.
+pub const LAMBDA: f64 = 2.0;
+/// Standard errors by which a card must beat the card of the points rule.
+pub const SURE: f64 = 2.0;
+
+/// Who decided the card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Decider {
+    /// The network's most likely card stays.
+    Network,
+    /// The points rule.
+    Points,
+    /// The redrawn hands.
+    Search,
+}
+
+/// One legal card against the chosen one, on the same draws.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Against {
+    pub action: Action,
+    /// What choosing it instead would lose, in relative points; negative if
+    /// the draws alone speak for it.
+    pub loss: f64,
+    /// The standard error of `loss`.
+    pub error: f64,
+}
+
+/// The choice of one card.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlayChoice {
+    pub action: Action,
+    pub decider: Decider,
+    /// The network's most likely card.
+    pub network: Action,
+    /// The draws that were made; 0 if none was, and then the base plays.
+    pub draws: usize,
+    /// The draws on which `action` did better, and worse, than `network`.
+    pub better: usize,
+    pub worse: usize,
+    /// Every legal card, the likeliest first. Empty without draws.
+    pub cards: Vec<Against>,
+}
+
+/// The stream of a decision's draws: a hash of what the seat sees.
+pub fn view_stream(view: &BotView<'_>) -> u64 {
+    let (public, own) = (view.public(), view.own());
+    let seen = observe_views(public, own, view.legal());
+    let mut h = mix(0x5EA2_C400_0000_0040 ^ own.seat().index() as u64);
+    h = mix(h ^ own.hand().bits());
+    h = mix(h ^ own.discards().bits());
+    for &field in &seen.tokens[..seen.n_tokens * tarok_engine::encode::TOKEN_FIELDS] {
+        h = mix(h ^ field as u16 as u64);
+    }
+    h
+}
+
+/// Do card points decide the contract?
+fn counts_points(contract: Option<Contract>) -> bool {
+    matches!(
+        contract,
+        Some(
+            Contract::Tri
+                | Contract::Dve
+                | Contract::Ena
+                | Contract::SoloTri
+                | Contract::SoloDve
+                | Contract::SoloEna
+                | Contract::SoloBrez
+        )
+    )
+}
+
+/// The card of the points rule, where it applies: the seat plays last, its
+/// legal cards are all of one plain suit, none of them takes the trick, and
+/// the seat knows whose side does. The highest card to a teammate, the
+/// lowest to an opponent.
+pub fn points_card(view: &BotView<'_>) -> Option<Card> {
+    let public = view.public();
+    if public.phase() != Phase::Play || !counts_points(public.contract()) {
+        return None;
+    }
+    let trick = public.current_trick();
+    if trick.len() != 3 {
+        return None;
+    }
+    let legal: Vec<Card> = view
+        .legal()
+        .iter()
+        .filter_map(|a| match a {
+            Action::Play(card) => Some(card),
+            _ => None,
+        })
+        .collect();
+    let suit = legal.first()?.suit()?;
+    if legal.len() < 2 || legal.iter().any(|c| c.suit() != Some(suit)) {
+        return None;
+    }
+    let takes = |card: Card| {
+        let mut full = trick.to_vec();
+        full.push(card);
+        trick_winner(public, &full) == 3
+    };
+    if legal.iter().any(|&c| takes(c)) {
+        return None;
+    }
+    let winner = public.leader()?.plus(trick_winner(public, trick));
+    let own = view.own();
+    let teammate = own.knows_side_of(winner)? == own.knows_side_of(own.seat())?;
+    // Within a suit a higher index is a stronger card, worth as much or more.
+    let key = |c: &&Card| c.index();
+    if teammate {
+        legal.iter().max_by_key(key).copied()
+    } else {
+        legal.iter().min_by_key(key).copied()
+    }
+}
+
+/// The mean and the standard error of `a - b` over the same draws.
+fn difference(a: &[f64], b: &[f64]) -> (f64, f64) {
+    let n = a.len() as f64;
+    let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| x - y).collect();
+    let mean = d.iter().sum::<f64>() / n;
+    if d.len() < 2 {
+        // No spread to tell from one draw; finite, so it stays a number in JSON.
+        return (mean, f64::MAX);
+    }
+    let spread = d.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0);
+    (mean, (spread / n).sqrt())
+}
+
+/// The agent's card at the decision of `view`, where the network answered
+/// `decision`. `None` outside the card play and with one legal card.
+pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    if view.public().phase() != Phase::Play || view.legal().len() < 2 {
+        return None;
+    }
+    let network = decision.most_likely();
+    // The likeliest first; the network's choice leads in a tie too.
+    let mut policy = decision.probabilities();
+    policy.sort_by(|a, b| {
+        (b.1.total_cmp(&a.1))
+            .then_with(|| (b.0 == network).cmp(&(a.0 == network)))
+            .then_with(|| a.0.slot().cmp(&b.0.slot()))
+    });
+    let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
+    let points = points_card(view).map(Action::Play);
+    let eval = evaluate(view, &actions, REDRAWS, view_stream(view));
+    if eval.draws() == 0 {
+        return Some(PlayChoice {
+            action: points.unwrap_or(network),
+            decider: match points {
+                Some(card) if card != network => Decider::Points,
+                _ => Decider::Network,
+            },
+            network,
+            draws: 0,
+            better: 0,
+            worse: 0,
+            cards: Vec::new(),
+        });
+    }
+    let means = eval.means();
+    let (best, decider) = if let Some(card) = points {
+        let base = at(&actions, card);
+        let mut best = base;
+        for i in 0..actions.len() {
+            let (gain, error) = difference(&eval.values[i], &eval.values[base]);
+            if gain > 0.0 && gain > SURE * error && means[i] > means[best] {
+                best = i;
+            }
+        }
+        let decider = if best == base {
+            Decider::Points
+        } else {
+            Decider::Search
+        };
+        (best, decider)
+    } else {
+        let score = |i: usize| means[i] + LAMBDA * policy[i].1.max(1e-6).ln();
+        let mut best = 0;
+        for i in 1..actions.len() {
+            if score(i) > score(best) {
+                best = i;
+            }
+        }
+        (best, Decider::Search)
+    };
+    let action = actions[best];
+    let chosen = &eval.values[best];
+    let before = &eval.values[at(&actions, network)];
+    Some(PlayChoice {
+        action,
+        decider: if action == network {
+            Decider::Network
+        } else {
+            decider
+        },
+        network,
+        draws: eval.draws(),
+        better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
+        worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
+        cards: actions
+            .iter()
+            .zip(&eval.values)
+            .map(|(&action, values)| {
+                let (loss, error) = difference(chosen, values);
+                Against {
+                    action,
+                    loss,
+                    error,
+                }
+            })
+            .collect(),
+    })
+}
+
+fn at(actions: &[Action], action: Action) -> usize {
+    actions
+        .iter()
+        .position(|&a| a == action)
+        .expect("a legal card")
+}

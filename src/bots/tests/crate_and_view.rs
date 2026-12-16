@@ -139,6 +139,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // out on redraws; the seats are the player's bots.
         src.join("contract_prize.rs"),
         src.join("bin").join("contract_prize.rs"),
+        // Spec 040, criteria 4 and 12: measures games; the seats are net bots.
+        // The choice itself (`play_choice.rs`) is scanned here.
+        src.join("bin").join("play_search.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

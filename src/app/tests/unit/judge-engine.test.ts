@@ -153,7 +153,7 @@ describe('criterion 6: judgeRecord', () => {
         expect(after).toEqual(live)
         const grades = dealGrades(after)
         expect(grades).toMatchObject({ mistakes: 0, blunders: 0, points: 0, rare: 0, key: [] })
-        expect(after.every((j) => !stops(verdict(j), j.explanation.phase, 'strict'))).toBe(true)
+        expect(after.every((j) => !stops(verdict(j), 'strict'))).toBe(true)
       }
     },
     SLOW,
@@ -163,17 +163,32 @@ describe('criterion 6: judgeRecord', () => {
     'finds the bad moves of a poor player, in under 2 s a deal',
     () => {
       const h = host()
-      // The agent's least likely action every time (a discard set: its own).
-      const worst = (e: Explanation) => (e.discardChain ? own(e) : [e.actions.reduce((a, b) => (b.pi < a.pi ? b : a)).slot])
-      const { s, live } = play(h, '12', worst)
-      const t0 = performance.now()
-      const after = ask<Judgement[]>(h, { kind: 'judgeRecord', record: s.result!.record, seat: 0 })
-      const ms = performance.now() - t0
-      console.info(`judgeRecord of one deal: ${Math.round(ms)} ms`)
-      expect(after).toEqual(live)
-      expect(dealGrades(after).rare).toBeGreaterThanOrEqual(3)
-      expect(dealGrades(after).key).toHaveLength(3)
-      expect(ms).toBeLessThan(2000)
+      // The agent's least likely action every time (a discard set: its own);
+      // in card play the card that loses most on the redrawn hands.
+      const worst = (e: Explanation) => {
+        if (e.discardChain) return own(e)
+        if (e.play?.cards.length) return [e.play.cards.reduce((a, b) => (b.loss > a.loss ? b : a)).slot]
+        return [e.actions.reduce((a, b) => (b.pi < a.pi ? b : a)).slot]
+      }
+      // Three deals: in card play only a loss that is sure on the redrawn
+      // hands counts (spec 040), and one deal can hold one such card.
+      let bad = 0
+      let rare = 0
+      for (const seed of ['12', '17', '18']) {
+        const { s, live } = play(h, seed, worst)
+        const t0 = performance.now()
+        const after = ask<Judgement[]>(h, { kind: 'judgeRecord', record: s.result!.record, seat: 0 })
+        const ms = performance.now() - t0
+        console.info(`judgeRecord of one deal: ${Math.round(ms)} ms`)
+        expect(after).toEqual(live)
+        const grades = dealGrades(after)
+        bad += grades.mistakes + grades.blunders
+        rare += grades.rare
+        expect(grades.key.length).toBeGreaterThanOrEqual(1)
+        expect(ms).toBeLessThan(2000)
+      }
+      expect(bad).toBeGreaterThanOrEqual(5)
+      expect(rare).toBeLessThanOrEqual(bad)
     },
     SLOW,
   )

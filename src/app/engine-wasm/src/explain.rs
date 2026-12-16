@@ -9,7 +9,9 @@
 
 use serde::Serialize;
 use tarok_bots::net::{OUTPUT_LEN, exp_neg};
-use tarok_bots::{BotView, Model, OneDecision, SeatAgent, possible_partners};
+use tarok_bots::{
+    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, choose_card, possible_partners,
+};
 use tarok_engine::encode::{N_ACTIONS, N_SCORE_PARTS};
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::{Action, Card, CardSet, Contract, Game, Phase, PublicPartner, Seat, Target};
@@ -44,6 +46,63 @@ pub struct ChainLink {
     pub card: u8,
     /// The policy of this card after the cards before it.
     pub pi: f64,
+}
+
+/// One card against the agent's choice, on the same redrawn hands.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct CardAgainst {
+    pub slot: u16,
+    /// What this card would lose, in relative points; negative if the draws
+    /// alone speak for it.
+    pub loss: f64,
+    /// The standard error of `loss`.
+    pub error: f64,
+}
+
+/// How the agent's card was found (spec 040). Only in card play with two or
+/// more legal cards.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayView {
+    /// "network", "points" or "search".
+    pub decider: &'static str,
+    /// The network's most likely card.
+    pub network: u16,
+    /// The redrawn hands; 0 if none could be made.
+    pub draws: u32,
+    /// On how many of them the choice did better, and worse, than the
+    /// network's card.
+    pub better: u32,
+    pub worse: u32,
+    /// Every legal card, in rising slot order; empty without draws.
+    pub cards: Vec<CardAgainst>,
+}
+
+impl PlayView {
+    fn of(choice: &PlayChoice) -> PlayView {
+        let mut cards: Vec<CardAgainst> = choice
+            .cards
+            .iter()
+            .map(|c| CardAgainst {
+                slot: c.action.slot() as u16,
+                loss: c.loss,
+                error: c.error,
+            })
+            .collect();
+        cards.sort_by_key(|c| c.slot);
+        PlayView {
+            decider: match choice.decider {
+                Decider::Network => "network",
+                Decider::Points => "points",
+                Decider::Search => "search",
+            },
+            network: choice.network.slot() as u16,
+            draws: choice.draws as u32,
+            better: choice.better as u32,
+            worse: choice.worse as u32,
+            cards,
+        }
+    }
 }
 
 /// The partner head. The classes are "none", then the seats one, two and
@@ -146,8 +205,12 @@ pub struct Explanation {
     pub kontra: [u8; 6],
     /// Every legal action, in rising slot order.
     pub actions: Vec<ActionView>,
-    /// The network's choice (reading 3): a slot of `actions`.
+    /// The agent's choice: a slot of `actions`. The network's most likely
+    /// action (reading 3); in card play the card of [`choose_card`] (spec
+    /// 040), as the bot plays it.
     pub choice: u16,
+    /// How the card was found: card play with a choice only.
+    pub play: Option<PlayView>,
     /// Discard phase: the cards the network would still lay away, each its
     /// choice after the one before. The first is `choice`.
     pub discard_chain: Option<Vec<ChainLink>>,
@@ -291,6 +354,16 @@ pub(crate) fn answer(
     OneDecision::cached(model, agent, view).map_err(|e| TableError::Network(e.to_string()))
 }
 
+/// The network reads the deal up to the decision, for its cache only; no
+/// card is searched (spec 040).
+pub(crate) fn warm_game(
+    model: &Model,
+    agent: &mut SeatAgent,
+    game: &Game,
+) -> Result<(), TableError> {
+    answer(model, agent, &view_of(game)?).map(|_| ())
+}
+
 /// The policy of one action.
 fn pi_of(policy: &[(Action, f64)], action: Action) -> Option<f64> {
     policy.iter().find(|(a, _)| *a == action).map(|&(_, p)| p)
@@ -361,7 +434,10 @@ pub fn explain_game(
     let view = view_of(game)?;
     let (public, own) = (view.public(), view.own());
     let answered = answer(model, agent, &view)?;
-    let choice = answered.most_likely();
+    let play = choose_card(&answered, &view);
+    let choice = play
+        .as_ref()
+        .map_or_else(|| answered.most_likely(), |p| p.action);
     let out = answered.outputs();
     debug_assert_eq!(out.len(), OUTPUT_LEN);
     let actions = action_views(&view, &answered);
@@ -385,6 +461,7 @@ pub fn explain_game(
         kontra: Target::ALL.map(|t| public.kontra_level(t)),
         actions,
         choice: choice.slot() as u16,
+        play: play.as_ref().map(PlayView::of),
         discard_chain,
         value: std::array::from_fn(|i| f64::from(value[i]) * POINTS),
         partner: PartnerHead {

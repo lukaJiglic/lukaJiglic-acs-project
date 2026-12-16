@@ -1,6 +1,6 @@
 # 040 — The agent's cards: the network proposes, redrawn hands decide
 
-Status: **approved** 2026-12-16 (D324); in execution.
+Status: **approved** 2026-12-16 (D324); built. Open: criterion 13 (three coached deals on the phone), and the strength line and the coach's limits for `tarok-c4` (D325).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -124,6 +124,81 @@ Both errors of the first table fall to 0 with the fix. That follows from the rul
 | B | Which network in the app? | (a) `tarok-c4`; (b) keep `tarok-c1` | (a) | With the fix in both, `tarok-c4` beats `tarok-c1` by +0.90 (+0.08 to +1.71; 1,000 deals in eight seatings). The strength steps and the coach's limits were measured on `tarok-c1` and must be measured again for `tarok-c4`. Changes D227 and D313. |
 | C | Where does the search choose? | (a) everywhere: bots, "Namig", coach, adviser, review; (b) only the bots | (a) | Your complaint named the cards it chose for you. Under (b) the coach would praise cards that the bots no longer play. |
 | D | One network or several (asked by the user) | (a) plan one test: the networks learn card play from the search's cards; one network, one with a separate output for defence, and a separate network for defence, compared on the same deals; the best goes into the final agent; (b) build separate networks per role and contract now; (c) leave the training as it is | (a) | `tarok-c4`, one network, already defends 4 to 5 points better than `tarok-c1`, so the split is not shown to be needed. The weak signal is the likelier cause (inferred). The test decides it by measurement. It takes the place of the plan for the final fine-tune (D312). Klop and berač are measured first. Every run needs a separate yes (D208). |
+
+## Part 2 — the king of spades (D332, under D238)
+
+The user, 2026-12-16: the network still mostly calls the king of spades. Measured: `tarok-c4` calls pik in 92.2% of its calls.
+
+**Cause.** The networks of this line were trained without suit symmetry and learned nearly every deal with pik as the called suit. So that is the suit they know as the called one.
+
+**The fix, without training.** Tarok treats the four suits alike, so the suits may be renamed before the network reads them.
+
+1. After the call, the called suit takes the place of pik. The seat's choice is translated back.
+2. At the king call the network is asked once per legal king, each time with that king's suit in the place of pik and the other three in the order of the dealt hand (longest first, then the higher cards). The share of each king is how likely it is called there, scaled to a sum of 1.
+3. Calling the kings evenly without step 1 was tried on 2026-12-09 and lost 0.99 points per deal (spec 034): the partner then met a called suit it did not know. Step 1 removes that.
+4. Networks of encoding version 2 have their own order and are left as they are.
+
+**Checked.** A test moves all the suits of a deal in the 24 possible orders: the moved king gets the same share and the same estimate. The review found that the first version did not do this, because the other three suits kept their places; that is corrected.
+
+## Results (2026-12-16)
+
+Measured with `tarok-c4`, home suits on, under the Default with the new pagat rule (spec 041), unless the row says otherwise. Intervals are 95%.
+
+| Criterion | Result |
+|---|---|
+| 1, 2 | Passed, `src/bots/tests/play_choice.rs`. |
+| 3 | Passed. The points rule is written a second time in the test and agrees in every spot; all twelve contracts are played. In 60 deals its card was played 120 times and overruled twice. |
+| 4 | **Passed.** Table below. |
+| 5 | Passed for the count: `tarok-c1` 12 to 14, `tarok-c4` 14 to 16, home suits included. All five card-play hands pass with `tarok-c4`. With `tarok-c1` one fails: it puts the škis on the partner's mond. The hands were checked by playouts, so they are no independent proof for a search. |
+| 6 | Changed: without a redraw the base card is played. That is the network's card, and in a spot of the points rule the rule's card (reading 6). It never came up: 0 of 20,640 searched decisions in 600 deals. `play_search coach` counts it; the arena's match file does not. |
+| 7, 9 | Passed, 30 deals: the bot, the hint, the coach, the grades and the review give one card. The adviser gives the bot's card on 12 entered deals. The key moments are read from the grades and are not compared separately. |
+| 8 | Passed, 800 deals. |
+| 10 | Passed under Node, 874 cards of the user: median 20.5 ms, p95 29.0 ms, so 4 × p95 is 116 ms (limit 300). |
+| 11 | Passed. Sentences T10 and T11. The audit of spec 025 found 0 wrong in 10,457 clauses. The panel marks the agent's card also when the network gives it under 1%. |
+| 12 | Passed, the limits stay (13, 9 and 6 points). Table below. |
+| 13 | Open: the phone. |
+
+**Criterion 4.** 7,000 fresh deals (seed 88001), one seat with the search and three without, in relative points:
+
+| Role of the seat | Gain per deal |
+|---|---|
+| All | **+1.85 (+1.54 to +2.16)** |
+| Declarer | +3.55 (+2.46 to +4.64) |
+| Called partner | +1.59 (+0.87 to +2.31) |
+| Opponent of a declarer with a partner | +1.70 (+1.09 to +2.30) |
+| Opponent of a lone declarer | +0.59 (+0.23 to +0.95) |
+
+This run used the first version of the king call for both sides. The correction of part 2 changes which king is called, not how the cards are searched.
+
+**Criterion 12.** 600 deals of self-play with the search (seed 89001). Cards the search turned down were measured again on 16 fresh draws, with the network as the finisher, so by other draws and another finisher than those that judged them. "Sure" is a loss above two standard errors. The limit of spec 026 is a mean loss above 3 points with the interval above 0.
+
+| What the coach sees | Measured loss | Cards |
+|---|---|---|
+| Not sure | +0.68 (+0.19 to +1.18) | 771 |
+| Sure, under 3 points | +1.67 (+0.88 to +2.47) | 73 |
+| Sure, 3 to 6 | +1.88 (+0.53 to +3.23) | 54 |
+| Sure, 6 to 9 (stops at "strogo") | +4.55 (+3.05 to +6.06) | 55 |
+| Sure, 9 to 13 (also at "srednje") | +7.06 (+3.85 to +10.26) | 40 |
+| Sure, 13 to 22 (also at "blago") | +8.81 (+5.82 to +11.80) | 57 |
+| Sure, 22 and more | +37.77 (+25.78 to +49.77) | 69 |
+
+The measured loss is smaller than the shown group in the middle rows, so D318 (no number of points in card play) still holds.
+
+**The king call.** `tarok-c4` on 4,000 deals with 3,046 king calls (`src/bots/tests/king_calls.rs`, seed 34000):
+
+| | srce | karo | pik | križ | The same deal with other suits: the matching king is called |
+|---|---|---|---|---|---|
+| The network as it is | 3.1% | 0.0% | 92.7% | 4.2% | 36.1% |
+| With home suits | 23.5% | 22.7% | 32.1% | 21.7% | 94.1% |
+
+Pik stays a little more frequent. The rest comes from before the call (inferred): the network's bidding still knows the suits by name, so the hands that reach the call are not alike in the four suits.
+
+In strength no difference is shown: −0.07 points per deal (−0.51 to +0.38) against the same network without home suits, 3,000 deals in eight seatings, both without the search (seed 88101). So the fix makes the calls varied and costs nothing that was measured.
+
+What changed against the plan:
+
+- The card of the points rule is the base and the search can overrule it (reading 6), where the prototype always obeyed it.
+- In card play the coach and the grades judge by the draws: a loss counts only above two standard errors. "Rare" and the number of points stay out of card play (D318).
 
 ## Limits
 

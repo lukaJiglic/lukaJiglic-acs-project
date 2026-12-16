@@ -21,7 +21,7 @@ fn model() -> Arc<Model> {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../models/tarok-c1/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        Arc::new(Model::from_bytes(&bytes).unwrap())
+        Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
     }))
 }
 

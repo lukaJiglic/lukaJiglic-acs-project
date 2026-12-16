@@ -4,7 +4,12 @@
 // The gap is the estimate of the agent's choice minus that of the learner's
 // action, in relative points. A move is rare when the agent gives it under
 // 1%: its estimate is not reliable, so it never shows a number (reading 3).
-import type { Judgement } from '../engine/types'
+//
+// Card play is judged by the draws, not by the network's estimates (spec 040,
+// criterion 12): the gap is what the card lost against the agent's card on
+// the same redrawn hands, if that is sure. Cards that are not surely worse
+// count as equal (reading 7).
+import type { Judgement, PlayView } from '../engine/types'
 import { slotCard } from '../game/slots'
 
 export type Strictness = 'mild' | 'medium' | 'strict'
@@ -23,21 +28,8 @@ export const GRADES: readonly Grade[] = ['best', 'good', 'inaccuracy', 'mistake'
 /** The gap from which each grade after `best` starts (D308). */
 const GRADE_POINTS: readonly number[] = [3, 6, 11, 22]
 
-/**
- * Card play, by the rule of criterion 2: the coach stops a group's moves,
- * and they count as key moments, only if the group's loss was measured.
- * All four were on the shipped model (2026-12-15, `coach.json` in its
- * folder under models/): 400 decisions each, mean loss in points with the
- * 95% interval.
- */
-const PLAY_SPLIT = 9
-const PLAY_FROM = 6
-const PLAY_GROUPS = {
-  rareNear: true, // under 1%, gap under 9: 4.1 (2.3 to 5.8)
-  rareFar: true, // under 1%, gap 9 or more: 32.5 (26.2 to 39.4)
-  near: true, // gap 6 to 9: 3.1 (1.1 to 5.6)
-  far: true, // gap 9 or more: 4.3 (1.5 to 7.4)
-}
+/** Card play: a loss is sure from this many standard errors on. */
+const SURE = 2
 
 /** What the rules say about one judged decision. */
 export interface Verdict {
@@ -49,7 +41,7 @@ export interface Verdict {
   rare: boolean
   /** The estimated loss; a negative gap counts as 0 (reading 2). */
   gap: number
-  /** Null: no grade word (forced, not judged, or a rare card that was not measured as a loss). */
+  /** Null: no grade word (forced, not judged, or a card no draw could be made for). */
   grade: Grade | null
   /**
    * The whole points to show, or null where no number belongs. Card play
@@ -66,12 +58,14 @@ function gradeOf(gap: number): number {
   return GRADE_POINTS.filter((from) => gap >= from).length
 }
 
-/** In card play: is the move of a measured group? Elsewhere always. */
-function measured(phase: string, rare: boolean, gap: number): boolean {
-  if (phase !== 'play') return true
-  if (rare) return gap < PLAY_SPLIT ? PLAY_GROUPS.rareNear : PLAY_GROUPS.rareFar
-  if (gap < PLAY_FROM) return false
-  return gap < PLAY_SPLIT ? PLAY_GROUPS.near : PLAY_GROUPS.far
+/** Card play: the verdict on one card from the redrawn hands. */
+function playVerdict(play: PlayView, slot: number): Verdict {
+  const it = play.cards.find((c) => c.slot === slot)
+  const other = { kind: 'other', rare: false, points: null } as const
+  // No draw could be made: nothing is known against the card.
+  if (!it) return { ...other, gap: 0, grade: null }
+  const gap = it.loss > SURE * it.error ? Math.max(0, it.loss) : 0
+  return { ...other, gap, grade: GRADES[gradeOf(gap)] }
 }
 
 export function verdict(j: Judgement): Verdict {
@@ -89,18 +83,17 @@ export function verdict(j: Judgement): Verdict {
     : steps[0].slot === steps[0].choice || j.sameLater
   if (same) return { kind: 'same', grade: 'best', ...none }
   if (steps.some((s) => !s.choosable)) return { kind: 'unjudged', grade: null, ...none }
+  if (explanation.play) return playVerdict(explanation.play, steps[0].slot)
   const gap = steps.reduce((sum, s) => sum + Math.max(0, s.choiceQ - s.q), 0)
   const rare = steps.some((s) => s.slot !== s.choice && s.pi < RARE)
-  const known = measured(explanation.phase, rare, gap)
-  let grade: Grade | null = GRADES[gradeOf(gap)]
-  if (rare) grade = known ? GRADES[Math.max(GRADES.indexOf('mistake'), gradeOf(gap))] : null
-  const points = explanation.phase !== 'play' && !rare && grade !== 'best' ? Math.round(gap) : null
+  const grade = GRADES[rare ? Math.max(GRADES.indexOf('mistake'), gradeOf(gap)) : gradeOf(gap)]
+  const points = !rare && grade !== 'best' ? Math.round(gap) : null
   return { kind: 'other', rare, gap, grade, points }
 }
 
 /** The coach holds the action and asks. A gap equal to the threshold stops. */
-export function stops(v: Verdict, phase: string, strictness: Strictness): boolean {
-  if (v.kind !== 'other' || !measured(phase, v.rare, v.gap)) return false
+export function stops(v: Verdict, strictness: Strictness): boolean {
+  if (v.kind !== 'other') return false
   return v.rare || v.gap >= STOP_POINTS[strictness]
 }
 
@@ -128,14 +121,14 @@ export interface DealGrades {
 
 const KEY_MOMENTS = 3
 
-/** A move that cost something, by an estimate that was measured. */
-const isLoss = ({ phase, verdict: v }: Graded) => v.grade !== null && v.grade !== 'best' && measured(phase, v.rare, v.gap)
+/** A move that cost something. */
+const isLoss = ({ verdict: v }: Graded) => v.grade !== null && v.grade !== 'best'
 
 export function dealGrades(judgements: readonly Judgement[]): DealGrades {
   const list = judgements
     .map((j) => ({ decision: j.explanation.decision, phase: j.explanation.phase, judgement: j, verdict: verdict(j) }))
     .filter((g) => g.verdict.kind !== 'forced')
-  const early = list.filter((g) => g.verdict.rare && g.phase !== 'play')
+  const early = list.filter((g) => g.verdict.rare)
   // Then the largest losses; the order of play in a tie (the sort is stable).
   const losses = list
     .filter((g) => !early.includes(g) && isLoss(g))

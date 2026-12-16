@@ -180,3 +180,9 @@ required-features = ["arena"]
 [[test]]
 name = "contract_prize"
 required-features = ["arena"]
+
+# The gain of the search in card play, and the cost of the cards it turns
+# down (spec 040, criteria 4 and 12).
+[[bin]]
+name = "play_search"
+required-features = ["arena"]

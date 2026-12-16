@@ -20,6 +20,7 @@ function judgement(phase: Explanation['phase'], steps: Partial<JudgedStep>[], ov
       kontra: [0, 0, 0, 0, 0, 0],
       actions: [...full.map((s) => act(s.slot)), act(140), act(141)],
       choice: full[0].choice,
+      play: null,
       discardChain: null,
       value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       partner: { raw: [0, 0, 0, 0], p: [0.25, 0.25, 0.25, 0.25], possible: [] },
@@ -35,10 +36,18 @@ function judgement(phase: Explanation['phase'], steps: Partial<JudgedStep>[], ov
     ...over,
   }
 }
-/** One action that loses `gap` points by the agent's estimate. */
-const loses = (gap: number, phase: Explanation['phase'] = 'bidding', pi = 0.2, decision = 10) =>
-  judgement(phase, [{ pi, q: -gap }], {}, decision)
-const stopped = (j: Judgement, s: Strictness = DEFAULT_STRICTNESS) => stops(verdict(j), j.explanation.phase, s)
+/**
+ * One action that loses `gap` points: by the agent's estimate, in card play
+ * on the redrawn hands (spec 040), where the estimate says the opposite.
+ */
+function loses(gap: number, phase: Explanation['phase'] = 'bidding', pi = 0.2, decision = 10, error = 0): Judgement {
+  if (phase !== 'play') return judgement(phase, [{ pi, q: -gap }], {}, decision)
+  const j = judgement(phase, [{ pi, q: gap }], {}, decision)
+  const cards = [{ slot: 100, loss: gap, error }, { slot: 140, loss: 0, error: 0 }, { slot: 141, loss: 1, error: 1 }]
+  j.explanation.play = { decider: 'network', network: 140, draws: 32, better: 0, worse: 0, cards }
+  return j
+}
+const stopped = (j: Judgement, s: Strictness = DEFAULT_STRICTNESS) => stops(verdict(j), s)
 
 describe('criterion 9: the coach', () => {
   it('stops from the threshold on, the threshold included', () => {
@@ -61,13 +70,32 @@ describe('criterion 9: the coach', () => {
     expect(stopped(loses(-12), 'strict')).toBe(false)
   })
 
-  it('stops a rare move in every phase, at 1% no more', () => {
-    for (const phase of ['bidding', 'discard', 'play'] as const) {
+  it('stops a rare move before the first card, at 1% no more', () => {
+    for (const phase of ['bidding', 'discard'] as const) {
       expect(stopped(loses(0, phase, 0.00999), 'mild')).toBe(true)
       expect(stopped(loses(0, phase, 0.01), 'strict')).toBe(false)
       expect(verdict(loses(30, phase, 0.00999)).points).toBeNull()
-      expect(verdict(loses(30, phase, 0.01)).points).toBe(phase === 'play' ? null : 30)
+      expect(verdict(loses(30, phase, 0.01)).points).toBe(30)
     }
+  })
+
+  it('in card play asks the redrawn hands, not the policy (spec 040)', () => {
+    expect(verdict(loses(0, 'play', 0.001))).toMatchObject({ rare: false, gap: 0, grade: 'best' })
+    expect(stopped(loses(0, 'play', 0.001), 'strict')).toBe(false)
+    expect(stopped(loses(30, 'play', 0.9), 'mild')).toBe(true)
+  })
+
+  it('in card play counts a loss that is not sure as none: two standard errors', () => {
+    expect(verdict(loses(30, 'play', 0.2, 10, 14.9)).gap).toBe(30)
+    expect(verdict(loses(30, 'play', 0.2, 10, 15))).toMatchObject({ gap: 0, grade: 'best' })
+    expect(stopped(loses(30, 'play', 0.2, 10, 15), 'strict')).toBe(false)
+  })
+
+  it('without a draw says nothing against a card', () => {
+    const j = loses(30, 'play')
+    Object.assign(j.explanation.play!, { draws: 0, cards: [] })
+    expect(verdict(j)).toMatchObject({ kind: 'other', gap: 0, grade: null, points: null })
+    expect(stopped(j, 'strict')).toBe(false)
   })
 
   it('never stops a forced move', () => {
@@ -142,7 +170,6 @@ describe('criterion 9: the grades', () => {
   it('make a rare move at least a mistake', () => {
     expect(verdict(loses(0, 'bidding', 0.001)).grade).toBe('mistake')
     expect(verdict(loses(22, 'bidding', 0.001)).grade).toBe('blunder')
-    expect(verdict(loses(0, 'play', 0.001)).grade).toBe('mistake')
   })
 
   it('show no points in card play, only the word (D318)', () => {
@@ -165,7 +192,7 @@ describe('criteria 21 and 22: the whole deal', () => {
   ])
 
   it('counts mistakes, blunders, points and rare moves', () => {
-    expect(deal).toMatchObject({ mistakes: 3, blunders: 2, points: 4 + 12, rare: 2 })
+    expect(deal).toMatchObject({ mistakes: 3, blunders: 2, points: 4 + 12, rare: 1 })
     expect(deal.list).toHaveLength(7)
   })
 

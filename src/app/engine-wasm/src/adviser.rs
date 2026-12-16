@@ -14,7 +14,7 @@ use tarok_bots::{Model, SeatAgent};
 use tarok_engine::record::Record;
 use tarok_engine::{Action, Card, CardSet, Contract, Rules, Seat};
 
-use crate::explain::{USER_LEVEL, explain_game};
+use crate::explain::{USER_LEVEL, warm_game};
 use crate::judge::{Judgement, judge_game};
 use crate::session::{DealRow, RADELC_LEFT, Settlement};
 use crate::table::{DealResult, TableError, USER, result_on};
@@ -325,11 +325,7 @@ impl Adviser {
 
     /// The model reads the deal so far, so the next answer is quick.
     pub fn warm(&mut self, model: &Arc<Model>) -> Result<(), AdviserError> {
-        self.ask(model, |agent, stand| {
-            let game = stand.game();
-            let k = game.full().actions().count();
-            explain_game(model, agent, game, k, Some(USER_LEVEL)).map(|_| ())
-        })
+        self.ask(model, |agent, stand| warm_game(model, agent, stand.game()))
     }
 
     fn ask<T>(
@@ -533,7 +529,7 @@ impl Adviser {
         if s.adviser_version != ADVISER_VERSION {
             return Err(bad(format!("version {}", s.adviser_version)));
         }
-        let rules = Rules::parse(&s.rules).map_err(|e| bad(e.to_string()))?;
+        let rules = Rules::parse_stored(&s.rules).map_err(|e| bad(e.to_string()))?;
         let dealer = Seat::new(s.dealer).ok_or_else(|| bad("dealer".into()))?;
         // The deals rise; a dropped one has no row. Only an ended session
         // may have a row for its last deal.

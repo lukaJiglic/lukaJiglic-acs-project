@@ -10,6 +10,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
+use tarok_engine::Rules;
 
 use serde::{Deserialize, Serialize};
 use tarok_bots::net::{ChoiceRule, MAX_TEMPERATURE_HUNDREDTHS};
@@ -36,7 +37,8 @@ fn model() -> Arc<Model> {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../models/tarok-c1/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        Arc::new(Model::from_bytes(&bytes).unwrap())
+        // As `NetModel` loads it in the module.
+        Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
     }))
 }
 
@@ -91,11 +93,13 @@ fn c10_the_level_net_needs_a_model() {
 
 /// Criterion 11: version 3 (spec 032, criterion 30) with the model and the
 /// temperature for "net"; version 1, with neither field, for the other
-/// levels; both restore.
+/// levels; both restore. These formats hold the Default of before S41
+/// (spec 041); other rules are in versions 4 and 5 (tests/rules.rs).
 #[test]
 fn c11_snapshot_versions() {
     let mut pick = Picker::new(11);
-    let mut net = Session::new_with(11, Level::Net, Some(loaded()), T_DRAWN).unwrap();
+    let old = Rules::DEFAULT.before_s41();
+    let mut net = Session::new_under(11, Level::Net, Some(loaded()), T_DRAWN, old).unwrap();
     play_some(&mut net, &mut pick, 20);
     let snap = net.snapshot();
     assert_eq!(snap.snapshot_version, 3);
@@ -114,7 +118,7 @@ fn c11_snapshot_versions() {
     .unwrap();
     assert_eq!(back.table().actions(), net.table().actions());
 
-    let mut rules = Session::new(12, Level::Rules);
+    let mut rules = Session::new_under(12, Level::Rules, None, 0, old).unwrap();
     play_some(&mut rules, &mut Picker::new(12), 20);
     let json = rules.snapshot().to_json();
     assert!(json.contains("\"snapshot_version\":1"), "{json}");
@@ -323,14 +327,19 @@ fn shadows(seed: u64, deal: u64, t: u16) -> Vec<NetBot> {
                     seat,
                     letter: Letter::A,
                 },
-                ChoiceRule::Tempered(t),
+                // Spec 040: the strongest step searches in card play.
+                if t == 0 {
+                    ChoiceRule::Search
+                } else {
+                    ChoiceRule::Tempered(t)
+                },
             )
         })
         .collect()
 }
 
 /// Spec 032, criterion 31, first item: a session at T plays the moves of
-/// the bots crate's `Tempered(T)`, in deal 1 and, after "next deal", in
+/// the bots crate's `Tempered(T)`, at T = 0 of `Search`, in deal 1 and, after "next deal", in
 /// deal 2 with the same T. T = 0 and T = 1.5 play differently. A planted
 /// fault where the table ignores the session's T fails here.
 #[test]
@@ -389,7 +398,8 @@ fn s032_c30_the_restore_takes_t_from_the_snapshot() {
 /// "net" is read as T = 1, and is written again as version 3 with T = 1.
 #[test]
 fn s032_c30_a_version_2_snapshot_is_read_as_t1() {
-    let mut s = Session::new_with(32_330, Level::Net, Some(loaded()), 100).unwrap();
+    let rules = Rules::DEFAULT.before_s41();
+    let mut s = Session::new_under(32_330, Level::Net, Some(loaded()), 100, rules).unwrap();
     play_some(&mut s, &mut Picker::new(32_330), 40);
     let mut old = s.snapshot();
     old.snapshot_version = 2;

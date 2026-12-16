@@ -777,14 +777,19 @@ impl WasmModel {
     #[wasm_bindgen(constructor)]
     pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
         Ok(WasmModel {
-            inner: Arc::new(agent::Model::from_bytes(bytes).map_err(err)?),
+            inner: Arc::new(
+                agent::Model::from_bytes(bytes)
+                    .map_err(err)?
+                    .with_home_suits(),
+            ),
         })
     }
 
     /// The encoding version the network reads: 1 or 2. The level "net",
     /// `explain` and `explainRecord` map version 2's suit order themselves.
     /// `prefix` and `SeatAgent.step` do not: they take and give arrays in
-    /// the network's own order.
+    /// the network's own order. The same holds for the called suit, which a
+    /// version 1 network reads as pik (spec 040, part 2).
     #[wasm_bindgen(js_name = encodingVersion)]
     pub fn encoding_version(&self) -> u32 {
         self.inner.encoding_version()

@@ -8,7 +8,8 @@
 //! as dealt, and with the suits permuted by a permutation drawn from the
 //! deal's number.
 //!
-//! Run (cmd, from `src\bots`; `TAROK_KING_MODEL` names another weight file):
+//! Run (cmd, from `src\bots`; `TAROK_KING_MODEL` names another weight file,
+//! `TAROK_HOME_SUITS=1` reads the called suit as pik, as the app does):
 //!
 //! ```text
 //! cargo test --release --features arena --test king_calls -- --ignored --nocapture
@@ -134,8 +135,12 @@ fn measure_king_calls() {
         PathBuf::from,
     );
     println!("model: {}", path.display());
-    let model =
-        Arc::new(Model::from_bytes(&std::fs::read(&path).expect("weights")).expect("loads"));
+    let mut model = Model::from_bytes(&std::fs::read(&path).expect("weights")).expect("loads");
+    if std::env::var_os("TAROK_HOME_SUITS").is_some() {
+        println!("home suits, as in the app");
+        model = model.with_home_suits();
+    }
+    let model = Arc::new(model);
 
     let mut calls = [0u64; 4];
     let mut mean_p = [0.0f64; 4];

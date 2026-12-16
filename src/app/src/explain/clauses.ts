@@ -24,7 +24,7 @@ const SHOWN_PARTS = 9
 
 /** D1: a discard, which card the numbers are about. R1: after the deal, what was played. */
 export type ClauseId =
-  | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9'
+  | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10' | 'T11'
   | 'P1' | 'F1' | 'F2' | 'F3' | 'M1' | 'M2' | 'D1' | 'R1'
 
 export interface Clause {
@@ -58,6 +58,8 @@ export interface RareRow {
   label: string
   /** The network never trained with the rule that allows it. */
   untrained: boolean
+  /** The agent's card: the draws may choose one the network hardly plays (spec 040). */
+  choice: boolean
 }
 /** B3: a part of the deal's estimated result. */
 export interface PartRow {
@@ -136,6 +138,32 @@ export function doing(e: Explanation): string {
 /** The other actions a number may be read for: legal, π of 1 % or more. */
 const others = (e: Explanation): ExplainedAction[] => e.actions.filter((a) => a.slot !== e.choice && a.pi >= RARE)
 
+/**
+ * Why the agent left the network's card (spec 040, criterion 11): T10 the
+ * redrawn hands, T11 the points rule. Null where it kept it.
+ */
+export function playClause(e: Explanation): Clause | null {
+  const p = e.play
+  if (!p || p.decider === 'network') return null
+  if (p.decider === 'search') {
+    const { network, draws, better, worse } = p
+    return {
+      id: 'T10',
+      key: 'explain.T10',
+      params: { action: label(e, network), n: draws, better, worse },
+      used: { slot: network, draws, better, worse },
+    }
+  }
+  // The rule gives a teammate the highest card of the suit, an opponent the lowest.
+  const top = e.choice === Math.max(...e.actions.map((a) => a.slot))
+  return {
+    id: 'T11',
+    key: top ? 'explain.T11.mate' : 'explain.T11.opponent',
+    params: { action: label(e, p.network) },
+    used: { slot: p.network, choice: e.choice },
+  }
+}
+
 function decision(e: Explanation, signals: ModelSignals): Clause[] {
   const out: Clause[] = []
   const add = (id: ClauseId, key: Key, params: Clause['params'], used: Clause['used']) => out.push({ id, key, params, used })
@@ -149,7 +177,10 @@ function decision(e: Explanation, signals: ModelSignals): Clause[] {
     add('T1', 'explain.T1', { action: doing(e) }, { slot: e.choice })
     if (set) add('D1', 'explain.D1', { action: label(e, e.choice) }, { slot: e.choice })
   }
-  if (e.actions.length > 1) {
+  // The network's shares and estimates speak for its own card, not for this one.
+  const how = playClause(e)
+  if (how) out.push(how)
+  else if (e.actions.length > 1) {
     if (choice.pi >= SURE) add('T3', 'explain.T3', { pi: percent(choice.pi) }, { pi: choice.pi })
     else if (choice.pi < HALF) add('T4', 'explain.T4', { pi: percent(choice.pi) }, { pi: choice.pi })
     const rest = others(e)
@@ -164,6 +195,7 @@ function decision(e: Explanation, signals: ModelSignals): Clause[] {
       else add('T6', 'explain.T6', params, used)
     }
   }
+  if (choice.pi < RARE && e.actions.length > 1) return out
   const mae = signals.qError[e.phase]
   add('T9', 'explain.T9', { q: inPoints(choice.q), mae: whole(mae) }, { q: choice.q, mae })
   return out
@@ -265,7 +297,7 @@ export function explainPanel(e: Explanation, signals: ModelSignals): Panel {
       })),
     rare: byPolicy
       .filter((a) => a.pi < RARE)
-      .map((a) => ({ id: 'B2', slot: a.slot, label: label(e, a.slot), untrained: !a.choosable })),
+      .map((a) => ({ id: 'B2', slot: a.slot, label: label(e, a.slot), untrained: !a.choosable, choice: a.slot === e.choice })),
     parts: parts.map(({ part, v }) => ({ id: 'B3', part, key: PART_KEYS[part], value: signed(v) })),
     total: parts.length ? signed(parts.reduce((a, r) => a + r.v, 0)) : null,
     notes: notes(e, signals, bars),

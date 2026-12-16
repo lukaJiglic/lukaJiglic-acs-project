@@ -1,7 +1,9 @@
 //! E4 (spec 033, criterion 9; D257): the pass rate of a model on the fixed
 //! test hands, per kind of position. A hand is passed if the model's most
 //! likely action is the named one. The same for `rule-v0` and for the
-//! playout bot at the two budgets of G6 (criterion 16). The hands are in
+//! playout bot at the two budgets of G6 (criterion 16), and for the model
+//! as the app's strongest step plays it (`app`: the search in card play and
+//! the called suit read as pik, spec 040). The hands are in
 //! `tests/test_hands/hands.txt`; their check by playouts is the test
 //! `tests/test_hands/main.rs`.
 //!
@@ -80,11 +82,13 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let net = match std::fs::read(&model_path)
+    let (net, in_app) = match std::fs::read(&model_path)
         .map_err(|e| e.to_string())
-        .and_then(|b| Model::from_bytes(&b).map_err(|e| e.to_string()))
-    {
-        Ok(m) => Arc::new(m),
+        .and_then(|b| {
+            let read = || Model::from_bytes(&b).map_err(|e| e.to_string());
+            Ok((read()?, read()?))
+        }) {
+        Ok((m, in_app)) => (Arc::new(m), Arc::new(in_app.with_home_suits())),
         Err(e) => {
             eprintln!("{}: {e}", model_path.display());
             return ExitCode::from(2);
@@ -118,6 +122,9 @@ fn main() -> ExitCode {
                 .find(|(slot, _)| *slot == h.best.slot())
                 .map_or(0.0, |x| x.1);
             let rule_choice = RuleBot::new().act(&v).action;
+            let app_choice = NetBot::with_rule(Arc::clone(&in_app), key(i, h), ChoiceRule::Search)
+                .act(&v)
+                .action;
             let search: Vec<Action> = BUDGETS
                 .iter()
                 .map(|&b| SearchBot::new(b, key(i, h)).act(&v).action)
@@ -130,6 +137,8 @@ fn main() -> ExitCode {
                 "model": format!("{model_choice:?}"),
                 "model_passes": model_choice == h.best,
                 "model_probability_of_named": p_named,
+                "app": format!("{app_choice:?}"),
+                "app_passes": app_choice == h.best,
                 "rule_v0": format!("{rule_choice:?}"),
                 "rule_v0_passes": rule_choice == h.best,
                 "search_32_8": format!("{:?}", search[0]),
@@ -140,7 +149,7 @@ fn main() -> ExitCode {
         })
         .collect();
     let seconds = start.elapsed().as_secs_f64();
-    let mut by_kind: BTreeMap<&str, [u32; 5]> = BTreeMap::new();
+    let mut by_kind: BTreeMap<&str, [u32; 6]> = BTreeMap::new();
     for r in &rows {
         let kind = Kind::ALL
             .iter()
@@ -153,6 +162,7 @@ fn main() -> ExitCode {
             "rule_v0_passes",
             "search_32_8_passes",
             "search_128_8_passes",
+            "app_passes",
         ]
         .iter()
         .enumerate()
@@ -160,15 +170,15 @@ fn main() -> ExitCode {
             e[i + 1] += u32::from(r[*f].as_bool().unwrap_or(false));
         }
     }
-    let total = by_kind.values().fold([0u32; 5], |mut a, e| {
-        for i in 0..5 {
+    let total = by_kind.values().fold([0u32; 6], |mut a, e| {
+        for i in 0..6 {
             a[i] += e[i];
         }
         a
     });
     let kinds: Vec<Value> = by_kind
         .iter()
-        .map(|(k, e)| json!({"kind": k, "hands": e[0], "model": e[1], "rule_v0": e[2], "search_32_8": e[3], "search_128_8": e[4]}))
+        .map(|(k, e)| json!({"kind": k, "hands": e[0], "model": e[1], "rule_v0": e[2], "search_32_8": e[3], "search_128_8": e[4], "app": e[5]}))
         .collect();
     let file = json!({
         "part": "E4, spec 033 criteria 8, 9 and 16",
@@ -180,7 +190,7 @@ fn main() -> ExitCode {
         "seed": SEED,
         "pass": "the bot's choice is the named action; the model by its most likely action",
         "seconds": seconds,
-        "total": {"hands": total[0], "model": total[1], "rule_v0": total[2], "search_32_8": total[3], "search_128_8": total[4]},
+        "total": {"hands": total[0], "model": total[1], "rule_v0": total[2], "search_32_8": total[3], "search_128_8": total[4], "app": total[5]},
         "kinds": kinds,
         "hands": rows,
     });
@@ -190,13 +200,13 @@ fn main() -> ExitCode {
     }
     println!("{label}: {} hands, {seconds:.1} s", total[0]);
     println!(
-        "  {:<20} {:>5} {:>6} {:>8} {:>10} {:>11}",
-        "kind", "hands", "model", "rule-v0", "search:32", "search:128"
+        "  {:<20} {:>5} {:>6} {:>8} {:>10} {:>11} {:>4}",
+        "kind", "hands", "model", "rule-v0", "search:32", "search:128", "app"
     );
     for (k, e) in by_kind.iter().chain(std::iter::once((&"all", &total))) {
         println!(
-            "  {:<20} {:>5} {:>6} {:>8} {:>10} {:>11}",
-            k, e[0], e[1], e[2], e[3], e[4]
+            "  {:<20} {:>5} {:>6} {:>8} {:>10} {:>11} {:>4}",
+            k, e[0], e[1], e[2], e[3], e[4], e[5]
         );
     }
     ExitCode::SUCCESS

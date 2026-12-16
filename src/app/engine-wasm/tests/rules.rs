@@ -19,7 +19,11 @@ fn model() -> Arc<Model> {
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../../models/tarok-c1/model.safetensors");
-        Arc::new(Model::from_bytes(&std::fs::read(path).unwrap()).unwrap())
+        Arc::new(
+            Model::from_bytes(&std::fs::read(path).unwrap())
+                .unwrap()
+                .with_home_suits(),
+        )
     }))
 }
 
@@ -94,15 +98,50 @@ fn c21_the_snapshot_holds_the_rules_and_a_restore_plays_on_under_them() {
 }
 
 #[test]
-fn c21_a_default_session_writes_the_old_format_and_an_old_snapshot_is_the_default() {
-    let s = Session::new_under(36_212, Level::Rules, None, 0, Rules::DEFAULT).unwrap();
+fn c21_the_old_format_is_the_default_of_before_s41() {
+    let old = Rules::DEFAULT.before_s41();
+    let s = Session::new_under(36_212, Level::Rules, None, 0, old).unwrap();
     let snap = s.snapshot();
     assert_eq!(snap.snapshot_version, SNAPSHOT_VERSION);
     assert!(!snap.to_json().contains("\"rules\":"), "{}", snap.to_json());
     // The snapshot of before spec 036 is the same text: it reads as the
-    // Default.
+    // Default of that time.
     let back = Session::restore(&snap).unwrap();
-    assert_eq!(back.rules(), Rules::DEFAULT);
+    assert_eq!(back.rules(), old);
+}
+
+/// Spec 041, criterion 5: a stored session keeps the pagat ultimo it was
+/// played with, also into its next deals; a new one writes its rules down.
+#[test]
+fn s041_c5_a_stored_session_keeps_its_pagat_ultimo() {
+    let new = Session::new_under(41_005, Level::Rules, None, 0, Rules::DEFAULT).unwrap();
+    let snap = new.snapshot();
+    assert_eq!(snap.snapshot_version, SNAPSHOT_VERSION_RULES);
+    assert!(snap.rules.as_deref().unwrap().ends_with("S41=b"));
+    assert_eq!(Session::restore(&snap).unwrap().rules(), Rules::DEFAULT);
+
+    // Sessions of engine 0.6.0: the Default without a rule text, pagat.com
+    // with one of thirteen switches.
+    for (rules, text) in [
+        (Rules::DEFAULT.before_s41(), None),
+        (pagat(), Some(pagat().to_string().replace(",S41=a", ""))),
+    ] {
+        let mut s = Session::new_under(41_006, Level::Random, None, 0, rules).unwrap();
+        let mut snap = s.snapshot();
+        snap.engine_version = "0.6.0".into();
+        snap.rules = text.clone();
+        let mut back = Session::restore(&snap).unwrap();
+        assert_eq!(back.rules(), rules);
+        let (mut a, mut b) = (Picker::new(41_006), Picker::new(41_006));
+        for _ in 0..3 {
+            play_out(&mut s, &mut a);
+            play_out(&mut back, &mut b);
+            assert_eq!(back.totals(), s.totals());
+            s.next_deal().unwrap();
+            back.next_deal().unwrap();
+        }
+        assert_eq!(back.table().game().public().rules(), rules);
+    }
 }
 
 #[test]
