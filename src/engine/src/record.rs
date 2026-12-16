@@ -10,7 +10,7 @@
 //! {
 //!   "record_version": 2,
 //!   "encoding_version": 1,
-//!   "engine_version": "0.6.0",
+//!   "engine_version": "0.7.0",
 //!   "seed": "42",
 //!   "dealer": 3,
 //!   "radelci": [0, 0, 0, 0],
@@ -43,7 +43,9 @@
 //! named preset must match its toggles, but pagat.com and Majority may hold
 //! the switch off, as they did before spec 037. The replay plays under
 //! these rules. A record of version 1 held the nine scoring toggles of the
-//! Default; it reads as the Default.
+//! Default; it reads as the Default. A record without S41 is from before
+//! engine 0.7.0: the side wrote pagat ultimo, and the replay keeps that,
+//! whatever preset it names (spec 041, criterion 5).
 //!
 //! **An entered deal (spec 029, criterion 14).** A deal from a real table
 //! has no seed. Its record holds the cards in `entered`, with the seat that
@@ -70,7 +72,7 @@ use crate::cardset::CardSet;
 use crate::deal::{Deal, Seat};
 use crate::encode::{self, ENCODING_VERSION, N_SCORE_PARTS, PRESET, SCORING_TOGGLES};
 use crate::game::{Game, Phase};
-use crate::rules::Rules;
+use crate::rules::{PagatUltimoWriter, Rules};
 
 /// The version of this record format.
 pub const RECORD_VERSION: u32 = 2;
@@ -251,7 +253,15 @@ fn rules_of(preset: &str, toggles: &BTreeMap<String, String>) -> Result<Rules, R
             .with(name, one)
             .map_err(|error| RecordError::Header(error.to_string()))?;
     }
-    if let Some(name) = Rules::TOGGLES.iter().find(|&&id| !toggles.contains_key(id)) {
+    // A record of before engine 0.7.0 has no S41: the side's rule.
+    let before_s41 = !toggles.contains_key(PagatUltimoWriter::ID);
+    if before_s41 {
+        rules = rules.before_s41();
+    }
+    if let Some(name) = Rules::TOGGLES
+        .iter()
+        .find(|&&id| !toggles.contains_key(id) && id != PagatUltimoWriter::ID)
+    {
         return Err(RecordError::Header(format!("toggle {name} is missing")));
     }
     if preset != "custom" {
@@ -262,7 +272,10 @@ fn rules_of(preset: &str, toggles: &BTreeMap<String, String>) -> Result<Rules, R
         };
         // pagat.com and Majority had the switch off until spec 037: a record
         // of before holds their name with S6 b, and its toggles count.
-        let before_the_switch = |id: &str| id == "S6" && named.extra_contracts;
+        // A record without S41 names its preset as it was before that switch.
+        let before_the_switch = |id: &str| {
+            (id == "S6" && named.extra_contracts) || (id == PagatUltimoWriter::ID && before_s41)
+        };
         if let Some(id) = Rules::TOGGLES
             .iter()
             .find(|&&id| named.letter(id) != rules.letter(id) && !before_the_switch(id))
@@ -407,7 +420,7 @@ impl Record {
             .ok_or_else(|| RecordError::Header(format!("dealer {} is not a seat", self.dealer)))?;
         let rules = if self.record_version == RECORD_VERSION_1 {
             self.check_version_1()?;
-            Rules::DEFAULT
+            Rules::DEFAULT.before_s41()
         } else {
             rules_of(&self.preset, &self.toggles)?
         };

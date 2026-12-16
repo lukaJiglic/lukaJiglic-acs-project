@@ -137,7 +137,11 @@ fn c07_every_kontra_level_is_counted_and_its_raiser_side_judged() {
                         Target::Trula => p.trula,
                         Target::Kralji => p.kralji,
                         Target::KraljUltimo => p.kralj_ultimo,
-                        Target::PagatUltimo => p.pagat_ultimo,
+                        // S41 b: the announcer's own line (spec 041).
+                        Target::PagatUltimo => {
+                            let by = g.public().announced(Bonus::PagatUltimo);
+                            score.parts(by.unwrap()).pagat_ultimo
+                        }
                         Target::Valat => p.valat,
                     };
                     part != 0

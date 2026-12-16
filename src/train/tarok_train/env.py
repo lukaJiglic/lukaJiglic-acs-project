@@ -298,7 +298,7 @@ class EngineEnv:
 
     @property
     def finished_rules(self) -> np.ndarray:
-        """(N, 13) int64: per toggle of `tarok_env.RULE_TOGGLES` the letter index (0 = a) of the rules
+        """(N, 14) int64: per toggle of `tarok_env.RULE_TOGGLES` the letter index (0 = a) of the rules
         of each deal that ended with the last step; -1 in every column elsewhere (spec 036)."""
         with self._lock:
             return np.asarray(self._tables.finished_rules(), dtype=np.int64)

@@ -9,7 +9,7 @@ use common::encoding::scripted_position;
 use common::flow::{A, B, C, D, MAX_ACTIONS, act, deal_with, declare, exchange, game, seeded_game};
 use common::{kralj, pip, tarok};
 use tarok_engine::encode::{self, observe};
-use tarok_engine::{Action, Card, Contract, Game, Phase, Seat, Suit};
+use tarok_engine::{Action, Card, Contract, Deal, Game, Phase, Seat, Suit};
 
 // Event ids of docs/encoding.md section 3, written out here.
 const BOS: i16 = 1;
@@ -162,7 +162,7 @@ fn tokens_name_the_actions_that_were_taken() {
     let mut named_above_the_bid = 0;
     for seed in 0..2_000u64 {
         let done = seeded_game(seed);
-        let mut game = Game::from_seed(seed, done.public().dealer());
+        let mut game = same_start(seed, &done);
         let mut expected: Vec<i16> = Vec::new();
         for action in done.full().actions() {
             // Slots of docs/encoding.md section 5: bids 0 to 12, packets 17
@@ -205,6 +205,17 @@ fn tokens_name_the_actions_that_were_taken() {
     assert!(named_above_the_bid > 200, "{named_above_the_bid}");
 }
 
+/// The start of the seeded deal `done`, under the same rules.
+fn same_start(seed: u64, done: &Game) -> Game {
+    let public = done.public();
+    Game::with_rules(
+        &Deal::from_seed(seed),
+        public.dealer(),
+        [0; 4],
+        public.rules(),
+    )
+}
+
 /// The tokens of the acting seat before every action of a random deal, and
 /// the game at the end.
 fn tokens_through_a_deal(seed: u64) -> (Vec<Vec<[i16; 5]>>, Game) {
@@ -213,8 +224,7 @@ fn tokens_through_a_deal(seed: u64) -> (Vec<Vec<[i16; 5]>>, Game) {
         // `seeded_game` plays the deal; replay its actions to look at every
         // step.
         let done = seeded_game(seed);
-        let dealer = done.public().dealer();
-        let mut game = Game::from_seed(seed, dealer);
+        let mut game = same_start(seed, &done);
         for action in done.full().actions() {
             let seat = game.to_act().unwrap();
             snapshots.push(observe(&game, seat).tokens);

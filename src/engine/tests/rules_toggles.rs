@@ -6,33 +6,35 @@
 
 use tarok_engine::Rules;
 use tarok_engine::rules::{
-    KlopFull, KontraLevels, KraljUltimo, MondInTrula, MondfangValue, PartnerShare, RadelcCancel,
-    RadelcTriggers, Rounding, RulesError, SoloBrez, TarokDiscard, TrulaTrick,
+    KlopFull, KontraLevels, KraljUltimo, MondInTrula, MondfangValue, PagatUltimoWriter,
+    PartnerShare, RadelcCancel, RadelcTriggers, Rounding, RulesError, SoloBrez, TarokDiscard,
+    TrulaTrick,
 };
 
 /// The toggles in their printed order: the switch, then by number.
-const ORDER: [&str; 13] = [
-    "S6", "S14", "S15", "S18", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33", "S40",
+const ORDER: [&str; 14] = [
+    "S6", "S14", "S15", "S18", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33", "S40", "S41",
 ];
 
 /// Reading 19's table, one row per preset, in the order of `ORDER`. From
-/// spec 037 (criterion 18) the switch is on in pagat.com and Majority.
+/// spec 037 (criterion 18) the switch is on in pagat.com and Majority. From
+/// spec 041 (reading 9) S41 is b in the Default alone.
 const PRESETS: [(&str, &str); 4] = [
     (
         "default",
-        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a",
+        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=b",
     ),
     (
         "pagat",
-        "S6=a,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=a,S29=a,S31=a,S32=a,S33=a,S40=b",
+        "S6=a,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=a,S29=a,S31=a,S32=a,S33=a,S40=b,S41=a",
     ),
     (
         "majority",
-        "S6=a,S14=b,S15=a,S18=a,S22=a,S25=b,S26=a,S28=b,S29=b,S31=a,S32=a,S33=a,S40=b",
+        "S6=a,S14=b,S15=a,S18=a,S22=a,S25=b,S26=a,S28=b,S29=b,S31=a,S32=a,S33=a,S40=b,S41=a",
     ),
     (
         "taroknet",
-        "S6=b,S14=b,S15=b,S18=b,S22=a,S25=b,S26=b,S28=b,S29=b,S31=b,S32=a,S33=a,S40=b",
+        "S6=b,S14=b,S15=b,S18=b,S22=a,S25=b,S26=b,S28=b,S29=b,S31=b,S32=a,S33=a,S40=b,S41=a",
     ),
 ];
 
@@ -52,6 +54,8 @@ fn the_default_is_the_users_table() {
     assert_eq!(d.radelc_triggers, RadelcTriggers::KlopHighValat);
     assert_eq!(d.radelc_cancel, RadelcCancel::OnWin);
     assert_eq!(d.trula_trick, TrulaTrick::PagatLast);
+    // Spec 041 (D323): the player writes pagat ultimo.
+    assert_eq!(d.pagat_writer, PagatUltimoWriter::Player);
     assert_eq!(Rules::default(), Rules::DEFAULT);
 }
 

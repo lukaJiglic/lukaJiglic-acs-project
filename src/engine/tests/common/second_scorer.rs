@@ -15,7 +15,9 @@
 //!
 //! The tests compare it with `Game::score` on random deals.
 
-use tarok_engine::rules::{KraljUltimo, MondInTrula, MondfangValue, Rounding, TrulaTrick};
+use tarok_engine::rules::{
+    KraljUltimo, MondInTrula, MondfangValue, PagatUltimoWriter, Rounding, TrulaTrick,
+};
 use tarok_engine::{Bonus, Card, CardSet, Contract, Game, Seat, Suit, Target, points};
 
 use super::{kralj, reference_winner_rules};
@@ -347,9 +349,32 @@ pub fn second_score(game: &Game) -> Second {
 
     // --- One entry per seat (criteria 35, 42, 43) ------------------------
     let mut parts: [Parts; 4] = [[0; 8]; 4];
+    // S41 b (spec 041, readings 1 to 4): one seat writes pagat ultimo, the
+    // one that announced it, else the one whose card it was. It gains when
+    // its own side took the trick, so the opponents' view of the bonus is
+    // the mirror of the declarer's.
+    let mut written_alone: Option<(usize, i32)> = None;
+    if rules.pagat_writer == PagatUltimoWriter::Player {
+        let announcer = public.announced(Bonus::PagatUltimo);
+        let holder = tricks[11]
+            .cards
+            .iter()
+            .position(|&c| c == Card::PAGAT)
+            .map(|at| seat_at(tricks[11].leader, at));
+        if let Some(seat) = announcer.or(holder) {
+            let sign = if with_declarer(seat) { 1 } else { -1 };
+            written_alone = Some((seat.index(), sign * side[5]));
+        }
+        side[5] = 0;
+    }
     for seat in Seat::ALL {
         if with_declarer(seat) {
             parts[seat.index()] = side;
+        }
+        if let Some((one, value)) = written_alone
+            && one == seat.index()
+        {
+            parts[one][5] = value;
         }
         if mond_loser == Some(seat) {
             parts[seat.index()][7] = mondfang;

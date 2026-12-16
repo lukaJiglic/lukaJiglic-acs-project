@@ -475,7 +475,7 @@ fn c39_silent_pagat_ultimo() {
     // 3. +25: the same cards and the same play, but C is the declarer (dve,
     // srce called) and A, who holds the srce kralj, is the partner. The
     // declarer's pagat is taken by the partner's XIX.
-    let mut game = common::flow::game(&pagat_and_a_higher_tarok(A));
+    let mut game = common::flow::game_before_s41(&pagat_and_a_higher_tarok(A));
     declare(&mut game, C, Dve);
     act(&mut game, C, Action::CallKing(Suit::Srce));
     exchange_back(&mut game, 0);
@@ -1452,7 +1452,7 @@ fn trula_in_the_last_trick(
     call: Option<Suit>,
 ) -> (Game, Score) {
     let (deal, [a, b, c, d]) = trula_in_the_last_trick_deal(b_leads_the_last);
-    let mut game = common::flow::game(&deal);
+    let mut game = common::flow::game_before_s41(&deal);
     declare(&mut game, declarer, contract);
     if let Some(suit) = call {
         act(&mut game, declarer, Action::CallKing(suit));

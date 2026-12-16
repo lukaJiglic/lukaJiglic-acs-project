@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
+use tarok_engine::rules::PagatUltimoWriter;
 use tarok_engine::{Bonus, Game, Seat, Target};
 
 /// The side of a claim or a kontra.
@@ -116,7 +117,14 @@ impl Table {
             // The declarer writes plus when its side gains: a made claim of
             // its side, a failed claim of the opponents. 0: not scored (a
             // valat wipes the bonuses).
-            let gain = part.signum() * if s == Side::Declarer { 1 } else { -1 };
+            // Under S41 b the announcer writes pagat ultimo itself.
+            let own = bonus == Bonus::PagatUltimo
+                && public.rules().pagat_writer == PagatUltimoWriter::Player;
+            let gain = if own {
+                score.parts(seat).pagat_ultimo.signum()
+            } else {
+                part.signum() * if s == Side::Declarer { 1 } else { -1 }
+            };
             let row = &mut self.claims[b][s as usize];
             row.claims += 1;
             row.made += u64::from(gain > 0);

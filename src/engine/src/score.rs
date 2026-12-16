@@ -55,7 +55,8 @@ use crate::deal::Seat;
 use crate::play::Trick;
 use crate::points;
 use crate::rules::{
-    KraljUltimo, MondInTrula, PartnerShare, RadelcCancel, RadelcTriggers, Rules, SoloBrez,
+    KraljUltimo, MondInTrula, PagatUltimoWriter, PartnerShare, RadelcCancel, RadelcTriggers, Rules,
+    SoloBrez,
 };
 use crate::talon::{KINGS, TRULA};
 
@@ -525,11 +526,35 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
         parts[declarer.index()].mondfang = outcome.rules.mondfang.entry();
     }
 
+    // S41 b (spec 041): only the pagat's player writes pagat ultimo, plus
+    // when its own side won the bonus. The player is the announcer (only
+    // the holder of the pagat can be), or the seat that played the pagat
+    // to the last trick. For an opponent the sign turns: `side` holds what
+    // the declarer's side would write.
+    let mut pagats_player = None;
+    if outcome.rules.pagat_writer == PagatUltimoWriter::Player && side.pagat_ultimo != 0 {
+        let player = round.announced(Bonus::PagatUltimo).or_else(|| {
+            let last = outcome.tricks.last()?;
+            player_of(last, Card::PAGAT)
+        });
+        let for_the_declarers = std::mem::take(&mut side.pagat_ultimo);
+        pagats_player = player.map(|seat| {
+            let own = if on_declarer_side(seat) {
+                for_the_declarers
+            } else {
+                -for_the_declarers
+            };
+            (seat, own)
+        });
+    }
     for seat in Seat::ALL {
         if on_declarer_side(seat) {
             let mondfang = parts[seat.index()].mondfang;
             parts[seat.index()] = ScoreParts { mondfang, ..side };
         }
+    }
+    if let Some((seat, own)) = pagats_player {
+        parts[seat.index()].pagat_ultimo = own;
     }
     let won = if side.valat != 0 {
         side.valat > 0
@@ -558,9 +583,10 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
         && partner != declarer
     {
         let declarers = score.parts[declarer.index()];
-        score.parts[partner.index()] = halved(score.parts[partner.index()], declarers);
+        score.parts[partner.index()] =
+            halved(score.parts[partner.index()], declarers, outcome.rules);
     }
-    charge_failed_claims(&mut score, round, declarer, on_declarer_side);
+    charge_failed_claims(&mut score, round, declarer, on_declarer_side, outcome.rules);
     score
 }
 
@@ -569,8 +595,14 @@ pub(crate) fn score(outcome: &Outcome<'_>) -> Score {
 /// The radelc doubling is in `declarers` already. Each part is halved
 /// toward zero; what the rounding leaves goes into the first part that is
 /// not zero, in the order game, difference, the bonuses, valat. The
-/// partner keeps its own mondfang, radelc and failed claims.
-fn halved(own: ScoreParts, declarers: ScoreParts) -> ScoreParts {
+/// partner keeps its own mondfang, radelc and failed claims. Under S41 b
+/// pagat ultimo is left out too: each writes its own (spec 041, reading 8).
+fn halved(own: ScoreParts, declarers: ScoreParts, rules: Rules) -> ScoreParts {
+    let by_player = rules.pagat_writer == PagatUltimoWriter::Player;
+    let declarers = ScoreParts {
+        pagat_ultimo: if by_player { 0 } else { declarers.pagat_ultimo },
+        ..declarers
+    };
     let whole = declarers.entry() - declarers.mondfang;
     let target = if whole >= 0 {
         (whole + 1) / 2
@@ -607,7 +639,11 @@ fn halved(own: ScoreParts, declarers: ScoreParts) -> ScoreParts {
         trula,
         kralji,
         kralj_ultimo,
-        pagat_ultimo,
+        pagat_ultimo: if by_player {
+            own.pagat_ultimo
+        } else {
+            pagat_ultimo
+        },
         valat,
         ..own
     }
@@ -634,7 +670,9 @@ fn charge_mondfang(parts: &mut [ScoreParts; 4], tricks: &[Trick], rules: Rules) 
 /// a doubled bonus costs double. For each of the four bonuses an announcer
 /// failed, the announcer alone pays what one seat of the declarer's side
 /// writes for it. A failed claim is one the declarer's side writes against
-/// its announcer: minus for its own, plus for an opponent's. A bonus a
+/// its announcer: minus for its own, plus for an opponent's. Under S41 b
+/// the announcer of pagat ultimo writes it alone, and the claim failed when
+/// that entry is a minus (spec 041). A bonus a
 /// valat cancels is written as 0 and costs nothing; the valat itself is
 /// not one of the four (D141 5 a).
 fn charge_failed_claims(
@@ -642,8 +680,10 @@ fn charge_failed_claims(
     round: &Round,
     declarer: Seat,
     on_declarer_side: impl Fn(Seat) -> bool,
+    rules: Rules,
 ) {
     let side = score.parts[declarer.index()];
+    let by_player = rules.pagat_writer == PagatUltimoWriter::Player;
     let claims = [
         (Bonus::Trula, side.trula),
         (Bonus::Kralji, side.kralji),
@@ -654,7 +694,13 @@ fn charge_failed_claims(
         let Some(announcer) = round.announced(bonus) else {
             continue;
         };
-        let against_the_announcer = if on_declarer_side(announcer) {
+        let alone = bonus == Bonus::PagatUltimo && by_player;
+        let written = if alone {
+            score.parts[announcer.index()].pagat_ultimo
+        } else {
+            written
+        };
+        let against_the_announcer = if alone || on_declarer_side(announcer) {
             written < 0
         } else {
             written > 0

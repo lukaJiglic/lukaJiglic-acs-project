@@ -96,7 +96,7 @@ fn rules_of(text: Option<&str>) -> PyResult<Rules> {
 }
 
 /// Rules as one letter index (0 for a) per toggle of `Rules::TOGGLES`.
-fn rule_codes(rules: &Rules) -> [i64; 13] {
+fn rule_codes(rules: &Rules) -> [i64; Rules::TOGGLES.len()] {
     Rules::TOGGLES.map(|id| {
         let letter = rules.letter(id).expect("a known toggle");
         i64::from(letter as u8 - b'a')
@@ -260,20 +260,20 @@ impl Tables {
     }
 
     /// The rules of each deal that ended with the last step, shape
-    /// `(tables, 13)`: per toggle of `RULE_TOGGLES` the index of its letter
+    /// `(tables, 14)`: per toggle of `RULE_TOGGLES` the index of its letter
     /// (0 for a), or -1 in every column where no deal ended (spec 036,
     /// criterion 14).
     fn finished_rules<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let rows = self.inner.finished_rules();
         let n = rows.len();
-        let mut codes = Vec::with_capacity(n * 13);
+        let mut codes = Vec::with_capacity(n * Rules::TOGGLES.len());
         for row in rows {
             match row {
                 Some(rules) => codes.extend(rule_codes(&rules)),
-                None => codes.extend([-1i64; 13]),
+                None => codes.extend([-1i64; Rules::TOGGLES.len()]),
             }
         }
-        Ok(codes.into_pyarray(py).reshape([n, 13])?.into_any())
+        Ok(codes.into_pyarray(py).reshape([n, Rules::TOGGLES.len()])?.into_any())
     }
 
     #[getter]

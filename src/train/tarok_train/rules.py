@@ -13,14 +13,15 @@ The letters follow the engine (`src/engine/src/rules.rs`); a test checks them ag
 
 from __future__ import annotations
 
-# The toggles a rules plan may draw. The switch S6 is drawn apart, by switch_share (spec 037).
+# The toggles a rules plan may draw. The switch S6 is drawn apart, by switch_share (spec 037). S41
+# (who writes pagat ultimo, spec 041) is not drawn: the network's input does not show it.
 SCORING_TOGGLES = ("S15", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33")
 PLAY_TOGGLES = ("S14", "S18", "S40")
 # Every T0 toggle in the order of the engine's text form, and each toggle's letters and Default
 # letter (`Rules::DEFAULT`, D44).
-RULE_TOGGLES = ("S6", "S14", "S15", "S18", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33", "S40")
+RULE_TOGGLES = ("S6", "S14", "S15", "S18", "S22", "S25", "S26", "S28", "S29", "S31", "S32", "S33", "S40", "S41")
 RULE_LETTERS = {toggle: ("abc" if toggle == "S32" else "ab") for toggle in RULE_TOGGLES}
-DEFAULT_LETTERS = {toggle: ("b" if toggle in ("S6", "S28") else "a") for toggle in RULE_TOGGLES}
+DEFAULT_LETTERS = {toggle: ("b" if toggle in ("S6", "S28", "S41") else "a") for toggle in RULE_TOGGLES}
 
 # The metadata keys of a weight file (spec 036, criterion 15).
 TRAINED_KEY = "trained_rules"
@@ -37,6 +38,12 @@ def plan_is_default(rules: dict) -> bool:
 def default_rules() -> dict:
     """The Default only: toggle -> [its Default letter]."""
     return {toggle: [DEFAULT_LETTERS[toggle]] for toggle in RULE_TOGGLES}
+
+
+def rules_before_s41() -> dict:
+    """What a weight file without rule lists was trained on: the Default of before engine 0.7.0,
+    where the side wrote pagat ultimo (spec 041)."""
+    return {**default_rules(), "S41": ["a"]}
 
 
 def trained_rules(rules: dict) -> dict:
@@ -72,7 +79,8 @@ def to_text(values: dict) -> str:
 
 
 def from_text(text: str) -> dict:
-    """The value list of `to_text`. Raises ValueError for an unknown toggle or letter, or a missing toggle."""
+    """The value list of `to_text`. Raises ValueError for an unknown toggle or letter, or a missing
+    toggle. Only S41 may be missing: the list is then from before spec 041, the side's rule."""
     values = {}
     for item in text.split(","):
         toggle, sep, letters = item.strip().partition("=")
@@ -81,6 +89,7 @@ def from_text(text: str) -> dict:
         if not letters or any(letter not in RULE_LETTERS[toggle] for letter in letters):
             raise ValueError(f"rule toggle {toggle} has no value {letters!r}")
         values[toggle] = sorted(letters)
+    values.setdefault("S41", ["a"])
     missing = [toggle for toggle in RULE_TOGGLES if toggle not in values]
     if missing:
         raise ValueError(f"the rule list has no {', '.join(missing)}")
@@ -89,14 +98,16 @@ def from_text(text: str) -> dict:
 
 def model_rules(meta: dict) -> tuple:
     """(trained_rules, measured_rules) of a weight file's metadata or a checkpoint (spec 036,
-    criterion 15). A file from before spec 036 has neither: both are the Default."""
+    criterion 15). A file from before spec 036 has neither: both are the Default of that time; a
+    list without S41 is from before spec 041."""
     lists = []
     for key in (TRAINED_KEY, MEASURED_KEY):
         value = meta.get(key)
         if value is None:
-            lists.append(default_rules())
+            lists.append(rules_before_s41())
         elif isinstance(value, str):
             lists.append(from_text(value))
         else:
-            lists.append({toggle: sorted(value[toggle]) for toggle in RULE_TOGGLES})
+            known = {"S41": ["a"], **value}
+            lists.append({toggle: sorted(known[toggle]) for toggle in RULE_TOGGLES})
     return tuple(lists)

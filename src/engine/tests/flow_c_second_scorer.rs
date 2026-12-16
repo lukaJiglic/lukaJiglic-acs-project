@@ -8,7 +8,7 @@ mod common;
 use common::flow::{seeded_game_c, seeded_game_c_rules};
 use common::rule_sets;
 use common::second_scorer_c::{engine_parts_c, second_score_c};
-use tarok_engine::{Contract, Phase, Seat, Target};
+use tarok_engine::{Bonus, Contract, Phase, Rules, Seat, Target};
 
 const DEALS: u64 = 10_000;
 
@@ -103,6 +103,43 @@ fn second_scorer_agrees_on_flow_c() {
             "{contract} never occurs in {DEALS} deals"
         );
     }
+}
+
+/// Spec 041, criterion 3: the same on 10,000 deals under each value of
+/// S41, and the two values do differ.
+#[test]
+fn second_scorer_agrees_under_both_values_of_s41() {
+    let mut silent = 0usize;
+    let mut announced = 0usize;
+    for seed in 0..DEALS {
+        let radelci = start_radelci(seed);
+        let mut bonus = [[0; 4]; 2];
+        for (i, letter) in ['a', 'b'].into_iter().enumerate() {
+            let rules = Rules::DEFAULT.with("S41", letter).unwrap();
+            let game = seeded_game_c_rules(seed, radelci, rules);
+            let second = second_score_c(&game);
+            for seat in Seat::ALL {
+                assert_eq!(
+                    engine_parts_c(&game, seat),
+                    second.parts[seat.index()],
+                    "S41 {letter}, seed {seed}, radelci {radelci:?}, seat {}",
+                    seat.index()
+                );
+            }
+            bonus[i] = second.parts.map(|parts| parts[5]);
+            if letter == 'b' && bonus[i] != [0; 4] {
+                assert_eq!(bonus[i].iter().filter(|&&v| v != 0).count(), 1);
+                if game.public().announced(Bonus::PagatUltimo).is_some() {
+                    announced += 1;
+                } else {
+                    silent += 1;
+                }
+            }
+        }
+        assert_eq!(bonus[0] == [0; 4], bonus[1] == [0; 4], "seed {seed}");
+    }
+    eprintln!("pagat ultimo written: silent {silent}, announced {announced}");
+    assert!(silent > 10 && announced > 100);
 }
 
 /// Spec 036, criterion 7: the second scorer takes the rules and agrees

@@ -949,7 +949,7 @@ fn c38_a_record_holds_the_radelci_and_replays() {
         let game = seeded_game_c(seed, radelci);
         let record = Record::of_game(seed, &game).unwrap();
         assert_eq!(record.radelci, radelci);
-        assert_eq!(record.engine_version, "0.6.0");
+        assert_eq!(record.engine_version, "0.7.0");
         let parsed = Record::from_json(&record.to_json()).unwrap();
         let replayed = parsed.replay().unwrap();
         assert_eq!(replayed.score(), game.score());

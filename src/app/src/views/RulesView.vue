@@ -10,6 +10,7 @@ import {
   GROUPS,
   greyedBy,
   optionLabel,
+  playedValue,
   PRESET_LABELS,
   PRESET_NAMES,
   PRESET_WARNINGS,
@@ -54,7 +55,7 @@ const names = (ids: string[]) => [...new Set(ids.map(nameOf))].join(', ')
 const greyed = (row: ToggleRow) => (row.kind === 't0' ? greyedBy(row.id, values.value) : null)
 const disabled = (row: ToggleRow) => readOnly.value || row.kind !== 't0' || !!greyed(row)
 const chosen = (row: ToggleRow): string =>
-  row.kind === 't0' ? values.value[row.id as keyof RuleValues] : (row.plays ?? 'a')
+  row.kind === 't0' ? values.value[row.id as keyof RuleValues] : playedValue(row, values.value)
 
 function pick(row: ToggleRow, letter: string) {
   if (!disabled(row)) rules.set(row.id, letter)

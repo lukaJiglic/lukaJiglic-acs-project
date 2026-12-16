@@ -458,15 +458,21 @@ fn c17_the_redraw_bans_stay_sound_under_s40_b() {
 
 #[test]
 fn c18_the_lists_read_and_print_as_the_export_writes_them() {
-    let text = "S6=b,S14=ab,S15=a,S18=a,S22=a,S25=ab,S26=a,S28=b,S29=a,S31=a,S32=abc,S33=a,S40=a";
+    let text =
+        "S6=b,S14=ab,S15=a,S18=a,S22=a,S25=ab,S26=a,S28=b,S29=a,S31=a,S32=abc,S33=a,S40=a,S41=a";
     let values = RuleValues::parse(text).unwrap();
     assert_eq!(values.to_string(), text);
     assert!(values.contains("S32", 'c') && values.contains("S14", 'b'));
     assert!(!values.contains("S40", 'b') && !values.contains("S6", 'a'));
     assert_eq!(
         RuleValues::default_only().to_string(),
-        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a"
+        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=a"
     );
+    // A list of before S41 (spec 041) names thirteen toggles: those models
+    // were trained on the side's pagat ultimo.
+    let before = text.replace(",S41=a", "");
+    assert_eq!(RuleValues::parse(&before).unwrap(), values);
+    assert!(!values.contains("S41", 'b'));
     for bad in [
         "S6=b",                           // toggles missing
         &text.replace("S25=ab", "S25=x"), // an unknown letter
@@ -541,7 +547,8 @@ fn c18_tarok_c2_reads_the_default_inputs_under_pagat() {
 
 #[test]
 fn c18_a_model_trained_on_s25_b_reads_s25_b() {
-    let trained = "S6=b,S14=a,S15=a,S18=a,S22=a,S25=ab,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a";
+    let trained =
+        "S6=b,S14=a,S15=a,S18=a,S22=a,S25=ab,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=a";
     let file = with_metadata(&bytes("tarok-c2"), "trained_rules", trained);
     let model = Model::from_bytes(&file).unwrap();
     let rules = Rules::parse("S25=b,S29=b").unwrap();
@@ -603,7 +610,8 @@ fn c18_the_net_bot_never_takes_slots_10_and_89_without_the_switch() {
 
 #[test]
 fn c18_a_model_trained_on_the_switch_may_take_them() {
-    let trained = "S6=ab,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a";
+    let trained =
+        "S6=ab,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=a";
     let rules = ModelRules {
         trained: RuleValues::parse(trained).unwrap(),
         measured: RuleValues::default_only(),

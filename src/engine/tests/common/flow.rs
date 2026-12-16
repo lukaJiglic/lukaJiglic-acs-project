@@ -76,6 +76,12 @@ pub fn game(deal: &Deal) -> Game {
     Game::new(deal, DEALER)
 }
 
+/// As [`game`], under the Default of specs 005 and 009: the side writes
+/// pagat ultimo (S41 a).
+pub fn game_before_s41(deal: &Deal) -> Game {
+    Game::with_rules(deal, DEALER, [0; 4], Rules::DEFAULT.before_s41())
+}
+
 /// The legal actions in slot order.
 pub fn legal(game: &Game) -> Vec<Action> {
     game.legal_actions().iter().collect()
@@ -344,6 +350,9 @@ pub fn play_scripted(game: &mut Game, scripts: [&[Card]; 4]) {
 /// at random in the round.
 ///
 /// `before` sees the game before each action.
+///
+/// Flows A and B play the Default of specs 005 and 009: the side writes
+/// pagat ultimo (S41 a). Flow C plays the Default of today.
 pub fn play_random(seed: u64, dealer: Seat, choices: &[u8], before: impl FnMut(&Game)) -> Game {
     play_random_with(seed, dealer, choices, false, before)
 }
@@ -370,7 +379,7 @@ fn play_random_with(
         choices,
         speak,
         false,
-        Rules::DEFAULT,
+        Rules::DEFAULT.before_s41(),
         &mut before,
     )
 }

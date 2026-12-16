@@ -7,7 +7,7 @@
 // rulesCatalog() of the WASM module.
 
 /** The text form's toggles, in the engine's order (`Rules::TOGGLES`). */
-export const ENGINE_TOGGLES = ['S6', 'S14', 'S15', 'S18', 'S22', 'S25', 'S26', 'S28', 'S29', 'S31', 'S32', 'S33', 'S40'] as const
+export const ENGINE_TOGGLES = ['S6', 'S14', 'S15', 'S18', 'S22', 'S25', 'S26', 'S28', 'S29', 'S31', 'S32', 'S33', 'S40', 'S41'] as const
 export type EngineToggle = (typeof ENGINE_TOGGLES)[number]
 
 /** A rule set: each engine toggle's letter. */
@@ -27,6 +27,7 @@ export const DEFAULT_RULES: RuleValues = {
   S32: 'a',
   S33: 'a',
   S40: 'a',
+  S41: 'b',
 }
 
 export type PresetName = 'default' | 'pagat' | 'majority' | 'taroknet'
@@ -35,9 +36,9 @@ export const PRESET_NAMES: PresetName[] = ['default', 'pagat', 'majority', 'taro
 /** Each preset's letters (spec 036, reading 19; the engine's `Rules::preset`). */
 export const PRESETS: Record<PresetName, RuleValues> = {
   default: { ...DEFAULT_RULES },
-  pagat: { ...DEFAULT_RULES, S6: 'a', S28: 'a', S40: 'b' },
-  majority: { ...DEFAULT_RULES, S6: 'a', S14: 'b', S25: 'b', S29: 'b', S40: 'b' },
-  taroknet: { ...DEFAULT_RULES, S14: 'b', S15: 'b', S18: 'b', S25: 'b', S26: 'b', S29: 'b', S31: 'b', S40: 'b' },
+  pagat: { ...DEFAULT_RULES, S6: 'a', S28: 'a', S40: 'b', S41: 'a' },
+  majority: { ...DEFAULT_RULES, S6: 'a', S14: 'b', S25: 'b', S29: 'b', S40: 'b', S41: 'a' },
+  taroknet: { ...DEFAULT_RULES, S14: 'b', S15: 'b', S18: 'b', S25: 'b', S26: 'b', S29: 'b', S31: 'b', S40: 'b', S41: 'a' },
 }
 
 export const PRESET_LABELS: Record<PresetName | 'custom', string> = {
@@ -48,8 +49,8 @@ export const PRESET_LABELS: Record<PresetName | 'custom', string> = {
   custom: 'Po meri',
 }
 
-/** The scoring toggles (D47): a network covers them by `trained_rules` (reading 15). */
-export const SCORING: EngineToggle[] = ['S15', 'S22', 'S25', 'S26', 'S28', 'S29', 'S31', 'S32', 'S33']
+/** The scoring toggles (D47; S41 of spec 041): a network covers them by `trained_rules` (reading 15). */
+export const SCORING: EngineToggle[] = ['S15', 'S22', 'S25', 'S26', 'S28', 'S29', 'S31', 'S32', 'S33', 'S41']
 
 export interface Option {
   letter: string
@@ -130,6 +131,7 @@ export const GROUPS: RuleGroup[] = [
     title: 'Napovedi in kontra',
     rows: [
       t0('S15', 'Kralj ultimo', 'Bonus za zadnji štih s klicanim kraljem.', [o('a', '10 / 20'), o('b', '10 / 20, igralec 25 / 50')]),
+      t0('S41', 'Kdo zapiše pagat ultimo', 'Kdo zapiše točke za pagat ultimo, dobljen ali izgubljen, tihi ali napovedan.', [o('a', 'vsa stran'), o('b', 'samo, kdor ga je igral')]),
       later('S16', 'Izgubljen tihi pagat ultimo', 'Kdo plača, ko pagat pade v zadnjem štihu brez napovedi.', [o('a', 'vsa stran, 25'), o('b', 'samo imetnik pagata'), o('c', 'šteje samo kot izguba')], 'a'),
       later('S17', 'Bonusi v solo brez', 'Ali v solo brez štejejo trula, kralji in ultimo.', [o('a', 'ne'), o('b', 'da')], 'a'),
       t0('S18', 'Stopnje kontre', 'Kako daleč gre podvajanje.', [o('a', 'štiri, do ×16'), o('b', 'dve, do ×4')]),
@@ -203,7 +205,19 @@ export function rulesText(values: RuleValues): string {
   return ENGINE_TOGGLES.map((id) => `${id}=${values[id]}`).join(',')
 }
 
-/** Values read back from storage: an unknown toggle or letter falls back to the Default. */
+/**
+ * The choice of SC-07 read back from storage. One from before S41 takes the
+ * value of the preset it was, so that preset keeps its name; a set of the
+ * user's own takes the Default's.
+ */
+export function storedChoice(stored: unknown): RuleValues {
+  const values = cleanValues(stored)
+  if (stored && typeof stored === 'object' && 'S41' in stored) return values
+  const was = PRESET_NAMES.find((p) => ENGINE_TOGGLES.every((id) => id === 'S41' || PRESETS[p][id] === values[id]))
+  return { ...values, S41: PRESETS[was ?? 'default'].S41 }
+}
+
+/** Values read back: an unknown toggle or letter falls back to the Default. */
 export function cleanValues(stored: unknown): RuleValues {
   const out = { ...DEFAULT_RULES }
   if (!stored || typeof stored !== 'object') return out
@@ -215,13 +229,26 @@ export function cleanValues(stored: unknown): RuleValues {
   return out
 }
 
-/** The letters of a text form `S6=b,S14=a,…`; empty or unreadable is the Default. */
+/**
+ * The letters of a session's text form `S6=b,S14=a,…`. A text without S41,
+ * and the empty one of an older session, is from before that switch: the
+ * side wrote pagat ultimo (spec 041, criterion 5).
+ */
 export function valuesOfText(text: string): RuleValues {
   const pairs = text
     .split(',')
     .map((p) => p.split('='))
     .filter((p) => p.length === 2)
-  return cleanValues(Object.fromEntries(pairs.map(([k, v]) => [k.trim(), v.trim()])))
+  return cleanValues({ S41: 'a', ...Object.fromEntries(pairs.map(([k, v]) => [k.trim(), v.trim()])) })
+}
+
+/**
+ * The value the app plays for a later toggle. S16, who pays a lost silent
+ * pagat ultimo, follows S41 (spec 041): its player, or the whole side.
+ */
+export function playedValue(row: ToggleRow, values: RuleValues): string {
+  if (row.id === 'S16') return values.S41
+  return row.plays ?? 'a'
 }
 
 /** Why a toggle cannot be changed now (D48), or null. */
@@ -236,10 +263,10 @@ export interface ModelRules {
   measured: Record<string, string>
 }
 
-/** A model whose file holds no lists: the Default only. */
+/** A model whose file holds no lists: the Default of that time, with the side's pagat ultimo (S41 a). */
 export const DEFAULT_MODEL_RULES: ModelRules = {
-  trained: { ...DEFAULT_RULES },
-  measured: { ...DEFAULT_RULES },
+  trained: { ...DEFAULT_RULES, S41: 'a' },
+  measured: { ...DEFAULT_RULES, S41: 'a' },
 }
 
 /**

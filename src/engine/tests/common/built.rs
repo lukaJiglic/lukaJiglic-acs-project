@@ -11,7 +11,8 @@ use tarok_engine::Contract::{SoloEna, SoloTri};
 use tarok_engine::{Action, Card, Contract, Deal, Game, Phase, Rank, Score, Seat, Suit};
 
 use super::flow::{
-    A, act, deal_with, declare, exchange_back, finish, game, play_scripted, whole_deal,
+    A, act, deal_with, declare, exchange_back, finish, game, game_before_s41, play_scripted,
+    whole_deal,
 };
 use super::{SUITS, court, kralj, pip, tarok};
 
@@ -68,8 +69,12 @@ pub fn karo_talon() -> [Card; 6] {
 /// A declares `contract`, calls `call` if the contract asks for a king,
 /// takes the first packet and puts the same cards down again. A's hand in
 /// the play is the hand as dealt.
+///
+/// The rules are the Default of specs 005 and 009, in which the side
+/// writes pagat ultimo (S41 a). The player's rule (S41 b, spec 041) has its
+/// own cases in `pagat_ultimo_player.rs`.
 pub fn a_declares(deal: &Deal, contract: Contract, call: Option<Suit>) -> Game {
-    let mut game = game(deal);
+    let mut game = game_before_s41(deal);
     declare(&mut game, A, contract);
     if game.phase() == Phase::KingCall {
         act(

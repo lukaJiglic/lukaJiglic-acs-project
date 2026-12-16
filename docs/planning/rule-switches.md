@@ -84,6 +84,7 @@ Columns: ID, name, options (default first), affects, agent, tier, sources, playe
 | S28 | Klop "full" threshold (#46) | (a) more than 35 points: -70; (b) 35 or more: -70 | scoring | scoring | T0 | a: PAG. b: TZS10, TN, LUS | When a klop player is "full". |
 | S29 | Mondfang size (#52) | (a) -20; (b) -21 | scoring | scoring | T0 | a: PAG 4p. b: TZS10, TN, ST, LUS, PAG 3p | Penalty for losing the mond to the škis. |
 | S30 | Mond captured by own partner (#53) | (a) the holder pays; (b) both partners pay | scoring | scoring | T1 | a: PAG (holder pays, no exception). b: TN | Who pays when the partner's škis takes the mond. |
+| S41 | Who writes pagat ultimo (added 2026-12-16, D323, D330) | (a) the pagat's side, as every other bonus; (b) only the player: the announcer, or who played the pagat to the last trick. An opponent writes it too | scoring | scoring | T0 | a: as S16 a (PAG, TZS10, SLW). b: the user's table, no source | Who writes pagat ultimo, made or lost, silent or announced. **Default b** (engine 0.7.0, spec 041); the presets pagat.com, majority and Tarok.net keep a. It covers S16 for the holder: under b the holder alone pays a lost silent one. Not a network input. |
 | S31 | Solo brez difference (#16) | (a) 80 flat; (b) 80 plus difference | scoring | scoring | T0 | a: PAG. b: TN; TZS10 does not exclude it | Whether solo brez scores card points above 35. |
 
 ### Session and radelci
@@ -104,7 +105,7 @@ Columns: ID, name, options (default first), affects, agent, tier, sources, playe
 | S38 | 3-player tri / dve / ena values (#17) | (a) 10 / 20 / 30; (b) 10 / 30 / 50 | scoring | scoring | T2 | a: TZS10, PAG, LUS. b: TN | Base values of the talon games. |
 | S39 | Klop: pagat on mond and škis (#28) | (a) off; (b) if mond and škis are in the trick, the third player must play the pagat if he holds it | play | yes (mask) | T2 | a: PAG, TN. b: TZS10 | Forced pagat in klop when both big taroks are down. |
 
-Totals: 39 toggles. T0: 12 (S6, S14, S15, S18, S22, S25, S26, S28, S29, S31, S32, S33). T1: 13 (S1, S3, S4, S7, S8, S11, S12, S16, S20, S24, S30, S34, S35). T2: 14 (S2, S5, S9, S10, S13, S17, S19, S21, S23, S27, S36, S37, S38, S39). S40 (added 2026-11-12, D131) is not in these totals until its tier is decided (C14).
+Totals: 39 toggles. T0: 12 (S6, S14, S15, S18, S22, S25, S26, S28, S29, S31, S32, S33). T1: 13 (S1, S3, S4, S7, S8, S11, S12, S16, S20, S24, S30, S34, S35). T2: 14 (S2, S5, S9, S10, S13, S17, S19, S21, S23, S27, S36, S37, S38, S39). S40 (added 2026-11-12, D131) is not in these totals until its tier is decided (C14). S41 (added 2026-12-16) is not in them either.
 
 ---
 
@@ -254,6 +255,7 @@ Preset "Default" = the user's table. The first model trains on it. Changes to th
 | S29 | a, −20 | |
 | S33 | a, only on a win | |
 | S40 | a, the pagat wins only if it falls last | User's table (D131, 2026-11-12). No source; the sources say "in any order". |
+| S41 | b, only its player | User's table (D323, 2026-12-16). No source. |
 | S34 | **new option (d): −70 each** | User's table. No source. Added to the option list. |
 | S35 | c, open-ended | Unused radelci settle when the session is closed in the app (Claude's reading; see D44). |
 

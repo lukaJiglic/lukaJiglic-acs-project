@@ -98,9 +98,12 @@ export function announcements(review: DealReview): Announcement[] {
     if (seat === null) return
     const ownerIsDeclarers = side.has(seat)
     const pile = new Set(ownerIsDeclarers ? review.declarerPile : review.opponentsPile)
-    // The declarer's side writes the bonus: plus is a win for that side.
-    const part = r.parts[r.declarer!][2 + bonus]
-    const outcome: Outcome = part === 0 ? 'void' : part > 0 === ownerIsDeclarers ? 'made' : 'failed'
+    // The announcer writes plus when the bonus was made: as one of the
+    // declarer's side, or alone for pagat ultimo (S41 b, spec 041). Where an
+    // opponent writes nothing, the declarer writes the opposite.
+    const own = r.parts[seat][2 + bonus]
+    const part = own !== 0 || ownerIsDeclarers ? own : -r.parts[r.declarer!][2 + bonus]
+    const outcome: Outcome = part === 0 ? 'void' : part > 0 ? 'made' : 'failed'
     let fact: Fact
     if (bonus === 0) fact = { kind: 'held', n: TRULA.filter((c) => pile.has(c)).length, of: 3 }
     else if (bonus === 1) fact = { kind: 'held', n: KINGS.filter((c) => pile.has(c)).length, of: 4 }

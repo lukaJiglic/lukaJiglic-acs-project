@@ -221,6 +221,10 @@ fn failed(game: &Game, bonus: Bonus) -> bool {
     ) else {
         return false;
     };
+    // Pagat ultimo is its announcer's own entry (S41 b, spec 041).
+    if bonus == Bonus::PagatUltimo {
+        return written(&score, announcer, bonus) < 0;
+    }
     let w = written(&score, declarer, bonus);
     if game.full().on_declarer_side(announcer) {
         w < 0
@@ -324,7 +328,13 @@ fn c09_over_3000_deals_only_announcers_of_failed_claims_pay() {
                 for (b, &bonus) in BONUSES.iter().enumerate() {
                     if failed(&game, bonus) {
                         let announcer = game.public().announced(bonus).unwrap();
-                        want[announcer.index()][b] = -written(&score, declarer, bonus).abs();
+                        // Pagat ultimo is written by its announcer alone
+                        // (S41 b, spec 041), the others by the side.
+                        let writer = match bonus {
+                            Bonus::PagatUltimo => announcer,
+                            _ => declarer,
+                        };
+                        want[announcer.index()][b] = -written(&score, writer, bonus).abs();
                         paid += 1;
                     }
                 }

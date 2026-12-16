@@ -15,8 +15,8 @@
 //! The tests compare it with `Game::score` on random deals.
 
 use tarok_engine::rules::{
-    KlopFull, MondInTrula, MondfangValue, PartnerShare, RadelcCancel, RadelcTriggers, Rounding,
-    SoloBrez, TrulaTrick,
+    KlopFull, MondInTrula, MondfangValue, PagatUltimoWriter, PartnerShare, RadelcCancel,
+    RadelcTriggers, Rounding, SoloBrez, TrulaTrick,
 };
 use tarok_engine::{Card, CardSet, Contract, Game, Rules, Seat, Target, points};
 
@@ -371,7 +371,15 @@ fn normal(game: &Game, start: [u8; 4]) -> SecondC {
         && let Some(p) = partner.map(|p| p.index())
         && p != d
     {
-        let whole: i32 = parts[d][..7].iter().sum();
+        // S41 b: pagat ultimo is its player's own and is not shared, so it
+        // is taken out of what is halved (spec 041, reading 8).
+        let own_pagat = public.rules().pagat_writer == PagatUltimoWriter::Player;
+        let mut shared = parts[d];
+        if own_pagat {
+            shared[5] = 0;
+        }
+        let partners_own = parts[p][5];
+        let whole: i32 = shared[..7].iter().sum();
         let half = if whole >= 0 {
             (whole + 1) / 2
         } else {
@@ -379,11 +387,14 @@ fn normal(game: &Game, start: [u8; 4]) -> SecondC {
         };
         let mut split = [0; 7];
         for i in 0..7 {
-            split[i] = parts[d][i] / 2;
+            split[i] = shared[i] / 2;
         }
         let rest = half - split.iter().sum::<i32>();
-        if let Some(i) = (0..7).find(|&i| parts[d][i] != 0) {
+        if let Some(i) = (0..7).find(|&i| shared[i] != 0) {
             split[i] += rest;
+        }
+        if own_pagat {
+            split[5] = partners_own;
         }
         parts[p][..7].copy_from_slice(&split);
     }

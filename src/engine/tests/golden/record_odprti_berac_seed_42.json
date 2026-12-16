@@ -1,12 +1,12 @@
 {
   "record_version": 2,
   "encoding_version": 1,
-  "engine_version": "0.6.0",
+  "engine_version": "0.7.0",
   "seed": "42",
   "dealer": 3,
   "radelci": [0,0,0,0],
   "preset": "custom",
-  "toggles": {"S14":"a","S15":"a","S18":"a","S22":"a","S25":"a","S26":"a","S28":"b","S29":"a","S31":"a","S32":"a","S33":"a","S40":"a","S6":"a"},
+  "toggles": {"S14":"a","S15":"a","S18":"a","S22":"a","S25":"a","S26":"a","S28":"b","S29":"a","S31":"a","S32":"a","S33":"a","S40":"a","S41":"b","S6":"a"},
   "decisions": [
     {"seat":1,"legal":[0,3,4,5,6,7,8,9,10,12],"chosen":10},
     {"seat":2,"legal":[0,12],"chosen":0},

@@ -480,10 +480,7 @@ impl Session {
         if self.ended.is_some() {
             return Err(SessionError::Ended);
         }
-        self.table
-            .explain(model)
-            .map(|_| ())
-            .map_err(SessionError::Table)
+        self.table.warm(model).map_err(SessionError::Table)
     }
 
     /// What `model` says about the user's intended action, or a whole
@@ -608,9 +605,10 @@ impl Session {
     }
 
     pub fn snapshot(&self) -> Snapshot {
-        // Under the Default the format is that of before spec 036, so an
-        // older app still reads the session.
-        let default = self.rules == Rules::DEFAULT;
+        // A snapshot without rules holds the Default of before spec 036:
+        // the side writes pagat ultimo (S41 a). Every other rule set, the
+        // Default of today included, is named.
+        let default = self.rules == Rules::DEFAULT.before_s41();
         Snapshot {
             snapshot_version: match (self.model.is_some(), default) {
                 (true, true) => SNAPSHOT_VERSION_NET,
@@ -662,16 +660,15 @@ impl Session {
             Level::from_name(&s.level).ok_or_else(|| SessionError::Snapshot("level".into()))?;
         let net = level == Level::Net;
         // The rules: held by versions 4 and 5 only; the others are the
-        // Default.
+        // Default as it was before S41 (spec 041, criterion 5).
         let with_rules = matches!(
             s.snapshot_version,
             SNAPSHOT_VERSION_RULES | SNAPSHOT_VERSION_NET_RULES
         );
         let rules = match (&s.rules, with_rules) {
-            (None, false) => Rules::DEFAULT,
-            (Some(text), true) => {
-                Rules::parse(text).map_err(|e| SessionError::Snapshot(format!("rules: {e}")))?
-            }
+            (None, false) => Rules::DEFAULT.before_s41(),
+            (Some(text), true) => Rules::parse_stored(text)
+                .map_err(|e| SessionError::Snapshot(format!("rules: {e}")))?,
             _ => {
                 return Err(SessionError::Snapshot(format!(
                     "snapshot version {} and rules {:?}",

@@ -90,6 +90,8 @@ fn each_toggle_changes_exactly_its_slots() {
             let rules = Rules::DEFAULT.with(id, letter).unwrap();
             let expected: Vec<(usize, f32)> = match slot_of(id, letter) {
                 Some(slot) => vec![(slot_of(id, default).unwrap(), 0.0), (slot, 1.0)],
+                // S41 has no input of its own (spec 041, criterion 8).
+                None if id == "S41" => Vec::new(),
                 None => {
                     let (_, slot) = G2.iter().find(|(name, _)| *name == id).unwrap();
                     vec![(*slot, 1.0)]

@@ -64,7 +64,7 @@ describe('the screen follows the engine', () => {
     const ids = GROUPS.flatMap((g) => g.rows.map((r) => r.id))
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ['S36', 'S37', 'S38', 'S39', 'S7']) expect(ids).not.toContain(id)
-    const expected = [...Array.from({ length: 35 }, (_, i) => `S${i + 1}`).filter((id) => id !== 'S7'), 'S40']
+    const expected = [...Array.from({ length: 35 }, (_, i) => `S${i + 1}`).filter((id) => id !== 'S7'), 'S40', 'S41']
     expect([...ids].sort()).toEqual([...expected].sort())
     expect(GROUPS.map((g) => g.id)).toEqual(['dealing', 'bidding', 'talon', 'announcements', 'play', 'scoring', 'session'])
   })
@@ -133,7 +133,8 @@ describe('criterion 22: the D98 note, read from the model', () => {
     const lists = JSON.parse(net.rules()) as ModelRules
     net.free()
     expect(lists).toEqual(DEFAULT_MODEL_RULES)
-    expect(untrained(PRESETS.default, lists)).toEqual([])
+    // Trained before spec 041: pagat ultimo was the side's, not the player's.
+    expect(untrained(PRESETS.default, lists)).toEqual(['S41'])
     // pagat.com: S28 a is a scoring value not trained, S40 b a play value
     // and S6 a the switch, both not measured.
     expect(untrained(PRESETS.pagat, lists)).toEqual(['S6', 'S28', 'S40'])
@@ -141,7 +142,7 @@ describe('criterion 22: the D98 note, read from the model', () => {
 
   it('a model trained on a value has no note for it', () => {
     const lists: ModelRules = {
-      trained: { ...DEFAULT_RULES, S28: 'ab' },
+      trained: { ...DEFAULT_RULES, S28: 'ab', S41: 'ab' },
       measured: { ...DEFAULT_RULES, S6: 'ab', S40: 'ab' },
     }
     expect(untrained(PRESETS.pagat, lists)).toEqual([])
@@ -198,7 +199,9 @@ describe('criterion 22: the screen', () => {
     useRulesStore().setPreset('default')
     game.model = { state: 'ready', name: 'tarok-c1', rules: DEFAULT_MODEL_RULES }
     const w = mount(RulesView)
-    expect(w.findAll('[data-test=untrained]').length).toBe(0)
+    // The Default's pagat ultimo (S41 b, spec 041) came after tarok-c1.
+    expect(w.findAll('[data-test=untrained]').length).toBe(1)
+    expect(w.find('[data-test=row-S41] [data-test=untrained]').exists()).toBe(true)
     await w.find('[data-test=preset-pagat]').trigger('click')
     const notes = w.findAll('[data-test=untrained]')
     expect(notes.length).toBe(3)
@@ -260,9 +263,39 @@ describe('presetOf and rulesText', () => {
   it('names a preset or "custom", and writes every toggle', () => {
     expect(presetOf({ ...DEFAULT_RULES })).toBe('default')
     expect(presetOf({ ...DEFAULT_RULES, S25: 'b' })).toBe('custom')
-    expect(rulesText(DEFAULT_RULES)).toBe('S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a')
+    expect(rulesText(DEFAULT_RULES)).toBe('S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=b')
     for (const name of PRESET_NAMES) expect(valuesOfText(rulesText(PRESETS[name]))).toEqual(PRESETS[name])
-    expect(valuesOfText('')).toEqual(DEFAULT_RULES)
+    // A session from before S41 keeps the side's pagat ultimo (spec 041,
+    // criterion 5): an empty text and one without the switch.
+    expect(valuesOfText('')).toEqual({ ...DEFAULT_RULES, S41: 'a' })
+    expect(valuesOfText(rulesText(PRESETS.pagat).replace(',S41=a', ''))).toEqual(PRESETS.pagat)
+    expect(valuesOfText(rulesText(DEFAULT_RULES).replace(',S41=b', ''))).toEqual({ ...DEFAULT_RULES, S41: 'a' })
+  })
+})
+
+describe('spec 041: who writes pagat ultimo', () => {
+  it('a choice stored before S41 keeps its preset; a set of the user’s own takes the Default’s rule', () => {
+    const before = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([id]) => id !== 'S41'))
+    for (const name of PRESET_NAMES) {
+      localStorage.setItem(RULES_KEY, JSON.stringify(before(PRESETS[name])))
+      setActivePinia(createPinia())
+      expect(useRulesStore().preset).toBe(name)
+    }
+    localStorage.setItem(RULES_KEY, JSON.stringify(before({ ...DEFAULT_RULES, S25: 'b' })))
+    setActivePinia(createPinia())
+    expect(useRulesStore().values).toEqual({ ...DEFAULT_RULES, S25: 'b' })
+  })
+
+  it('the screen says who writes it, and the row of S16 follows', async () => {
+    const w = mount(RulesView)
+    const row = w.find('[data-test=row-S41]')
+    expect(row.text()).toContain('pagat ultimo')
+    expect(w.find('[data-test=opt-S41-b]').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-test=opt-S41-b]').text()).toBe('samo, kdor ga je igral')
+    expect(w.find('[data-test=row-S16]').text()).toContain('V aplikaciji velja: samo imetnik pagata.')
+    await w.find('[data-test=opt-S41-a]').trigger('click')
+    expect(useRulesStore().values.S41).toBe('a')
+    expect(w.find('[data-test=row-S16]').text()).toContain('V aplikaciji velja: vsa stran')
   })
 })
 

@@ -75,7 +75,7 @@ def test_c13_finished_rules_name_the_rules_of_each_ended_deal():
         before = [env.rules(t) for t in range(16)]
         env.run_random(1, step)
         finished = env.finished_rules
-        assert finished.shape == (16, 13)
+        assert finished.shape == (16, len(columns))
         ended = env.finished_contracts >= 0
         assert ((finished[:, 0] >= 0) == ended).all()
         for t in np.flatnonzero(ended):
@@ -320,7 +320,7 @@ def test_c14_the_counts_take_the_trained_seats_of_each_ended_deal():
     rules of the deal that ended, only the trained seats, and the reward of the Default deal only."""
     trainer = train.Trainer(ci_cfg(HALF), CPU)
     try:
-        trainer.env = FixedRules([codes_of("default"), codes_of("S25=b,S40=b"), [-1] * 13])
+        trainer.env = FixedRules([codes_of("default"), codes_of("S25=b,S40=b"), [-1] * len(tarok_env.RULE_TOGGLES)])
         trainer.frozen[:] = False
         trainer.rule[:] = False
         trainer.frozen[0, 1] = True  # deal 0: three trained seats
@@ -355,20 +355,25 @@ def test_c15_the_python_lists_match_the_engine():
             tarok_env.rules_text(f"{toggle}={chr(ord(R.RULE_LETTERS[toggle][-1]) + 1)}")
 
 
-def test_c15_released_models_hold_the_default_only():
+def test_c15_released_models_hold_the_default_of_before_s41_only():
     from tarok_train import weights as W
 
     for name in ("tarok-c1", "tarok-c2"):
         _, meta = W.read(MODELS / name / "model.safetensors")
         trained, measured = R.model_rules(meta)
-        assert trained == R.default_rules(), name
-        assert measured == R.default_rules(), name
+        assert trained == {**R.default_rules(), "S41": ["a"]}, name
+        assert measured == {**R.default_rules(), "S41": ["a"]}, name
 
 
 def test_c15_the_text_form_round_trips_and_refuses_bad_items():
     values = R.trained_rules(HALF)
     assert values["S32"] == ["a", "b", "c"] and values["S14"] == ["a", "b"] and values["S6"] == ["b"]
     assert R.from_text(R.to_text(values)) == values
+    # Spec 041: a list without S41 is from before engine 0.7.0, where the side wrote pagat ultimo.
+    assert values["S41"] == ["b"]
+    assert R.from_text(R.to_text(values).replace(",S41=b", "")) == {**values, "S41": ["a"]}
+    old = {toggle: letters for toggle, letters in values.items() if toggle != "S41"}
+    assert R.model_rules({R.TRAINED_KEY: old}) == ({**values, "S41": ["a"]}, R.rules_before_s41())
     assert R.trained_rules({"default_share": 0.5, "play_share": 0.0, "toggles": ["S14", "S25"]})["S14"] == ["a"]
     assert R.trained_rules({"default_share": 1.0, "play_share": 0.5, "toggles": ["S25"]}) == R.default_rules()
     for bad in ("S99=a", "S25=z", "S25", R.to_text(values).replace("S6=b,", "")):
@@ -401,7 +406,7 @@ def test_c15_a_checkpoint_holds_both_lists(tmp_path):
         tuned.close()
     # A checkpoint from before spec 036 has neither list: the Default.
     del data["trained_rules"], data["measured_rules"]
-    assert R.model_rules(data) == (R.default_rules(), R.default_rules())
+    assert R.model_rules(data) == (R.rules_before_s41(), R.rules_before_s41())
 
 
 # ---- criterion 16: the rule inputs of a checkpoint ----

@@ -170,6 +170,17 @@ toggle! {
     }
 }
 
+toggle! {
+    /// S41: who writes pagat ultimo.
+    PagatUltimoWriter, "S41" {
+        /// a: the declarer's side, also against an opponent's pagat.
+        Side = "a",
+        /// b: only the seat that announced it or, unannounced, played the
+        /// pagat to the last trick (spec 041, D323, D330).
+        Player = "b",
+    }
+}
+
 impl KontraLevels {
     /// The highest level a target may reach: 4 (mort) or 2 (re).
     pub const fn max_level(self) -> u8 {
@@ -231,6 +242,7 @@ pub struct Rules {
     pub radelc_triggers: RadelcTriggers,
     pub radelc_cancel: RadelcCancel,
     pub trula_trick: TrulaTrick,
+    pub pagat_writer: PagatUltimoWriter,
 }
 
 impl Default for Rules {
@@ -281,10 +293,11 @@ impl Rules {
         radelc_triggers: RadelcTriggers::KlopHighValat,
         radelc_cancel: RadelcCancel::OnWin,
         trula_trick: TrulaTrick::PagatLast,
+        pagat_writer: PagatUltimoWriter::Player,
     };
 
     /// The toggle ids, in the order the text form prints them.
-    pub const TOGGLES: [&'static str; 13] = [
+    pub const TOGGLES: [&'static str; 14] = [
         "S6",
         TarokDiscard::ID,
         KraljUltimo::ID,
@@ -298,6 +311,7 @@ impl Rules {
         RadelcTriggers::ID,
         RadelcCancel::ID,
         TrulaTrick::ID,
+        PagatUltimoWriter::ID,
     ];
 
     /// The preset names, as records and the `--rules` flag spell them.
@@ -313,6 +327,7 @@ impl Rules {
                 extra_contracts: true,
                 klop_full: KlopFull::MoreThan35,
                 trula_trick: TrulaTrick::AnyOrder,
+                pagat_writer: PagatUltimoWriter::Side,
                 ..d
             },
             "majority" => Rules {
@@ -321,6 +336,7 @@ impl Rules {
                 rounding: Rounding::Exact,
                 mondfang: MondfangValue::TwentyOne,
                 trula_trick: TrulaTrick::AnyOrder,
+                pagat_writer: PagatUltimoWriter::Side,
                 ..d
             },
             "taroknet" => Rules {
@@ -332,6 +348,7 @@ impl Rules {
                 mondfang: MondfangValue::TwentyOne,
                 solo_brez: SoloBrez::PlusDifference,
                 trula_trick: TrulaTrick::AnyOrder,
+                pagat_writer: PagatUltimoWriter::Side,
                 ..d
             },
             _ => return None,
@@ -362,6 +379,7 @@ impl Rules {
             RadelcTriggers::ID => RadelcTriggers::LETTERS,
             RadelcCancel::ID => RadelcCancel::LETTERS,
             TrulaTrick::ID => TrulaTrick::LETTERS,
+            PagatUltimoWriter::ID => PagatUltimoWriter::LETTERS,
             _ => return None,
         })
     }
@@ -388,6 +406,7 @@ impl Rules {
             RadelcTriggers::ID => self.radelc_triggers.letter(),
             RadelcCancel::ID => self.radelc_cancel.letter(),
             TrulaTrick::ID => self.trula_trick.letter(),
+            PagatUltimoWriter::ID => self.pagat_writer.letter(),
             _ => return None,
         })
     }
@@ -487,6 +506,12 @@ impl Rules {
                 id,
                 letter,
             )?,
+            PagatUltimoWriter::ID => set(
+                &mut self.pagat_writer,
+                PagatUltimoWriter::from_letter(letter),
+                id,
+                letter,
+            )?,
             _ => return Err(RulesError::UnknownToggle(id.to_string())),
         }
         Ok(self)
@@ -524,6 +549,28 @@ impl Rules {
             seen.push(id);
         }
         Ok(rules)
+    }
+
+    /// Reads a stored text form: the rules a game was played with. As
+    /// [`Rules::parse`], but a text without S41 is from before engine
+    /// 0.7.0, when the side wrote pagat ultimo, and keeps that rule (spec
+    /// 041, criterion 5).
+    pub fn parse_stored(text: &str) -> Result<Rules, RulesError> {
+        let rules = Rules::parse(text)?;
+        if text
+            .split(',')
+            .any(|item| item.trim().starts_with(PagatUltimoWriter::ID))
+        {
+            return Ok(rules);
+        }
+        Ok(rules.before_s41())
+    }
+
+    /// These rules as they were before S41 existed: the side writes pagat
+    /// ultimo.
+    pub const fn before_s41(mut self) -> Rules {
+        self.pagat_writer = PagatUltimoWriter::Side;
+        self
     }
 
     /// May this contract be bid, or named in the contract choice? The ten

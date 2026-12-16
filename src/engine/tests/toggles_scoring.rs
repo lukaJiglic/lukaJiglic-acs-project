@@ -353,6 +353,12 @@ fn half(x: i32) -> i32 {
     if x >= 0 { (x + 1) / 2 } else { -((-x + 1) / 2) }
 }
 
+/// What the partner shares: the entry without the mondfang and, as each
+/// player writes its own (S41 b, spec 041), without pagat ultimo.
+fn shared(p: &ScoreParts) -> i32 {
+    p.entry() - p.mondfang - p.pagat_ultimo
+}
+
 fn s26_case(radelci: [u8; 4], odd: bool) {
     for (seed, game, d) in matching(radelci, |_, game, score| {
         let Some(partner) = game.full().partner() else {
@@ -362,16 +368,17 @@ fn s26_case(radelci: [u8; 4], odd: bool) {
         let p = score.parts(decl);
         partner != decl
             && (radelci == ZERO || radelci[decl.index()] > 0)
-            && ((p.entry() - p.mondfang) % 2 != 0) == odd
+            && (shared(p) % 2 != 0) == odd
     }) {
         let decl = declarer(&game);
         let partner = game.full().partner().expect("a partner");
         let r = under(&game, seed, radelci, S26_B);
-        let side = d.parts(decl).entry() - d.parts(decl).mondfang;
+        let side = shared(d.parts(decl));
         for seat in Seat::ALL {
             let (a, b) = (r.parts(seat), d.parts(seat));
             if seat == partner {
-                assert_eq!(a.entry() - a.mondfang, half(side), "seed {seed}");
+                assert_eq!(shared(a), half(side), "seed {seed}");
+                assert_eq!(a.pagat_ultimo, b.pagat_ultimo);
                 assert_eq!(a.mondfang, b.mondfang);
                 assert_eq!(a.radelc, b.radelc);
                 assert_eq!(a.failed_claims, b.failed_claims);

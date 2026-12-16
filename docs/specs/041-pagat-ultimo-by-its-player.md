@@ -1,6 +1,6 @@
 # 041 — Pagat ultimo is written by its player only
 
-Status: **approved** 2026-12-16 (D330); in execution.
+Status: **approved** 2026-12-16 (D330); built. Open: the user confirms P7 (a stored rule set of their own takes the new rule).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -37,6 +37,26 @@ The score sheet of the Default rules follows the user's table: pagat ultimo is w
 7. The rule text in the app says who writes it.
 8. The reward parts of a seat still add up to its entry, and the encoding's input does not change.
 9. All suites, a separate review and a green CI.
+
+## Results (2026-12-16)
+
+| Criterion | Result |
+|---|---|
+| 1 | 13 cases written by hand before the code, `src/engine/tests/pagat_ultimo_player.rs`. Each names all four entries. |
+| 2 | In the same file. The failed-claim penalty of training stays with the announcer and costs the amount they wrote. |
+| 3 | The second scorer agrees on 10,000 random deals under each value. They hold 590 announced and 23 silent pagat ultimos, so the hand-written cases carry the silent one. |
+| 4 | The recorded game of engine 0.6.0 is kept (`record_seed_42_engine_060.json`) and scores the same. |
+| 5 | The Default is S41 b. A record or a session of before reads as the side's rule. The chosen rules of the app: pagat.com, Majority and Tarok.net stay as they are; the Default and a set of the user's own take the new rule (P7). Native and store tests, with three more deals played under it. |
+| 6 | Six cases on the result sheet: declarer, partner and opponent, won and lost. The line stands with its player only. The review asked the declarer's line whether an opponent's bonus was made; it now asks the announcer's. The adviser and the session table show the engine's entries. |
+| 7 | "Pravila igre" has the row "Kdo zapiše pagat ultimo". The row of S16 follows it. |
+| 8 | The reward parts add up to the entry in all 10,000 deals; the input did not change. |
+
+Engine version 0.7.0. The switch is S41: a is the side, b the player.
+
+What changes outside the score sheet:
+
+- Every model so far was trained on S41 a, so the app shows "agent ni učen s tem pravilom" at that row.
+- The two arena files that a Python test reads were written again on 0.7.0 (`-e070`). Of 1,000 deals 83 and 149 differ.
 
 ## Limits
 

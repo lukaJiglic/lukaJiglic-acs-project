@@ -5,7 +5,6 @@ import { useStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
 import {
-  cleanValues,
   DEFAULT_RULES,
   greyedBy,
   PRESET_LABELS,
@@ -13,6 +12,7 @@ import {
   presetOf,
   ROWS,
   rulesText,
+  storedChoice,
   type EngineToggle,
   type PresetName,
   type RuleValues,
@@ -22,7 +22,7 @@ export const RULES_KEY = 'tarok.rules'
 
 export const useRulesStore = defineStore('rules', () => {
   const stored = useStorage<RuleValues>(RULES_KEY, { ...DEFAULT_RULES }, localStorage, { flush: 'sync' })
-  const values = computed<RuleValues>(() => cleanValues(stored.value))
+  const values = computed<RuleValues>(() => storedChoice(stored.value))
   const preset = computed(() => presetOf(values.value))
   const label = computed(() => PRESET_LABELS[preset.value])
   const text = computed(() => rulesText(values.value))

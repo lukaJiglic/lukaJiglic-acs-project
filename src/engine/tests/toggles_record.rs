@@ -79,8 +79,42 @@ fn a_version_1_file_reads_as_the_default() {
     assert_eq!(record.toggles.len(), 9);
     // Written by engine 0.5.1: replayed as another engine version (D135).
     let game = record.replay().expect("a version 1 record replays");
-    assert_eq!(game.public().rules(), Rules::DEFAULT);
+    // The Default of that time: the side writes pagat ultimo (spec 041).
+    assert_eq!(game.public().rules(), Rules::DEFAULT.before_s41());
     assert_eq!(game.score().unwrap().entries(), record.entries);
+}
+
+/// Spec 041, criteria 4 and 5: a record of engine 0.6.0 names the preset
+/// "default" and has no S41. It reads with the side's rule and keeps its
+/// entries.
+#[test]
+fn a_record_without_s41_keeps_the_sides_pagat_ultimo() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/record_seed_42_engine_060.json");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let record = Record::from_json(&text).unwrap();
+    assert_eq!(record.preset, "default");
+    assert!(!record.toggles.contains_key("S41"));
+    let game = record.replay().expect("a record of 0.6.0 replays");
+    assert_eq!(game.public().rules(), Rules::DEFAULT.before_s41());
+    assert_eq!(game.score().unwrap().entries(), record.entries);
+
+    // Deals whose entries the rule changes: written under the side's rule
+    // and stripped of S41, they replay to the same entries.
+    let side = Rules::DEFAULT.before_s41();
+    let mut changed = 0;
+    for seed in 0..2_000u64 {
+        let game = seeded_game_c_rules(seed, [0; 4], side);
+        let mut record = Record::of_game(seed, &game).unwrap();
+        record.toggles.remove("S41");
+        record.preset = "default".to_string();
+        record.engine_version = "0.6.0".to_string();
+        let replayed = record.replay().unwrap_or_else(|e| panic!("{seed}: {e}"));
+        assert_eq!(replayed.score(), game.score());
+        let today = seeded_game_c_rules(seed, [0; 4], Rules::DEFAULT);
+        changed += usize::from(today.score() != game.score());
+    }
+    assert!(changed > 20, "the rule changes entries: {changed}");
 }
 
 #[test]

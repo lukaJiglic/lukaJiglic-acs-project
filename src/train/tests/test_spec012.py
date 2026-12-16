@@ -175,11 +175,12 @@ def test_c05_two_thousand_deals_with_the_kind_in_all_four_seats_end_and_stay_leg
 
 
 def arena_files(seed: int, b: str):
-    # The arena's files written on engine 0.6.0 (spec 036). They equal the "-e051" files of
+    # The arena's files written on engine 0.7.0 (spec 041). They differ from the "-e060" files
+    # only in deals with a pagat ultimo; those equal the "-e051" files of
     # spec 032 and the "-e050" files of spec 031 (35 points plus a card wins) in every deal;
     # only the engine version and the record header differ. The files without a suffix are
     # spec 011's, written on 0.4.0; a few deals score differently.
-    stem = f"rule-v0-vs-{b}-{seed}-e060"
+    stem = f"rule-v0-vs-{b}-{seed}-e070"
     summary = json.loads((RESULTS / f"{stem}.json").read_text(encoding="utf-8"))
     deals = json.loads((RESULTS / f"{stem}-deals.json").read_text(encoding="utf-8"))
     import tarok_env
@@ -341,7 +342,9 @@ def test_c14_four_seatings_give_the_file_of_the_code_before_this_spec(tmp_path):
     reference = json.loads(FOUR_SEATINGS_REFERENCE.read_text(encoding="utf-8"))
     now = four_seating_run(tmp_path)
     for result in (reference, now):
-        result.pop("engine_sources")
+        # The labels of the engine, not the numbers: the reference was written on 0.4.0.
+        for label in ("engine_sources", "engine_version", "checkpoint_engine_version"):
+            result.pop(label)
     assert now == reference
 
 

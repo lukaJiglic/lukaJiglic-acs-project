@@ -17,6 +17,8 @@ Built so far:
 
 - Spec 032 part 2: the failed-claim penalty, in training only (D206, D210). The announcer of a failed trula, kralji, kralj ultimo or pagat ultimo pays the value one declarer-side seat writes for it, kontra and radelc included. No penalty around a valat. `ScoreParts::failed_claims` holds it; `training_entries()` and `Rewards::training_parts` include it; the paper entries and the records do not. `Rewards::paper_reward` is the reward from the paper entries alone, for matches. A training change, no rule change: the crate version went to 0.5.1.
 
+- Spec 041: pagat ultimo is written by its player only (D323, D328, D329; switch S41 b, the Default). An opponent writes their own; the side writes nothing for it. S41 a is the side's rule of before. The crate version went to 0.7.0 with it.
+
 Pinned off (D44): odprti berač and barvni valat. They are built behind one switch, `Rules::extra_contracts`, off by default (spec 010, criteria 46 to 60; D165, D168). With it off their slots stay masked and their features zero.
 
 ## Layout

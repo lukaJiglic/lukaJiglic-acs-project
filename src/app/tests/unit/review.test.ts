@@ -178,6 +178,60 @@ describe('spec 023, criterion 14: the reported kralji case', () => {
   }, 60_000)
 })
 
+/**
+ * A normal contract with pagat ultimo announced by the first seat that may,
+ * the cards at random: the first seed where the announcer is `who` and the
+ * bonus is `won` (spec 041).
+ */
+function pagatCase(who: 'declarer' | 'partner' | 'opponent', won: boolean): DealReview {
+  for (let seed = 0; seed < 40_000; seed++) {
+    let announced = false
+    const r = reviewOf(
+      rawDeal(seed, (phase, _s, legal, pick) => {
+        if (phase === 'bidding' && legal.includes(SLOT.pass) && pick.index(10) < 7) return SLOT.pass
+        if (phase === 'announcements') {
+          if (!announced && legal.includes(SLOT.announce(3))) {
+            announced = true
+            return SLOT.announce(3)
+          }
+          return legal.includes(SLOT.done) ? SLOT.done : legal[0]
+        }
+        return legal[pick.index(legal.length)]
+      }),
+    )
+    const res = r.result
+    const by = res.announced[3]
+    if (by === null || res.contract === null || res.contract > 3 || res.parts[res.declarer!][6] !== 0) continue
+    const role = by === res.declarer ? 'declarer' : by === res.partner ? 'partner' : 'opponent'
+    const side = [res.declarer, res.partner]
+    const last = r.tricks[r.tricks.length - 1]
+    const took = side.includes(last.winner) === side.includes(by)
+    // With the pagat in it: how it is won with another card is the engine's test.
+    if (role === who && took === won && last.cards.includes(0)) return r
+  }
+  throw new Error(`no deal for ${who}, ${won}`)
+}
+
+describe('spec 041, criterion 6: pagat ultimo stands in the row of its player only', () => {
+  for (const who of ['declarer', 'partner', 'opponent'] as const) {
+    for (const won of [true, false]) {
+      it(`${who}, ${won ? 'won' : 'lost'}`, () => {
+        const r = pagatCase(who, won)
+        const by = r.result.announced[3]!
+        const w = mountResult(r)
+        for (let s = 0; s < 4; s++) {
+          const lines = w.find(`[data-test=lines-${s}]`).findAll('[data-test=line]').filter((l) => l.text().includes('pagat ultimo'))
+          expect(lines).toHaveLength(s === by ? 1 : 0)
+          if (s !== by) continue
+          expect(lines[0].text()).toContain(t('result.pagatUltimo.announced', { seat: seat(by) }))
+          expect(lines[0].text()).toContain(signed(won ? 50 : -50))
+        }
+        expect(w.find('[data-test=announcement][data-bonus="3"]').attributes('data-outcome')).toBe(won ? 'made' : 'failed')
+      }, 60_000)
+    }
+  }
+})
+
 describe('spec 023, criteria 4 to 10: the sections on seeded deals', () => {
   const N = 40
   let cache: DealReview[] | null = null
@@ -284,8 +338,9 @@ describe('spec 023, criteria 4 to 10: the sections on seeded deals', () => {
         expect(a.find('[data-test=announcement-by]').text()).toContain(seat(by))
         const kontras = r.events.filter((e) => e.kind === 'kontra' && e.value === b + 1)
         expect(a.findAll('[data-test=announcement-kontra]')).toHaveLength(kontras.length ? 1 : 0)
-        const part = res.parts[res.declarer!][2 + b]
         const owner = side.has(by)
+        // Pagat ultimo stands with its announcer (spec 041), the rest with the declarer.
+        const part = b === 3 && !owner ? -res.parts[by][5] : res.parts[res.declarer!][2 + b] || res.parts[by][2 + b]
         const outcome = a.attributes('data-outcome')
         expect(outcome).toBe(part === 0 ? 'void' : part > 0 === owner ? 'made' : 'failed')
         if (outcome === 'void') return

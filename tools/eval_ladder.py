@@ -71,7 +71,7 @@ def opponents_for(model: Path) -> list[Opponent]:
 # The Default letter of each toggle, in the engine's order (`Rules::TOGGLES`).
 DEFAULT_LETTERS = {"S6": "b", "S14": "a", "S15": "a", "S18": "a", "S22": "a", "S25": "a",
                    "S26": "a", "S28": "b", "S29": "a", "S31": "a", "S32": "a", "S33": "a",
-                   "S40": "a"}
+                   "S40": "a", "S41": "b"}
 PRESETS = ("default", "pagat", "majority", "taroknet")
 
 
