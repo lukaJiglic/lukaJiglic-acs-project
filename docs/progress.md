@@ -29,7 +29,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - The app against the network: 1,374 of 1,374 bot decisions in 30 coached deals are the most likely action of `tarok-c1`.
 - Where a teammate already wins the trick and only the points are left to choose, `tarok-c1` gives less than it could in 58.8% of spots; a random card does so in 56.1% (3,000 deals).
 - The fix on 3,000 fresh deals, one seat with it and three without: `tarok-c1` +2.05 points per deal (+1.65 to +2.46), `tarok-c4` +1.92 (+1.53 to +2.32). More in spec 040.
-**Broken:** `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
+**Broken:** the first push of the day had a red `bots` run: the source scan of spec 011 did not know the new module `stand_in.rs`. Only the new module's tests had been run before it, not the whole crate. The module builds its own deal and plays no seat, so it is excepted like `redraw.rs` and held to the same ban on the full view. Also, `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
 **Next:** Batch 70 (the fix of the agent's cards), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
 
 ## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)

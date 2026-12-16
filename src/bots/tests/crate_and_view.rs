@@ -107,6 +107,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 033, criterion 16: scanned by the next test.
         src.join("redraw.rs"),
         src.join("search.rs"),
+        // Spec 029: builds the adviser's stand-in deal, plays no seat.
+        // Scanned by the next test.
+        src.join("stand_in.rs"),
         // Spec 033, the evaluation suite.
         src.join("eval_tables.rs"),
         src.join("team_play.rs"),
@@ -156,12 +159,17 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
 
 /// Spec 033, criterion 16: the playout bot and the redraw read a game only
 /// through a seat's public and private views. They build and replay their
-/// own redrawn games, but never call the full view of any game.
+/// own redrawn games, but never call the full view of any game. The
+/// adviser's stand-in deal (spec 029) is held to the same ban.
 #[test]
 fn c16_the_playout_bot_never_reads_the_full_view() {
     let src = crate_dir().join("src");
     let mut hits = Vec::new();
-    for file in [src.join("redraw.rs"), src.join("search.rs")] {
+    for file in [
+        src.join("redraw.rs"),
+        src.join("search.rs"),
+        src.join("stand_in.rs"),
+    ] {
         let text = fs::read_to_string(&file).unwrap();
         assert!(text.len() > 1_000, "{}", file.display());
         for (number, line) in text.lines().enumerate() {
