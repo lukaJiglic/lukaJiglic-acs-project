@@ -60,8 +60,8 @@ Tool and model: ...
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 025 | [The explanation panel, layers 1 and 2](025-explanation-panel.md) | built 2026-12-15 (D284, D305); open: the phone check |
 | 026 | [Coached play and review grades](026-coach-and-grades.md) | built 2026-12-15 (D306 to D308); open: criterion 3 on the final agent, the phone check |
-| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | draft 2026-12-15, Batch 67 |
-| 029 | [The adviser: entering a real deal](029-adviser.md) | draft 2026-12-15, Batch 67 |
+| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); after spec 029 |
+| 029 | [The adviser: entering a real deal](029-adviser.md) | approved 2026-12-16 (D314); in execution |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
 | 033 | [The evaluation suite](033-evaluation-suite.md) | approved 2026-12-10 (D255 to D260); redraw, E1, E3, E7, E8 built 2026-12-10; E2 run for `tarok-c2` and `tarok-c1` 2026-12-12 |

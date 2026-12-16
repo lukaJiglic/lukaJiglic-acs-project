@@ -1,6 +1,6 @@
 # 029 — The adviser: entering a real deal
 
-Status: **draft** (2026-12-15, Batch 67). Not approved; nothing is built.
+Status: **approved** 2026-12-16 (D314 to D318). In execution.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -28,7 +28,7 @@ The engine plays a full deal. At a real table the app knows only the learner's 1
 
 **When no deal fits**, an entry contradicts earlier ones, for example a seat that showed no hearts now plays one. The search must tell "no deal fits" from "none found yet": today's redraw gives up after 200 tries and says the same for both.
 
-## Readings (Claude's, to be confirmed)
+## Readings (Claude's, confirmed with D314)
 
 1. The learner is one seat for the whole deal, at the bottom, as in Play.
 2. The stand-in deal is never shown and never stored as if it were true. The record marks it.
@@ -83,7 +83,7 @@ The engine plays a full deal. At a real table the app knows only the learner's 1
 17. `docs/manual-tests/029-adviser.md`: one real deal with cards, timed. At most 6 minutes of entry (G16).
 18. All suites, the repo checks, a separate review pass, CI green, screenshots at 390 × 800.
 
-## Open points (Batch 67)
+## Open points (Batch 67, all answered (a): D314 to D317)
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # 028 — Lessons and rule cards
 
-Status: **draft** (2026-12-15, Batch 67). Not approved; nothing is built.
+Status: **approved** 2026-12-16 (D319 to D322). Not started; it follows spec 029 (D317).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -29,7 +29,7 @@ Both are in T0 (D80). Goal G17 asks for at least 3 lessons and 8 rule cards in S
 
 Step 4 keeps every step of the lesson valid. With the learner's own move the deal would change, and the next written question would not fit.
 
-## Readings (Claude's, to be confirmed)
+## Readings (Claude's, confirmed with D319)
 
 1. A lesson has 3 to 5 steps and one topic. It may use more than one deal: no single deal lets the learner announce, stop and defend the same pagat.
 2. The deals are found by a tool, not composed by hand. The agent plays the cards. The auction is the agent's, but for klop the rule bot's: the agent alone gives no klop in 10,000 deals (`tarok-c2`, `toggles-check`), the rule bot about 8%. The learner sees only their own cards, as in Play.
@@ -71,7 +71,7 @@ Puzzles, progress over time, lessons on other rule sets, text made by a language
 ### The lesson mode
 
 5. The flow above, with progress dots and "Naprej". The deal goes on with the stored move; a line says so when the learner chose another.
-6. The feedback uses spec 026's rules for points and rare moves, as item E of Batch 67 leaves them.
+6. The feedback uses spec 026's rules for points and rare moves, as D318 leaves them: no number in card play.
 6a. A question for a number has a pad with the digits. The right number comes from `facts`, never from the lesson file.
 7. The hidden cards are never shown before the end. Test: two lessons that differ only in hidden cards render the same text up to the first difference.
 8. Leaving and coming back starts the lesson again. A finished lesson has a mark in the hub, kept on the device.
@@ -89,7 +89,7 @@ Puzzles, progress over time, lessons on other rule sets, text made by a language
 14. A Playwright test in both browsers plays one lesson to the end. Screenshots at 390 × 800.
 15. All suites, the repo checks, a separate review pass, CI green.
 
-## Open points (Batch 67, items F to I)
+## Open points (Batch 67, items F to I, all answered (a): D319 to D322)
 
 | Item | Question | Options | Recommended | Reason |
 |---|---|---|---|---|

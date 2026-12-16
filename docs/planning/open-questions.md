@@ -76,7 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
-- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). **Open: Batch 67 (specs 028 and 029).**
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). No batch is open.
 
 ## Clarifications
 
@@ -108,7 +108,7 @@ What the two runs of D309 showed (spec 039, Results, parts 3 and 4):
 | C | What the final agent is built from (D267, freeze 5 Jan) | (a) the line of fine-tunes: from `toggles-check`, from run 2's checkpoint 300, or from run 3 if it succeeds, one more run with a falling learning rate, with its own plan and yes; (b) from scratch with suit symmetry; (c) `toggles-check` as it is | (a) | The two latest runs from scratch lost to `tarok-c2` (spec 034: −4.8 and −5.8 points per deal). 600 more updates of fine-tuning, with guided bids in them, gained 0.93 points against the rule bot and nothing measurable head to head. A falling rate is a common remedy for a plateau. It is untested on a fine-tune here, and both losing runs from scratch used one (D235). The run's plan picks the starting checkpoint. (c) stays as the fallback. |
 | D | Release `toggles-check` as `tarok-c4`, in `models/` only? | (a) yes; (b) not now | (a) | It beats `tarok-c3` by +1.05 points per deal, with no loss under any preset. Run 2's checkpoint 300 is level with it head to head, but it was measured under the Default only. Its `MODEL.md` names the missed probe condition (spec 036, criterion 30). The app changes only with the final agent. |
 
-## Batch 67 — specs 028 and 029, and one point of spec 026 (asked 2026-12-15, open)
+## Batch 67 — specs 028 and 029, and one point of spec 026 (asked 2026-12-15, answered 2026-12-16: "Accept Batch"; see D314 to D322)
 
 Items A to D are about the draft `docs/specs/029-adviser.md`, F to I about `docs/specs/028-lessons-and-rule-cards.md`. Item E comes from spec 026's measurement (`docs/specs/026-coach-and-grades.md`, Results).
 
