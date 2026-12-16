@@ -74,7 +74,7 @@ export const sl = {
 
   'coach.intro': 'Agent presodi vsako tvojo potezo, preden jo narediš. Če se mu zdi slaba, te vpraša.',
   'coach.strictness': 'Strogost',
-  'coach.strictness.hint': 'Agent te ustavi od ocenjene izgube {n} točk naprej in pri potezah, ki jih sam skoraj nikoli ne izbere.',
+  'coach.strictness.hint': 'Agent te ustavi od ocenjene izgube {n} točk naprej, pred prvo karto pa tudi pri potezah, ki jih sam skoraj nikoli ne izbere.',
   'coach.strictness.next': 'Velja od naslednje seje vodene igre.',
   'coach.mild': 'blago',
   'coach.medium': 'srednje',

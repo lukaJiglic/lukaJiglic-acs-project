@@ -1,0 +1,72 @@
+{
+  "model": "tarok-c4",
+  "date": "2026-12-16",
+  "steps": [
+    {
+      "temperature_hundredths": 0,
+      "name": "level.net.step.hard",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 40100,
+      "h": {
+        "mean": 0.1654216673988849,
+        "low": 0.16026326575481664,
+        "high": 0.17058006904295314
+      },
+      "points_per_deal": {
+        "mean": 8.271083369944245,
+        "low": 8.013163287740833,
+        "high": 8.529003452147657
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s040-search-vs-rule-v0-40100.json",
+      "source_sha256": "5de5200e0a798bf52c5898c9640ac9b175636a280196e6dd162ce99c1d22d72b",
+      "choice": "search"
+    },
+    {
+      "temperature_hundredths": 150,
+      "name": "level.net.step.medium",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 40100,
+      "h": {
+        "mean": 0.11459083354356699,
+        "low": 0.10922172321727208,
+        "high": 0.11995994386986189
+      },
+      "points_per_deal": {
+        "mean": 5.729541677178349,
+        "low": 5.461086160863604,
+        "high": 5.997997193493094
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s040-tempered-1.5-vs-rule-v0-40100.json",
+      "source_sha256": "cfb47890ca36f643f8f8514fbbaa2ba5ed3e0c60bf5c50867b6a85a119854dec",
+      "choice": "tempered-1.5"
+    },
+    {
+      "temperature_hundredths": 300,
+      "name": "level.net.step.easier",
+      "opponent": "rule-v0",
+      "deals": 10000,
+      "seatings": 8,
+      "seed": 40100,
+      "h": {
+        "mean": 0.08749708340228535,
+        "low": 0.08210047465921999,
+        "high": 0.0928936921453507
+      },
+      "points_per_deal": {
+        "mean": 4.374854170114268,
+        "low": 4.1050237329609995,
+        "high": 4.644684607267536
+      },
+      "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
+      "source": "src/bots/results/s040-tempered-3-vs-rule-v0-40100.json",
+      "source_sha256": "50a6a465dfafe45f88a5d372c68c1e3623b4d5c588f088a9d75fc83280d1e218",
+      "choice": "tempered-3"
+    }
+  ]
+}

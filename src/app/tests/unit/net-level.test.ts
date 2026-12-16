@@ -16,7 +16,7 @@ import { MODEL_PATH, Picker } from './engine-helper'
 const APP = join(__dirname, '..', '..')
 const ROOT = join(APP, '..', '..')
 const golden = JSON.parse(readFileSync(join(APP, 'engine-wasm', 'tests', 'golden', 'net-parity.json'), 'utf8'))
-const strength = JSON.parse(readFileSync(join(ROOT, 'models', 'tarok-c1', 'strength.json'), 'utf8'))
+const strength = JSON.parse(readFileSync(join(ROOT, 'models', 'tarok-c4', 'strength.json'), 'utf8'))
 const MASK = (1n << 64n) - 1n
 const USER = 0
 
@@ -69,7 +69,7 @@ describe('spec 022, criterion 14: WASM equals native at the level "net"', () => 
   it('250 seeded deals with three net bots give the same actions and entries', () => {
     const t0 = performance.now()
     for (const want of golden.deals) {
-      const s = Session.startWithModel(BigInt(want.seed), 'net', model, 'tarok-c1', sha, want.temperature)
+      const s = Session.startWithModel(BigInt(want.seed), 'net', model, 'tarok-c4', sha, want.temperature)
       const pick = new Picker(BigInt(want.seed))
       while (!s.isOver()) step(s, pick)
       const got = actions(s)
@@ -90,7 +90,7 @@ describe('spec 022, criterion 15: a restore at the last trick', () => {
   it('replays the deal with the net bots in at most 2 s', () => {
     const times: number[] = []
     for (const seed of [22_015_001n, 22_015_002n, 22_015_003n]) {
-      const s = Session.startWithModel(seed, 'net', model, 'tarok-c1', sha, 150)
+      const s = Session.startWithModel(seed, 'net', model, 'tarok-c4', sha, 150)
       const pick = new Picker(seed)
       // The last snapshot before the deal ends is taken in its last trick.
       let last = s.snapshot()
@@ -99,7 +99,7 @@ describe('spec 022, criterion 15: a restore at the last trick', () => {
         step(s, pick)
       }
       const t0 = performance.now()
-      const back = Session.restoreWithModel(last, model, 'tarok-c1', sha)
+      const back = Session.restoreWithModel(last, model, 'tarok-c4', sha)
       times.push(performance.now() - t0)
       expect(actions(back)).toEqual(JSON.parse(last).current.actions)
       back.free()
@@ -128,14 +128,14 @@ describe('spec 022, criterion 19, and spec 032, criterion 28: the step lines agr
       expect(line).toContain(`${thousands(step.deals)} iger`)
     }
     expect(STEPS.map((s) => stepLine(s))).toEqual([
-      '+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · tarok-c1, 5. 12. 2026',
-      '+4,2 točke na igro proti Pravilom (3,9 do 4,5), 10.000 iger · tarok-c1, 5. 12. 2026',
-      '+2,4 točke na igro proti Pravilom (2,2 do 2,7), 10.000 iger · tarok-c1, 5. 12. 2026',
+      '+8,3 točke na igro proti Pravilom (8,0 do 8,5), 10.000 iger · tarok-c4, 16. 12. 2026',
+      '+5,7 točke na igro proti Pravilom (5,5 do 6,0), 10.000 iger · tarok-c4, 16. 12. 2026',
+      '+4,4 točke na igro proti Pravilom (4,1 do 4,6), 10.000 iger · tarok-c4, 16. 12. 2026',
     ])
   })
 
   it('h of each step agrees with the release notes of the model (MODEL.md)', () => {
-    const notes = readFileSync(join(ROOT, 'models', 'tarok-c1', 'MODEL.md'), 'utf8')
+    const notes = readFileSync(join(ROOT, 'models', 'tarok-c4', 'MODEL.md'), 'utf8')
     const head = notes.match(/Steps of the app[^\n]*against `rule-v0`, ([\d,]+) deals, seed (\d+)/)
     expect(head).not.toBeNull()
     const rows = [...notes.matchAll(/^ {2}- (\S+), T = ([\d.]+) \(shown ([\d.]+)\): h \+([\d.]+) \(\+([\d.]+) to \+([\d.]+)\)/gm)]

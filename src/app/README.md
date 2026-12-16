@@ -10,7 +10,7 @@ Built: spec 019 (Home, Settings with About, the setup sheet, the table, the C3-B
 - `src/components/`: the page bar, the card face and the table.
 - `src/stores/`: two Pinia stores. `game` holds the game and session data and talks to the engine worker. `table` holds the table's UI state.
 - `src/engine/`: the engine worker and its message protocol. Only the worker loads the WASM module (criterion 26) and the weights (`model.ts`; spec 022).
-- `src/game/strength.ts`: the temperature steps of the level "Agent" and their lines, from `models/tarok-c1/strength.json`.
+- `src/game/strength.ts`: the temperature steps of the level "Agent" and their lines, from `models/tarok-c4/strength.json`.
 - `src/game/review.ts` and `components/table/DealReviewSections.vue`: the review of a finished deal (spec 023). The engine rebuilds it from the deal's record (`review` in the binding); the page only lays it out.
 - `src/lib/`: hash router, settings (localStorage through VueUse), speeds, motion rules, install hint, service worker registration.
 - `src/i18n/`: `t(key)` and the Slovenian texts. Every visible string has a key.

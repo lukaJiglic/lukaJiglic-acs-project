@@ -127,17 +127,27 @@ describe('criterion 25: the store', () => {
 })
 
 describe('criterion 22: the D98 note, read from the model', () => {
-  it('tarok-c1 holds the Default only', () => {
+  it('a model trained on the Default only, as tarok-c1', () => {
+    // Trained before spec 041: pagat ultimo was the side's, not the player's.
+    expect(untrained(PRESETS.default, DEFAULT_MODEL_RULES)).toEqual(['S41'])
+    // pagat.com: S28 a is a scoring value not trained, S40 b a play value
+    // and S6 a the switch, both not measured.
+    expect(untrained(PRESETS.pagat, DEFAULT_MODEL_RULES)).toEqual(['S6', 'S28', 'S40'])
+  })
+
+  it('tarok-c4 was trained with the rule inputs of spec 036', () => {
     const mod = loadModule()
     const net = new mod.NetModel(modelFile().bytes)
     const lists = JSON.parse(net.rules()) as ModelRules
     net.free()
-    expect(lists).toEqual(DEFAULT_MODEL_RULES)
-    // Trained before spec 041: pagat ultimo was the side's, not the player's.
+    // Two rules stay new to it: the switch (S6 a) and the player's pagat ultimo (S41 b).
+    const all = Object.fromEntries(Object.keys(DEFAULT_RULES).map((id) => [id, 'ab']))
+    expect(lists.trained).toEqual({ ...all, S6: 'b', S32: 'abc', S41: 'a' })
+    expect(lists.measured).toEqual({ ...DEFAULT_RULES, S14: 'ab', S18: 'ab', S40: 'ab', S41: 'a' })
     expect(untrained(PRESETS.default, lists)).toEqual(['S41'])
-    // pagat.com: S28 a is a scoring value not trained, S40 b a play value
-    // and S6 a the switch, both not measured.
-    expect(untrained(PRESETS.pagat, lists)).toEqual(['S6', 'S28', 'S40'])
+    expect(untrained(PRESETS.pagat, lists)).toEqual(['S6'])
+    expect(untrained(PRESETS.majority, lists)).toEqual(['S6'])
+    expect(untrained(PRESETS.taroknet, lists)).toEqual([])
   })
 
   it('a model trained on a value has no note for it', () => {

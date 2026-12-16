@@ -524,7 +524,8 @@ describe('reading 9: the note of D98', () => {
     const App = (await import('../../src/App.vue')).default
     const { navigate } = await import('../../src/lib/router')
     for (const [coach, noted] of [['medium', true], [undefined, false]] as const) {
-      await game.start('rules', undefined, rulesText(PRESETS.taroknet), coach)
+      // pagat.com: the shipped network was not trained with its S6 a.
+      await game.start('rules', undefined, rulesText(PRESETS.pagat), coach)
       navigate('sessionRules')
       const w = mount(App)
       await flushPromises()

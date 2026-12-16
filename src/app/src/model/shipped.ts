@@ -1,8 +1,8 @@
 // The model the app ships (spec 025, criterion 10). This is the only file
 // that names its folder; another model is another folder name here, three
 // times. The build checks that the files belong together (shipped-check.ts).
-import signals from '../../../../models/tarok-c1/signals.json'
-import strength from '../../../../models/tarok-c1/strength.json'
+import signals from '../../../../models/tarok-c4/signals.json'
+import strength from '../../../../models/tarok-c4/strength.json'
 import { readSignals, type ModelSignals } from './signals'
 
 /** The measured strength, one entry per temperature step (spec 032). */
@@ -11,7 +11,7 @@ export const SHIPPED_STRENGTH = strength
 export const SHIPPED_NAME: string = strength.model
 
 /** The weights. Vite copies the file into the build under a name with its hash. */
-export const SHIPPED_WEIGHTS: URL = new URL('../../../../models/tarok-c1/model.safetensors', import.meta.url)
+export const SHIPPED_WEIGHTS: URL = new URL('../../../../models/tarok-c4/model.safetensors', import.meta.url)
 
 /** The measured signals. The worker reads them; the page gets them with the model's name. */
 export const SHIPPED_SIGNALS: ModelSignals = /* @__PURE__ */ readSignals(signals)

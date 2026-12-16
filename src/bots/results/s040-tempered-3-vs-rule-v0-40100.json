@@ -1,0 +1,241 @@
+{
+  "a": "net:models/tarok-c4/model.safetensors:home-suits:tempered-3",
+  "b": "rule-v0",
+  "behaviour": {
+    "A": {
+      "announcements_per_game": 0.0532,
+      "bot": "net:models/tarok-c4/model.safetensors:home-suits:tempered-3",
+      "contracts_as_declarer": {
+        "dve": {
+          "declarer_share": 0.0003,
+          "games": 24,
+          "win_rate": 0.625
+        },
+        "ena": {
+          "declarer_share": 0.6918625,
+          "games": 55349,
+          "win_rate": 0.6564707582792824
+        },
+        "solo tri": {
+          "declarer_share": 0.11855,
+          "games": 9484,
+          "win_rate": 0.7860607338675665
+        },
+        "tri": {
+          "declarer_share": 0.0021875,
+          "games": 175,
+          "win_rate": 0.8285714285714286
+        }
+      },
+      "decisions_by_line": {},
+      "kontras_per_game": 0.1097
+    },
+    "B": {
+      "announcements_per_game": 0.0298375,
+      "bot": "rule-v0",
+      "contracts_as_declarer": {
+        "dve": {
+          "declarer_share": 0.0267625,
+          "games": 2141,
+          "win_rate": 0.7846800560485754
+        },
+        "ena": {
+          "declarer_share": 0.1346375,
+          "games": 10771,
+          "win_rate": 0.8012255129514437
+        },
+        "solo dve": {
+          "declarer_share": 0.00425,
+          "games": 340,
+          "win_rate": 0.9147058823529411
+        },
+        "solo ena": {
+          "declarer_share": 0.0005,
+          "games": 40,
+          "win_rate": 0.925
+        },
+        "solo tri": {
+          "declarer_share": 0.01635,
+          "games": 1308,
+          "win_rate": 0.8470948012232415
+        },
+        "tri": {
+          "declarer_share": 0.0021375,
+          "games": 171,
+          "win_rate": 0.847953216374269
+        }
+      },
+      "decisions_by_line": {
+        "10": 13029,
+        "11": 14771,
+        "12": 20150,
+        "13": 60,
+        "14": 2012,
+        "15": 375,
+        "17": 165808,
+        "19": 14750,
+        "20": 89464,
+        "21": 7594,
+        "22": 336376,
+        "23": 157531,
+        "24": 43491,
+        "25": 84747,
+        "26": 461632,
+        "27": 717323,
+        "28": 1880,
+        "29": 2047,
+        "3": 84707,
+        "30": 799,
+        "31": 2366,
+        "5": 990,
+        "6": 33727,
+        "7": 60325,
+        "8": 14771,
+        "9": 54
+      },
+      "kontras_per_game": 0.0
+    },
+    "klop_rate": 0.0024625
+  },
+  "bots_version": "0.1.0",
+  "deals": 10000,
+  "engine_version": "0.7.0",
+  "games_per_second": 41.455305457449214,
+  "records_exported": 80,
+  "records_replayed_equal": 80,
+  "rules": {
+    "preset": "default",
+    "text": "S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=b"
+  },
+  "seatings": 8,
+  "seconds": 1929.7891818,
+  "seed": 40100,
+  "spread": {
+    "correlation_a_b": -0.3211570628678674,
+    "deals_needed_for_half_width": {
+      "0.02": {
+        "h": 729.0,
+        "one_direction_a": 1111.0,
+        "one_direction_b": 1094.0,
+        "one_seat_A_alone": 5972.0,
+        "one_seat_A_three": 8171.0,
+        "one_seat_B_alone": 5631.0,
+        "one_seat_B_three": 4320.0
+      },
+      "0.05": {
+        "h": 117.0,
+        "one_direction_a": 178.0,
+        "one_direction_b": 176.0,
+        "one_seat_A_alone": 956.0,
+        "one_seat_A_three": 1308.0,
+        "one_seat_B_alone": 901.0,
+        "one_seat_B_three": 692.0
+      },
+      "0.1": {
+        "h": 30.0,
+        "one_direction_a": 45.0,
+        "one_direction_b": 44.0,
+        "one_seat_A_alone": 239.0,
+        "one_seat_A_three": 327.0,
+        "one_seat_B_alone": 226.0,
+        "one_seat_B_three": 173.0
+      }
+    },
+    "per_contract": {
+      "dve": {
+        "declarer_points_sd": 31.677632298534437,
+        "declarer_reward_sd": 0.6335526459706887,
+        "share": 0.0270625
+      },
+      "ena": {
+        "declarer_points_sd": 46.53629151816758,
+        "declarer_reward_sd": 0.9307258303633517,
+        "share": 0.8265
+      },
+      "klop": {
+        "declarer_points_sd": null,
+        "declarer_reward_sd": null,
+        "share": 0.0024625
+      },
+      "solo dve": {
+        "declarer_points_sd": 44.34463837754974,
+        "declarer_reward_sd": 0.8868927675509948,
+        "share": 0.00425
+      },
+      "solo ena": {
+        "declarer_points_sd": 56.030871426923824,
+        "declarer_reward_sd": 1.1206174285384765,
+        "share": 0.0005
+      },
+      "solo tri": {
+        "declarer_points_sd": 68.82918001570377,
+        "declarer_reward_sd": 1.3765836003140755,
+        "share": 0.1349
+      },
+      "tri": {
+        "declarer_points_sd": 21.343401290531077,
+        "declarer_reward_sd": 0.4268680258106215,
+        "share": 0.004325
+      }
+    },
+    "sd_a": 0.34005130876389933,
+    "sd_a_points": 17.002565438194967,
+    "sd_b": 0.3374825847426174,
+    "sd_b_points": 16.87412923713087,
+    "sd_h": 0.27533718076864083,
+    "sd_h_points": 13.766859038432042,
+    "seat_reward_sd": {
+      "A_alone": {
+        "n": 40000,
+        "points": 39.42490627922383,
+        "reward": 0.7884981255844766
+      },
+      "A_three": {
+        "n": 120000,
+        "points": 46.117846760462,
+        "reward": 0.92235693520924
+      },
+      "B_alone": {
+        "n": 40000,
+        "points": 38.284767788125215,
+        "reward": 0.7656953557625042
+      },
+      "B_three": {
+        "n": 120000,
+        "points": 33.533907597240024,
+        "reward": 0.6706781519448005
+      }
+    }
+  },
+  "statistics": {
+    "a": {
+      "high": 0.11107833960922849,
+      "low": 0.09774832830568363,
+      "mean": 0.10441333395745606,
+      "sd": 0.34005130876389933
+    },
+    "b": {
+      "high": -0.06396617418615935,
+      "low": -0.07719549150806995,
+      "mean": -0.07058083284711465,
+      "sd": 0.3374825847426174
+    },
+    "correlation": -0.3211570628678674,
+    "h": {
+      "high": 0.0928936921453507,
+      "low": 0.08210047465921999,
+      "mean": 0.08749708340228535,
+      "sd": 0.27533718076864083
+    },
+    "s": {
+      "high": 0.02078466351707446,
+      "low": 0.013047837593266933,
+      "mean": 0.0169162505551707,
+      "sd": 0.19736800826039616
+    },
+    "t": 31.778157660373164
+  },
+  "threads": 7,
+  "unit": "reward on paper: (own entry - mean of the other three) / 50",
+  "words": "A is ahead of B"
+}

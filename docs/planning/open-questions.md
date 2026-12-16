@@ -104,6 +104,7 @@ Open:
 | B | How does the network learn to bid? | (a) after the cards, by self-play against the better defenders; (b) now, with labels from played-out deals | (a) | Ena pays today because the defenders are weak. Bids chosen by playouts gave no proven gain: +0.18 (−1.19 to +1.55). |
 | C | The trial on the graphics card: 50 steps per variant, to measure time and memory | (a) yes, when the card is free; (b) not now | (a) | The time of the three runs can only be given after it. The runs get their own question (D208). |
 | D | If the separate defence network wins, the app's download is about 16.2 MB; the limit is 15 MB (G14). | (a) raise the limit to 17 MB in that case; (b) keep 15 MB, so the separate network is out from the start; (c) a smaller defence network | (a) | Asked before the test, so that size does not decide it afterwards. It matters only if variant 3 wins. |
+| E | With `tarok-c4` the easiest step, "Lažje", beats the rule bot by 4.4 points per deal; with `tarok-c1` it was 2.4. Make it easier? | (a) keep T = 3 now and set the three steps again for the final agent; (b) look for a higher T now | (a) | The final agent changes the steps once more. "Srednje" and "Lažje" stay clearly weaker than "Težko" (+5.7 and +4.4 against +8.3). |
 
 ## Batch 71 — pagat ultimo is written by its player (asked and answered 2026-12-16: "sprejmem vse"; see D328 to D331)
 

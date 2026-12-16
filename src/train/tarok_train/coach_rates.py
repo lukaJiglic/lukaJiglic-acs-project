@@ -297,7 +297,7 @@ def main(argv=None) -> int:
         "spec": "026, criteria 1 and 2",
         "record": Path(args.record).parent.name,
         "weights_sha256": sha256(Path(args.weights)),
-        "engine_of_the_record": str(meta.get("engine_version")),
+        "engine_of_the_weights": str(meta.get("engine_version")),
         "engine_of_the_playouts": engine_env.tarok_env.ENGINE_VERSION,
         "deals": record.deals,
         "decisions": len(record),

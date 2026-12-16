@@ -74,8 +74,8 @@ describe('spec 022, criterion 17: the worker loads the model once', () => {
     const { game, worker } = await ready()
     expect(game.model.state).toBe('loading')
     await game.loadModel()
-    expect(game.model).toEqual({ state: 'ready', name: 'tarok-c1', rules: { trained: expect.any(Object), measured: expect.any(Object) } })
-    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256, rules: game.model.rules, signals: SHIPPED_SIGNALS })
+    expect(game.model).toEqual({ state: 'ready', name: 'tarok-c4', rules: { trained: expect.any(Object), measured: expect.any(Object) } })
+    expect(worker.host.modelInfo()).toEqual({ name: 'tarok-c4', sha256: modelFile().sha256, rules: game.model.rules, signals: SHIPPED_SIGNALS })
     // Only the request crosses to the worker; the reply is the name and hash.
     expect(worker.sent.filter((r) => r.kind === 'loadModel')).toHaveLength(1)
     expect(JSON.stringify(game.$state)).not.toContain('safetensors')
@@ -100,12 +100,12 @@ describe('spec 022, criteria 11 and 32: a net session in the store', () => {
     await game.start('net')
     await settle(game)
     expect(game.live!.info.level).toBe('net')
-    expect(game.live!.info.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
+    expect(game.live!.info.model).toEqual({ name: 'tarok-c4', sha256: modelFile().sha256 })
     const snap = JSON.parse((await store.loadCurrent())!.snapshot)
     // The formats without rules hold the Default of before S41 (spec 041).
     expect(snap.snapshot_version).toBe(5)
     expect(snap.rules).toContain('S41=b')
-    expect(snap.model).toEqual({ name: 'tarok-c1', sha256: modelFile().sha256 })
+    expect(snap.model).toEqual({ name: 'tarok-c4', sha256: modelFile().sha256 })
     // Spec 032, criterion 29: without a step the strongest, T = 0 (D219).
     expect(snap.temperature).toBe(0)
     expect(game.live!.info.temperature).toBe(0)

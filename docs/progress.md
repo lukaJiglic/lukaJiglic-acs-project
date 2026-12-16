@@ -37,10 +37,11 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 - The 20 test hands with the search and home suits: `tarok-c1` 14, `tarok-c4` 16.
 - One decision in the module under Node: median 20.5 ms, p95 29.0 ms.
 - `tarok-c4`'s bidding: a seat bids ena or more in every deal; 75.7% ena, 24.4% solo tri.
+- `tarok-c4` is the app's agent in place of `tarok-c1` (D325). Against `rule-v0`, 10,000 deals, seed 40100, engine 0.7.0: Težko +8.3 points per deal (+8.0 to +8.5), Srednje +5.7 (+5.5 to +6.0), Lažje +4.4 (+4.1 to +4.6). `tarok-c1` had +5.3, +4.2 and +2.4 on engine 0.5 with the old pagat rule and without the search. Signals and the coach's table are measured again.
 - The king call, `tarok-c4`, 4,000 deals: pik in 32.1% of 3,046 calls, before the fix 92.7%. No difference in strength shown.
-- Tests: engine 441, bots 212, engine-wasm 86, Vitest 463, Python 689 collected (one held a fixed count and is corrected, one compares clocks and passes only on a quiet machine), tools 130, all pass; the 7 Python tests marked slow were not run. Playwright, the whole run before the last corrections: 110 pass; 4 failed on two sessions whose stored entries were from before S41; written again, they pass in both browsers.
+- Tests: engine 441, bots 212, engine-wasm 86, Vitest 464, Python 689 collected (one held a fixed count and is corrected, one compares clocks and passes only on a quiet machine), tools 130, all pass; the 7 Python tests marked slow were not run. Playwright, the whole run before the last corrections: 110 pass; 4 failed on two sessions whose stored entries were from before S41; written again, they pass in both browsers. With `tarok-c4` the 50 browser tests that depend on the network pass. A separate review of the change of network found no blocker; its corrections are in.
 **Broken:** the first push of the day had a red `bots` run: the source scan of spec 011 did not know the new module `stand_in.rs`. Only the new module's tests had been run before it, not the whole crate. The module builds its own deal and plays no seat, so it is excepted like `redraw.rs` and held to the same ban on the full view. Also, `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
-**Next:** `tarok-c4` into the app (D325). Batch 72 (spec 042), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
+**Next:** Batch 72 (spec 042), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
 
 ## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)
 

@@ -11,8 +11,8 @@ import { SHIPPED_SIGNALS } from '../../src/model/shipped'
 
 let loaded = false
 
-/** The release's weights (spec 022), read once from models/tarok-c1. */
-export const MODEL_PATH = join(__dirname, '..', '..', '..', '..', 'models', 'tarok-c1', 'model.safetensors')
+/** The release's weights (spec 022), read once from models/tarok-c4. */
+export const MODEL_PATH = join(__dirname, '..', '..', '..', '..', 'models', 'tarok-c4', 'model.safetensors')
 let modelBytes: Uint8Array | null = null
 export function modelFile(): { bytes: Uint8Array; sha256: string } {
   modelBytes ??= new Uint8Array(readFileSync(MODEL_PATH))
@@ -36,7 +36,7 @@ export class InProcessWorker implements WorkerLike {
   /** "loadModel" fails, as a failed fetch in the real worker. */
   modelFails = false
   /** The name and hash given to the model (another hash plays another model). */
-  modelName = 'tarok-c1'
+  modelName = 'tarok-c4'
   modelSha: string | null = null
   postMessage(message: Request): void {
     // As the browser does: a reactive object or a function throws here.

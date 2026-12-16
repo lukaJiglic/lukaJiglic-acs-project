@@ -393,11 +393,15 @@ def proposal(gaps, same, deals, others: dict) -> dict:
     }
 
 
-def check_versions(meta: dict, engine_version: str) -> None:
-    """Criterion 3: refuse a weight file of another engine or encoding version."""
+def check_versions(meta: dict, engine_version: str, trained_with: str | None = None) -> None:
+    """Criterion 3: refuse a weight file of another engine or encoding version.
+
+    `trained_with` names the older engine on purpose: the app plays a release on
+    today's engine, so its signals are measured there (spec 040, D325).
+    """
     found_engine = str(meta.get("engine_version"))
     found_encoding = str(meta.get("encoding_version"))
-    if found_engine != str(engine_version):
+    if found_engine not in (str(engine_version), trained_with):
         raise ValueError(
             f"the weights were trained with engine version {found_engine}; the installed module is {engine_version}"
         )
@@ -1097,6 +1101,7 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="the JSON file to write")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--checkpoint", type=Path, help="the f32 checkpoint to compare with (criterion 19)")
+    parser.add_argument("--trained-with", help="the older engine version of the weights, if it is another than the installed one")
     parser.add_argument("--compare-deals", type=int, default=500)
     parser.add_argument("--record", type=Path, help="also write every decision's outputs and labels here (.npz)")
     defaults = Settings()
@@ -1111,7 +1116,7 @@ def main(argv=None) -> int:
 
     settings = Settings(**{k: getattr(args, k) for k in asdict(defaults)})
     net, meta = W.load_network(args.weights)
-    check_versions(meta, tarok_env.ENGINE_VERSION)
+    check_versions(meta, tarok_env.ENGINE_VERSION, args.trained_with)
     facts = release_facts(args.weights)
     installed = tarok_env.SOURCE_HASH
     if facts.get("module_fingerprint") and facts["module_fingerprint"] != installed:
@@ -1127,6 +1132,7 @@ def main(argv=None) -> int:
         "file": args.weights.name,
         "sha256": sha256(args.weights),
         "engine_version": meta.get("engine_version"),
+        "engine_version_measured": tarok_env.ENGINE_VERSION,
         "encoding_version": meta.get("encoding_version"),
         "module_fingerprint_release": facts.get("module_fingerprint"),
         "module_fingerprint_installed": installed,

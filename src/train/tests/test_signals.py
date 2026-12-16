@@ -216,6 +216,11 @@ def test_c03_refuses_other_engine_or_encoding_versions():
     with pytest.raises(ValueError, match="encoding version 99"):
         S.check_versions(meta, engine_version="0.4.0")
     S.check_versions({"engine_version": "0.4.0", "encoding_version": str(C.ENCODING_VERSION)}, engine_version="0.4.0")
+    # An older engine has to be named, and only that one passes.
+    older = {"engine_version": "0.6.0", "encoding_version": str(C.ENCODING_VERSION)}
+    S.check_versions(older, engine_version="0.7.0", trained_with="0.6.0")
+    with pytest.raises(ValueError, match="engine version 0.6.0"):
+        S.check_versions(older, engine_version="0.7.0", trained_with="0.5.0")
 
 
 def test_c10_picks_spread_over_phases_at_distinct_tables():

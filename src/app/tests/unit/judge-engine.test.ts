@@ -18,7 +18,7 @@ afterAll(() => hosts.forEach((h) => h.dispose()))
 function host(model = true): EngineHost {
   const h = new EngineHost(loadModule())
   hosts.push(h)
-  if (model) h.setModel(modelFile().bytes, 'tarok-c1', modelFile().sha256, SHIPPED_SIGNALS)
+  if (model) h.setModel(modelFile().bytes, 'tarok-c4', modelFile().sha256, SHIPPED_SIGNALS)
   return h
 }
 const ask = <T>(h: EngineHost, body: RequestBody) => structuredClone(h.handle({ ...body, id: 1 })) as T

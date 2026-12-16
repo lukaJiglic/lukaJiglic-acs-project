@@ -23,7 +23,7 @@ const walk = (dir: string): string[] =>
 describe('criterion 10: one file names the shipped model', () => {
   it('no other file under src/app/src names a model folder or tarok-c', () => {
     const names = readdirSync(MODELS).filter((n) => statSync(join(MODELS, n)).isDirectory())
-    expect(names).toContain('tarok-c1')
+    expect(names).toContain('tarok-c4')
     const named = walk(SRC)
       .filter((f) => !f.includes(join('engine', 'pkg')))
       .filter((f) => /\.(ts|vue|css|js|json)$/.test(f))
@@ -44,7 +44,7 @@ describe('criterion 10: one file names the shipped model', () => {
   })
 })
 
-const signals = () => JSON.parse(readFileSync(join(MODELS, 'tarok-c1', 'signals.json'), 'utf8'))
+const signals = () => JSON.parse(readFileSync(join(MODELS, 'tarok-c4', 'signals.json'), 'utf8'))
 
 describe('criterion 11: the numbers the panel reads', () => {
   it('are those of the file, by role and by phase', () => {
@@ -101,12 +101,12 @@ describe('criterion 11: the build check', () => {
     s.weights.sha256 = createHash('sha256').update(weights).digest('hex')
     writeFileSync(file('signals.json'), JSON.stringify(s))
     const shipped = join(root, 'shipped.ts')
-    writeFileSync(shipped, readFileSync(SHIPPED, 'utf8').replaceAll('tarok-c1', 'tarok-x1'))
+    writeFileSync(shipped, readFileSync(SHIPPED, 'utf8').replaceAll('tarok-c4', 'tarok-x1'))
     return { shipped, models, file }
   }
 
   it('passes for the shipped model, and runs in the build only', () => {
-    expect(checkShipped(SHIPPED, MODELS)).toBe('tarok-c1')
+    expect(checkShipped(SHIPPED, MODELS)).toBe('tarok-c4')
     expect(shippedCheck().apply).toBe('build')
     expect(readFileSync(join(APP, 'vite.config.ts'), 'utf8')).toContain('shippedCheck()')
   })

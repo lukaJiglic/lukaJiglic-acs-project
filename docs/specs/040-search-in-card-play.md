@@ -1,6 +1,6 @@
 # 040 — The agent's cards: the network proposes, redrawn hands decide
 
-Status: **approved** 2026-12-16 (D324); built. Open: criterion 13 (three coached deals on the phone), and the strength line and the coach's limits for `tarok-c4` (D325).
+Status: **approved** 2026-12-16 (D324); built. `tarok-c4` is in the app with its strength lines and the coach's limits (D325). Open: criterion 13 (three coached deals on the phone).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
