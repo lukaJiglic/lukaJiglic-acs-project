@@ -26,6 +26,33 @@ The user, 2026-12-16, after playing the learning mode: the agents are much weake
 3. **`tarok-c4` cures only the second part.** On 3,000 deals of its own play it goes against the rule in 52.5% and 15.3%.
 4. **It is not indecision.** In these spots `tarok-c1` gives its first card 78% on average, and `tarok-c4` 88%. But their own estimates of the cards differ by under 0.6 points. For a teammate's trick they are firm and arbitrary. (80 to 160 spots per figure; not checked a second time.) Inferred: a few card points reach the training only at the end of a deal, inside rewards that vary far more.
 
+5. **Defence is weaker than the declarer's side.** The same 3,000 deals (seed 82001, 1,582 with a partner and 1,418 with the declarer alone). `tarok-c1` makes every choice before the first card, so the contracts are the same. Then one side's card play changes and the other side stays `tarok-c1`. The numbers are the declarer's mean entry on the score sheet. Klop and berač are left out.
+
+| Card play of the one side | Defence: with a partner | Defence: declarer alone | Declarer's side: with a partner | Declarer's side: alone |
+|---|---|---|---|---|
+| random cards | +49.9 | +63.0 | −2.0 | −15.5 |
+| `rule-v0` | +34.6 | +37.1 | +17.1 | +4.8 |
+| `tarok-c1` (in the app) | +29.8 | +29.6 | +29.8 | +29.6 |
+| `tarok-c4` | +24.9 | +25.3 | +31.5 | +34.1 |
+| `tarok-c1` with the fix | +22.8 | +19.9 | +37.2 | +37.0 |
+| `tarok-c4` with the fix | +21.9 | +17.6 | not run | not run |
+
+   In defence a low number is good, on the declarer's side a high one. Read:
+   - On the declarer's side `tarok-c1` is 13 to 25 points better than simple rules. In defence it is only 5 to 7 better. The user's impression is right.
+   - `tarok-c4` has the same size and shape as `tarok-c1` and defends 4 to 5 points better (−6.9 to −2.7 and −7.2 to −1.3). It had more training, with a reward for points during the deal. So one network can learn to defend better; the limit is not shown to be the single network.
+   - The fix gives 7 points on the declarer's side and 7 to 10 in defence. Four times the draws give under 1 more.
+
+## One network or several
+
+The user, 2026-12-16: more networks may be needed for different contracts and roles. What speaks for and against it today:
+
+- The network is told its role and the contract (`docs/encoding.md`, B2 and B4), so it can already play each role differently.
+- Data is not short for defence: at least two of the four seats defend in every deal with a declarer.
+- A second network that learns from the same weak signal has the same trouble. Inferred: the signal is the first lever, the split the second.
+- Still open: whether a network of its own defends better when both learn from the same good examples. That can be measured.
+
+The proposed test (open point D, its own spec and its own yes): the search of this spec plays and labels deals. From `tarok-c4`, on the same labels: (1) one network for all roles; (2) the same network with a separate output for defence; (3) a separate network for defence. Each is judged without search by the table above, on new deals. Separate networks are chosen only if (3) defends better than (1) with the whole 95% interval. Klop and berač get the same table first, because they were not measured here.
+
 ## The fix, as measured
 
 In card play, with two or more legal cards:
@@ -96,7 +123,7 @@ Both errors of the first table fall to 0 with the fix. That follows from the rul
 | A | Approve criteria 1 to 13 and the readings? | (a) approve; (b) correct by number | (a) | Moves search in play from T1 (D252) to now. It is the fix that needs no training. |
 | B | Which network in the app? | (a) `tarok-c4`; (b) keep `tarok-c1` | (a) | With the fix in both, `tarok-c4` beats `tarok-c1` by +0.90 (+0.08 to +1.71; 1,000 deals in eight seatings). The strength steps and the coach's limits were measured on `tarok-c1` and must be measured again for `tarok-c4`. Changes D227 and D313. |
 | C | Where does the search choose? | (a) everywhere: bots, "Namig", coach, adviser, review; (b) only the bots | (a) | Your complaint named the cards it chose for you. Under (b) the coach would praise cards that the bots no longer play. |
-| D | The cause, in training | (a) plan the final fine-tune (D312) so that the network learns from the search's cards, with its own plan and yes; (b) leave the training as it is | (a) | The search plays cards better than the network that self-play gave. Whether the network can learn that from it is inferred, not measured. It costs a plan now; the run needs a separate yes (D208). |
+| D | One network or several (asked by the user) | (a) plan one test: the networks learn card play from the search's cards; one network, one with a separate output for defence, and a separate network for defence, compared on the same deals; the best goes into the final agent; (b) build separate networks per role and contract now; (c) leave the training as it is | (a) | `tarok-c4`, one network, already defends 4 to 5 points better than `tarok-c1`, so the split is not shown to be needed. The weak signal is the likelier cause (inferred). The test decides it by measurement. It takes the place of the plan for the final fine-tune (D312). Klop and berač are measured first. Every run needs a separate yes (D208). |
 
 ## Limits
 
