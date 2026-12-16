@@ -520,4 +520,12 @@ def test_c15_an_export_writes_both_lists(tmp_path):
     assert meta[R.TRAINED_KEY] == R.to_text(R.trained_rules(HALF))
     assert meta[R.MEASURED_KEY] == R.to_text(R.default_rules())
     assert R.model_rules(meta) == (R.trained_rules(HALF), R.default_rules())
+    # Criterion 31: values that passed the evaluation are named at the release, trained ones only.
+    command = ["--checkpoint", str(tmp_path / "a.pt"), "--out", str(out), "--no-golden", "--overwrite", "--measured"]
+    assert export.main([*command, "S14b", "S40b"]) == 0
+    _, meta = W.read(out / "model.safetensors")
+    assert R.model_rules(meta)[0] == R.trained_rules(HALF)
+    assert R.model_rules(meta)[1] == {**R.default_rules(), "S14": ["a", "b"], "S40": ["a", "b"]}
+    for wrong in ("S6a", "S14", "S99b", "S14c", "S15b"):
+        assert export.main([*command, wrong]) == 2, wrong
 

@@ -183,6 +183,10 @@ def main(argv=None) -> int:
     parser.add_argument("--play-seed", type=int, default=12_900)
     parser.add_argument("--device", default="auto", help="for the play check: auto, cuda or cpu")
     parser.add_argument("--threads", type=int, default=6)
+    parser.add_argument(
+        "--measured", nargs="+", default=[], metavar="VALUE",
+        help="spec 036, criterion 31: rule values that passed the evaluation, as S14b; each must be a trained one",
+    )
     args = parser.parse_args(argv)
 
     checkpoint = Path(args.checkpoint)
@@ -201,6 +205,14 @@ def main(argv=None) -> int:
     # Spec 036, criterion 15: the rule values the weights were trained on, and those measured.
     # A checkpoint from before spec 036 has neither: the Default.
     trained, measured = R.model_rules(data)
+    for value in args.measured:
+        toggle, letter = value[:-1], value[-1:]
+        if toggle not in (*R.PLAY_TOGGLES, "S6"):  # spec 036, reading 14
+            return refuse(f"--measured {value}: only play-changing values and the switch are measured")
+        if letter not in trained[toggle]:
+            return refuse(f"--measured {value}: not a value the checkpoint was trained on")
+        measured = R.merged(measured, {toggle: [letter]})
+    data[R.MEASURED_KEY] = measured  # MODEL.md reads it from here
     meta[R.TRAINED_KEY] = R.to_text(trained)
     meta[R.MEASURED_KEY] = R.to_text(measured)
     out.mkdir(parents=True, exist_ok=True)
