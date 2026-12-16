@@ -5,8 +5,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TableView from '../../src/components/table/TableView.vue'
 import type { Explanation, Judgement } from '../../src/engine/types'
-import { banner, ownMove } from '../../src/explain/banner'
-import { label } from '../../src/explain/clauses'
+import { banner } from '../../src/explain/banner'
+import { label, ownMove } from '../../src/explain/clauses'
+import { gradeWord } from '../../src/explain/grades'
 import { verdict, type Strictness } from '../../src/explain/judge'
 import { SLOT } from '../../src/game/slots'
 import { t } from '../../src/i18n'
@@ -231,10 +232,10 @@ describe('criterion 15: every phase, with the banner’s words', () => {
       expect(j.explanation.phase).toBe(phase)
       expect([...j.steps.map((s) => s.slot)].sort()).toEqual([...slots].sort())
       const text = banner(j, v)
-      expect(text).toMatch(/^Agent bi .+\. (Tvoja poteza: .+, približno −\d+ točk.?\.|Poteze ».+« skoraj nikoli ne izbere\.)$/)
+      expect(text).toMatch(/^Agent bi .+\. (Tvoja poteza: .+(, približno −\d+ točk.?| \(.+\))\.|Poteze ».+« skoraj nikoli ne izbere\.)$/)
       expect(text).toContain(label(j.explanation, j.steps[0].slot))
-      // A rare move shows no number (reading 3).
-      expect(/−\d/.test(text)).toBe(!v.rare)
+      // A rare move shows no number (reading 3), and card play none at all (D318).
+      expect(/−\d/.test(text)).toBe(!v.rare && phase !== 'play')
       await game.playHeld()
       expect(game.held).toBeNull()
     },
@@ -248,10 +249,15 @@ describe('criterion 12: the banner with a number', () => {
     await reachStop(game, 'play')
     const j = JSON.parse(JSON.stringify(game.held!.judgement)) as Judgement
     const step = { ...j.steps[0], pi: 0.2, q: 1.2, choiceQ: 14 }
+    const own = `Agent bi igral: ${label(j.explanation, j.explanation.choice)}. Tvoja poteza: ${ownMove(j)}`
     const v = verdict({ ...j, steps: [step] })
-    const text = banner({ ...j, steps: [step] }, v)
-    expect(v).toMatchObject({ rare: false, points: 13, grade: 'mistake' })
-    expect(text).toBe(`Agent bi igral: ${label(j.explanation, j.explanation.choice)}. Tvoja poteza: ${ownMove(j)}, približno −13 točk.`)
+    // Card play: the word, no number (D318).
+    expect(v).toMatchObject({ rare: false, points: null, grade: 'mistake' })
+    expect(banner({ ...j, steps: [step] }, v)).toBe(`${own} (${gradeWord(v)}).`)
+    const before = verdict({ ...j, explanation: { ...j.explanation, phase: 'bidding' }, steps: [step] })
+    expect(before.points).toBe(13)
+    expect(banner({ ...j, steps: [step] }, before)).toBe(`${own}, približno −13 točk.`)
+    expect(banner({ ...j, steps: [step] }, { ...v, kind: 'unjudged' })).toContain('agent ne zna oceniti')
   }, SLOW)
 })
 

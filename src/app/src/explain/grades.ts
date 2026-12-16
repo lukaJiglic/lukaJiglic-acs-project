@@ -2,8 +2,7 @@
 // judge.ts; here are only their texts.
 import type { InjectionKey, Ref } from 'vue'
 import { t, type Key } from '../i18n'
-import { ownMove } from './banner'
-import { inPoints } from './clauses'
+import { inPoints, ownMove } from './clauses'
 import type { Grade, Graded, Verdict } from './judge'
 
 /** The signs of a game's notation: a tick, a doubt, one or two question marks. */

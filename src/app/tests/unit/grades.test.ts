@@ -105,7 +105,10 @@ describe('criteria 18 and 20 to 22: the result sheet', () => {
       const w = mount(TableView, { attachTo: document.body })
       await until(() => w.find('[data-test=grades-mistakes]').exists())
       expect(w.find('[data-test=grades-mistakes]').text()).toBe(`Napake: ${grades.mistakes} · grobe napake: ${grades.blunders}`)
-      expect(w.find('[data-test=grades-points]').text()).toMatch(new RegExp(`^Ocenjena izguba: ${grades.points} točk`))
+      // The sum holds the moves before the first card only (D318).
+      const points = w.find('[data-test=grades-points]')
+      expect(points.exists()).toBe(grades.points > 0 || !grades.rare)
+      if (points.exists()) expect(points.text()).toMatch(new RegExp(`^Ocenjena izguba pred prvo karto: ${grades.points} točk`))
       expect(w.find('[data-test=grades-rare]').text()).toContain(String(grades.rare))
       // One mark per decision with a choice, in the review's sections.
       const marks = w.findAll('[data-test=review] [data-test=grade]')

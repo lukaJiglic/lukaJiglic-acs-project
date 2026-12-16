@@ -25,10 +25,10 @@ const GRADE_POINTS: readonly number[] = [3, 6, 11, 22]
 
 /**
  * Card play, by the rule of criterion 2: the coach stops a group's moves,
- * and the grades show points for them, only if the group's loss was
- * measured. All four were on the shipped model (2026-12-15, `coach.json`
- * in its folder under models/): 400 decisions each, mean loss in points
- * with the 95% interval.
+ * and they count as key moments, only if the group's loss was measured.
+ * All four were on the shipped model (2026-12-15, `coach.json` in its
+ * folder under models/): 400 decisions each, mean loss in points with the
+ * 95% interval.
  */
 const PLAY_SPLIT = 9
 const PLAY_FROM = 6
@@ -51,7 +51,10 @@ export interface Verdict {
   gap: number
   /** Null: no grade word (forced, not judged, or a rare card that was not measured as a loss). */
   grade: Grade | null
-  /** The whole points to show, or null where no number belongs. */
+  /**
+   * The whole points to show, or null where no number belongs. Card play
+   * never has one: the estimates there are too large (D318).
+   */
   points: number | null
 }
 
@@ -91,7 +94,7 @@ export function verdict(j: Judgement): Verdict {
   const known = measured(explanation.phase, rare, gap)
   let grade: Grade | null = GRADES[gradeOf(gap)]
   if (rare) grade = known ? GRADES[Math.max(GRADES.indexOf('mistake'), gradeOf(gap))] : null
-  const points = !rare && known && grade !== 'best' ? Math.round(gap) : null
+  const points = explanation.phase !== 'play' && !rare && grade !== 'best' ? Math.round(gap) : null
   return { kind: 'other', rare, gap, grade, points }
 }
 
@@ -115,7 +118,7 @@ export interface DealGrades {
   list: Graded[]
   mistakes: number
   blunders: number
-  /** The sum of the points that are shown. */
+  /** The sum of the points that are shown: those before the first card. */
   points: number
   /** Moves without a number. */
   rare: number
@@ -125,6 +128,9 @@ export interface DealGrades {
 
 const KEY_MOMENTS = 3
 
+/** A move that cost something, by an estimate that was measured. */
+const isLoss = ({ phase, verdict: v }: Graded) => v.grade !== null && v.grade !== 'best' && measured(phase, v.rare, v.gap)
+
 export function dealGrades(judgements: readonly Judgement[]): DealGrades {
   const list = judgements
     .map((j) => ({ decision: j.explanation.decision, phase: j.explanation.phase, judgement: j, verdict: verdict(j) }))
@@ -132,7 +138,7 @@ export function dealGrades(judgements: readonly Judgement[]): DealGrades {
   const early = list.filter((g) => g.verdict.rare && g.phase !== 'play')
   // Then the largest losses; the order of play in a tie (the sort is stable).
   const losses = list
-    .filter((g) => !early.includes(g) && (g.verdict.points !== null || (g.verdict.rare && g.verdict.grade !== null)))
+    .filter((g) => !early.includes(g) && isLoss(g))
     .sort((a, b) => b.verdict.gap - a.verdict.gap)
   return {
     list,
