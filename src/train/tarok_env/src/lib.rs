@@ -273,7 +273,10 @@ impl Tables {
                 None => codes.extend([-1i64; Rules::TOGGLES.len()]),
             }
         }
-        Ok(codes.into_pyarray(py).reshape([n, Rules::TOGGLES.len()])?.into_any())
+        Ok(codes
+            .into_pyarray(py)
+            .reshape([n, Rules::TOGGLES.len()])?
+            .into_any())
     }
 
     #[getter]
