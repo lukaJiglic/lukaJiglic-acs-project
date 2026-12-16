@@ -76,7 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
-- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). The replay test of spec 039 part 5 stopped on its first rule; **Batch 69 is open**.
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). The replay test of spec 039 part 5 stopped on its first rule; **Batch 69 is open**. The user reported weak card play in defence: spec 040 drafted, **Batch 70 is open and comes first**.
 
 ## Clarifications
 
@@ -93,6 +93,17 @@ Open:
 - **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
+
+## Batch 70 — the agent's weak cards (asked 2026-12-16, open; before Batch 69)
+
+The user, 2026-12-16: the agents are much weaker than expected, mainly when they do not play themselves, and the cards chosen for the user looked random. Cause, numbers and criteria: [spec 040](../specs/040-search-in-card-play.md).
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Approve spec 040: in card play the network proposes and a search over redrawn hands decides? | (a) approve criteria 1 to 13 and the readings; (b) correct by number | (a) | +2.05 relative points per deal for `tarok-c1` (+1.65 to +2.46) and +1.92 for `tarok-c4`, on 3,000 fresh deals, better in every role. It needs no training. Moves search in play from T1 (D252) to now. |
+| B | Which network in the app? | (a) `tarok-c4`; (b) keep `tarok-c1` | (a) | With the fix in both, `tarok-c4` beats `tarok-c1` by +0.90 (+0.08 to +1.71; 1,000 deals in eight seatings). The strength steps and the coach's limits were measured on `tarok-c1` and must be measured again for `tarok-c4`. Changes D227 and D313. |
+| C | Where does the search choose? | (a) everywhere: the bots, "Namig", the coach, the adviser and the review; (b) only the bots | (a) | The complaint names the cards chosen for the user. Under (b) the coach would praise cards that the bots no longer play. |
+| D | The cause, in training | (a) plan the final fine-tune (D312) so that the network learns card play from the search, with its own plan and yes; (b) leave the training as it is | (a) | It treats the cause and not only its effect. Now it costs a plan; the run needs a separate yes (D208). |
 
 ## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16, open)
 

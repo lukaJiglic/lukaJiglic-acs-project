@@ -12,19 +12,25 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
-## 2026-12-16 — spec 039 part 5: a loss that holds a rare bid (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12l)
+## 2026-12-16 — the agent's weak cards, Svetovalec, spec 039 part 5 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12l)
 
 **Done:**
 - Batch 68 answered, all as recommended (D310 to D313).
 - Built: the anchored loss, the margin on the hand score, the floor, the new logs, the stop rule for a lost bid, and the replay test (`tarok_train.replay`). The config of run 3, `rare-berac-3.toml`. The tests were written first. A separate review found no fault in the loss; its six points on the test and the checks are fixed.
+- **The user reported weak, random-looking cards, mainly in defence.** The cause was looked for: the app plays the network's own choice, and the network itself gives its cards away at random in some spots. A fix without training is prototyped and measured: the network proposes, redrawn hands decide. Spec 040 is a draft, Batch 70 asks.
+- Spec 029, Svetovalec: the app part is built and merged. Two separate reviews, 26 points, all fixed but one question for the user (Batch 69 B).
+- D318: no number of points in card play.
 - `tarok_train.export --measured`: a release can name the rule values that passed spec 036, criterion 31.
 **Measurements:**
 - At run 2's checkpoint 200, where the replay test starts, the mean log-probability of berač on the picked hands is about −30.
 - On the mock a planted bid that always wins passes 1% between updates 40 and 50 with the anchored loss, and in under 20 with the clipped one. A bid that always loses stays at about 1 to 2% with the floor.
 - The replay test: the old loss moved berač by −0.84 nats per update on average (standard error 0.32, 40 updates), with 2 falls of more than 5 nats. At least 3 were required, so the test stopped and the new loss was not tried. No training run started. Review in spec 039.
 - `tarok-c4` passed the golden check and the play check (h +0.0041, −0.0015 to +0.0097; 10,000 deals) and is released in `models/`.
+- The app against the network: 1,374 of 1,374 bot decisions in 30 coached deals are the most likely action of `tarok-c1`.
+- Where a teammate already wins the trick and only the points are left to choose, `tarok-c1` gives less than it could in 58.8% of spots; a random card does so in 56.1% (3,000 deals).
+- The fix on 3,000 fresh deals, one seat with it and three without: `tarok-c1` +2.05 points per deal (+1.65 to +2.46), `tarok-c4` +1.92 (+1.53 to +2.32). More in spec 040.
 **Broken:** `test_c14_four_seatings_give_the_file_of_the_code_before_this_spec` (spec 012, marked `machine`, not in CI) fails: its stored file names engine 0.4.0. Every other value in it matches.
-**Next:** Batch 69 (berač once more, or not). The app part of spec 029.
+**Next:** Batch 70 (the fix of the agent's cards), then Batch 69. Spec 028. The timed test of Svetovalec with real cards.
 
 ## 2026-12-15, evening — two berač runs, the coach and the grades (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12k)
 

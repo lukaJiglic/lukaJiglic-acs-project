@@ -61,7 +61,7 @@ Tool and model: ...
 | 025 | [The explanation panel, layers 1 and 2](025-explanation-panel.md) | built 2026-12-15 (D284, D305); open: the phone check |
 | 026 | [Coached play and review grades](026-coach-and-grades.md) | built 2026-12-15 (D306 to D308); open: criterion 3 on the final agent, the phone check |
 | 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); after spec 029 |
-| 029 | [The adviser: entering a real deal](029-adviser.md) | approved 2026-12-16 (D314); in execution |
+| 029 | [The adviser: entering a real deal](029-adviser.md) | approved 2026-12-16 (D314); built the same day; open: criterion 17, the timed test with real cards |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
 | 033 | [The evaluation suite](033-evaluation-suite.md) | approved 2026-12-10 (D255 to D260); redraw, E1, E3, E7, E8 built 2026-12-10; E2 run for `tarok-c2` and `tarok-c1` 2026-12-12 |
@@ -71,3 +71,4 @@ Tool and model: ...
 | 037 | [Odprti berač and barvni valat through training, bots and the app](037-odprti-berac-barvni-valat.md) | approved 2026-12-12 (D286); parts 1 and 2 built 2026-12-15; part 4 (the check run) prepared and not run (D304) |
 | 038 | [Team play: what its errors cost, and a first run with reward shaping](038-team-play-shaping.md) | approved 2026-12-11 (D270 to D278); parts 1 and 2 built 2026-12-12 (D283); run and evaluation 2026-12-12: success missed, strength up; released as `tarok-c3` (D290); control run (D289) done 2026-12-12, evaluated 2026-12-13: no strength and no lower cost from the shaping shown; Batch 59 answered (D292 to D294): team play paused |
 | 039 | [Rare contracts](039-rare-contracts.md) | approved 2026-12-15 (D303); two runs (D309), both stopped by their checks: berač is learned and then lost; part 5, a loss that holds it, is built (D310); its replay test stopped before the new loss was tried, run 3 did not start; Batch 69 asks what next |
+| 040 | [The agent's cards: the network proposes, redrawn hands decide](040-search-in-card-play.md) | draft 2026-12-16, Batch 70 |
