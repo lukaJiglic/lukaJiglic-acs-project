@@ -356,6 +356,7 @@ Status values: **given** (stated by the user in the brief), **decided** (user ch
 | D320 | 2026-12-16 | **A lesson goes on with the stored move** (Batch 67 G). A line says so when the learner chose another. | (a) the stored move; (b) the learner's own move | User ("Accept Batch, continue with code while you wait") | As recommended. Every step stays valid and can be checked in CI. |
 | D321 | 2026-12-16 | **Three lessons first** (Batch 67 H): Štetje tarokov, Kje je kralj?, Varovanje monda. Then the other three. | (a) three, then three; (b) all six | User ("Accept Batch, continue with code while you wait") | As recommended. The user corrects the texts of three before the same form is used again. |
 | D322 | 2026-12-16 | **The lessons are built now, on steps where `tarok-c1` and `tarok-c3` agree** (Batch 67 I). | (a) now; (b) wait for the final agent | User ("Accept Batch, continue with code while you wait") | As recommended. Waiting leaves six days to the Demo Day. |
+| D323 | 2026-12-16 | **Pagat ultimo is written only by the player who played it, not by their partner.** The rule of the user's table, so of the Default (D43). | Correction by the user while playing | User ("pagat ultimo pise samo tisti ki ga je igral, ne njegov partner") | Changes D118 and D141 on who writes it. Not said, so asked in Batch 71: an opponent's pagat (D203), and a lost one. Spec 041, draft. |
 
 ## Provisional choices by Claude (need confirmation)
 

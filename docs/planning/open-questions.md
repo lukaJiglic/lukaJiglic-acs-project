@@ -94,16 +94,29 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 71 — pagat ultimo is written by its player (asked 2026-12-16, open)
+
+Decided: D323. [Spec 041](../specs/041-pagat-ultimo-by-its-player.md) is the draft.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | An opponent of the declarer makes pagat ultimo. Who writes? | (a) that opponent writes plus, the declarer's side nothing; (b) the declarer's side writes minus, as today | (a) | It is what the sentence of D323 says when taken by the word. It changes D203 for the pagat. |
+| B | Pagat ultimo is lost. Who writes the minus? | (a) only its player; (b) the whole side | (a) | The same seat for plus and minus. |
+| C | Approve spec 041 with the other readings and criteria 1 to 9? | (a) approve; (b) correct by number | (a) | The rule sits in the engine, so it needs hand-written tests first (D70). |
+| D | The networks learned the old rule. When do they learn the new one? | (a) with the final fine-tune, which has its own plan and yes (D312, D208); (b) not before the freeze | (a) | One run covers it. Until then the search of spec 040 would already count the new score in card play; bids and announcements would not know it. |
+
 ## Batch 70 — the agent's weak cards (asked 2026-12-16, open; before Batch 69)
 
 The user, 2026-12-16: the agents are much weaker than expected, mainly when they do not play themselves, and the cards chosen for the user looked random. Cause, numbers and criteria: [spec 040](../specs/040-search-in-card-play.md).
+
+The user again, the same day, after more play: the agent is very weak and plays well only with good cards as the declarer; probably several networks are needed for different contracts and roles; think about it or propose another solution. Measured: on the declarer's side `tarok-c1` is 13 to 25 points per deal better than `rule-v0`, in defence only 5 to 7. The proposal is point D.
 
 | # | Question | Options | Recommended | Reason |
 |---|---|---|---|---|
 | A | Approve spec 040: in card play the network proposes and a search over redrawn hands decides? | (a) approve criteria 1 to 13 and the readings; (b) correct by number | (a) | +2.05 relative points per deal for `tarok-c1` (+1.65 to +2.46) and +1.92 for `tarok-c4`, on 3,000 fresh deals, better in every role. It needs no training. Moves search in play from T1 (D252) to now. |
 | B | Which network in the app? | (a) `tarok-c4`; (b) keep `tarok-c1` | (a) | With the fix in both, `tarok-c4` beats `tarok-c1` by +0.90 (+0.08 to +1.71; 1,000 deals in eight seatings). The strength steps and the coach's limits were measured on `tarok-c1` and must be measured again for `tarok-c4`. Changes D227 and D313. |
 | C | Where does the search choose? | (a) everywhere: the bots, "Namig", the coach, the adviser and the review; (b) only the bots | (a) | The complaint names the cards chosen for the user. Under (b) the coach would praise cards that the bots no longer play. |
-| D | The cause, in training | (a) plan the final fine-tune (D312) so that the network learns card play from the search, with its own plan and yes; (b) leave the training as it is | (a) | It treats the cause and not only its effect. Now it costs a plan; the run needs a separate yes (D208). |
+| D | One network or several (asked by the user) | (a) plan one test: the networks learn card play from the search's cards; one network, one with a separate output for defence, and a separate network for defence, compared on the same deals; the best goes into the final agent; (b) build separate networks per role and contract now; (c) leave the training as it is | (a) | `tarok-c4`, one network, already defends 4 to 5 points better than `tarok-c1`, so the split is not shown to be needed. The weak signal is the likelier cause (inferred). The test decides it by measurement. It takes the place of the plan for the final fine-tune (D312). Klop and berač are measured first. Every run needs a separate yes (D208). |
 
 ## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16, open)
 
