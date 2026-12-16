@@ -76,7 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
-- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. **Open: Batch 68 (berač, the final agent) and Batch 67 (specs 028 and 029).**
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). **Open: Batch 67 (specs 028 and 029).**
 
 ## Clarifications
 
@@ -94,7 +94,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 68 — berač once more, and the way to the final agent (asked 2026-12-15, open)
+## Batch 68 — berač once more, and the way to the final agent (asked 2026-12-15, answered 2026-12-16: "Accept Batch 68"; see D310 to D313)
 
 What the two runs of D309 showed (spec 039, Results, parts 3 and 4):
 
