@@ -1,6 +1,6 @@
 # 040 — The agent's cards: the network proposes, redrawn hands decide
 
-Status: **draft** 2026-12-16, waits for the user (Batch 70). A prototype is measured; nothing is in the app.
+Status: **approved** 2026-12-16 (D324); in execution.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 

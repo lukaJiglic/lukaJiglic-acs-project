@@ -1,6 +1,6 @@
 # 041 — Pagat ultimo is written by its player only
 
-Status: **draft** 2026-12-16, waits for the user (Batch 71). The rule itself is decided (D323). Nothing is built.
+Status: **approved** 2026-12-16 (D330); in execution.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
