@@ -34,7 +34,7 @@ use tarok_engine::rules::TarokDiscard;
 use tarok_engine::talon::{KINGS, NEVER_DISCARDED};
 use tarok_engine::{Action, ActionSet, Card, CardSet, Deal, EventKind, Game, Phase, Rules, Seat};
 
-use crate::redraw::{DISCARDS, Given, PLACES, Redraw, Redrawer, follow_bans, negative_play_bans};
+use crate::redraw::{Given, PLACES, Redraw, Redrawer, follow_bans, hidden, negative_play_bans};
 
 /// One thing that happened at the table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,6 +150,8 @@ impl Waiting {
 #[derive(Clone, Debug)]
 struct State {
     game: Game,
+    /// Its cards before the first bid.
+    deal: Deal,
     waiting: Option<Waiting>,
     /// How many facts hold here.
     facts: usize,
@@ -232,6 +234,7 @@ impl StandIn {
             facts: Vec::new(),
             states: vec![State {
                 game: Game::with_rules(&deal, dealer, radelci, rules),
+                deal,
                 waiting: None,
                 facts: 0,
             }],
@@ -249,8 +252,31 @@ impl StandIn {
         &self.now().game
     }
 
+    /// The cards of [`StandIn::game`] before the first bid.
+    pub fn deal(&self) -> &Deal {
+        &self.now().deal
+    }
+
+    /// The cards whose place the learner does not know. None once all twelve
+    /// tricks are played: the cards nobody played are then the discards or
+    /// the talon.
+    pub fn unseen(&self) -> CardSet {
+        let game = self.game();
+        if game.public().tricks().len() == 12 {
+            CardSet::EMPTY
+        } else {
+            hidden(game, self.me)
+        }
+    }
+
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    /// The cards entered so far at [`Turn::Talon`], `Shown` or `Open`, in
+    /// order.
+    pub fn up(&self) -> &[Card] {
+        self.now().waiting.as_ref().map_or(&[], |w| &w.order)
     }
 
     /// The most draws one entry has taken.
@@ -718,22 +744,25 @@ impl StandIn {
         let state = if let Some(waiting) = plan.waiting {
             State {
                 game: self.game().clone(),
+                deal: *self.deal(),
                 waiting: Some(waiting),
                 facts: 0,
             }
         } else {
             let mut before = plan.before;
+            let mut deal = *self.deal();
             if let Some(given) = &plan.redraw {
                 let Redraw {
                     game,
+                    deal: drawn,
                     tries,
                     discards,
-                    ..
                 } = Redrawer::with(before.public(), before.private(self.me), given)
                     .and_then(|mut r| r.draw(self.entries.len() as u64).ok())
                     .ok_or(Refusal::NotFound)?;
                 self.most_tries = self.most_tries.max(tries);
                 before = game;
+                deal = drawn;
                 if let Some(shown) = plan.discards {
                     // The hidden ones first: under S14 b a tarok goes last.
                     for card in discards.into_iter().chain(shown) {
@@ -746,6 +775,7 @@ impl StandIn {
             match plan.action {
                 None => State {
                     game: before,
+                    deal,
                     waiting: None,
                     facts: 0,
                 },
@@ -761,6 +791,7 @@ impl StandIn {
                     };
                     State {
                         game,
+                        deal,
                         waiting,
                         facts: 0,
                     }
@@ -826,5 +857,3 @@ impl StandIn {
         })
     }
 }
-
-const _: () = assert!(DISCARDS == 4);

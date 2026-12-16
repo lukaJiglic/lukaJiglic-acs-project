@@ -12,6 +12,7 @@ use tarok_bots::stand_in::{Entry, Refusal, StandIn, Turn};
 use tarok_bots::{BotKind, Key, Letter, view::BotView};
 use tarok_engine::encode::inference::suit_cards;
 use tarok_engine::encode::observe;
+use tarok_engine::record::Record;
 use tarok_engine::{Action, Card, CardSet, Contract, Deal, EventKind, Game, Phase, Rules, Seat};
 
 /// A finished deal by four bots, and its start.
@@ -253,6 +254,19 @@ fn c02_the_encoding_is_that_of_the_true_deal_at_every_own_decision() {
                 (a.radelci_after(), a.declarer_won()),
                 (b.radelci_after(), b.declarer_won())
             );
+            // Criterion 14: the record replays, and the cards not marked as
+            // unseen lie where they truly lay.
+            let record = Record::of_entered(own.deal(), me, own.unseen(), own.game()).unwrap();
+            assert_eq!(&record.replay().unwrap(), own.game());
+            let truth = start.full().hands();
+            for s in Seat::ALL {
+                for card in own.deal().hand(s) - own.unseen() {
+                    assert!(
+                        truth[s.index()].contains(card),
+                        "deal {n}, {me:?}: {card:?}"
+                    );
+                }
+            }
             // A deal that ended early leaves cards nobody saw. Then only the
             // card points differ, and they count for nothing (D163).
             if end.public().tricks().len() == 12 {

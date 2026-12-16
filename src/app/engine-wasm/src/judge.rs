@@ -8,12 +8,12 @@
 
 use serde::Serialize;
 use tarok_bots::{Model, SeatAgent};
-use tarok_engine::{Action, Deal, Game, Phase, Seat};
+use tarok_engine::{Action, Game, Phase, Seat};
 
 use crate::explain::{
     ActionView, Explanation, USER_LEVEL, action_views, answer, explain_game, view_of,
 };
-use crate::review::{ReviewError, replayed};
+use crate::review::{Replayed, ReviewError, replayed};
 use crate::table::{TableError, USER};
 
 /// One action against the network's own. A discard set has one step per card.
@@ -188,14 +188,9 @@ pub fn judge_record(
     record: &str,
     seat: Seat,
 ) -> Result<Vec<Judgement>, ReviewError> {
-    let (game, seed) = replayed(record)?;
+    let Replayed { game, deal, .. } = replayed(record)?;
     let public = game.public();
-    let mut at = Game::with_rules(
-        &Deal::from_seed(seed),
-        public.dealer(),
-        public.radelci(),
-        public.rules(),
-    );
+    let mut at = Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules());
     let actions: Vec<Action> = game.full().actions().collect();
     let mut agent = model.new_seat();
     let level = (seat == USER).then_some(USER_LEVEL);

@@ -45,6 +45,12 @@
 //! these rules. A record of version 1 held the nine scoring toggles of the
 //! Default; it reads as the Default.
 //!
+//! **An entered deal (spec 029, criterion 14).** A deal from a real table
+//! has no seed. Its record holds the cards in `entered`, with the seat that
+//! entered it and the cards nobody at that seat has seen; those lie where the
+//! stand-in deal had them and are not true. The seed is then "0" and is not
+//! read. [`Record::deal`] gives the cards of either kind.
+//!
 //! **Another engine version (D135).** `engine_version` names the engine
 //! that wrote the record. The rules can differ between versions, so a
 //! record of another version may not replay. The replay does not refuse it
@@ -59,7 +65,9 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::action::Action;
-use crate::deal::Seat;
+use crate::card::Card;
+use crate::cardset::CardSet;
+use crate::deal::{Deal, Seat};
 use crate::encode::{self, ENCODING_VERSION, N_SCORE_PARTS, PRESET, SCORING_TOGGLES};
 use crate::game::{Game, Phase};
 use crate::rules::Rules;
@@ -80,6 +88,20 @@ pub struct Decision {
     pub legal: Vec<u16>,
     /// The slot that was taken.
     pub chosen: u16,
+}
+
+/// The cards of a deal that was entered by hand. Cards are card indices.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Entered {
+    /// The seat whose player entered the deal.
+    pub seat: u8,
+    /// The twelve cards of each seat before the first bid, rising.
+    pub hands: [Vec<u8>; 4],
+    /// The talon in its order.
+    pub talon: Vec<u8>,
+    /// The cards that seat never saw: their places are not true.
+    pub unseen: Vec<u8>,
 }
 
 /// The record of one finished deal. A field that is not listed here is
@@ -110,6 +132,9 @@ pub struct Record {
     pub entries: [i32; 4],
     /// The ten parts of each entry.
     pub parts: [[i32; N_SCORE_PARTS]; 4],
+    /// The cards, if the deal was entered by hand and has no seed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entered: Option<Entered>,
     /// Optional outputs of an agent. Not read by the engine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<serde_json::Value>,
@@ -269,6 +294,30 @@ impl Record {
     /// again from the seed to collect the legal slots, and must come out
     /// the same.
     pub fn of_game(seed: u64, game: &Game) -> Result<Record, RecordError> {
+        Record::of_deal(seed, &Deal::from_seed(seed), game)
+    }
+
+    /// The record of a finished deal that `seat` entered by hand (spec 029):
+    /// the cards are written out, with the ones the seat never saw.
+    pub fn of_entered(
+        deal: &Deal,
+        seat: Seat,
+        unseen: CardSet,
+        game: &Game,
+    ) -> Result<Record, RecordError> {
+        let index = |c: Card| c.index();
+        Ok(Record {
+            entered: Some(Entered {
+                seat: seat.index() as u8,
+                hands: deal.hands().map(|h| h.iter().map(index).collect()),
+                talon: deal.talon().map(index).to_vec(),
+                unseen: unseen.iter().map(index).collect(),
+            }),
+            ..Record::of_deal(0, deal, game)?
+        })
+    }
+
+    fn of_deal(seed: u64, deal: &Deal, game: &Game) -> Result<Record, RecordError> {
         if game.phase() != Phase::Over {
             return Err(RecordError::NotFinished);
         }
@@ -277,7 +326,7 @@ impl Record {
         let rules = game.public().rules();
         let dealer = game.public().dealer();
         let radelci = game.public().radelci();
-        let mut replay = Game::with_rules(&crate::Deal::from_seed(seed), dealer, radelci, rules);
+        let mut replay = Game::with_rules(deal, dealer, radelci, rules);
         let mut decisions = Vec::new();
         for (index, action) in game.full().actions().enumerate() {
             let Some(seat) = replay.to_act() else {
@@ -320,6 +369,7 @@ impl Record {
             decisions,
             entries: rewards.entries,
             parts: rewards.entry_parts,
+            entered: None,
             agent: None,
         })
     }
@@ -352,6 +402,33 @@ impl Record {
                 });
             }
         }
+        let deal = self.deal()?;
+        let dealer = Seat::new(self.dealer)
+            .ok_or_else(|| RecordError::Header(format!("dealer {} is not a seat", self.dealer)))?;
+        let rules = if self.record_version == RECORD_VERSION_1 {
+            self.check_version_1()?;
+            Rules::DEFAULT
+        } else {
+            rules_of(&self.preset, &self.toggles)?
+        };
+
+        let same_engine = self.engine_version == crate::VERSION;
+        self.replay_decisions(&deal, dealer, same_engine, rules)
+            .map_err(|error| {
+                if same_engine {
+                    error
+                } else {
+                    RecordError::OtherEngine {
+                        recorded: self.engine_version.clone(),
+                        running: crate::VERSION.to_string(),
+                        error: Box::new(error),
+                    }
+                }
+            })
+    }
+
+    /// The cards of the deal: those of the seed, or the entered ones.
+    pub fn deal(&self) -> Result<Deal, RecordError> {
         // One written form only: what `of_game` writes. "+42" and "042"
         // would parse, and two texts would then name one deal.
         let seed = self
@@ -365,28 +442,36 @@ impl Record {
                     self.seed
                 ))
             })?;
-        let dealer = Seat::new(self.dealer)
-            .ok_or_else(|| RecordError::Header(format!("dealer {} is not a seat", self.dealer)))?;
-        let rules = if self.record_version == RECORD_VERSION_1 {
-            self.check_version_1()?;
-            Rules::DEFAULT
-        } else {
-            rules_of(&self.preset, &self.toggles)?
+        let Some(entered) = &self.entered else {
+            return Ok(Deal::from_seed(seed));
         };
-
-        let same_engine = self.engine_version == crate::VERSION;
-        self.replay_decisions(seed, dealer, same_engine, rules)
-            .map_err(|error| {
-                if same_engine {
-                    error
-                } else {
-                    RecordError::OtherEngine {
-                        recorded: self.engine_version.clone(),
-                        running: crate::VERSION.to_string(),
-                        error: Box::new(error),
-                    }
-                }
-            })
+        let bad = || RecordError::Header("the entered cards are not a whole deal".to_string());
+        if seed != 0 || Seat::new(entered.seat).is_none() {
+            return Err(RecordError::Header(
+                "an entered deal has the seed \"0\" and names its seat".to_string(),
+            ));
+        }
+        let set = |cards: &[u8]| -> Option<CardSet> {
+            let set: CardSet = cards
+                .iter()
+                .map(|&c| Card::from_index(c))
+                .collect::<Option<Vec<Card>>>()?
+                .into_iter()
+                .collect();
+            (set.len() as usize == cards.len()).then_some(set)
+        };
+        let mut hands = [CardSet::EMPTY; 4];
+        for (hand, cards) in hands.iter_mut().zip(&entered.hands) {
+            *hand = set(cards).ok_or_else(bad)?;
+        }
+        set(&entered.unseen).ok_or_else(bad)?;
+        let talon: Vec<Card> = entered
+            .talon
+            .iter()
+            .filter_map(|&c| Card::from_index(c))
+            .collect();
+        let talon: [Card; 6] = talon.try_into().map_err(|_| bad())?;
+        Deal::new(hands, talon).map_err(|_| bad())
     }
 
     /// A record of version 1 holds the Default: the preset "default" and
@@ -426,17 +511,17 @@ impl Record {
         Ok(())
     }
 
-    /// The decisions played on the deal of `seed` under `rules`, and the
+    /// The decisions played on `deal` under `rules`, and the
     /// entries compared. `strict` also compares the legal slots of every
     /// decision.
     fn replay_decisions(
         &self,
-        seed: u64,
+        deal: &Deal,
         dealer: Seat,
         strict: bool,
         rules: Rules,
     ) -> Result<Game, RecordError> {
-        let mut game = Game::with_rules(&crate::Deal::from_seed(seed), dealer, self.radelci, rules);
+        let mut game = Game::with_rules(deal, dealer, self.radelci, rules);
         for (index, decision) in self.decisions.iter().enumerate() {
             let Some(seat) = game.to_act() else {
                 return Err(RecordError::Mismatch {
@@ -520,6 +605,9 @@ impl Record {
             text += &format!("    {}{comma}\n", compact(row));
         }
         text += "  ]";
+        if let Some(entered) = &self.entered {
+            text += &format!(",\n  \"entered\": {}", compact(entered));
+        }
         if let Some(agent) = &self.agent {
             text += &format!(",\n  \"agent\": {}", compact(agent));
         }
