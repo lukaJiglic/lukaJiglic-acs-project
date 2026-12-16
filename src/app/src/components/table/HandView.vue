@@ -20,6 +20,8 @@ const props = defineProps<{
   tray: number[]
   /** The slots the agent would choose (spec 025, criterion 16). */
   marks?: number[]
+  /** A card that is not legal can be tapped too: the adviser says why (spec 029). */
+  any?: boolean
 }>()
 const emit = defineEmits<{ tap: [card: number] }>()
 
@@ -79,7 +81,7 @@ const enabled = (card: number) => {
         :style="{ marginLeft: k === 0 ? '0px' : `${step(row.length) - cardW}px` }"
         :data-card="card"
         :data-slot="slotOf(card) ?? undefined"
-        :disabled="!enabled(card)"
+        :disabled="any ? !canAct : !enabled(card)"
         :aria-label="spoken(card)"
         :aria-pressed="lifted === card ? 'true' : undefined"
         @click="emit('tap', card)"

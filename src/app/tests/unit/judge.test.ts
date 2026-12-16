@@ -66,7 +66,7 @@ describe('criterion 9: the coach', () => {
       expect(stopped(loses(0, phase, 0.00999), 'mild')).toBe(true)
       expect(stopped(loses(0, phase, 0.01), 'strict')).toBe(false)
       expect(verdict(loses(30, phase, 0.00999)).points).toBeNull()
-      expect(verdict(loses(30, phase, 0.01)).points).toBe(30)
+      expect(verdict(loses(30, phase, 0.01)).points).toBe(phase === 'play' ? null : 30)
     }
   })
 
@@ -145,9 +145,10 @@ describe('criterion 9: the grades', () => {
     expect(verdict(loses(0, 'play', 0.001)).grade).toBe('mistake')
   })
 
-  it('show points in card play only for what was measured', () => {
+  it('show no points in card play, only the word (D318)', () => {
     expect(verdict(loses(5.9, 'play'))).toMatchObject({ grade: 'good', points: null })
-    expect(verdict(loses(6, 'play'))).toMatchObject({ grade: 'inaccuracy', points: 6 })
+    expect(verdict(loses(6, 'play'))).toMatchObject({ grade: 'inaccuracy', points: null })
+    expect(verdict(loses(30, 'play'))).toMatchObject({ grade: 'blunder', points: null })
     expect(verdict(loses(5.9, 'talonPick'))).toMatchObject({ grade: 'good', points: 6 })
   })
 })
@@ -164,7 +165,7 @@ describe('criteria 21 and 22: the whole deal', () => {
   ])
 
   it('counts mistakes, blunders, points and rare moves', () => {
-    expect(deal).toMatchObject({ mistakes: 3, blunders: 2, points: 4 + 12 + 30 + 13, rare: 2 })
+    expect(deal).toMatchObject({ mistakes: 3, blunders: 2, points: 4 + 12, rare: 2 })
     expect(deal.list).toHaveLength(7)
   })
 

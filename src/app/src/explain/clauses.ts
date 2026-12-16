@@ -3,7 +3,7 @@
 // model's measured signals: a condition on unrounded numbers, an i18n key
 // and the values it used. No text is written here and none is generated
 // (D16); the component only renders what these functions give.
-import type { ExplainedAction, Explanation, TrulaPlace } from '../engine/types'
+import type { ExplainedAction, Explanation, Judgement, TrulaPlace } from '../engine/types'
 import { SLOT, slotGroup, slotLabel } from '../game/slots'
 import { thousands } from '../game/strength'
 import { signed, t, type Key } from '../i18n'
@@ -106,6 +106,15 @@ export const label = (e: Explanation, slot: number): string =>
   slot === SLOT.done
     ? t('explain.noMore')
     : lower(slotLabel(slot, slotGroup(slot) === 'kontra' ? e.kontra[slot - SLOT.kontra(0)] : 0))
+/** The user's own move: one action, or the cards of the discard. */
+export function ownMove(j: Judgement): string {
+  return j.steps
+    .map((s) => s.slot)
+    .sort((a, b) => a - b)
+    .map((slot) => label(j.explanation, slot))
+    .join(', ')
+}
+
 /** A seat inside a sentence: "ti", "Levi". */
 const who = (seat: number): string => (seat === 0 ? t('strip.you') : t(`seat.${seat}` as Key))
 

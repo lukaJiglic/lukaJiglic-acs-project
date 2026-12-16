@@ -17,11 +17,15 @@
 //! - [`agent`]: the trained network (spec 020): weights from bytes, one
 //!   cache per seat, the five outputs as one array.
 //!
+//! - [`adviser`]: a deal from a real table, entered card by card (spec
+//!   029).
+//!
 //! [`wasm`] holds the thin wasm-bindgen layer that the app's worker calls.
 //! Actions cross the boundary as the slots of `docs/encoding.md` section 5.
 
 #![forbid(unsafe_code)]
 
+pub mod adviser;
 pub mod agent;
 pub mod explain;
 pub mod judge;
@@ -33,6 +37,7 @@ pub mod table;
 pub mod view;
 pub mod wasm;
 
+pub use adviser::{Adviser, AdviserError, AdviserView, EntryJson, RefusalView, TurnView};
 pub use explain::{Explanation, explain_game, explain_record};
 pub use judge::{Judgement, judge_game, judge_record};
 pub use review::{DealReview, ReviewError, TalonTo, review, review_of};

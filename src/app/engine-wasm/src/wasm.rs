@@ -10,6 +10,7 @@ use tarok_engine::record::Record;
 use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
 use wasm_bindgen::prelude::*;
 
+use crate::adviser::{Adviser, AdviserError, EntryJson, RefusalView};
 use crate::agent::{self, OUTPUT_LEN};
 use crate::session::{LoadedModel, Session, Snapshot, Strictness};
 use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table};
@@ -439,6 +440,103 @@ impl WasmSession {
 
     pub fn snapshot(&self) -> String {
         self.inner.snapshot().to_json()
+    }
+}
+
+/// "Svetovalec": an evening at a real table (spec 029).
+#[wasm_bindgen(js_name = Adviser)]
+pub struct WasmAdviser {
+    inner: Adviser,
+}
+
+#[wasm_bindgen(js_class = Adviser)]
+impl WasmAdviser {
+    /// The first deal: the dealer's seat, the four seats' radelci, and the
+    /// rules as in `Session`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        dealer: f64,
+        radelci_in: &[u8],
+        rules_text: Option<String>,
+    ) -> Result<WasmAdviser, JsError> {
+        Ok(WasmAdviser {
+            inner: Adviser::new(seat(dealer)?, radelci(radelci_in)?, rules(rules_text)?),
+        })
+    }
+
+    /// A stored session; every entry is entered again.
+    pub fn restore(snapshot: &str) -> Result<WasmAdviser, JsError> {
+        Ok(WasmAdviser {
+            inner: Adviser::restore(snapshot).map_err(err)?,
+        })
+    }
+
+    /// What the page shows, as JSON.
+    pub fn view(&self) -> String {
+        json(&self.inner.view())
+    }
+
+    /// The learner's twelve cards.
+    #[wasm_bindgen(js_name = setHand)]
+    pub fn set_hand(&mut self, cards: &[u8]) -> Result<(), JsError> {
+        self.inner.set_hand(cards).map_err(err)
+    }
+
+    /// One entry, as JSON. Gives nothing when it was taken, and the reason
+    /// as JSON when it does not fit. Anything else throws.
+    pub fn enter(&mut self, entry: &str) -> Result<Option<String>, JsError> {
+        let entry: EntryJson = serde_json::from_str(entry).map_err(err)?;
+        match self.inner.enter(entry) {
+            Ok(()) => Ok(None),
+            Err(AdviserError::Refused(why)) => Ok(Some(json(&RefusalView::from(why)))),
+            Err(e) => Err(err(e)),
+        }
+    }
+
+    /// Steps back one entry. False if there is none.
+    pub fn undo(&mut self) -> bool {
+        self.inner.undo()
+    }
+
+    /// As `Session.judge`.
+    pub fn judge(&mut self, model: &WasmModel, slots: &[u16]) -> Result<String, JsError> {
+        self.inner
+            .judge(&model.inner, slots)
+            .map(|j| j.to_json())
+            .map_err(err)
+    }
+
+    /// As `Session.warm`.
+    pub fn warm(&mut self, model: &WasmModel) -> Result<(), JsError> {
+        self.inner.warm(&model.inner).map_err(err)
+    }
+
+    #[wasm_bindgen(js_name = nextDeal)]
+    pub fn next_deal(&mut self) -> Result<(), JsError> {
+        self.inner.next_deal().map_err(err)
+    }
+
+    /// Ends the open deal without a score (D315).
+    #[wasm_bindgen(js_name = dropDeal)]
+    pub fn drop_deal(&mut self) -> Result<(), JsError> {
+        self.inner.drop_deal().map_err(err)
+    }
+
+    /// The record of a finished deal of the evening, by its number; nothing
+    /// if there is none.
+    pub fn record(&self, deal: f64) -> Result<Option<String>, JsError> {
+        let deal = u64::from(whole(deal, u32::MAX, "deal")?);
+        let mut rows = self.inner.rows().iter();
+        Ok(rows.find(|r| r.deal == deal).map(|r| r.record.clone()))
+    }
+
+    /// "Končaj sejo": the settlement as JSON.
+    pub fn end(&mut self) -> Result<String, JsError> {
+        Ok(json(&self.inner.end().map_err(err)?))
+    }
+
+    pub fn snapshot(&self) -> String {
+        json(&self.inner.snapshot())
     }
 }
 

@@ -1,5 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
+import type { AdviserEntry } from './types'
 import type { Strictness } from '../explain/judge'
 import type { ModelRules } from '../lib/rules'
 import type { ModelSignals } from '../model/signals'
@@ -50,6 +51,31 @@ export type RequestBody =
    * does not hold it, and without it a bot's `level` is null.
    */
   | { kind: 'explainRecord'; record: string; decision: number; level?: Level }
+  /**
+   * The adviser (spec 029): an evening at a real table, beside the session.
+   * Each answers with an `AdviserState`, if nothing else is said.
+   */
+  | { kind: 'adviserStart'; dealer: number; radelci: number[]; rules?: string }
+  | { kind: 'adviserRestore'; snapshot: string }
+  /** The learner's twelve cards. */
+  | { kind: 'adviserHand'; cards: number[] }
+  /**
+   * Entries, one after another: an `AdviserAnswer`. A refusal ends the list.
+   * Then nothing of the list counts, unless `keep`: the ones before it stay.
+   */
+  | { kind: 'adviserEnter'; entries: AdviserEntry[]; keep?: boolean }
+  /** Takes back the last `steps` entries; one more than there are goes back to the hand. */
+  | { kind: 'adviserUndo'; steps: number }
+  /** The learner's intended move, as `judge`: a `Judgement`. Nothing is entered. */
+  | { kind: 'adviserJudge'; slots: number[] }
+  /** As `warm`; answers null. */
+  | { kind: 'adviserWarm' }
+  | { kind: 'adviserNext' }
+  /** Ends the open deal without a score (D315). */
+  | { kind: 'adviserDrop' }
+  | { kind: 'adviserEnd' }
+  /** The record of a finished deal, or null. */
+  | { kind: 'adviserRecord'; deal: number }
 
 export type Request = RequestBody & { id: number }
 

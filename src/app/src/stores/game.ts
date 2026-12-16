@@ -497,7 +497,9 @@ export const useGameStore = defineStore('game', {
      */
     async explainRecord(record: string, decision: number): Promise<Explanation> {
       await this.modelSettled()
-      return this.request<Explanation>({ kind: 'explainRecord', record, decision, level: this.live?.info.level })
+      // At a real table (spec 029) the other seats are people: no bot's level.
+      const entered = !!(JSON.parse(record) as { entered?: unknown }).entered
+      return this.request<Explanation>({ kind: 'explainRecord', record, decision, level: entered ? undefined : this.live?.info.level })
     },
 
     /** The table's page is open. */

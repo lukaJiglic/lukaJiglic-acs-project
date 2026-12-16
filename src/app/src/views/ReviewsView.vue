@@ -9,7 +9,8 @@ import ResultView from '../components/table/ResultView.vue'
 import type { DealGrades } from '../explain/judge'
 import { gradesOf, useGrades, useWhy } from '../explain/useReview'
 import { signed, t, type Key } from '../i18n'
-import { storedDeals, type StoredDeal } from '../lib/deals'
+import { eveningDeals, storedDeals, type StoredDeal } from '../lib/deals'
+import { keptEvenings } from '../stores/adviser'
 import { keptRecords, useGameStore, type ReviewOutcome } from '../stores/game'
 
 /** Deals shown at first and with each "Pokaži starejše". */
@@ -46,11 +47,13 @@ watch(visible, gradeVisible)
 onBeforeUnmount(() => (left = true))
 onMounted(async () => {
   const { kept, current } = await keptRecords()
-  deals.value = storedDeals(kept, current)
+  // Sessions of play and evenings at a real table (spec 029), newest first.
+  deals.value = [...storedDeals(kept, current), ...eveningDeals(await keptEvenings())].sort((a, b) => b.savedAt - a.savedAt)
 })
 
 const title = (d: StoredDeal) => t('reviews.deal', { contract: t(`contract.${d.contract ?? 0}` as Key), n: d.deal })
 const sessionName = (d: StoredDeal) => {
+  if (d.entered) return t('adviser.evening', { n: d.session })
   const name = d.session === 0 ? t('reviews.current') : t('reviews.session', { n: d.session })
   return d.coached ? `${name} · ${t('mode.coached')}` : name
 }

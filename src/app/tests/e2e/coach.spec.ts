@@ -61,7 +61,7 @@ test('spec 026: a coached deal from the hub to the review', async ({ page }) => 
 
   // A held move: the banner stands in the strip's place and leaves the hand free.
   expect(await toBanner(page)).toBe('held')
-  await expect(page.locator('[data-test=coach-text]')).toHaveText(/^Agent bi .+\. (Tvoja poteza: .+, približno −\d+ točk.?\.|Poteze ».+« skoraj nikoli ne izbere\.)$/)
+  await expect(page.locator('[data-test=coach-text]')).toHaveText(/^Agent bi .+\. (Tvoja poteza: .+(, približno −\d+ točk.?| \(.+\))\.|Poteze ».+« skoraj nikoli ne izbere\.)$/)
   await expect(page.locator('[data-test=strip]')).toHaveCount(0)
   const inside = await page.evaluate(() => {
     const banner = document.querySelector('[data-test=coach-banner]')!.getBoundingClientRect()

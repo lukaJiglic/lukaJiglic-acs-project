@@ -100,6 +100,11 @@ export interface DealReview {
   seatPoints: Seats<number> | null
   /** The decision behind each row, for `explainRecord` (spec 025, criterion 8). */
   decisions: RowDecisions
+  /**
+   * An entered deal (spec 029): the learner's seat and the cards nobody saw.
+   * Those are left out of the lists above.
+   */
+  entered?: { seat: number; unseen: number[] }
 }
 
 /** Indices into the record's `decisions`, beside the rows of the review. */
@@ -301,6 +306,72 @@ export interface SessionInfo {
   temperature?: number | null
   /** The rules of the session (spec 036, criterion 21): the preset's name or "custom", the text form, each toggle's letter. */
   rules?: { preset: string; text: string; values: Record<string, string> }
+}
+
+// ---- The adviser (spec 029), from engine-wasm/src/adviser.rs. The learner
+// is seat 0. The stand-in deal behind it never leaves the module.
+
+/** What can be entered. A discard of the learner is an `act`, one per card. */
+export type AdviserEntry =
+  | { kind: 'act'; seat: number; slot: number }
+  /** A talon card that is turned up, in packet order; in klop the one of the trick just taken. */
+  | { kind: 'talon'; card: number }
+  /** A tarok another declarer shows as a discard. */
+  | { kind: 'shown'; card: number }
+  | { kind: 'noMoreShown' }
+  /** A card of the open hand in odprti berač. */
+  | { kind: 'open'; card: number }
+
+/** Why an entry was not taken. `entries` are indices into the deal's entries. */
+export type AdviserRefusal =
+  | { kind: 'notNow' }
+  | { kind: 'outOfTurn'; seat: number }
+  /** The rules do not allow it. */
+  | { kind: 'notLegal'; entries: number[] }
+  /** No deal fits it and these entries; `ownHand`: the learner's cards are part of the reason. */
+  | { kind: 'contradicts'; entries: number[]; ownHand: boolean }
+  /** No deal was found in time. This says nothing about the entry. */
+  | { kind: 'notFound' }
+
+/** What has to be entered next. */
+export type AdviserTurn =
+  | { kind: 'hand' }
+  | { kind: 'act'; seat: number }
+  | { kind: 'talon'; index: number }
+  | { kind: 'shown'; declarer: number; left: number }
+  | { kind: 'open'; declarer: number; left: number }
+  | { kind: 'over' }
+
+export interface AdviserState {
+  deal: number
+  dealer: number
+  /** The radelci at the start of this deal. */
+  radelci: Seats<number>
+  turn: AdviserTurn
+  /** What the learner's seat knows; null before the hand is entered. */
+  view: UserView | null
+  entries: AdviserEntry[]
+  /** The cards entered so far at this turn. At `hand`, the hand entered before an undo. */
+  up: number[]
+  /** What fits next: slots of the seat to act, or cards. */
+  slots: number[]
+  cards: number[]
+  noMoreShown: boolean
+  result: DealResult | null
+  /** The finished deals, the open one's result included. */
+  totals: Seats<number>
+  rows: { deal: number; entries: Seats<number>; radelciAfter: Seats<number>; contract: number | null; declarer: number | null }[]
+  ended: Settlement | null
+  /** The text form of the rules. */
+  rules: string
+  snapshot: string
+}
+
+/** The answer to `adviserEnter`: how many entries were taken, and why the next was not. */
+export interface AdviserAnswer {
+  state: AdviserState
+  taken: number
+  refusal: AdviserRefusal | null
 }
 
 /** Everything the page needs after each step. */

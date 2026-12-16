@@ -5,7 +5,8 @@
 import { signed, t, type Key } from '../../i18n'
 import type { SessionInfo } from '../../engine/types'
 
-defineProps<{ info: SessionInfo }>()
+/** A session of play, or an evening of the adviser (spec 029). */
+defineProps<{ info: Pick<SessionInfo, 'radelci' | 'rows' | 'totals' | 'ended' | 'coach'> }>()
 defineEmits<{ open: [deal: number] }>()
 
 const radelciLabel = (n: number) => `${t('session.radelci')} ${n}`

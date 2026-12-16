@@ -3,10 +3,10 @@
 //! the deal is over, so the hands and the hidden discards are in it.
 
 use serde::Serialize;
-use tarok_engine::record::Record;
+use tarok_engine::record::{Entered, Record};
 use tarok_engine::{Action, CardSet, Contract, Deal, Game, points};
 
-use crate::table::{DealResult, USER, result_of};
+use crate::table::{DealResult, USER, result_of, result_on};
 use crate::view::{EventView, TrickView, UserView, cards};
 
 /// Where the talon cards the declarer did not take went.
@@ -52,6 +52,16 @@ pub struct DealReview {
     pub seat_points: Option<[u8; 4]>,
     /// The index in the record of the decision behind each row.
     pub decisions: RowDecisions,
+    /// A deal entered at a real table (spec 029), with the cards whose place
+    /// nobody told: they are left out of every list above.
+    pub entered: Option<EnteredView>,
+}
+
+/// What is special about an entered deal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct EnteredView {
+    pub seat: u8,
+    pub unseen: Vec<u8>,
 }
 
 /// The record's decision index of every row of the review (spec 025,
@@ -93,22 +103,58 @@ impl std::error::Error for ReviewError {}
 /// The review of the deal in `record` (criterion 1). A record that does
 /// not replay gives an error and no partial review (criterion 3).
 pub fn review(record: &str) -> Result<DealReview, ReviewError> {
-    let (game, seed) = replayed(record)?;
-    Ok(review_of(&game, seed))
+    let Replayed {
+        game,
+        deal,
+        entered,
+    } = replayed(record)?;
+    let result = result_on(&game, &deal, record.to_string())
+        .expect("a record that replays is of a whole deal");
+    let mut out = review_on(&game, &deal, result);
+    if let Some(e) = entered {
+        let seen = |c: &u8| !e.unseen.contains(c);
+        for list in out.hands.iter_mut().chain([
+            &mut out.talon,
+            &mut out.discards,
+            &mut out.declarer_pile,
+            &mut out.opponents_pile,
+        ]) {
+            list.retain(seen);
+        }
+        // The rows beside the discards go with them.
+        if out.decisions.discards.len() != out.discards.len() {
+            out.decisions.discards.clear();
+        }
+        out.entered = Some(EnteredView {
+            seat: e.seat,
+            unseen: e.unseen,
+        });
+    }
+    Ok(out)
 }
 
-/// The finished game of a record, and the seed of its cards.
-pub(crate) fn replayed(record: &str) -> Result<(Game, u64), ReviewError> {
+/// A record played again.
+pub(crate) struct Replayed {
+    pub game: Game,
+    /// The cards before the first bid.
+    pub deal: Deal,
+    /// The cards of a deal that was entered by hand.
+    pub entered: Option<Entered>,
+}
+
+/// The finished game of a record, and its cards.
+pub(crate) fn replayed(record: &str) -> Result<Replayed, ReviewError> {
     let rec = Record::from_json(record)
         .map_err(|e| ReviewError(format!("the record does not replay: {e}")))?;
     let game = rec
         .replay()
         .map_err(|e| ReviewError(format!("the record does not replay: {e}")))?;
-    let seed: u64 = rec
-        .seed
-        .parse()
-        .map_err(|_| ReviewError("the record's seed is not a number".into()))?;
-    Ok((game, seed))
+    let deal = rec.deal().map_err(|e| ReviewError(e.to_string()))?;
+    Ok(Replayed {
+        game,
+        deal,
+        entered: rec.entered,
+    })
 }
 
 /// The decisions behind the rows, from the deal played again on `start`.
@@ -167,14 +213,13 @@ fn row_decisions(mut start: Game, game: &Game) -> RowDecisions {
 /// If the deal is not over.
 pub fn review_of(game: &Game, seed: u64) -> DealReview {
     let result = result_of(game, seed).expect("the deal is over");
+    review_on(game, &Deal::from_seed(seed), result)
+}
+
+fn review_on(game: &Game, deal: &Deal, result: DealResult) -> DealReview {
     let public = game.public();
     let full = game.full();
-    let start = Game::with_rules(
-        &Deal::from_seed(seed),
-        public.dealer(),
-        public.radelci(),
-        public.rules(),
-    );
+    let start = Game::with_rules(deal, public.dealer(), public.radelci(), public.rules());
     let hands = start.full().hands().map(cards);
     let view = UserView::of(game, USER);
     let contract = public.contract();
@@ -219,6 +264,7 @@ pub fn review_of(game: &Game, seed: u64) -> DealReview {
         opponents_pile,
         seat_points,
         decisions: row_decisions(start, game),
+        entered: None,
     }
 }
 

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use common::flow::{D, finish, seeded_game, seeded_game_b};
 use tarok_engine::record::{RECORD_VERSION, Record, RecordError};
-use tarok_engine::{Action, Bonus, Game, Phase, Seat, Target, encode};
+use tarok_engine::{Action, Bonus, Deal, Game, Phase, Seat, Target, encode};
 
 /// The record of a random deal that depends on the seed only (the dealer
 /// is seat `seed mod 4`).
@@ -635,4 +635,53 @@ fn c40_a_record_of_another_engine_version_keeps_going_and_names_both_versions() 
     let mut odd = record.clone();
     odd.engine_version = "not a version".to_string();
     assert_eq!(odd.replay().as_ref(), Ok(&game));
+}
+
+/// Spec 029, criterion 14: the record of an entered deal holds its cards.
+#[test]
+fn an_entered_deal_is_recorded_with_its_cards() {
+    let deal = Deal::from_seed(77);
+    let mut game = Game::with_rules(
+        &deal,
+        Seat::ALL[2],
+        [0, 1, 0, 0],
+        tarok_engine::Rules::DEFAULT,
+    );
+    while game.phase() != Phase::Over {
+        let action = game.legal_actions().iter().next().unwrap();
+        game.apply(action).unwrap();
+    }
+    let unseen: tarok_engine::CardSet = deal.talon().into_iter().collect();
+    let record = Record::of_entered(&deal, Seat::ALL[0], unseen, &game).unwrap();
+    assert_eq!(record.entered.as_ref().unwrap().unseen.len(), 6);
+    for text in [record.to_json(), record.to_json_pretty()] {
+        let read = Record::from_json(&text).unwrap();
+        assert_eq!(read, record);
+        assert_eq!(read.deal().unwrap(), deal);
+        assert_eq!(read.replay().unwrap(), game);
+    }
+    // Without the cards it is the deal of seed 0, and does not replay.
+    let mut other = record.clone();
+    other.entered = None;
+    assert!(other.replay().is_err());
+    // Cards that are no whole deal, a seat that is none, a seed beside them.
+    let change = |f: &dyn Fn(&mut Record)| {
+        let mut r = record.clone();
+        f(&mut r);
+        matches!(r.replay(), Err(RecordError::Header(_)))
+    };
+    assert!(change(
+        &|r| r.entered.as_mut().unwrap().hands[1][0] = r.entered.as_ref().unwrap().hands[2][0]
+    ));
+    assert!(change(&|r| r.entered.as_mut().unwrap().talon[0] = 54));
+    assert!(change(&|r| r.entered.as_mut().unwrap().hands[0].push(54)));
+    assert!(change(&|r| r.entered.as_mut().unwrap().seat = 4));
+    assert!(change(&|r| r.seed = "5".to_string()));
+    // A record of a seed writes no such field.
+    assert!(
+        !Record::of_game(77, &game)
+            .unwrap()
+            .to_json()
+            .contains("entered")
+    );
 }

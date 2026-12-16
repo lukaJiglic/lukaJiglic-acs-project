@@ -546,6 +546,16 @@ impl Table {
 /// The result of a finished deal of the cards of `seed` (spec 023: also
 /// for a deal rebuilt from its record). Every number is the engine's.
 pub fn result_of(game: &Game, seed: u64) -> Option<DealResult> {
+    if game.phase() != Phase::Over {
+        return None;
+    }
+    let record = Record::of_game(seed, game).expect("a finished deal has a record");
+    result_on(game, &Deal::from_seed(seed), record.to_json())
+}
+
+/// [`result_of`] for a game on the cards of `deal`, with its record (spec
+/// 029: an entered deal has no seed).
+pub fn result_on(game: &Game, deal: &Deal, record: String) -> Option<DealResult> {
     let score = game.score()?;
     let public = game.public();
     let parts = Seat::ALL.map(|s| {
@@ -563,17 +573,9 @@ pub fn result_of(game: &Game, seed: u64) -> Option<DealResult> {
             p.radelc,
         ]
     });
-    let record = Record::of_game(seed, game)
-        .expect("a finished deal has a record")
-        .to_json();
     // The same deal without radelci, under the same rules: a seat whose
     // entry differs was doubled.
-    let mut plain = Game::with_rules(
-        &Deal::from_seed(seed),
-        public.dealer(),
-        [0; 4],
-        public.rules(),
-    );
+    let mut plain = Game::with_rules(deal, public.dealer(), [0; 4], public.rules());
     for action in game.full().actions() {
         plain
             .apply(action)
