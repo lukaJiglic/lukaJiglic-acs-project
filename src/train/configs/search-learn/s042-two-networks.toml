@@ -1,0 +1,38 @@
+# Run config: spec 042, the network learns from the search; variant "two-networks" (reading 4).
+#
+# The three configs s042-one, s042-defence-head and s042-two-networks differ only in [run] variant
+# (criterion 4; tests/test_spec042.py compares them). Every value is Claude's choice unless noted.
+#
+# Run it (cmd, from src\train, venv active, the module tarok_env built):
+#   python -m tarok_train.search_learn configs\search-learn\s042-two-networks.toml --out runs\s042-two-networks
+
+[run]
+variant = "two-networks"
+model = "models/tarok-c4/model.safetensors"        # reading 3: every variant starts from tarok-c4
+train_labels = "src/train/runs/s042-labels/train"   # criterion 2: 200,000 deals
+held_labels = "src/train/runs/s042-labels/held"     # criterion 2: 10,000 deals held back
+seed = 42042                                        # the order of the deals; the same in all three
+device = "cuda"
+
+[labels]
+# How the labels were written (src/bots/src/bin/search_labels.rs), for the record.
+train_base_seed = 4242001
+held_base_seed = 4242002
+train_deals = 200_000
+held_deals = 10_000
+
+[learn]
+temperature = 5.0        # reading 2: picked out of 2, 5 and 10 on held-back labels before the runs
+deals_per_batch = 64     # about 250 seat-sequences and 2,200 labelled cards per step
+steps = 9375             # three passes over the 200,000 deals; set again from the trial's time
+lr = 1e-4                # linear to lr_end
+lr_end = 1e-5
+weight_decay = 0.0
+grad_clip = 1.0
+held_weight = 1.0        # reading 3: bids, talon, discards and announcements held at tarok-c4
+aux_weight = 1.0         # value, q, partner and card outputs held at tarok-c4 (the app reads them)
+
+[eval]
+every = 1000             # steps between measures on the held-back labels
+deals = 1000             # held-back deals per measure on the way (about 34,000 card rows)
+pick_t_deals = 2000      # the last held-back deals: they pick t and nothing else; the final measure takes the other 8,000
