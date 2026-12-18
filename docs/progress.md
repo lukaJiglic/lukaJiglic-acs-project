@@ -22,12 +22,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Measurements:**
 - Labels: about 34 rows per deal, 25% of the cards the network's own draw, 32 draws in every row looked at. 1,000 deals take 31 s on 12 threads, and about 70 s at low priority beside other work.
 - Klop and berač, 3,000 deals each: in klop `tarok-c4` plays worse than random cards (−12.46 against −8.86 points per deal); with the search −7.56, `rule-v0` −6.88. Against berač the defenders win 2.8% of the deals with `tarok-c4`, 3.0% with the search and 7.0% with `rule-v0`.
+- t = 2 is the best of 2, 5 and 10 after 1,000 steps: the search's mean of the network's card rises by 0.129, 0.073 and 0.044 points over `tarok-c4`.
 - The trial of 50 steps per variant (D335): 0.52, 0.54 and 1.28 s per step, at most 2.7 GB. Two networks needed 5.1 GB at first; they now go backward one after the other, with the same gradients.
 - `tarok-c4` in Python gives the probabilities of the engine's network within 0.002 on the 1,110 rows of 32 deals.
 **Broken:**
 - One Python test was not run here: `test_c16_with_the_controller...` of spec 008 trains on the graphics card, which Blender was using. This session did not change the code it tests.
 - A test found that the copies which should learn were frozen. Fixed before any run.
-**Next:** the short runs that pick t, the three runs (D339), and then criteria 5 to 8.
+**Next:** the three runs (D339), and then criteria 5 to 8.
 
 ## 2026-12-16 — the agent's weak cards, Svetovalec, spec 039 part 5 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12l)
 

@@ -40,7 +40,7 @@ train_deals = 20_000
 held_deals = 1_000
 
 [learn]
-temperature = 5.0        # reading 2: picked out of 2, 5 and 10 on held-back labels before the runs
+temperature = 2.0        # reading 2: the best of 2, 5 and 10 on held-back labels (spec 042, "t is 2")
 deals_per_batch = 64     # about 250 seat-sequences and 2,000 labelled cards per step
 steps = 11250            # three passes over the 240,000 deals
 lr = 1e-4                # linear to lr_end

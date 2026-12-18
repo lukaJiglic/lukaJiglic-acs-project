@@ -180,6 +180,18 @@ On the GTX 1660 SUPER, 64 deals per step, the labels still being written on the 
 - A third review looked at this addition and found nothing that touches the labels or the runs. Its four small points are done: each folder's contract is checked, the short runs do not look at the held-back klop and berač deals, the note on klop above, and some stale text.
 - The three runs learn all 240,000 deals in one mixed order. Klop and berač are measured apart at the end, so criteria 5, 6 and 10 stay measures of the contracts the network bids itself.
 
+### t is 2 (2026-12-18)
+
+Three short runs of the variant `one`, 1,000 steps each, measured on the 2,000 held-back deals set apart for it (68,811 card decisions):
+
+| t | Search's mean of the most likely card | Against `tarok-c4` (7.399) | Same action before the cards |
+|---|---|---|---|
+| 2 | 7.528 | +0.129 | 99.7% |
+| 5 | 7.471 | +0.073 | 99.7% |
+| 10 | 7.442 | +0.044 | 99.8% |
+
+The hypothesis held: the sharpest target is best. A t under 2 was not tried. These weights are not used.
+
 ### The plan of the runs (D269), approved (D339)
 
 1. **Pick t.** Variant `one`, 1,000 steps each with t = 2, 5 and 10, about 10 minutes each. Measured on the 2,000 held-back deals set apart for it. The t wins whose most likely card has the highest mean in the search (`played_value`). That is the card the bot plays. Hypothesis: 2 is nearest to the search's choice, 10 stays too near to `tarok-c4`.
