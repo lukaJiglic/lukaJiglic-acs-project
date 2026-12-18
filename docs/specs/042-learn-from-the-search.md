@@ -1,6 +1,6 @@
 # 042 — The network learns from the search: one network or several
 
-Status: **draft** 2026-12-16; waits for Batch 72.
+Status: **approved** 2026-12-18 (D333 to D337); in execution.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -38,7 +38,7 @@ Prototypes, kept on the local branch of the worktree `defence-search` (`60268aa`
 
 Read: ena pays because the defenders are weak. Against better defenders it should pay less often (inferred). So the bidding is trained after the cards, and not by labels of the search.
 
-## Readings (Claude's, to be confirmed in Batch 72)
+## Readings (approved with the spec, D333)
 
 1. **The labels.** `tarok-c4` with home suits and the search plays all four seats. One card in four is the network's own choice, so the labels also cover positions after a worse card. Every decision with two or more legal cards gives one row: what the seat sees, the legal cards and the mean result of each card over the draws.
 2. **The target** is the choice of the search in a soft form: each card's share is proportional to the network's share × e^(mean result / t). With t = 2 it is the score by which the search chooses. Because 32 draws are noisy, t is picked out of 2, 5 and 10 on a small part of the labels held back. **In the spots of the points rule** the card the agent plays gets the whole share. Without that the target would keep the network's wrong card: measured on 135 spots where a teammate wins the trick, the likeliest card of the soft form goes against the rule in 47%, the agent in 1.5% (the review of 2026-12-16).
@@ -92,3 +92,90 @@ Hypothesis: variant 1 goes against the points rule in under 10% of the spots and
 - The labels carry the faults of the search: `rule-v0` finishes the deals, and the hidden hands are drawn without regard to the bidding.
 - Two networks hold twice the weights, so a win of (3) would not say whether the split or the size did it.
 - The bidding is not improved by the test itself, only by the fine-tune after it.
+
+## Progress
+
+### The labels (criteria 1 to 3)
+
+- `src/bots/src/labels.rs` and the program `search_labels`. The base seeds are 4242001 (training) and 4242002 (held back). A search of the configs, the specs and the progress log found no earlier use.
+- Written on the processor in parts of 1,000 deals into `src/train/runs/s042-labels`, outside git. About 34 rows per deal. A stopped run goes on at the next part.
+- Done on 2026-12-18: 200,000 training deals with 6,885,154 rows and 10,000 held-back deals with 344,246 rows. No gap, no seed twice, 32 draws in every row, 25.0% of the cards the network's own draw.
+- `tarok_env.Observer` replays a recorded deal and gives each decision's input as the net bot reads it, the called suit as pik included. Python reads the labels with it (`src/train/tarok_train/search_learn.py`).
+- Criterion 3 is tested on the 1,110 rows of 32 deals kept in the tests: the legal cards are the same, and `tarok-c4` in Python gives the probabilities the engine's network gave, within 0.002.
+
+### The training code (criteria 4 to 6)
+
+- The three configs are `src/train/configs/search-learn/s042-one.toml`, `s042-defence-head.toml` and `s042-two-networks.toml`. They differ only in the variant.
+- Added to reading 3 (Claude's choice): the other outputs (value, q, partner, card locations) are held at `tarok-c4`'s too, because the app's explanations read them.
+- The second output of variant 2 is exported as a second whole network, so the test of criterion 7 plays variants 2 and 3 with the same code.
+
+### The table of one side's cards (criterion 7, reading 6)
+
+- The program `side_table`. In klop forehand names klop after three passes, and one seat plays the style.
+- A hand good enough for berač did not come up once in 400 random deals. So the table deals the declarer such a hand: the first twelve cards of the shuffled deck that fit the rule of `rule-v0`. The other cards are random.
+- Every two lines of the same side are compared on the same deals, with a 95% interval. Criterion 8 reads that.
+
+### The separate review of 2026-12-18
+
+It found no fault in the labels already written. Fixed, with tests:
+
+- In klop the styled seat was always the dealer. It now stands in every place equally often. No klop number had been written.
+- In a spot of the points rule the target was the rule's card also where the search had overridden it (0.76% of these spots). It is now the card the agent plays, as reading 2 says. Where the network's own draw was played, the file does not hold the search's card, and the rule's card stands for it.
+- Criterion 6 was measured on about 13,100 decisions. The final measure now takes 8,000 held-back deals, over 100,000 decisions, and reports each phase.
+- t is picked on the last 2,000 held-back deals. They are used for nothing else.
+- A folder of labels with a gap, or with another number of deals than the config, is refused. Only the trial may take a part of them.
+- The weights are saved at every measure. A new network's file no longer says that `tarok-c4`'s rule measurements hold for it.
+
+A test of a two-step run found one more fault: the copies that should learn were frozen. Fixed.
+
+A second review looked at these changes. It found no fault in the losses or the labels. Fixed after it: the stop checks of the plan are now in the program; t is picked by the card the network plays, not by its shares; the table of one side's cards has a line over all deals, which criterion 8 reads; three tests claimed more than they tested.
+
+Open, to be checked after the runs and before a release:
+
+- **The king call** has no loss, because the network is asked once per king. It is compared with `tarok-c4`'s calls.
+- **Klop, berač and other rules.** The labels hold only the Default rules and the contracts the network bids itself. The cards there may get worse. The table of one side's cards measures klop and berač for the chosen variant.
+
+### Klop and berač with `tarok-c4` (reading 6), 2026-12-18
+
+3,000 deals each, seeds 88201 (klop) and 88202 (berač). One side's cards are played in another way, the rest is `tarok-c4`. Points per deal, with the 95% interval of the difference. In klop it is the entry of the one seat that plays so; in berač the declarer's entry.
+
+| Who plays in another way | Cards | Points | Against `tarok-c4`'s own cards |
+|---|---|---|---|
+| one seat in klop | `tarok-c4` | −12.46 | |
+| | random | −8.86 | +3.60 (+2.89 to +4.31) |
+| | `rule-v0` | −6.88 | +5.58 (+4.84 to +6.32) |
+| | `tarok-c4` with the search | −7.56 | +4.89 (+4.22 to +5.57) |
+| the defenders in berač | `tarok-c4` | +132.14 | |
+| | random | +136.99 | +4.85 (+3.07 to +6.64) |
+| | `rule-v0` | +120.47 | −11.67 (−13.78 to −9.55) |
+| | `tarok-c4` with the search | +131.48 | −0.65 (−1.82 to +0.52) |
+| the declarer in berač | `tarok-c4` | +132.14 | |
+| | random | +132.51 | +0.37 (−0.95 to +1.69) |
+| | `rule-v0` | +130.74 | −1.40 (−2.83 to +0.03) |
+| | `tarok-c4` with the search | +139.70 | +7.56 (+5.94 to +9.18) |
+
+- **In klop the network plays worse than random cards.** The search of the app repairs most of it and reaches about `rule-v0`.
+- **Against berač the defenders are weak,** and the search does not help them. `rule-v0` beats the berač in 7.0% of the deals, the network in 2.8%. The hands are good berač hands, so most are won in any case.
+- The likely cause, not tested: both contracts hardly come up in the network's own play, so it did not learn them. The labels of this spec do not hold them either. Batch 73 B asks about it.
+
+### The trial of 50 steps per variant (D335), 2026-12-18
+
+On the GTX 1660 SUPER, 64 deals per step, the labels still being written on the processor.
+
+| Variant | Seconds per step | Highest memory | Three passes (9,375 steps) |
+|---|---|---|---|
+| one network | 0.52 | 2.6 GB | 1.4 h |
+| a defence output | 0.54 | 2.6 GB | 1.4 h |
+| two networks | 1.28 | 2.7 GB | 3.3 h |
+
+- Two networks in one pass needed 5.1 GB and 3.95 s per step. They now go backward one after the other. A test shows that the gradients are the same. Blender was open during the repeated trial, so 1.28 s may be too high.
+- All three learn. After 50 steps the cross-entropy to the soft target on 1,000 held-back deals fell from 0.550 to 0.526 to 0.527. The search's mean of a card drawn by the network's shares rose from 7.66 to 7.70 points. Part of that can come from sharper shares alone.
+- The most likely action before the cards stayed the same in 99.8% of 13,105 held decisions (criterion 6 asks at least 98% of 20,000).
+- The two networks saw other deals than the other two, because more label parts were on disk by then. And 50 steps do not tell the variants apart. These weights are not used.
+
+### The plan of the runs (D269), waiting for the user's yes (Batch 73)
+
+1. **Pick t.** Variant `one`, 1,000 steps each with t = 2, 5 and 10, about 10 minutes each. Measured on the 2,000 held-back deals set apart for it. The t wins whose most likely card has the highest mean in the search (`played_value`). That is the card the bot plays. Hypothesis: 2 is nearest to the search's choice, 10 stays too near to `tarok-c4`.
+2. **The three runs.** 9,375 steps each, the same deals in the same order, one after the other: about 1.4, 1.4 and at most 3.3 hours. With the labels of Batch 73 B it is 11,250 steps: about 1.6, 1.7 and at most 4.0 hours. Hypothesis: all three get nearer to the search; the two networks gain most in defence.
+3. **Checks on the way,** every 1,000 steps on 1,000 held-back deals. The program stops the run when the cross-entropy is not below `tarok-c4`'s, when fewer than 98% of the decisions before the cards stay the same, or when a loss is not a number. The last good weights stay on disk. A stopped run gets a written review and starts again only after it.
+4. **After the runs:** criteria 5 to 8. The search stays in the app whatever the result; only the network under it changes.

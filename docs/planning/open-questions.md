@@ -94,7 +94,16 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 72 — the network learns from the search (asked 2026-12-16, open)
+## Batch 73 — the runs of spec 042 (asked 2026-12-18, open)
+
+The trial is done: all three variants learn, and each fits the graphics card. The plan, the hypotheses and the checks are in [spec 042](../specs/042-learn-from-the-search.md), "The plan of the runs".
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Start the runs of spec 042? | (a) the short runs that pick t (about half an hour) and then the three runs (about 6 hours; about 7.5 with B) on the graphics card; (b) only the short runs now; (c) not now | (a) | It is the test of one network or several (D327). The labels are written. The card must be free for the whole time. |
+| B | `tarok-c4` plays klop worse than random cards (−12.5 against −8.9 points) and defends badly against berač. The labels hold neither contract. Add them? | (a) before the runs, add labels with the contract set: klop for every seat, berač for the declarer only; 20,000 deals each, on the processor; (b) run without them and look at the two contracts after the runs | (a) | In klop the search gains 4.9 points and for the berač declarer 7.6, so there is something to learn. For the defenders in berač the search gains nothing, so their cards would teach nothing. Added later, all three runs would have to be repeated. The label program and its file need a small extension for a set contract. |
+
+## Batch 72 — the network learns from the search (asked 2026-12-16, answered 2026-12-18: "Se strinjam"; see D333 to D337)
 
 [Spec 042](../specs/042-learn-from-the-search.md) is the draft. It answers D327 (one network or several), D331 (the new pagat rule) and the user's complaint of 2026-12-16 about the bidding.
 
