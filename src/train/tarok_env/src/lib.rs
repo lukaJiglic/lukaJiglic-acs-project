@@ -925,9 +925,148 @@ fn suit_tables<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
     Ok(out)
 }
 
+/// The inputs a network reads at every decision of recorded deals (spec
+/// 042): the trainer learns from the very inputs the net bot gives it. The
+/// suit order is the bot's ([`tarok_bots::one_decision::reading_order`]):
+/// with home suits the called suit is read as pik.
+#[pyclass(frozen)]
+struct Observer {
+    model: tarok_bots::Model,
+}
+
+#[pymethods]
+impl Observer {
+    /// A network from the bytes of its weight file. With `home_suits` it
+    /// reads the called suit as pik (spec 040, part 2).
+    #[new]
+    #[pyo3(signature = (weights, home_suits=true))]
+    fn new(weights: &[u8], home_suits: bool) -> PyResult<Self> {
+        let model = tarok_bots::Model::from_bytes(weights).map_err(value_error)?;
+        let model = if home_suits {
+            model.with_home_suits()
+        } else {
+            model
+        };
+        Ok(Observer { model })
+    }
+
+    /// Every decision of the deals given by their seeds `(n,)`, dealers
+    /// `(n,)` and action slots `(n, 192)` (padded with 255), played from
+    /// the start under `rules` (None: the Default). A dict of arrays with
+    /// one row per decision, D in all:
+    ///
+    /// - `deal` (D,): the deal's row in the input; `decision` (D,): the
+    ///   action's index in the deal; `seat` (D,); `phase` (D,): the engine's
+    ///   phase number; `king_call` (D,): a king call of a network with
+    ///   home suits, which is asked once per king and so has no single
+    ///   input (its row holds the identity order's);
+    /// - `places` (D, 4): the place each suit is read in;
+    /// - `n_tokens` (D,), `tokens` (D, 128, 5), `state` (D, 1382),
+    ///   `mask` (D, 160): the network's input, in its own order;
+    /// - `to_net` (D, 160): the network's slot of each real slot.
+    ///
+    /// A slot that is not legal raises `ValueError`.
+    #[pyo3(signature = (seeds, dealers, actions, rules=None))]
+    fn observe<'py>(
+        &self,
+        py: Python<'py>,
+        seeds: PyReadonlyArray1<'_, u64>,
+        dealers: PyReadonlyArray1<'_, u8>,
+        actions: PyReadonlyArray2<'_, u8>,
+        rules: Option<&str>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use tarok_bots::one_decision::{observation, reading_order};
+        use tarok_engine::encode::{
+            MAX_TOKENS, N_ACTIONS, STATE_FEATURES, SuitOrder, TOKEN_FIELDS,
+        };
+        let rules = rules_of(rules)?;
+        let seeds = seeds.as_slice()?;
+        let dealers = dealers.as_slice()?;
+        let n = seeds.len();
+        let actions = readable("actions", &actions, &[n, MAX_ACTIONS])?;
+        if dealers.len() != n {
+            return Err(value_error("one dealer per seed"));
+        }
+        let (mut deal, mut decision, mut seat, mut phase, mut king) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut places, mut n_tokens, mut tokens, mut state, mut mask, mut to_net) = (
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        );
+        for d in 0..n {
+            let dealer = Seat::new(dealers[d]).ok_or_else(|| value_error("a dealer is 0 to 3"))?;
+            let mut game = Game::with_rules(&Deal::from_seed(seeds[d]), dealer, [0; 4], rules);
+            for (k, &slot) in actions[d * MAX_ACTIONS..(d + 1) * MAX_ACTIONS]
+                .iter()
+                .enumerate()
+            {
+                let Some(to_act) = game.to_act() else {
+                    break;
+                };
+                let view = BotView::new(game.public(), game.private(to_act), game.legal_actions());
+                let read = reading_order(&self.model, &view);
+                let order = read.unwrap_or(SuitOrder::IDENTITY);
+                let o = observation(&self.model, &view, order);
+                deal.push(d as i64);
+                decision.push(k as i64);
+                seat.push(to_act.index() as i8);
+                phase.push(game.phase() as i8);
+                king.push(read.is_none());
+                places.extend(tarok_engine::Suit::ALL.map(|s| order.suit(s).index() as i8));
+                n_tokens.push(o.n_tokens as i64);
+                tokens.extend_from_slice(&o.tokens);
+                state.extend_from_slice(&o.state);
+                mask.extend_from_slice(&o.mask);
+                to_net.extend((0..N_ACTIONS).map(|s| {
+                    Action::from_slot(s).map_or(s as i16, |a| order.action(a).slot() as i16)
+                }));
+                let action = Action::from_slot(usize::from(slot))
+                    .filter(|&a| game.legal_actions().contains(a))
+                    .ok_or_else(|| {
+                        value_error(format!("deal {d}, decision {k}: slot {slot} is not legal"))
+                    })?;
+                game.apply(action).map_err(value_error)?;
+            }
+            if game.phase() != Phase::Over {
+                return Err(value_error(format!("deal {d} does not end")));
+            }
+        }
+        let rows = deal.len();
+        let dict = PyDict::new(py);
+        dict.set_item("deal", deal.into_pyarray(py))?;
+        dict.set_item("decision", decision.into_pyarray(py))?;
+        dict.set_item("seat", seat.into_pyarray(py))?;
+        dict.set_item("phase", phase.into_pyarray(py))?;
+        dict.set_item("king_call", king.into_pyarray(py))?;
+        dict.set_item("places", places.into_pyarray(py).reshape([rows, 4])?)?;
+        dict.set_item("n_tokens", n_tokens.into_pyarray(py))?;
+        dict.set_item(
+            "tokens",
+            tokens
+                .into_pyarray(py)
+                .reshape([rows, MAX_TOKENS, TOKEN_FIELDS])?,
+        )?;
+        dict.set_item(
+            "state",
+            state.into_pyarray(py).reshape([rows, STATE_FEATURES])?,
+        )?;
+        dict.set_item("mask", mask.into_pyarray(py).reshape([rows, N_ACTIONS])?)?;
+        dict.set_item(
+            "to_net",
+            to_net.into_pyarray(py).reshape([rows, N_ACTIONS])?,
+        )?;
+        Ok(dict)
+    }
+}
+
 #[pymodule]
 fn tarok_env(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Tables>()?;
+    m.add_class::<Observer>()?;
     m.add_class::<Bots>()?;
     m.add_function(wrap_pyfunction!(deal_facts, m)?)?;
     m.add_function(wrap_pyfunction!(deal_seed, m)?)?;

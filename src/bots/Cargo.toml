@@ -98,6 +98,23 @@ required-features = ["arena"]
 name = "team_cost"
 required-features = ["arena"]
 
+# Spec 042: the labels of the search, and the table of one side's cards.
+[[bin]]
+name = "search_labels"
+required-features = ["arena"]
+
+[[test]]
+name = "search_labels"
+required-features = ["arena"]
+
+[[bin]]
+name = "side_table"
+required-features = ["arena"]
+
+[[test]]
+name = "side_table"
+required-features = ["arena"]
+
 # Spec 033, criterion 16: the playout bot (D251).
 [[test]]
 name = "search"

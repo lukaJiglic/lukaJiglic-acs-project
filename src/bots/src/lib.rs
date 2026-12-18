@@ -14,6 +14,7 @@
 //! A bot sees a [`BotView`] only: the public view, its own seat's private
 //! view and the legal set.
 
+pub mod labels;
 pub mod model_rules;
 pub mod net;
 pub mod one_decision;
@@ -37,6 +38,8 @@ pub mod eval_tables;
 pub mod new_action_value;
 #[cfg(feature = "arena")]
 pub mod rule_probe;
+#[cfg(feature = "arena")]
+pub mod side_table;
 #[cfg(feature = "arena")]
 pub mod team_cost;
 #[cfg(feature = "arena")]

@@ -160,6 +160,16 @@ fn difference(a: &[f64], b: &[f64]) -> (f64, f64) {
 /// The agent's card at the decision of `view`, where the network answered
 /// `decision`. `None` outside the card play and with one legal card.
 pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    choose_card_with_means(decision, view).map(|(choice, _)| choice)
+}
+
+/// [`choose_card`] and the mean result of each card over the draws, in
+/// relative points, in the order of [`PlayChoice::cards`]. Empty without
+/// draws. The labels of spec 042 are made from it.
+pub fn choose_card_with_means(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
     }
@@ -175,7 +185,7 @@ pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayCho
     let points = points_card(view).map(Action::Play);
     let eval = evaluate(view, &actions, REDRAWS, view_stream(view));
     if eval.draws() == 0 {
-        return Some(PlayChoice {
+        let choice = PlayChoice {
             action: points.unwrap_or(network),
             decider: match points {
                 Some(card) if card != network => Decider::Points,
@@ -186,7 +196,8 @@ pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayCho
             better: 0,
             worse: 0,
             cards: Vec::new(),
-        });
+        };
+        return Some((choice, Vec::new()));
     }
     let means = eval.means();
     let (best, decider) = if let Some(card) = points {
@@ -217,7 +228,7 @@ pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayCho
     let action = actions[best];
     let chosen = &eval.values[best];
     let before = &eval.values[at(&actions, network)];
-    Some(PlayChoice {
+    let choice = PlayChoice {
         action,
         decider: if action == network {
             Decider::Network
@@ -240,7 +251,8 @@ pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayCho
                 }
             })
             .collect(),
-    })
+    };
+    Some((choice, means))
 }
 
 fn at(actions: &[Action], action: Action) -> usize {

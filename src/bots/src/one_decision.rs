@@ -8,7 +8,7 @@ use tarok_engine::net::NetError;
 use tarok_engine::{Action, ActionSet, CardSet, Phase, PublicPartner, Seat, Suit};
 
 use crate::net::{
-    Model, SeatAgent, most_likely, observe_for, order_for, probabilities, real_outputs,
+    Model, Observation, SeatAgent, most_likely, observe_for, order_for, probabilities, real_outputs,
 };
 use crate::view::BotView;
 
@@ -36,6 +36,39 @@ fn home_by_hand(suit: Suit, dealt: CardSet) -> SuitOrder {
     SuitOrder::from_places(places).expect("a permutation")
 }
 
+/// The suit order in which `model` reads the decision of `view`: the
+/// called suit as pik for a network with home suits (spec 040, part 2),
+/// else [`order_for`]. `None` at the king call of a network with home
+/// suits, which asks once per king ([`OneDecision::cached`]).
+pub fn reading_order(model: &Model, view: &BotView<'_>) -> Option<SuitOrder> {
+    if model.home_suits() {
+        if view.public().phase() == Phase::KingCall {
+            return None;
+        }
+        if let Some(called) = view.public().called_suit() {
+            return Some(home(called));
+        }
+    }
+    Some(order_for(
+        model.encoding_version(),
+        view.public(),
+        view.own(),
+    ))
+}
+
+/// The input `model` reads at the decision of `view` in the order `order`:
+/// what the net bot gives the network, and what the trainer of spec 042
+/// learns from.
+pub fn observation(model: &Model, view: &BotView<'_>, order: SuitOrder) -> Observation {
+    observe_for(
+        model.rules(),
+        view.public(),
+        view.own(),
+        view.legal(),
+        order,
+    )
+}
+
 /// What the network says at one decision. The seat is observed as the net
 /// bot observes it: the encoder, the rule inputs the model may read (spec
 /// 036), and for encoding version 2 the seat's canonical suit order (spec
@@ -58,16 +91,10 @@ impl OneDecision {
         seat: &mut SeatAgent,
         view: &BotView<'_>,
     ) -> Result<OneDecision, NetError> {
-        if model.home_suits() {
-            if view.public().phase() == Phase::KingCall {
-                return OneDecision::king_call(model, seat, view);
-            }
-            if let Some(called) = view.public().called_suit() {
-                return OneDecision::read(model, seat, view, home(called));
-            }
+        match reading_order(model, view) {
+            None => OneDecision::king_call(model, seat, view),
+            Some(order) => OneDecision::read(model, seat, view, order),
         }
-        let order = order_for(model.encoding_version(), view.public(), view.own());
-        OneDecision::read(model, seat, view, order)
     }
 
     /// The decision read in the suit order `order`.
@@ -78,13 +105,7 @@ impl OneDecision {
         order: SuitOrder,
     ) -> Result<OneDecision, NetError> {
         seat.read_in(order);
-        let o = observe_for(
-            model.rules(),
-            view.public(),
-            view.own(),
-            view.legal(),
-            order,
-        );
+        let o = observation(model, view, order);
         let out = seat.step(model, &o.tokens, o.n_tokens, &o.state, &o.mask)?;
         let legal = model
             .rules()

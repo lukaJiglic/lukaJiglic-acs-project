@@ -142,6 +142,13 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 040, criteria 4 and 12: measures games; the seats are net bots.
         // The choice itself (`play_choice.rs`) is scanned here.
         src.join("bin").join("play_search.rs"),
+        // Spec 042: writes the labels of games the net bot plays. The label
+        // itself comes from the seat's view (`tests/search_labels.rs`).
+        src.join("labels.rs"),
+        src.join("bin").join("search_labels.rs"),
+        // Spec 042, criterion 7: measures games; the seats are bots.
+        src.join("side_table.rs"),
+        src.join("bin").join("side_table.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();
