@@ -73,4 +73,4 @@ Tool and model: ...
 | 039 | [Rare contracts](039-rare-contracts.md) | approved 2026-12-15 (D303); two runs (D309), both stopped by their checks: berač is learned and then lost; part 5, a loss that holds it, is built (D310); its replay test stopped before the new loss was tried, run 3 did not start; Batch 69 asks what next |
 | 040 | [The agent's cards: the network proposes, redrawn hands decide](040-search-in-card-play.md) | approved 2026-12-16 (D324); built the same day, part 2 (the king call, D332) too; open: criterion 13, the phone |
 | 041 | [Pagat ultimo is written by its player only](041-pagat-ultimo-by-its-player.md) | approved 2026-12-16 (D330); built the same day (engine 0.7.0); open: P7 |
-| 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); labels and training code built, trial done; the runs wait for Batch 73 |
+| 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); labels and training code built, trial done; the runs are approved (D339) |

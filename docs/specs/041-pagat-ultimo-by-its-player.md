@@ -1,6 +1,6 @@
 # 041 — Pagat ultimo is written by its player only
 
-Status: **approved** 2026-12-16 (D330); built. Open: the user confirms P7 (a stored rule set of their own takes the new rule).
+Status: **approved** 2026-12-16 (D330); built. P7 is confirmed (D340): a stored rule set of the user's own takes the new rule.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 

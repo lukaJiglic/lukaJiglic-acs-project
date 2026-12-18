@@ -133,7 +133,7 @@ A second review looked at these changes. It found no fault in the losses or the 
 Open, to be checked after the runs and before a release:
 
 - **The king call** has no loss, because the network is asked once per king. It is compared with `tarok-c4`'s calls.
-- **Klop, berač and other rules.** The labels hold only the Default rules and the contracts the network bids itself. The cards there may get worse. The table of one side's cards measures klop and berač for the chosen variant.
+- **Klop, berač and other rules.** The labels hold only the Default rules, so the cards under other rules may get worse. Klop and berač are in the labels since D338. The table of one side's cards measures them for the chosen variant. In klop the main network plays every seat, also in variants 2 and 3, so there the line is `defence=net:` with the main network's file.
 
 ### Klop and berač with `tarok-c4` (reading 6), 2026-12-18
 
@@ -156,7 +156,7 @@ Open, to be checked after the runs and before a release:
 
 - **In klop the network plays worse than random cards.** The search of the app repairs most of it and reaches about `rule-v0`.
 - **Against berač the defenders are weak,** and the search does not help them. `rule-v0` beats the berač in 7.0% of the deals, the network in 2.8%. The hands are good berač hands, so most are won in any case.
-- The likely cause, not tested: both contracts hardly come up in the network's own play, so it did not learn them. The labels of this spec do not hold them either. Batch 73 B asks about it.
+- The likely cause, not tested: both contracts hardly come up in the network's own play, so it did not learn them. The labels of D338 are the answer.
 
 ### The trial of 50 steps per variant (D335), 2026-12-18
 
@@ -173,9 +173,16 @@ On the GTX 1660 SUPER, 64 deals per step, the labels still being written on the 
 - The most likely action before the cards stayed the same in 99.8% of 13,105 held decisions (criterion 6 asks at least 98% of 20,000).
 - The two networks saw other deals than the other two, because more label parts were on disk by then. And 50 steps do not tell the variants apart. These weights are not used.
 
-### The plan of the runs (D269), waiting for the user's yes (Batch 73)
+### Klop and berač in the labels (D338)
+
+- The label program sets the contract as the table does. Base seeds: 4242003 and 4242005 for klop, 4242004 and 4242006 for berač (training, held back). 20,000 training deals and 1,000 held-back deals each.
+- In berač only the declarer's cards are labelled. The defenders' cards are held at `tarok-c4` (Claude's choice), so that they do not get worse.
+- A third review looked at this addition and found nothing that touches the labels or the runs. Its four small points are done: each folder's contract is checked, the short runs do not look at the held-back klop and berač deals, the note on klop above, and some stale text.
+- The three runs learn all 240,000 deals in one mixed order. Klop and berač are measured apart at the end, so criteria 5, 6 and 10 stay measures of the contracts the network bids itself.
+
+### The plan of the runs (D269), approved (D339)
 
 1. **Pick t.** Variant `one`, 1,000 steps each with t = 2, 5 and 10, about 10 minutes each. Measured on the 2,000 held-back deals set apart for it. The t wins whose most likely card has the highest mean in the search (`played_value`). That is the card the bot plays. Hypothesis: 2 is nearest to the search's choice, 10 stays too near to `tarok-c4`.
-2. **The three runs.** 9,375 steps each, the same deals in the same order, one after the other: about 1.4, 1.4 and at most 3.3 hours. With the labels of Batch 73 B it is 11,250 steps: about 1.6, 1.7 and at most 4.0 hours. Hypothesis: all three get nearer to the search; the two networks gain most in defence.
+2. **The three runs.** 11,250 steps each (three passes over 240,000 deals), the same deals in the same order, one after the other: about 1.6, 1.7 and at most 4.0 hours. Hypothesis: all three get nearer to the search; the two networks gain most in defence.
 3. **Checks on the way,** every 1,000 steps on 1,000 held-back deals. The program stops the run when the cross-entropy is not below `tarok-c4`'s, when fewer than 98% of the decisions before the cards stay the same, or when a loss is not a number. The last good weights stay on disk. A stopped run gets a written review and starts again only after it.
 4. **After the runs:** criteria 5 to 8. The search stays in the app whatever the result; only the network under it changes.

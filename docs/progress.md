@@ -16,6 +16,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Done:**
 - Batch 72 answered, all as recommended (D333 to D337). Spec 042 is approved.
+- Batch 73 and P7 answered, all as recommended (D338 to D340). Klop and berač are in the labels, the runs are approved, and a stored rule set of the user's own takes the new pagat rule.
 - Built, with tests: the label program (`search_labels`), the replay of a deal's inputs for Python (`tarok_env.Observer`), the training code and the configs of the three variants, the table of one side's cards with klop and berač set (`side_table`).
 - A separate review found seven points and no fault in the labels already written. The points are in spec 042. Six are fixed; the king call is checked after the runs. A second review looked at the fixes; its points are fixed too.
 **Measurements:**
@@ -26,7 +27,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Broken:**
 - One Python test was not run here: `test_c16_with_the_controller...` of spec 008 trains on the graphics card, which Blender was using. This session did not change the code it tests.
 - A test found that the copies which should learn were frozen. Fixed before any run.
-**Next:** the three runs, once the user has answered Batch 73.
+**Next:** the short runs that pick t, the three runs (D339), and then criteria 5 to 8.
 
 ## 2026-12-16 — the agent's weak cards, Svetovalec, spec 039 part 5 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12l)
 
