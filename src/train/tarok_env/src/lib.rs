@@ -965,8 +965,11 @@ impl Observer {
     ///   `mask` (D, 160): the network's input, in its own order;
     /// - `to_net` (D, 160): the network's slot of each real slot.
     ///
+    /// `contracts` (n,) is the byte of a set contract in the label file
+    /// (None: every deal is a plain one): a berač deal is dealt another way.
+    ///
     /// A slot that is not legal raises `ValueError`.
-    #[pyo3(signature = (seeds, dealers, actions, rules=None))]
+    #[pyo3(signature = (seeds, dealers, actions, rules=None, contracts=None))]
     fn observe<'py>(
         &self,
         py: Python<'py>,
@@ -974,8 +977,10 @@ impl Observer {
         dealers: PyReadonlyArray1<'_, u8>,
         actions: PyReadonlyArray2<'_, u8>,
         rules: Option<&str>,
+        contracts: Option<PyReadonlyArray1<'_, u8>>,
     ) -> PyResult<Bound<'py, PyDict>> {
         use tarok_bots::one_decision::{observation, reading_order};
+        use tarok_bots::set_contract::SetContract;
         use tarok_engine::encode::{
             MAX_TOKENS, N_ACTIONS, STATE_FEATURES, SuitOrder, TOKEN_FIELDS,
         };
@@ -987,6 +992,13 @@ impl Observer {
         if dealers.len() != n {
             return Err(value_error("one dealer per seed"));
         }
+        let contracts = match &contracts {
+            Some(codes) if codes.as_slice()?.len() != n => {
+                return Err(value_error("one contract per seed"));
+            }
+            Some(codes) => codes.as_slice()?.to_vec(),
+            None => vec![0; n],
+        };
         let (mut deal, mut decision, mut seat, mut phase, mut king) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let (mut places, mut n_tokens, mut tokens, mut state, mut mask, mut to_net) = (
@@ -999,7 +1011,9 @@ impl Observer {
         );
         for d in 0..n {
             let dealer = Seat::new(dealers[d]).ok_or_else(|| value_error("a dealer is 0 to 3"))?;
-            let mut game = Game::with_rules(&Deal::from_seed(seeds[d]), dealer, [0; 4], rules);
+            let contract = SetContract::from_code(contracts[d])
+                .ok_or_else(|| value_error("a contract is 0 to 5"))?;
+            let mut game = Game::with_rules(&contract.deal(seeds[d]), dealer, [0; 4], rules);
             for (k, &slot) in actions[d * MAX_ACTIONS..(d + 1) * MAX_ACTIONS]
                 .iter()
                 .enumerate()

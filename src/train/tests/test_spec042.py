@@ -43,6 +43,16 @@ def labels():
     return S.read_labels(FIXTURE)
 
 
+def small_run(cfg):
+    """The config on the fixtures, on the processor."""
+    data = FIXTURE.relative_to(ROOT).as_posix()
+    cfg["run"].update(train_labels=data, held_labels=data, device="cpu")
+    for name, x in cfg["extra"].items():
+        x.update(train_labels=f"{data}-{name}", held_labels=f"{data}-{name}")
+    cfg["learn"]["deals_per_batch"] = 2
+    return cfg
+
+
 @pytest.fixture(scope="module")
 def observed(labels):
     observer = env().Observer(MODEL.read_bytes(), home_suits=True)
@@ -236,16 +246,58 @@ def test_the_run_stops_when_a_check_fails(tmp_path, monkeypatch):
     with pytest.raises(S.RunStopped, match="stayed the same"):
         S.check_measure({**good, "held_same_share": 0.979})
     env()
-    cfg = S.load_config(CONFIGS / "s042-one.toml")
-    folder = FIXTURE.relative_to(ROOT).as_posix()
-    cfg["run"].update(train_labels=folder, held_labels=folder, device="cpu")
-    cfg["learn"]["deals_per_batch"] = 2
+    cfg = small_run(S.load_config(CONFIGS / "s042-one.toml"))
     cfg["eval"].update(every=0, deals=2)
     plain = S.total_loss
     monkeypatch.setattr(S, "total_loss", lambda terms, w: plain(terms, w) * float("nan"))
     with pytest.raises(S.RunStopped, match="step 1"):
         S.run(cfg, ROOT, tmp_path / "run", steps=2, partial=True)
     assert not (tmp_path / "run" / "checkpoint.pt").exists()
+
+
+def test_d338_a_folder_of_another_contract_is_refused(tmp_path):
+    env()
+    cfg = small_run(S.load_config(CONFIGS / "s042-one.toml"))
+    cfg["extra"]["klop"]["train_labels"] = cfg["extra"]["berac"]["train_labels"]
+    with pytest.raises(ValueError, match="not every deal is a klop deal"):
+        S.run(cfg, ROOT, tmp_path / "run", steps=1, partial=True)
+
+
+def test_d338_klop_and_berac_are_learned_with_the_rest(labels):
+    """Joined folders keep every row at its decision; in a set berač only the declarer has a
+    target, and the defenders' free cards are held at `tarok-c4`."""
+    klop, berac = (S.read_labels(Path(f"{FIXTURE}-{name}")) for name in ("klop", "berac"))
+    assert set(klop.deals["contract"]) == {1} and set(berac.deals["contract"]) <= {2, 3, 4, 5}
+    # The declarer sits in every place from the dealer.
+    assert len({(int(d["contract"]) - 2 - int(d["dealer"])) % 4 for d in berac.deals}) == 4
+    joined = S.join_labels([labels, klop, berac])
+    assert len(joined) == len(labels) + len(klop) + len(berac)
+    assert np.array_equal(joined.deals["index"], np.arange(len(joined)))
+    assert np.array_equal(joined.deals["index"][np.searchsorted(joined.row_start, np.arange(len(joined.rows)), "right") - 1], joined.rows["deal"])
+    observer = env().Observer(MODEL.read_bytes(), home_suits=True)
+    ref, _ = W.load_network(MODEL)
+    for name, part, first in (("klop", klop, len(labels)), ("berac", berac, len(labels) + len(klop))):
+        picks = np.arange(first, first + len(part))
+        batch = S.make_batch(S.observe(observer, joined, picks), joined, picks, 5.0, "cpu")
+        card, held = batch.card & batch.valid, batch.held & batch.valid
+        play = batch.state[..., S.PLAY] > 0.5
+        assert int(card.sum()) == len(part.rows)
+        assert not (card & held).any()
+        free = play & batch.valid & (batch.mask.sum(-1) >= 2)
+        if name == "klop":
+            assert torch.equal(card, free) and not (held & play).any()
+        else:
+            assert not (card & batch.defence).any()
+            assert torch.equal(held & play, free & batch.defence) and (held & play).any()
+            assert torch.equal(card, free & ~batch.defence)
+        # The engine's network and Python's read the replayed set deal alike.
+        with torch.no_grad():
+            p = torch.softmax(ref.forward_deals(batch.tokens, batch.points, batch.state, batch.mask).logits, -1)
+        again = S.make_batch(S.observe(observer, part, np.arange(len(part))), part, np.arange(len(part)), 1e9, "cpu")
+        soft = again.card & again.valid & ~again.rule
+        assert torch.allclose(again.target[soft], p[soft], atol=2e-3)
+        m = S.measure("one", S.build_variant("one", ref), ref, observer, part, np.arange(len(part)), 5.0, "cpu", 4)
+        assert "play" not in m["held_by_phase"]
 
 
 def test_c06_the_final_measure_has_over_20000_held_decisions(labels, observed):
@@ -352,6 +404,12 @@ def test_c02_the_label_seeds_are_new():
         raw = tomllib.load(handle)
     assert raw["labels"]["train_base_seed"] == 4242001 and raw["labels"]["held_base_seed"] == 4242002
     assert raw["labels"]["train_deals"] == 200_000 and raw["labels"]["held_deals"] == 10_000
+    extra = raw["extra"]
+    seeds = [4242001, 4242002] + [x[k] for x in extra.values() for k in ("train_base_seed", "held_base_seed")]
+    assert len(set(seeds)) == 6
+    # Three passes over all the training deals (D338).
+    deals = raw["labels"]["train_deals"] + sum(x["train_deals"] for x in extra.values())
+    assert raw["learn"]["steps"] * raw["learn"]["deals_per_batch"] == 3 * deals
 
 
 @pytest.mark.parametrize("variant", S.VARIANTS)
@@ -359,13 +417,11 @@ def test_a_short_run_writes_weights_the_engine_reads(tmp_path, monkeypatch, vari
     """Two steps on the processor, from the labels to the weight files."""
     monkeypatch.setattr(S, "check_measure", lambda m: None)  # two deals say nothing about the limits
     tarok_env = env()
-    cfg = S.load_config(CONFIGS / f"s042-{variant}.toml")
-    folder = FIXTURE.relative_to(ROOT).as_posix()
-    cfg["run"].update(train_labels=folder, held_labels=folder, device="cpu")
-    cfg["learn"]["deals_per_batch"] = 2
+    cfg = small_run(S.load_config(CONFIGS / f"s042-{variant}.toml"))
     cfg["eval"].update(every=1, deals=2)
     summary = S.run(cfg, ROOT, tmp_path / "run", steps=2, partial=True)
     assert summary["steps"] == 2 and summary["measure"]["card_rows"] > 0
+    assert all(summary["measure"]["set_contracts"][k]["card_rows"] > 0 for k in ("klop", "berac"))
     assert set(summary["weights"]) == ({"main"} if variant == "one" else {"main", "defence"})
     for written in summary["weights"].values():
         tarok_env.Observer(Path(written["path"]).read_bytes())

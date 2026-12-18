@@ -23,6 +23,7 @@ pub mod random;
 pub mod redraw;
 pub mod rule_v0;
 pub mod search;
+pub mod set_contract;
 pub mod stand_in;
 pub mod view;
 

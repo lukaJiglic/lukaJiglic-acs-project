@@ -3,7 +3,8 @@
 The labels come from `src/bots/src/bin/search_labels.rs`: `tarok-c4` with home suits and the
 search played all four seats, and every card decision with two or more legal cards gave a row
 (the legal cards, the mean result of each over 32 draws, the network's probability of each and
-the card of the points rule). This module reads them, rebuilds every decision's input with
+the card of the points rule). Klop and berač are set before the cards, and in berač only the
+declarer's cards gave rows (D338). This module reads them, rebuilds every decision's input with
 `tarok_env.Observer` (the net bot's own input, suit order included), and fine-tunes one of the
 three variants of reading 4:
 
@@ -14,10 +15,11 @@ three variants of reading 4:
 The losses (readings 2 and 3):
 
 - at a labelled card decision, the cross-entropy to the soft target: each card's share is
-  proportional to the network's share times e^(mean / t); in a spot of the points rule its card
-  gets the whole share;
+  proportional to the network's share times e^(mean / t); in a spot of the points rule the card
+  the agent plays gets the whole share;
 - at every other decision before the card play (bids, the talon, discards, announcements; not the
-  king call, which is asked once per king), the KL divergence from `tarok-c4`'s policy: they stay
+  king call, which is asked once per king), and at the cards of the defenders in a set berač, the
+  KL divergence from `tarok-c4`'s policy: they stay
   at what `tarok-c4` does;
 - at every decision a network plays, the other outputs (value, q, partner, card locations) are
   held at `tarok-c4`'s, since the app's explanations read them.
@@ -59,7 +61,7 @@ DEAL_DTYPE = np.dtype(
         ("dealer", "u1"),
         ("n_actions", "u1"),
         ("n_rows", "u1"),
-        ("pad", "u1"),
+        ("contract", "u1"),  # 0 natural, 1 klop, 2 to 5 berač declared by seat 0 to 3 (D338)
         ("entries", "<i4", (4,)),
         ("actions", "u1", (MAX_DEAL_ACTIONS,)),
     ]
@@ -82,6 +84,8 @@ ROW_DTYPE = np.dtype(
 )
 ROLE_NAMES = ("declarer", "called partner", "opponent, declarer with a partner", "opponent, declarer alone", "klop")
 VARIANTS = ("one", "defence-head", "two-networks")
+# The contract byte of a deal, by the name of its folder in the config.
+CONTRACT_CODES = {"natural": (0,), "klop": (1,), "berac": (2, 3, 4, 5)}
 
 PLAY = C.PHASE_BLOCK[0] + C.PHASES.index("play")
 OPPONENT = C.ROLE_BLOCK[0] + C.ROLES.index("opponent")
@@ -138,6 +142,20 @@ def read_labels(folder, expected: int | None = None) -> Labels:
     return Labels(deals=deals, rows=rows, row_start=row_start)
 
 
+def join_labels(parts: list[Labels]) -> Labels:
+    """Several folders as one, in their order; the deals are numbered on."""
+    deals, rows, starts, before = [], [], [np.zeros(1, dtype=np.int64)], 0
+    for part in parts:
+        d, r = part.deals.copy(), part.rows.copy()
+        d["index"] += before
+        r["deal"] += before
+        starts.append(part.row_start[1:] + starts[-1][-1])
+        before += len(part)
+        deals.append(d)
+        rows.append(r)
+    return Labels(deals=np.concatenate(deals), rows=np.concatenate(rows), row_start=np.concatenate(starts))
+
+
 def soft_shares(means: np.ndarray, probs: np.ndarray, n: np.ndarray, t: float) -> np.ndarray:
     """(R, 12): each card's share ∝ the network's share × e^(mean / t), zero past n."""
     legal = np.arange(MAX_LEGAL)[None, :] < n[:, None]
@@ -164,7 +182,8 @@ class Batch:
     mask: torch.Tensor  # (G, S, 160)
     valid: torch.Tensor  # (G, S)
     card: torch.Tensor  # (G, S) a labelled card decision
-    held: torch.Tensor  # (G, S) a decision before the card play, held at tarok-c4's policy
+    held: torch.Tensor  # (G, S) a decision held at tarok-c4's policy: all before the cards, and the
+    # cards of the defenders in a set berač, which have no label (D338)
     king: torch.Tensor  # (G, S) a king call, asked once per king: no single input, no loss
     defence: torch.Tensor  # (G, S) the seat is an opponent of the declarer
     rule: torch.Tensor  # (G, S) a spot of the points rule
@@ -182,7 +201,8 @@ def observe(observer, labels: Labels, picks: np.ndarray) -> dict:
     """The Observer's arrays for the deals `picks` (indices into labels.deals)."""
     deals = labels.deals[picks]
     return observer.observe(
-        np.ascontiguousarray(deals["seed"]), np.ascontiguousarray(deals["dealer"]), np.ascontiguousarray(deals["actions"])
+        np.ascontiguousarray(deals["seed"]), np.ascontiguousarray(deals["dealer"]), np.ascontiguousarray(deals["actions"]),
+        contracts=np.ascontiguousarray(deals["contract"]),
     )
 
 
@@ -200,6 +220,8 @@ def make_batch(obs: dict, labels: Labels, picks: np.ndarray, t: float, device) -
     play = state[:, PLAY] > 0.5
     held = ~play & ~obs["king_call"]
     defence = state[:, OPPONENT] > 0.5
+    set_berac = labels.deals["contract"][picks][deal] >= 2
+    held |= set_berac & play & defence & (obs["mask"].sum(axis=1) >= 2)
     target = np.zeros((d_count, C.N_ACTIONS), dtype=np.float32)
     means = np.zeros((d_count, C.N_ACTIONS), dtype=np.float32)
     card = np.zeros(d_count, dtype=bool)
@@ -434,7 +456,7 @@ def measure(variant: str, nets, ref, observer, labels: Labels, picks: np.ndarray
         for r in range(len(ROLE_NAMES)):
             sums["rule_rows"][r] += int((card & batch.rule & (batch.role == r)).sum())
         sums["card_rows"] += int(card.sum())
-        held = batch.held & batch.valid
+        held = batch.held & batch.valid & (batch.state[..., PLAY] < 0.5)  # criterion 6: before the cards
         same = logits.argmax(-1) == ref_out.logits.argmax(-1)
         for k in range(len(C.PHASES)):
             here = held & (batch.state[..., C.PHASE_BLOCK[0] + k] > 0.5)
@@ -565,8 +587,20 @@ def run(cfg: dict, root: Path, out: Path, steps: int | None = None, pick_t: floa
     nets = build_variant(r["variant"], ref).to(device).train()
     observer = tarok_env.Observer(model_path.read_bytes(), home_suits=True)
     counts = cfg["labels"]
-    train = read_labels(root / r["train_labels"], None if partial else int(counts["train_deals"]))
-    held = read_labels(root / r["held_labels"], None if partial else int(counts["held_deals"]))
+
+    def read(name, count, contract="natural"):
+        part = read_labels(root / name, None if partial else int(count))
+        if not np.isin(part.deals["contract"], CONTRACT_CODES[contract]).all():
+            raise ValueError(f"{name}: not every deal is a {contract} deal")
+        return part
+
+    train = read(r["train_labels"], counts["train_deals"])
+    held = read(r["held_labels"], counts["held_deals"])
+    # D338: klop and berač. They are learned with the rest and measured apart, so that criteria
+    # 5, 6 and 10 stay measures of the contracts the network bids itself.
+    extra = cfg["extra"]
+    train = join_labels([train] + [read(x["train_labels"], x["train_deals"], name) for name, x in extra.items()])
+    held_extra = {name: read(x["held_labels"], x["held_deals"], name) for name, x in extra.items()} if pick_t is None else {}
     steps = int(learn["steps"]) if steps is None else steps
     per_batch = int(learn["deals_per_batch"])
     t = float(learn["temperature"]) if pick_t is None else pick_t
@@ -635,6 +669,10 @@ def run(cfg: dict, root: Path, out: Path, steps: int | None = None, pick_t: floa
     checkpoint = out / "checkpoint.pt"
     torch.save({"variant": r["variant"], "state": nets.state_dict(), "config": cfg, "steps": steps}, checkpoint)
     final = measure(r["variant"], nets, ref, observer, held, final_picks, t, device, per_batch)
+    final["set_contracts"] = {
+        name: measure(r["variant"], nets, ref, observer, part, np.arange(len(part)), t, device, per_batch)
+        for name, part in held_extra.items()
+    }
     written = export(r["variant"], nets, meta, dtype, out / "weights", steps, checkpoint)
     summary = {
         "variant": r["variant"],

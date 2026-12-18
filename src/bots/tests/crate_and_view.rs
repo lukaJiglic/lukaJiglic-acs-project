@@ -146,6 +146,8 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // itself comes from the seat's view (`tests/search_labels.rs`).
         src.join("labels.rs"),
         src.join("bin").join("search_labels.rs"),
+        // Spec 042, D338: deals the hands of a set contract, plays no card.
+        src.join("set_contract.rs"),
         // Spec 042, criterion 7: measures games; the seats are bots.
         src.join("side_table.rs"),
         src.join("bin").join("side_table.rs"),

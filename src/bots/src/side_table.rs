@@ -9,24 +9,22 @@
 //! difference from the base network on both sides, on the same deals.
 //!
 //! Klop and berač do not come up in the network's own bidding, so there
-//! the contract is set ([`Contract`] mode): in klop the three seats after
+//! the contract is set ([`Mode`]): in klop the three seats after
 //! forehand pass and forehand names klop; in berač a seat dealt a berač
-//! hand ([`berac_deal`]) bids berač and the others pass. Klop has no sides:
+//! hand ([`SetContract`]) bids berač and the others pass. Klop has no sides:
 //! there one seat ([`klop_seat`]) plays the style and the number is that
 //! seat's entry.
 
 use std::sync::Arc;
 
-use tarok_engine::vecenv::{deal_seed, first_dealer};
-use tarok_engine::{
-    Action, Card, CardSet, Contract, Deal, Game, Phase, Rules, Seat, shuffled_deck,
-};
+use tarok_engine::{Contract, Game, Phase, Rules, Seat};
 
 use crate::Model;
 use crate::arena::deal_of;
 use crate::net::{ChoiceRule, NetBot};
 use crate::random::{Key, Letter, RandomBot};
-use crate::rule_v0::{RuleBot, is_berac_hand};
+use crate::rule_v0::RuleBot;
+use crate::set_contract::SetContract;
 use crate::view::{Bot, BotView};
 
 /// How one side plays its cards.
@@ -119,48 +117,16 @@ pub fn defends(view: &BotView<'_>) -> bool {
         && !view.own().is_called_partner()
 }
 
-/// A berač deal of the table: the deal `d` of the seed, dealt so that
-/// seat `(d mod 4)` after the dealer gets a berač hand by `rule-v0`'s line
-/// 2 ([`is_berac_hand`]): the first twelve cards of the shuffled deck that
-/// fit it. The rest go to the other seats and the talon in deck order.
-/// Such a hand comes to about one deal in ten thousand, so it is made, not
-/// waited for.
-pub fn berac_deal(seed: u64, d: u64) -> (Deal, Seat, Seat) {
-    let deck = shuffled_deck(deal_seed(seed, d, 0, 0));
-    let dealer = first_dealer(d, 0);
-    let declarer = dealer.plus((d % 4) as usize);
-    let mut own = CardSet::EMPTY;
-    let mut rest = Vec::with_capacity(42);
-    for card in deck {
-        let with = own.union(CardSet::single(card));
-        if own.len() < 12 && is_berac_hand_so_far(with) {
-            own = with;
-        } else {
-            rest.push(card);
-        }
-    }
-    let mut hands = [CardSet::EMPTY; 4];
-    hands[declarer.index()] = own;
-    let mut cards = rest.into_iter();
-    for seat in Seat::ALL.into_iter().filter(|&s| s != declarer) {
-        for card in cards.by_ref().take(12) {
-            hands[seat.index()].insert(card);
-        }
-    }
-    let talon: Vec<Card> = cards.collect();
-    let talon = [talon[0], talon[1], talon[2], talon[3], talon[4], talon[5]];
-    (
-        Deal::new(hands, talon).expect("a whole deal"),
-        dealer,
-        declarer,
-    )
-}
-
-/// Can `hand` still grow into a berač hand? The rule of [`is_berac_hand`]
-/// is closed under taking cards away, so a hand that fits it so far is one
-/// that does.
-fn is_berac_hand_so_far(hand: CardSet) -> bool {
-    is_berac_hand(hand)
+/// How deal `d` of the seed is dealt: its engine seed, the dealer and the
+/// contract. In berač the declarer is seat `(d mod 4)` after the dealer.
+pub fn set_deal(seed: u64, d: u64, mode: Mode) -> (u64, Seat, SetContract) {
+    let (deal_seed, _, dealer) = deal_of(seed, d);
+    let contract = match mode {
+        Mode::Natural => SetContract::Natural,
+        Mode::Klop => SetContract::Klop,
+        Mode::Berac => SetContract::Berac(dealer.plus((d % 4) as usize)),
+    };
+    (deal_seed, dealer, contract)
 }
 
 /// One seat: the base network before the cards, a style per side in card
@@ -169,38 +135,15 @@ struct SideBot {
     base: NetBot,
     /// Card play on the declarer's side, and in defence (or in klop).
     cards: [Box<dyn Bot>; 2],
-    mode: Mode,
-    /// The berač declarer.
-    berac: Option<Seat>,
+    contract: SetContract,
 }
 
 impl Bot for SideBot {
     fn act(&mut self, view: &BotView<'_>) -> crate::view::Choice {
-        let phase = view.public().phase();
-        let set = |action| crate::view::Choice { action, line: None };
-        match (self.mode, phase) {
-            (Mode::Klop, Phase::Bidding | Phase::ContractChoice) => {
-                let klop = Action::Bid(Contract::Klop);
-                return set(if view.legal().contains(klop) {
-                    klop
-                } else {
-                    Action::Pass
-                });
-            }
-            (Mode::Berac, Phase::Bidding | Phase::ContractChoice) => {
-                let berac = Action::Bid(Contract::Berac);
-                let mine = self.berac == Some(view.seat());
-                return set(if mine && view.legal().contains(berac) {
-                    berac
-                } else if view.legal().contains(Action::Pass) {
-                    Action::Pass
-                } else {
-                    view.legal().iter().next().expect("a legal action")
-                });
-            }
-            _ => {}
+        if let Some(action) = self.contract.bid(view) {
+            return crate::view::Choice { action, line: None };
         }
-        if phase != Phase::Play {
+        if view.public().phase() != Phase::Play {
             return self.base.act(view);
         }
         let side = usize::from(defends(view) || view.public().contract() == Some(Contract::Klop));
@@ -227,17 +170,8 @@ pub fn play(
     declarer: &Style,
     defence: &Style,
 ) -> Game {
-    let (deal, dealer, berac) = match mode {
-        Mode::Berac => {
-            let (deal, dealer, declarer) = berac_deal(seed, d);
-            (deal, dealer, Some(declarer))
-        }
-        _ => {
-            let (_, deal, dealer) = deal_of(seed, d);
-            (deal, dealer, None)
-        }
-    };
-    let mut game = Game::with_rules(&deal, dealer, [0; 4], Rules::DEFAULT);
+    let (deal_seed, dealer, contract) = set_deal(seed, d, mode);
+    let mut game = Game::with_rules(&contract.deal(deal_seed), dealer, [0; 4], Rules::DEFAULT);
     let mut bots: Vec<SideBot> = Seat::ALL
         .iter()
         .map(|&seat| {
@@ -260,8 +194,7 @@ pub fn play(
             SideBot {
                 base: NetBot::with_rule(Arc::clone(base), key, ChoiceRule::LikelyEverywhere),
                 cards,
-                mode,
-                berac,
+                contract,
             }
         })
         .collect();

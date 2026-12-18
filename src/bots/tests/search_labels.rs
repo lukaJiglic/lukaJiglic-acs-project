@@ -15,8 +15,10 @@ use tarok_bots::labels::{
 };
 use tarok_bots::play_choice::points_card;
 use tarok_bots::redraw::Redrawer;
+use tarok_bots::set_contract::SetContract;
+use tarok_bots::side_table::{Mode, set_deal};
 use tarok_bots::{Model, OneDecision};
-use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
+use tarok_engine::{Action, Contract, Game, Phase, Rules, Seat};
 
 /// `tarok-c4` with home suits, as the labels are made.
 fn model() -> Arc<Model> {
@@ -31,14 +33,21 @@ fn model() -> Arc<Model> {
 
 const BASE: u64 = 9_042;
 
+fn labelled_as(i: u64, mode: Mode) -> LabelledDeal {
+    let (seed, dealer, contract) = set_deal(BASE, i, mode);
+    let stream = deal_stream(BASE, i);
+    label_deal(&model(), seed, contract, dealer, Rules::DEFAULT, stream)
+}
+
 fn labelled(i: u64) -> LabelledDeal {
-    let (seed, _, dealer) = deal_of(BASE, i);
-    label_deal(&model(), seed, dealer, Rules::DEFAULT, deal_stream(BASE, i))
+    let d = labelled_as(i, Mode::Natural);
+    assert_eq!((d.seed, d.dealer), (deal_of(BASE, i).0, deal_of(BASE, i).2));
+    d
 }
 
 /// The deal of `d` again, up to its decision `n`.
 fn replay(d: &LabelledDeal, n: usize) -> Game {
-    let mut game = Game::with_rules(&Deal::from_seed(d.seed), d.dealer, [0; 4], Rules::DEFAULT);
+    let mut game = Game::with_rules(&d.contract.deal(d.seed), d.dealer, [0; 4], Rules::DEFAULT);
     for &a in &d.actions[..n] {
         game.apply(a).unwrap();
     }
@@ -129,6 +138,44 @@ fn c01_the_rows_cover_the_card_decisions() {
     let share = own as f64 / rows as f64;
     assert!((share - OWN_SHARE).abs() < 0.1, "{own} of {rows}");
     assert!(points > 0);
+}
+
+/// D338: klop gives rows for every seat, berač for its declarer only, and
+/// the file says which contract was set.
+#[test]
+fn d338_a_set_contract_is_labelled() {
+    for code in 0..6 {
+        assert_eq!(SetContract::from_code(code).unwrap().code(), code);
+    }
+    assert_eq!(SetContract::from_code(6), None);
+    for i in 0..4 {
+        let d = labelled_as(i, Mode::Klop);
+        let end = replay(&d, d.actions.len());
+        assert_eq!(end.public().contract(), Some(Contract::Klop));
+        assert_eq!(end.score().unwrap().entries(), d.entries);
+        for seat in Seat::ALL {
+            assert!(d.rows.iter().any(|r| r.seat == seat), "klop {i}, {seat:?}");
+        }
+        assert!(d.rows.iter().all(|r| r.role == 4));
+        let d = labelled_as(i, Mode::Berac);
+        let SetContract::Berac(declarer) = d.contract else {
+            panic!("{:?}", d.contract)
+        };
+        assert_eq!(declarer, d.dealer.plus((i % 4) as usize));
+        let end = replay(&d, d.actions.len());
+        assert_eq!(end.public().contract(), Some(Contract::Berac));
+        assert_eq!(end.public().declarer(), Some(declarer));
+        assert_eq!(end.score().unwrap().entries(), d.entries);
+        assert!(!d.rows.is_empty());
+        for r in &d.rows {
+            assert_eq!((r.seat, r.role), (declarer, 0));
+            let game = replay(&d, r.decision);
+            assert_eq!(label_at(&game).as_ref(), Some(&r.label));
+        }
+        let mut out = Vec::new();
+        write_part(&[(0, d.clone())], &mut out);
+        assert_eq!(out[16 + 15], 2 + declarer.index() as u8);
+    }
 }
 
 /// Criterion 1: the same rows for any number of threads.

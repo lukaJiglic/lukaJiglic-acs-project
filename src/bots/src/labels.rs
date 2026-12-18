@@ -13,12 +13,13 @@
 //! `src/train/tarok_train/search_learn.py`: little-endian, a header and
 //! two arrays of fixed records.
 
-use tarok_engine::{Action, Contract, Deal, Game, Phase, Rules, Seat};
+use tarok_engine::{Action, Contract, Game, Phase, Rules, Seat};
 
 use crate::net::{Model, draw, uniform};
 use crate::one_decision::OneDecision;
 use crate::play_choice::{choose_card_with_means, points_card};
 use crate::random::mix;
+use crate::set_contract::SetContract;
 use crate::view::BotView;
 
 /// The most legal cards of a decision: a hand holds at most 12.
@@ -96,6 +97,8 @@ pub struct Row {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LabelledDeal {
     pub seed: u64,
+    /// Natural, or set before the cards (D338).
+    pub contract: SetContract,
     pub dealer: Seat,
     pub actions: Vec<Action>,
     pub entries: [i32; 4],
@@ -137,15 +140,18 @@ pub fn deal_stream(base_seed: u64, index: u64) -> u64 {
 }
 
 /// Plays one deal and labels it. `stream` decides which cards are the
-/// network's own draws, and those draws.
+/// network's own draws, and those draws. Under a set `contract` the bids
+/// bring it about; in berač only the declarer's cards give rows, because
+/// the search gains nothing for the defenders (D338).
 pub fn label_deal(
     model: &Model,
     seed: u64,
+    contract: SetContract,
     dealer: Seat,
     rules: Rules,
     stream: u64,
 ) -> LabelledDeal {
-    let mut game = Game::with_rules(&Deal::from_seed(seed), dealer, [0; 4], rules);
+    let mut game = Game::with_rules(&contract.deal(seed), dealer, [0; 4], rules);
     let mut seats: Vec<_> = Seat::ALL.iter().map(|_| model.new_seat()).collect();
     let mut actions = Vec::new();
     let mut rows = Vec::new();
@@ -154,7 +160,9 @@ pub fn label_deal(
         let n = actions.len() as u64;
         let v = view(&game);
         let legal = v.legal();
-        let action = if game.phase() == Phase::Play && legal.len() == 1 {
+        let action = if let Some(bid) = contract.bid(&v) {
+            bid
+        } else if game.phase() == Phase::Play && legal.len() == 1 {
             legal.iter().next().expect("one legal card")
         } else {
             let decision = OneDecision::cached(model, &mut seats[seat.index()], &v)
@@ -169,14 +177,20 @@ pub fn label_deal(
                 match label(&decision, &v) {
                     Some(label) => {
                         let played = if own { drawn } else { label.chosen };
-                        rows.push(Row {
-                            decision: actions.len(),
-                            seat,
-                            role: role(&game, seat),
-                            label,
-                            played,
-                            own,
-                        });
+                        let labelled = match contract {
+                            SetContract::Berac(declarer) => seat == declarer,
+                            _ => true,
+                        };
+                        if labelled {
+                            rows.push(Row {
+                                decision: actions.len(),
+                                seat,
+                                role: role(&game, seat),
+                                label,
+                                played,
+                                own,
+                            });
+                        }
                         played
                     }
                     None => {
@@ -191,6 +205,7 @@ pub fn label_deal(
     }
     LabelledDeal {
         seed,
+        contract,
         dealer,
         actions,
         entries: game.score().expect("a finished deal").entries(),
@@ -203,7 +218,7 @@ pub fn label_deal(
 ///
 /// - header: `MAGIC`, `VERSION` (u32), the deals (u32), the rows (u32);
 /// - per deal, [`DEAL_BYTES`]: index u32, seed u64, dealer u8, actions u8,
-///   rows u8, 0 u8, entries 4 × i32, the slots of the actions padded with
+///   rows u8, [`SetContract::code`] u8, entries 4 × i32, the slots of the actions padded with
 ///   [`NO_SLOT`] to [`MAX_DEAL_ACTIONS`];
 /// - per row, [`ROW_BYTES`]: deal index u32, decision u8, seat u8, legal
 ///   cards u8, points slot u8, played slot u8, own u8, draws u8, role u8,
@@ -222,7 +237,7 @@ pub fn write_part(deals: &[(u32, LabelledDeal)], out: &mut Vec<u8>) {
         out.push(d.dealer.index() as u8);
         out.push(d.actions.len() as u8);
         out.push(d.rows.len() as u8);
-        out.push(0);
+        out.push(d.contract.code());
         for e in d.entries {
             out.extend_from_slice(&e.to_le_bytes());
         }

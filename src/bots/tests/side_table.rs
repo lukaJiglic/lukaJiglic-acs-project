@@ -11,7 +11,8 @@ use common::view_of;
 use tarok_bots::arena::{deal_of, play_seating};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::rule_v0::is_berac_hand;
-use tarok_bots::side_table::{Mode, Style, berac_deal, defends, klop_seat, measure, play};
+use tarok_bots::set_contract::SetContract;
+use tarok_bots::side_table::{Mode, Style, defends, klop_seat, measure, play, set_deal};
 use tarok_bots::{Model, NetMaker};
 use tarok_engine::encode::{self, STATE_FEATURES};
 use tarok_engine::{Contract, Game, Phase, Rules};
@@ -72,7 +73,10 @@ fn klop_and_berac_come_about_and_the_rest_is_the_base() {
     assert_eq!(places, [4; 4]);
     let mut berac = 0;
     for d in 0..12 {
-        let (deal, dealer, declarer) = berac_deal(91_043, d);
+        let (seed, dealer, contract) = set_deal(91_043, d, Mode::Berac);
+        let declarer = dealer.plus((d % 4) as usize);
+        assert_eq!(contract, SetContract::Berac(declarer));
+        let deal = contract.deal(seed);
         let hands = Game::with_rules(&deal, dealer, [0; 4], Rules::DEFAULT)
             .full()
             .hands();

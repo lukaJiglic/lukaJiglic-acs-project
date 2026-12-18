@@ -21,10 +21,28 @@ held_base_seed = 4242002
 train_deals = 200_000
 held_deals = 10_000
 
+# D338: the two contracts the network does not bid itself, set before the cards. In berač only the
+# declarer's cards are labelled; the defenders' cards are held at tarok-c4.
+[extra.klop]
+train_labels = "src/train/runs/s042-labels/train-klop"
+held_labels = "src/train/runs/s042-labels/held-klop"
+train_base_seed = 4242003
+held_base_seed = 4242005
+train_deals = 20_000
+held_deals = 1_000
+
+[extra.berac]
+train_labels = "src/train/runs/s042-labels/train-berac"
+held_labels = "src/train/runs/s042-labels/held-berac"
+train_base_seed = 4242004
+held_base_seed = 4242006
+train_deals = 20_000
+held_deals = 1_000
+
 [learn]
 temperature = 5.0        # reading 2: picked out of 2, 5 and 10 on held-back labels before the runs
-deals_per_batch = 64     # about 250 seat-sequences and 2,200 labelled cards per step
-steps = 9375             # three passes over the 200,000 deals; set again from the trial's time
+deals_per_batch = 64     # about 250 seat-sequences and 2,000 labelled cards per step
+steps = 11250            # three passes over the 240,000 deals
 lr = 1e-4                # linear to lr_end
 lr_end = 1e-5
 weight_decay = 0.0
