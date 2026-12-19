@@ -1,6 +1,6 @@
 # 042 — The network learns from the search: one network or several
 
-Status: **approved** 2026-12-18 (D333 to D337); in execution.
+Status: **approved** 2026-12-18 (D333 to D337). The test is done (2026-12-19): one network is chosen by criterion 8. Open: the use in the app (Batch 74) and the final fine-tune, which needs its own plan and yes.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -133,7 +133,7 @@ A second review looked at these changes. It found no fault in the losses or the 
 Open, to be checked after the runs and before a release:
 
 - **The king call** has no loss, because the network is asked once per king. It is compared with `tarok-c4`'s calls.
-- **Klop, berač and other rules.** The labels hold only the Default rules, so the cards under other rules may get worse. Klop and berač are in the labels since D338. The table of one side's cards measures them for the chosen variant. In klop the main network plays every seat, also in variants 2 and 3, so there the line is `defence=net:` with the main network's file.
+- **Klop, berač and other rules.** (Klop and berač are measured since 2026-12-19, below. Other rules are still open.) The labels hold only the Default rules, so the cards under other rules may get worse. Klop and berač are in the labels since D338. The table of one side's cards measures them for the chosen variant. In klop the main network plays every seat, also in variants 2 and 3, so there the line is `defence=net:` with the main network's file.
 
 ### Klop and berač with `tarok-c4` (reading 6), 2026-12-18
 
@@ -198,3 +198,106 @@ The hypothesis held: the sharpest target is best. A t under 2 was not tried. The
 2. **The three runs.** 11,250 steps each (three passes over 240,000 deals), the same deals in the same order, one after the other: about 1.6, 1.7 and at most 4.0 hours. Hypothesis: all three get nearer to the search; the two networks gain most in defence.
 3. **Checks on the way,** every 1,000 steps on 1,000 held-back deals. The program stops the run when the cross-entropy is not below `tarok-c4`'s, when fewer than 98% of the decisions before the cards stay the same, or when a loss is not a number. The last good weights stay on disk. A stopped run gets a written review and starts again only after it.
 4. **After the runs:** criteria 5 to 8. The search stays in the app whatever the result; only the network under it changes.
+
+### Variant 1, `one`: the run and its table (2026-12-19)
+
+11,250 steps, t = 2. The run took 12.6 hours in place of 1.6. From about step 3,000 the part on the graphics card was slow in long stretches, on average up to 17 s per step over 250 steps. Likely cause: the card's memory was full. Read with the Windows counters: `dwm.exe` 3.9 GB, the training's process 4.1 to 5.2 GB, of 6 GB. The training itself uses at most 2.9 GB; the rest is reserved by PyTorch. The cause is not proven.
+
+On 8,000 held-back deals (275,435 card decisions, 105,193 held decisions): cross-entropy 0.534 against 0.657 for `tarok-c4` (criterion 5 met); the search's mean of the most likely card 8.112 against 7.909; the same action before the cards in 99.7% (criterion 6 met).
+
+One side's cards, without the search, the other side `tarok-c4`. The declarer's mean entry, new deals (10,000 natural, seed 88204; 3,000 klop, 88205; 3,000 berač, 88206):
+
+| Who plays with the variant | `tarok-c4` | Variant | Difference (95%) |
+|---|---|---|---|
+| the defence, all deals | 25.87 | 25.18 | −0.69 (−1.37 to −0.01) |
+| the defence, declarer with a partner | 30.03 | 29.14 | −0.88 (−1.70 to −0.07) |
+| the defence, declarer alone | 18.09 | 17.75 | −0.33 (−1.56 to +0.89) |
+| the declarer's side, all deals | 25.87 | 27.84 | +1.97 (+1.16 to +2.78) |
+| the declarer's side, with a partner | 30.03 | 32.19 | +2.16 (+1.25 to +3.07) |
+| the declarer alone | 18.09 | 19.70 | +1.61 (+0.03 to +3.19) |
+| one seat in klop | −12.26 | −11.18 | +1.08 (+0.67 to +1.49) |
+| the defence in berač | 131.88 | 131.51 | −0.37 (−0.95 to +0.21) |
+| the declarer in berač | 131.88 | 139.25 | +7.37 (+5.77 to +8.98) |
+
+A lower number is better for the defence. The variant defends better than `tarok-c4`, but only a little. In klop it stays below what random cards gave in the earlier table (−8.86, other deals).
+
+### Variant 2, `defence-head`: the run and its table (2026-12-19)
+
+11,250 steps, t = 2, 5.9 hours. On the same held-back deals: cross-entropy 0.534, the search's mean of the most likely card 8.113, the same action before the cards in 99.7% (criteria 5 and 6 met).
+
+The same deals as variant 1, without the search:
+
+| Who plays with the variant | `tarok-c4` | `one` | `defence-head` | `defence-head` minus `one` (95%) |
+|---|---|---|---|---|
+| the defence, all deals | 25.87 | 25.18 | 24.99 | −0.19 (−0.60 to +0.22) |
+| the declarer's side, all deals | 25.87 | 27.84 | 27.49 | −0.36 (−0.73 to +0.01) |
+| one seat in klop | −12.26 | −11.18 | −11.20 | −0.02 (−0.17 to +0.13) |
+
+In berač the two gave the same results.
+
+The defence apart: with a partner −0.05 (−0.40 to +0.30), declarer alone −0.45 (−1.44 to +0.54). **Variant 2 does not pass criterion 8**: its interval in defence contains 0.
+
+### `one` under the search (2026-12-19)
+
+The app plays with the search, so the same table was run with it. The other side is `tarok-c4` without the search, on the same deals.
+
+| Who searches | No search | Search on `tarok-c4` | Search on `one` | `one` minus `tarok-c4`, both with the search (95%) |
+|---|---|---|---|---|
+| the defence, all deals | 25.87 | 20.92 | 20.30 | −0.63 (−1.42 to +0.16) |
+| the declarer's side, all deals | 25.87 | 31.64 | 31.82 | +0.17 (−0.65 to +1.00) |
+| one seat in klop | −12.26 | −7.49 | −6.21 | +1.28 (+0.83 to +1.73) |
+| the defence in berač | 131.88 | 131.93 | 131.93 | 0.00 (−0.63 to +0.63) |
+| the declarer in berač | 131.88 | 139.86 | 139.95 | +0.09 (−0.09 to +0.28) |
+
+- In this table, under the search, the new network is proven better only in klop. In defence the difference points the right way, but 0 is inside the interval.
+- The search itself is worth about 5 points in defence. Without it, `one` gains 0.69 of that.
+
+### `one` over all seats and on the test hands (2026-12-19)
+
+10,000 deals with 8 seatings each, `one` against `tarok-c4`, Default rules. The score is (own entry − mean of the other three) / 50.
+
+| | Seed | `one` ahead by (95%) | In points |
+|---|---|---|---|
+| without the search (`likely-everywhere`) | 88207 | +0.0097 (+0.0058 to +0.0135) | about +0.5 |
+| with the search | 88208 | +0.0064 (+0.0024 to +0.0105) | about +0.3 |
+
+Both intervals lie above 0, so `one` meets criterion 9. The gain is small.
+
+The 20 test hands: the network alone 15 against 14, the bot of the app 16 against 16. `one` meets criterion 11. The call of the king did not change (1 of 2).
+
+### Variant 3, `two-networks`: the run and its table (2026-12-19)
+
+11,250 steps, t = 2, 5.8 hours. On the same held-back deals: cross-entropy 0.533, the search's mean of the most likely card 8.116, the same action before the cards in 99.7% (criteria 5 and 6 met).
+
+The same deals as variant 1, without the search:
+
+| Who plays with the variant | `tarok-c4` | `one` | `two-networks` | `two-networks` minus `one` (95%) |
+|---|---|---|---|---|
+| the defence, all deals | 25.87 | 25.18 | 24.77 | −0.41 (−0.98 to +0.16) |
+| the defence, declarer with a partner | 30.03 | 29.14 | 29.08 | −0.06 (−0.69 to +0.56) |
+| the defence, declarer alone | 18.09 | 17.75 | 16.69 | −1.07 (−2.20 to +0.07) |
+| the declarer's side, all deals | 25.87 | 27.84 | 27.52 | −0.33 (−0.75 to +0.10) |
+| one seat in klop (main network) | −12.26 | −11.18 | −11.05 | +0.12 (−0.10 to +0.34) |
+| the defence in berač | 131.88 | 131.51 | 131.79 | +0.28 (−0.20 to +0.76) |
+
+### The choice: one network (criterion 8)
+
+- Neither variant 2 nor variant 3 defends better than `one` with its whole interval. **`one` is chosen.** The download stays under 15 MB, so D336 is not needed.
+- The best sign for a separate network is against a declarer who plays alone (−1.07), but 0 is inside the interval. A small gain is not ruled out; it is not shown.
+- `one` against the criteria:
+
+| Criterion | Result |
+|---|---|
+| 5, nearer to the search | met |
+| 6, the same before the cards | met, 99.7%; the weakest phase is the discards, 98.8% |
+| 9, better over all seats | met, with and without the search |
+| 10, the points rule | met: against the rule in 17.6% of 15,958 spots, `tarok-c4` in 36.1%. Declarer 23.1% (41.6%), called partner 21.8% (45.1%), opponent of a declarer with a partner 14.5% (31.7%), opponent of one alone 16.8% (33.6%) |
+| 11, the test hands | met, 15 against 14 |
+| 12, size and speed | the weights are 7.5 MB, as `tarok-c4`'s. The whole download was not built again and the speed was not measured; the network has the same shape |
+| 13, tests, review, CI | the review of the results is done; CI is checked after the push |
+
+- The 36.1% of `tarok-c4` pools the partner's tricks and the opponents' tricks. Spec 040 gave them apart, 52.5% and 15.3%. The split was not measured here.
+- **The hypothesis failed.** It said: against the points rule in under 10% of the spots, and at least 2 points better in defence. Measured: 17.6% and 0.69 points. In defence the network learned about a seventh of what the search adds; on the declarer's side a third, for the declarer in berač nearly all.
+- The plan's second hypothesis, that two networks gain most in defence, is not shown: theirs is the best mean, but the lead over `one` is within chance.
+- The bidding did not change, as intended (reading 3). The king call was compared only on the two test hands. The choices are the same, but on one hand the probability of the king to name fell from 0.43 to 0.24. A larger comparison is needed before a release.
+- Also open before a release: the cards under other rules than the Default. Nothing was measured there.

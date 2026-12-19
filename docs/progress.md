@@ -12,6 +12,24 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-19 — spec 042: the three runs and the choice (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:**
+- The three runs of D339, 11,250 steps each: `one`, `defence-head`, `two-networks`. No check stopped a run.
+- Criteria 5 to 11 measured. **One network is chosen** (criterion 8): neither a separate output nor a separate network defends better with its whole interval.
+- Batch 74 written: the new network in the app, and the search as the next step.
+- The graphics-card test of spec 008 that was left over on 18 December passes.
+**Measurements** (tables in spec 042):
+- Defence without the search, the declarer's mean entry against `tarok-c4`'s 25.87: `one` 25.18, `defence-head` 24.99, `two-networks` 24.77. Against `one`: −0.19 (−0.60 to +0.22) and −0.41 (−0.98 to +0.16).
+- With the search, `one` against `tarok-c4`: defence −0.63 (−1.42 to +0.16), klop +1.28 (+0.83 to +1.73). Over all seats +0.0064 (+0.0024 to +0.0105), about 0.3 points per deal.
+- In defence the search itself lowers the declarer's entry by about 5 points.
+- The runs took 12.6, 5.9 and 5.8 hours in place of 1.6, 1.7 and at most 4.0.
+**Broken:**
+- The hypothesis failed: 17.6% of the spots against the points rule in place of under 10%, 0.69 points in defence in place of 2.
+- The graphics card was slow for long stretches. Likely cause, not proven: its 6 GB were full. Windows' `dwm.exe` held 3.9 GB, and Blender was open for a part of the time.
+- Open before a release: the king call on more than two hands, the cards under other rules, and the speed in the browser module.
+**Next:** Batch 74, then the plan of the final fine-tune (its own yes).
+
 ## 2026-12-18 — spec 042: the labels and the training code (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:**
