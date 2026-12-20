@@ -12,6 +12,28 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-20 — `tarok-c5` in the app, the limits of the search, the worth of the bids (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:**
+- Batch 74 answered, both as recommended (D341, D342).
+- `tarok-c5` released and in the app: the network `one` of spec 042. All checks of D341 are done.
+- The search on draws that fit the bids: built as a prototype and measured. No gain is shown, so it does not go into the product.
+- What limits the search in defence, and what the bids are worth: both measured. Spec 043, the bids learn from whole deals, is a draft.
+- A separate review found 14 points, none in a number or in the weights. Fixed: false statements about the king call and the f32 file in `MODEL.md`, claims that were too strong, and the design of spec 043.
+**Measurements** (tables in spec 042):
+- Against `tarok-c4` without the search: +0.33 to +0.70 points per deal under six other rule sets, each with its whole interval above 0.
+- The steps against `rule-v0`: Težko +8.45, Srednje +5.86, Lažje +3.51 points per deal (`tarok-c4`: +8.27, +5.73, +4.37).
+- Speed: 4 × p95 is 95 ms with 32 draws, 148 ms with 64 and 252 ms with 128 (limit 300 ms).
+- Defence with the search against no search: −6.33 with 32 draws, −7.05 with 128, −11.58 with the true deal.
+- Bids, 32,000 deals: passing in place of the winning bid costs 4.3 points on average. With at most 3 taroks it would gain 8.6 (4.6 to 12.6).
+**Broken:**
+- The king call was neither trained nor held: the same king as `tarok-c4` in 90.5% of the calls. No difference in value is shown.
+- "Lažje" is 0.9 points weaker than before. The order of the steps holds.
+- One app test looked for the word "izgub" and met the score part "izgubljeni mond". The test is narrowed.
+- The timed restore test missed its 2 s by 0.14 s while the processor was busy. Alone it passes.
+- Browser tests: 113 passed, 2 skipped, 1 failed. A WebKit test in `explain.spec.ts` ran past its 60 s in the last trick, while the 128-draw measurement used 7 threads. Alone it passed 4 of 4 times in 41 to 44 s, so it has little room on a busy machine.
+**Next:** Batch 75. A second measurement of 128 draws is running.
+
 ## 2026-12-19 — spec 042: the three runs and the choice (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:**

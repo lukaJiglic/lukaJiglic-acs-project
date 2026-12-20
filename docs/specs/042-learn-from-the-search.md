@@ -1,6 +1,6 @@
 # 042 — The network learns from the search: one network or several
 
-Status: **approved** 2026-12-18 (D333 to D337). The test is done (2026-12-19): one network is chosen by criterion 8. Open: the use in the app (Batch 74) and the final fine-tune, which needs its own plan and yes.
+Status: **approved** 2026-12-18 (D333 to D337). The test is done (2026-12-19): one network is chosen by criterion 8. It is in the app as `tarok-c5` (D341, 2026-12-20). For the search on draws that fit the bids no gain is shown (D342). Open: the final fine-tune, planned in the draft of [spec 043](043-bids-from-whole-deals.md), which needs its own yes (Batch 75).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -301,3 +301,80 @@ The same deals as variant 1, without the search:
 - The plan's second hypothesis, that two networks gain most in defence, is not shown: theirs is the best mean, but the lead over `one` is within chance.
 - The bidding did not change, as intended (reading 3). The king call was compared only on the two test hands. The choices are the same, but on one hand the probability of the king to name fell from 0.43 to 0.24. A larger comparison is needed before a release.
 - Also open before a release: the cards under other rules than the Default. Nothing was measured there.
+
+## After the choice (D341, D342; 2026-12-20)
+
+### The search on draws that fit the bids (D342)
+
+A prototype, not in the product; its code is on the local branch `bid-draws`. A pool of redraws is made and weighted by how well the other seats' dealt hands fit their public bids. The weight comes from a model fitted to the bids of bots. 32 or 64 draws are then taken from the pool. Network `one` with the search, defence only, the other side `tarok-c4`. The number is the declarer's mean entry against the present search on the same deals; below 0 is better for the defence.
+
+| Draws | Seed 88221, 10,000 deals | Seed 88222, 20,000 deals |
+|---|---|---|
+| 32 out of 128 | −0.53 (−1.59 to +0.54) | +0.39 (−0.32 to +1.10) |
+| 32 out of 128, half the weight | −0.21 (−1.20 to +0.78) | not measured |
+| 64 out of 256 | not measured | −0.29 (−0.96 to +0.37) |
+
+- **No gain is shown.** The two runs of "32 out of 128" together give +0.11 (−0.48 to +0.70).
+- On the declarer's side (seed 88221, 32 out of 128) the declarer's entry changes by +0.20 (−0.84 to +1.25); there above 0 is better. This is not shown either.
+- The draws themselves do improve. On 500 true deals the declarer's dealt hand holds 5.95 taroks, in the uniform draws 4.65, in the weighted ones 5.63. That better draws of this kind give better cards is not shown. The intervals still allow a gain of up to about 1 point.
+- The row "64 out of 256" also has twice the draws, so it does not show the weighting alone.
+- The present search is worth 6.1 points to the defence in the second run (5.4 to 6.9) over the base network `tarok-c4` without it.
+
+### What limits the search in defence (diagnosis)
+
+Same table, seed 88223, 20,000 deals, defence only. The true deal is not available to a player. It is used here only to see how much the hidden hands cost.
+
+| Search of the defence | Against no search | Against the present search |
+|---|---|---|
+| Present: 32 uniform draws | −6.33 (−7.13 to −5.53) | |
+| 128 uniform draws | −7.05 (−7.85 to −6.26) | −0.72 (−1.38 to −0.07) |
+| The true deal in place of the draws | −11.58 (−12.44 to −10.73) | −5.25 (−6.05 to −4.45) |
+
+- Four times the draws give 0.7 points. It is shown with a partner (−1.27), not alone against the declarer (+0.34, −1.03 to +1.70).
+- More draws fit the app's time limit. The same timing with 64 draws gives 4 × p95 = 148 ms, with 128 draws 252 ms (limit 300 ms).
+- Knowing every hand gives 5.3 points. That is the most that better draws can give with this finisher (`rule-v0` plays every draw out). No player can reach it.
+
+### What the bids of `tarok-c5` are worth (2026-12-20)
+
+A prototype, no training (`bid_hands` on the local branch `bid-draws`). 32,000 deals (seeds 88292 and 88293), four seats of `tarok-c5` with the search. Each deal is played a second time with the declarer always passing in the bidding. The number is the change for that seat in relative points: its entry minus the mean of the other three. Above 0 means that passing would have been better.
+
+| Hands | Deals | Change by passing |
+|---|---|---|
+| All | 32,000 | −4.30 (−5.19 to −3.41) |
+| Ena | 24,331 | −5.19 (−6.14 to −4.25) |
+| Ena with at most 3 taroks | 970 | +8.62 (+4.64 to +12.61) |
+| Ena with at most 4 taroks | 4,530 | +2.80 (+1.02 to +4.58) |
+| Ena with exactly 4 taroks | 3,560 | +1.22 (−0.77 to +3.20) |
+| Solo tri | 7,668 | −1.48 (−3.68 to +0.71) |
+| Solo tri with at most 3 taroks from XV up | 4,841 | +3.60 (+0.91 to +6.28) |
+
+- In every deal a seat still bids: one seat in 34%, two in 61%, three in 5%. Most of these bids are right: passing costs the seat 4.3 points on average.
+- The network bids ena too often with 3 taroks or fewer. With exactly 4 it is not shown. Solo tri as a whole is not shown to be better than passing. Its row with few high taroks rests on seed 88293; seed 88292 alone gives +1.32 (−3.28 to +5.91).
+- A linear rule "pass with this hand" was fitted on the deals of seed 88293 and tested on those of seed 88292. It passes in 31% of the declared deals. It gains +1.09 points per declared deal for the declarer's seat (+0.29 to +1.89). A seat declares in about one deal of four, so this is about 0.3 points per deal and seat. Per passed deal: ena +2.57 (−0.03 to +5.17), solo tri +5.05 (−0.21 to +10.30). The rule also uses the seat's turn and the final contract, which a bidder does not always know yet.
+- The rows by number of taroks were chosen after looking at the data. The linear rule is the clean test.
+- Not measured: hands with which the network passes and should bid, and a lower bid in place of solo tri.
+
+### The checks before the release of `tarok-c5` (D341)
+
+| Check | Result |
+|---|---|
+| Golden forward pass | passed |
+| The f16 file against the f32 file | h −0.0008 (−0.0058 to +0.0043), no difference shown |
+| King call, 2,296 calls | the same king as `tarok-c4` in 90.5%; value −0.045 points per call (−0.129 to +0.039), no difference shown |
+| The coach's limits, 600 deals with the search, seed 89001 | 13, 9 and 6 stay. Cost on fresh draws of a card that the search finds surely worse by 6 to 9 points: 3.16 (1.49 to 4.82); by 9 to 13: 7.31 (2.13 to 12.49); by 13 to 22: 10.27 (5.54 to 15.00). The limit of 6 passes narrowly. By 3 to 6 points: 3.78 (1.65 to 5.91), which passes the rule too and is more than the next row; with `tarok-c4` it was 1.88. The limit is not lowered on this one measurement |
+| Speed in the app's module under Node (criterion 10 of spec 040), 874 cards | median 13.4 ms, p95 23.7 ms, so 4 × p95 is 95 ms (limit 300 ms), passed |
+| The three steps against `rule-v0`, points per deal, seed 40100 | Težko +8.45 (+8.20 to +8.71), Srednje +5.86 (+5.59 to +6.12), Lažje +3.51 (+3.25 to +3.78); `tarok-c4` had +8.27, +5.73 and +4.37 |
+| Explanations (G8, G9) | as `tarok-c4`: declarer 71.1% and opponent 87.2%, met; G9 6.2%, not met |
+
+Cards under other rules, 10,000 deals with 8 seatings, without the search. Points per deal with the 95% interval:
+
+| Rules | Seed | Against `tarok-c4` | Seed | Against `rule-v0` |
+|---|---|---|---|---|
+| S14 b | 88211 | +0.70 (+0.48 to +0.93) | 88214 | +6.80 (+6.54 to +7.06) |
+| S18 b | 88212 | +0.34 (+0.16 to +0.52) | 88215 | +6.57 (+6.31 to +6.83) |
+| S40 b | 88213 | +0.36 (+0.17 to +0.55) | 88216 | +6.66 (+6.40 to +6.92) |
+| pagat.com | 88217 | +0.50 (+0.32 to +0.69) | | not measured |
+| Majority | 88218 | +0.57 (+0.34 to +0.80) | | not measured |
+| Tarok.net | 88219 | +0.33 (+0.16 to +0.49) | | not measured |
+
+The three single values stay in the list of measured values (spec 036, criterion 31).

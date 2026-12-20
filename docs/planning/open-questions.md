@@ -76,7 +76,7 @@
 - 2026-12-13: spec 036 part 5 prepared (config, start checkpoint, check tool). Batch 62 asks the share-check limit and the run.
 - 2026-12-14: Batch 62 answered (D298, D299): the share checks at four standard errors; the check run starts.
 - 2026-12-14: spec 037 part 1's Rust side built (branch `spec-037-part1`). Batch 63 answered (D300, D301): E7 keeps its barvni valat spots; line 37 stays.
-- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). The replay test of spec 039 part 5 stopped on its first rule; **Batch 69 is open**. The user reported weak card play in defence: spec 040 drafted, Batch 70 came first. Later that day Batches 70 and 71 were answered (D324 to D331), specs 040 and 041 were built, and spec 042 was drafted. 2026-12-18: Batches 72 and 73 and P7 answered (D333 to D340). 2026-12-19: the test of spec 042 is done, **Batch 74 is open**.
+- 2026-12-15: Batches 65 and 66 answered (D303 to D308), two training runs approved (D309). Both runs are done: stopped by their checks (spec 039). Spec 026 is built. 2026-12-16: Batch 68 answered (D310 to D313). Batch 67 answered (D314 to D322). The replay test of spec 039 part 5 stopped on its first rule; **Batch 69 is open**. The user reported weak card play in defence: spec 040 drafted, Batch 70 came first. Later that day Batches 70 and 71 were answered (D324 to D331), specs 040 and 041 were built, and spec 042 was drafted. 2026-12-18: Batches 72 and 73 and P7 answered (D333 to D340). 2026-12-19: the test of spec 042 is done, 2026-12-20: Batch 74 answered (D341, D342).
 
 ## Clarifications
 
@@ -94,7 +94,17 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 74 — after the test of one network or several (asked 2026-12-19, open)
+## Batch 75 — the search and the final fine-tune (asked 2026-12-20, open)
+
+Measured since Batch 74 ([spec 042](../specs/042-learn-from-the-search.md), "After the choice"). For draws that fit the bids no gain is shown. Four times the draws, 128 in place of 32, give 0.7 points in defence (0.07 to 1.38) and still fit the app's time limit: 252 of 300 ms per card. Most bids are right, but ena with 3 taroks or fewer loses 8.6 points against a pass.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Does the search in the app take 128 draws in place of 32? | (a) yes, if a second measurement on 20,000 new deals confirms it: better in defence with the whole 95% interval, and not shown to be worse for the declarer. Then the step "Težko", the coach's limits and the speed are measured again; (b) 32 stay | (a) | It is the only gain in card play found without training. The price is about 2.7 times the time per card; a slow phone will feel it. The second measurement is running. |
+| B | Is [spec 043](../specs/043-bids-from-whole-deals.md) approved: its readings, its criteria, and the run on the graphics card after a trial of 50 steps? The bids learn from whole deals in which all four seats play with the search. | (a) yes, all of it; (b) the labels only, the run asked again after the trial; (c) plain self-play, as D334 planned; (d) no further training, `tarok-c5` is the final agent | (a) | It goes at the fault the user reported. The expected gain is small, about 0.3 points per deal and seat. It amends D334: in self-play the defenders play without the search, so the network would keep bidding too much. If a criterion is missed, `tarok-c5` stays. |
+| C | The coach's lowest limit in card play is 6 points. Cards worse by 3 to 6 points cost 3.8 (1.7 to 5.9) with `tarok-c5`, so they pass the rule of spec 026 too; with `tarok-c4` they cost 1.9. | (a) 6 stays; (b) 3 | (a) | One measurement, and the next row costs less (3.2). A limit of 3 would stop the user more often for little. |
+
+## Batch 74 — after the test of one network or several (asked 2026-12-19, answered 2026-12-20: "Sprejmem obe"; see D341 and D342)
 
 The test of D327 is done ([spec 042](../specs/042-learn-from-the-search.md)). Neither a separate output nor a separate network for defence is shown to be better, so one network stays. It is better than `tarok-c4`, but by little: about 0.3 points per deal with the search. In klop one seat gains 1.3 points, measured with klop set by hand, because the networks do not come to klop in their own games. In defence with the search the gain is not proven. The search itself adds about 5 points in defence.
 
