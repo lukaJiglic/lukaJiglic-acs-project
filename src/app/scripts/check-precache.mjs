@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
-export const MODEL = join(APP, '..', '..', 'models', 'tarok-c4', 'model.safetensors')
+export const MODEL = join(APP, '..', '..', 'models', 'tarok-c5', 'model.safetensors')
 /** G14: the download of the app, weights included. */
 export const LIMIT_BYTES = 15_000_000
 

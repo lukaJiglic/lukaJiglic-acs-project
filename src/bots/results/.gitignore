@@ -12,3 +12,5 @@ s032-*-deals.json
 eval/*/*-deals.json
 # Spec 040: the matches of the steps of tarok-c4, summaries only.
 s040-*-deals.json
+# Spec 042: the matches of the steps of tarok-c5, summaries only.
+s042-*-deals.json

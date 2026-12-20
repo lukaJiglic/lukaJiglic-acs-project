@@ -12,7 +12,7 @@ import { NetModel, Session, initSync } from '../src/engine/pkg/tarok_wasm.js'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
 const deals = Number(process.argv[2] ?? 100)
-const name = process.argv[3] ?? 'tarok-c4'
+const name = process.argv[3] ?? 'tarok-c5'
 /** A phone against this machine (the criterion's factor). */
 const PHONE = 4
 const LIMIT = 300

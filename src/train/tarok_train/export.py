@@ -45,11 +45,46 @@ from . import weights as W
 from .model import build_network
 
 ENGINE_DIR = Path(__file__).resolve().parents[2] / "engine"
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def refuse(message: str) -> int:
     print(message)
     return 2
+
+
+def from_search_learn(data: dict):
+    """(checkpoint data, None) or (None, reason) for a checkpoint of `tarok_train.search_learn` (spec
+    042). The run started from a weight file: the sizes, the versions and the trained rules are that
+    file's. Its measured rules are not: they were measured of another network."""
+    if data["variant"] != "one":
+        return None, f"the checkpoint holds the variant '{data['variant']}', more than one network: only 'one' is exported as a release"
+    run = data["config"]["run"]
+    _, meta = W.load_network(ROOT / run["model"])
+    kind, sizes = W.sizes_from_metadata(meta)
+    if kind != "transformer":
+        return None, f"the checkpoint started from a network of kind '{kind}': a run of spec 042 is a transformer"
+    prefix = "main."
+    return {
+        "config": {
+            "model": {
+                **sizes,
+                "policy_init_scale": 1.0,  # not used: the weights are loaded over it
+                "encoding_version": int(meta["encoding_version"]),
+                "cache_initial_tokens": 32,  # speed of the play check only, as in the configs
+                "act_bucket_tokens": 8,
+            },
+            "env": {"kind": "engine"},
+            "run": {"name": f"s042-{data['variant']}", "seed": int(run["seed"])},
+        },
+        "network": kind,
+        "updates": int(data["steps"]),
+        "model": {name[len(prefix):]: value for name, value in data["state"].items() if name.startswith(prefix)},
+        "encoding_version": int(meta["encoding_version"]),
+        "engine_version": meta["engine_version"],
+        R.TRAINED_KEY: {toggle: list(letters) for toggle, letters in R.from_text(meta[R.TRAINED_KEY]).items()},
+        "started_from": f"`{run['model']}`, SHA-256 `{G.sha256(ROOT / run['model'])}`",
+    }, None
 
 
 def load(path: Path):
@@ -60,6 +95,8 @@ def load(path: Path):
         data = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as error:  # whatever the unpickler says: not one of ours
         return None, f"the checkpoint cannot be read: {path} is not a checkpoint of tarok_train.train ({type(error).__name__})"
+    if isinstance(data, dict) and {"variant", "state", "config", "steps"} <= data.keys():
+        return from_search_learn(data)
     if not isinstance(data, dict) or any(k not in data for k in ("config", "network", "updates", "model", "encoding_version")):
         return None, f"the checkpoint cannot be read: {path} is not a checkpoint of tarok_train.train"
     kind = data["config"].get("env", {}).get("kind")
@@ -135,7 +172,11 @@ def model_md(name: str, data: dict, checkpoint: Path, out: Path, kind: str, size
         f"- Config file: `{config_file or data['config']['run']['name']}`.",
         f"- Engine version {data.get('engine_version')}, encoding version {data['encoding_version']}, module fingerprint `{data.get('engine_sources')}`.",
         f"- Rules (spec 036): trained `{R.to_text(R.model_rules(data)[0])}`; measured `{R.to_text(R.model_rules(data)[1])}`.",
-        f"- Updates: {data['updates']:,}. Decisions of the trained network's seats: {data.get('decisions', 0):,}; of past checkpoints' seats: {data.get('frozen_decisions', 0):,}.",
+        (
+            f"- Started from {data['started_from']}. {data['updates']:,} steps on the labels of the search (spec 042)."
+            if "started_from" in data
+            else f"- Updates: {data['updates']:,}. Decisions of the trained network's seats: {data.get('decisions', 0):,}; of past checkpoints' seats: {data.get('frozen_decisions', 0):,}."
+        ),
         "",
         "## Golden check (criteria 19 to 21)",
         "",

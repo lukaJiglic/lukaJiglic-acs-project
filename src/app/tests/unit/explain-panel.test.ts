@@ -255,7 +255,8 @@ describe('criterion 22: "Zakaj?"', () => {
     expect(ids).toContain('R1')
     const taken = panel.find('[data-id=R1]').text()
     expect(taken).toMatch(/^Odigrano: .+\.$/)
-    expect(panel.text()).not.toMatch(/izgub|napak[ao] igralca/)
+    // "izgubljeni mond" is the name of a score part, not a loss of this card.
+    expect(panel.text().replaceAll('izgubljeni mond', '')).not.toMatch(/izgub|napak[ao] igralca/)
     await panel.find('[data-test=explain-close]').trigger('click')
     expect(w.find('[data-test=explain]').exists()).toBe(false)
     expect(document.activeElement).toBe(button.element)

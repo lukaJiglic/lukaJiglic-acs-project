@@ -7,7 +7,7 @@ report/generated/:
   models.tex  one row per model tag of the AI log: tool, dates, rows, commits
   counts.tex  LaTeX macros with counts (decisions, specs, AI-log rows, commits)
   goals.tex   G1-G19 from README.md, grouped as there (open point D)
-  signals.tex LaTeX macros from models/tarok-c4/signals.json (spec 024, criterion 20)
+  signals.tex LaTeX macros from models/tarok-c5/signals.json (spec 024, criterion 20)
 
 The commits are counted up to one commit, HEAD by default. Its hash is written
 into each file, so tools/check_report.py can run the generator again on the same
@@ -369,7 +369,7 @@ def render_goals(goals: list[Goal], until: str | None = None) -> str:
     return "\n".join(out) + "\n"
 
 
-SIGNALS = "models/tarok-c4/signals.json"
+SIGNALS = "models/tarok-c5/signals.json"
 
 
 def _missing(entry) -> bool:

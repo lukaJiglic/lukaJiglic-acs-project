@@ -1,0 +1,225 @@
+{
+ "spec": "026, criteria 1 and 2",
+ "record": "signals-tarok-c5",
+ "weights_sha256": "5e518022c7b88b09ca28cf7ae8bee3b347891083b0a9565087d3966a75c7b3f1",
+ "engine_of_the_weights": "0.6.0",
+ "engine_of_the_playouts": "0.7.0",
+ "deals": 5000,
+ "decisions": 311158,
+ "playouts_per_action": 32,
+ "loss": {
+  "rare": {
+   "bidding": {
+    "loss": 254.6828008552635,
+    "low": 222.0188446542611,
+    "high": 288.8037419012918,
+    "pairs": 266,
+    "decisions": 141
+   },
+   "contract choice": {
+    "loss": 202.19988374578787,
+    "low": 169.96485695059792,
+    "high": 236.0624736797915,
+    "pairs": 286,
+    "decisions": 143
+   },
+   "king call": {
+    "loss": 15.213283624746337,
+    "low": 1.8935930321284635,
+    "high": 25.853954714659203,
+    "pairs": 242,
+    "decisions": 134
+   },
+   "talon pick": {
+    "loss": 23.04340304352698,
+    "low": 15.690563769182425,
+    "high": 31.109781827034958,
+    "pairs": 210,
+    "decisions": 120
+   },
+   "discard": {
+    "loss": 18.155018503919905,
+    "low": 13.062153301721454,
+    "high": 23.68780316657506,
+    "pairs": 203,
+    "decisions": 102
+   },
+   "announcements": {
+    "loss": 330.59278716471556,
+    "low": 244.01163519199295,
+    "high": 436.2799180537115,
+    "pairs": 241,
+    "decisions": 143
+   },
+   "play": {
+    "loss": 4.05039983716878,
+    "low": 1.0813586168094143,
+    "high": 8.15062715811775,
+    "pairs": 99,
+    "decisions": 68
+   }
+  },
+  "by_gap": [
+   {
+    "from": null,
+    "to": 0.0,
+    "loss": -2.9247755421671324,
+    "low": -8.253192499675698,
+    "high": 2.0530061824169823,
+    "pairs": 167,
+    "decisions": 144
+   },
+   {
+    "from": 0.0,
+    "to": 3.0,
+    "loss": -0.43452372891562324,
+    "low": -6.878356204722339,
+    "high": 5.784672912269587,
+    "pairs": 70,
+    "decisions": 65
+   },
+   {
+    "from": 3.0,
+    "to": 6.0,
+    "loss": 0.5509868079894468,
+    "low": -4.584758162936413,
+    "high": 5.486118854494254,
+    "pairs": 57,
+    "decisions": 54
+   },
+   {
+    "from": 6.0,
+    "to": 9.0,
+    "loss": 8.466797311324626,
+    "low": -4.5611978254688434,
+    "high": 22.500326455081815,
+    "pairs": 32,
+    "decisions": 32
+   },
+   {
+    "from": 9.0,
+    "to": 13.0,
+    "loss": 15.979166797995568,
+    "low": 1.696431988067925,
+    "high": 33.937122738646345,
+    "pairs": 25,
+    "decisions": 24
+   },
+   {
+    "from": 13.0,
+    "to": 22.0,
+    "loss": 17.52929681353271,
+    "low": 6.731363666942343,
+    "high": 29.697346911393105,
+    "pairs": 16,
+    "decisions": 16
+   },
+   {
+    "from": 22.0,
+    "to": null,
+    "loss": 31.715278327216705,
+    "low": 18.04409720580404,
+    "high": 47.14770081869016,
+    "pairs": 30,
+    "decisions": 30
+   }
+  ],
+  "pairs": 1944,
+  "decisions": 935
+ },
+ "stops_per_deal": [
+  {
+   "rule": "gap, or under 1%",
+   "threshold": 13.0,
+   "stops": 2.4982,
+   "card_play": 1.8816
+  },
+  {
+   "rule": "gap, or under 1%",
+   "threshold": 9.0,
+   "stops": 2.5724,
+   "card_play": 1.9198
+  },
+  {
+   "rule": "gap, or under 1%",
+   "threshold": 6.0,
+   "stops": 2.755,
+   "card_play": 2.0638
+  },
+  {
+   "rule": "gap, or under 1% outside card play",
+   "threshold": 13.0,
+   "stops": 0.7238,
+   "card_play": 0.1072
+  },
+  {
+   "rule": "gap, or under 1% outside card play",
+   "threshold": 9.0,
+   "stops": 0.9502,
+   "card_play": 0.2976
+  },
+  {
+   "rule": "gap, or under 1% outside card play",
+   "threshold": 6.0,
+   "stops": 1.3792,
+   "card_play": 0.688
+  },
+  {
+   "rule": "gap alone",
+   "threshold": 13.0,
+   "stops": 0.3292,
+   "card_play": 0.1072
+  },
+  {
+   "rule": "gap alone",
+   "threshold": 9.0,
+   "stops": 0.6664,
+   "card_play": 0.2976
+  },
+  {
+   "rule": "gap alone",
+   "threshold": 6.0,
+   "stops": 1.1938,
+   "card_play": 0.688
+  }
+ ],
+ "card_play": {
+  "1% or more, gap 9 or more": {
+   "loss": 7.453255225904286,
+   "low": 3.4337826113114134,
+   "high": 12.193717477834785,
+   "pairs": 400,
+   "decisions": 400,
+   "mean_gap": 11.336345672607422,
+   "passes": true
+  },
+  "1% or more, gap 6 to 9": {
+   "loss": 1.475520880240947,
+   "low": -0.036236972384620446,
+   "high": 3.049524816314224,
+   "pairs": 400,
+   "decisions": 400,
+   "mean_gap": 7.180469989776611,
+   "passes": false
+  },
+  "under 1%, gap 9 or more": {
+   "loss": 28.47747414553538,
+   "low": 23.290218226741068,
+   "high": 34.168668829197536,
+   "pairs": 400,
+   "decisions": 400,
+   "mean_gap": 13.802811622619629,
+   "passes": true
+  },
+  "under 1%, gap under 9": {
+   "loss": 2.752994736097753,
+   "low": 0.8622004345385358,
+   "high": 4.657897054757924,
+   "pairs": 400,
+   "decisions": 400,
+   "mean_gap": 1.7141978740692139,
+   "passes": false
+  }
+ },
+ "pass_rule": "mean loss above 3 points and the interval above 0"
+}

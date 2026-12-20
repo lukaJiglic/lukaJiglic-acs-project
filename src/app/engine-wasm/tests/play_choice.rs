@@ -18,7 +18,7 @@ fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../models/tarok-c4/model.safetensors");
+            .join("../../../models/tarok-c5/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
     }))
@@ -27,7 +27,7 @@ fn model() -> Arc<Model> {
 fn session(seed: u64, temperature: u16) -> Session {
     let loaded = LoadedModel {
         model: model(),
-        name: "tarok-c4".into(),
+        name: "tarok-c5".into(),
         sha256: "test".into(),
     };
     Session::new_under(seed, Level::Net, Some(loaded), temperature, Rules::DEFAULT).unwrap()

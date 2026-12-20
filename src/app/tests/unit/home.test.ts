@@ -100,9 +100,9 @@ describe('criterion 30: footer; spec 022, criterion 21: the model', () => {
     expect(footer()).toContain(APP_VERSION)
     expect(footer()).toContain('0.4.0')
     expect(w.find('[data-test=footer-model]').text()).toBe('nalaganje modela')
-    game.model = { state: 'ready', name: 'tarok-c4', rules: null }
+    game.model = { state: 'ready', name: 'tarok-c5', rules: null }
     await flushPromises()
-    expect(w.find('[data-test=footer-model]').text()).toBe('model tarok-c4')
+    expect(w.find('[data-test=footer-model]').text()).toBe('model tarok-c5')
     expect(footer()).not.toContain('brez modela')
     game.model = { state: 'failed', name: null, rules: null }
     await flushPromises()

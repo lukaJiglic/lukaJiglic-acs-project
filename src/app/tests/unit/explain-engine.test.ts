@@ -32,7 +32,7 @@ afterAll(() => hosts.forEach((h) => h.dispose()))
 function host(bytes: Uint8Array | null = modelFile().bytes): EngineHost {
   const h = new EngineHost(loadModule())
   hosts.push(h)
-  if (bytes) h.setModel(bytes, 'tarok-c4', modelFile().sha256, SHIPPED_SIGNALS)
+  if (bytes) h.setModel(bytes, 'tarok-c5', modelFile().sha256, SHIPPED_SIGNALS)
   return h
 }
 let shared: EngineHost | null = null
@@ -272,7 +272,7 @@ describe('spec 025, criterion 8: the review names the decision of each row', () 
 })
 
 describe('spec 025, criterion 12: a network of encoding version 2', () => {
-  /** tarok-c4's bytes with the header's encoding version changed; nothing else. */
+  /** tarok-c5's bytes with the header's encoding version changed; nothing else. */
   function asVersion(version: number): Uint8Array {
     const bytes = modelFile().bytes.slice()
     const length = Number(new DataView(bytes.buffer).getBigUint64(0, true))

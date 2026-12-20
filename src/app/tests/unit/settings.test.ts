@@ -59,12 +59,12 @@ describe('criterion 56: About', () => {
   it('shows versions, the model, the licences, the repository and the offline status', () => {
     const game = useGameStore()
     game.engineVersion = '0.4.0'
-    game.model = { state: 'ready', name: 'tarok-c4', rules: null }
+    game.model = { state: 'ready', name: 'tarok-c5', rules: null }
     const w = mount(SettingsView)
     const about = w.find('[data-test=about]').text()
     expect(about).toContain(APP_VERSION)
     expect(about).toContain('0.4.0')
-    expect(w.find('[data-test=about-model]').text()).toBe('model tarok-c4')
+    expect(w.find('[data-test=about-model]').text()).toBe('model tarok-c5')
     expect(about).toContain('MIT')
     expect(about).toContain('CC BY 4.0')
     expect(about).toContain('OFL')

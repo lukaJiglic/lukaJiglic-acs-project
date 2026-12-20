@@ -428,3 +428,41 @@ def test_a_short_run_writes_weights_the_engine_reads(tmp_path, monkeypatch, vari
         net, meta = W.load_network(written["path"])
         assert meta["trained_rules"] and "measured_rules" not in meta
         assert meta["updates"] == "2"
+
+
+def search_learn_checkpoint(path, variant="one"):
+    """What the run leaves behind, with the weights of the base."""
+    nets = S.build_variant(variant, W.load_network(MODEL)[0])
+    cfg = S.load_config(CONFIGS / f"s042-{variant}.toml")
+    torch.save({"variant": variant, "state": nets.state_dict(), "config": cfg, "steps": 7}, path)
+    return nets
+
+
+def test_d341_a_checkpoint_of_the_run_is_exported_as_a_release(tmp_path):
+    from tarok_train import export as E
+    from tarok_train import rules as R
+
+    nets = search_learn_checkpoint(tmp_path / "checkpoint.pt")
+    out = tmp_path / "release"
+    assert E.main(["--checkpoint", str(tmp_path / "checkpoint.pt"), "--out", str(out), "--no-golden", "--measured", "S14b", "S40b"]) == 0
+    tensors, meta = W.read(out / "model.safetensors")
+    _, base = W.read(MODEL)
+    for name, value in nets["main"].state_dict().items():
+        assert np.array_equal(tensors[name], value.numpy().astype(np.float16)), name
+    assert meta["updates"] == "7"
+    assert meta["checkpoint_sha256"] == S.sha256(tmp_path / "checkpoint.pt")
+    for key in ("kind", "width", "layers", "heads", "feed_forward", "engine_version", "encoding_version"):
+        assert meta[key] == base[key], key
+    assert R.from_text(meta["trained_rules"]) == R.from_text(base["trained_rules"])
+    # What was measured of the base does not count for the new network: only what the release names.
+    expected = R.merged(R.rules_before_s41(), {"S14": ["b"], "S40": ["b"]})
+    assert R.from_text(meta["measured_rules"]) == expected
+
+
+def test_d341_a_run_with_a_network_for_the_defence_is_not_exported_as_one(tmp_path, capsys):
+    from tarok_train import export as E
+
+    search_learn_checkpoint(tmp_path / "checkpoint.pt", "two-networks")
+    assert E.main(["--checkpoint", str(tmp_path / "checkpoint.pt"), "--out", str(tmp_path / "release"), "--no-golden"]) == 2
+    assert "two-networks" in capsys.readouterr().out
+    assert not (tmp_path / "release").exists()

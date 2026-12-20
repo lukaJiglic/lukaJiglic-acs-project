@@ -86,7 +86,7 @@ async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
   const radelci = Uint8Array.from(snap.current.radelci)
   let model: InstanceType<typeof mod.NetModel> | null = null
   if (level === 'net') {
-    model = new mod.NetModel(readFileSync(new URL('../../../../models/tarok-c4/model.safetensors', import.meta.url)))
+    model = new mod.NetModel(readFileSync(new URL('../../../../models/tarok-c5/model.safetensors', import.meta.url)))
     expect(snap.model.sha256).toBe(MODEL_SHA)
   }
   const t = model
@@ -104,8 +104,8 @@ async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
   return seats
 }
 
-/** The SHA-256 of models/tarok-c4/model.safetensors (its MODEL.md). */
-const MODEL_SHA = '3d5ecee1b5ba9c0a2d08d8e1e003517de1072d02980a8b482af3457408d82f02'
+/** The SHA-256 of models/tarok-c5/model.safetensors (its MODEL.md). */
+const MODEL_SHA = '5e518022c7b88b09ca28cf7ae8bee3b347891083b0a9565087d3966a75c7b3f1'
 
 /** Seeds of the seat test; the net level plays 3 deals (spec 022, criterion 25). */
 const SEAT_RUNS: { level: Level; seed: string; deals: number }[] = [

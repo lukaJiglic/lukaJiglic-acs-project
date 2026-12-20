@@ -58,7 +58,7 @@ test.describe('criterion 30: the footer, through the real worker', () => {
     const engine = cargo.match(/^version\s*=\s*"([^"]+)"/m)![1]
     await page.goto(BASE)
     await expect(page.locator('[data-test=footer]')).toContainText(`pogon ${engine}`)
-    await expect(page.locator('[data-test=footer-model]')).toHaveText('model tarok-c4', { timeout: 30_000 })
+    await expect(page.locator('[data-test=footer-model]')).toHaveText('model tarok-c5', { timeout: 30_000 })
   })
 })
 
