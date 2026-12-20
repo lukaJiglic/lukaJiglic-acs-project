@@ -334,6 +334,17 @@ Same table, seed 88223, 20,000 deals, defence only. The true deal is not availab
 - More draws fit the app's time limit. The same timing with 64 draws gives 4 × p95 = 148 ms, with 128 draws 252 ms (limit 300 ms).
 - Knowing every hand gives 5.3 points. That is the most that better draws can give with this finisher (`rule-v0` plays every draw out). No player can reach it.
 
+**Second measurement of 128 draws** (Batch 75 A; base `tarok-c5`, seed 88224, 20,000 new deals, 2026-12-20). The declarer's mean entry, 128 draws against 32. In defence below 0 is better, for the declarer above 0.
+
+| Side that searches | With a partner | Alone | All |
+|---|---|---|---|
+| Defence | −0.89 (−1.62 to −0.16) | −0.41 (−1.66 to +0.83) | −0.72 (−1.37 to −0.08) |
+| Declarer | +0.89 (+0.23 to +1.56) | +0.82 (−0.39 to +2.03) | +0.87 (+0.26 to +1.47) |
+
+- Both conditions of Batch 75 A are met: better in defence with the whole interval, and not worse for the declarer. The declarer gains too.
+- For a declarer or defenders who play alone the gain is not shown.
+- The search plays on one side at a time here. What both together give against `rule-v0` is not measured.
+
 ### What the bids of `tarok-c5` are worth (2026-12-20)
 
 A prototype, no training (`bid_hands` on the local branch `bid-draws`). 32,000 deals (seeds 88292 and 88293), four seats of `tarok-c5` with the search. Each deal is played a second time with the declarer always passing in the bidding. The number is the change for that seat in relative points: its entry minus the mean of the other three. Above 0 means that passing would have been better.
