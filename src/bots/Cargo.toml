@@ -217,3 +217,12 @@ required-features = ["arena"]
 [[test]]
 name = "bid_labels"
 required-features = ["arena"]
+
+# Spec 028: the steps of the lessons, and the check of a lesson file.
+[[bin]]
+name = "lessons"
+required-features = ["arena"]
+
+[[test]]
+name = "lessons"
+required-features = ["arena"]
