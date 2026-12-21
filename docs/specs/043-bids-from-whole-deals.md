@@ -174,3 +174,20 @@ How each side played in this match:
 - The gain is small: `tarok-c5` was ahead of `tarok-c4` by little too.
 - Criterion 6 is still missed (a third fewer weak enas, not half). D348 makes it a reported number.
 - The match is played once. It is not made longer.
+
+## The release checks (criterion 8, from 2026-12-21)
+
+The candidate has the working name `tarok-c6`. It is the file of `s043-r2` as `tarok_train.export` writes it, outside git in `src/train/runs/release-c6/` (SHA-256 `019430d0…`). Releasing it is the user's decision. `export.py` now takes the weight file of a run of this spec, because the run writes no training checkpoint. A separate Opus agent reviewed that change: the weights are the same byte for byte; three unclear lines of the `MODEL.md` draft and one traceback were fixed.
+
+| Check | Result |
+|---|---|
+| Golden check, 10,003 states | passed; the most likely action is the same in 100.00% of the states |
+| Play check | not played: the source is f16 already, so the network would play itself |
+| Speed, idle processor, 100 deals, 862 cards | median 16.8 ms, p95 37.4 ms, most 54.3 ms; four times p95 is 149 ms, the limit is 300 ms |
+| G8, the partner head, declarer | 67.9% (66.8 to 69.0); `tarok-c5` 71.1%. Met |
+| G8, opponent | 85.0% (84.4 to 85.7); `tarok-c5` 87.2%. Met |
+| G9, the card-location head | 6.4% (6.3 to 6.5); `tarok-c5` 6.2%. Not met, as before |
+| G10, Q of the action taken | mean error +1.3, mean absolute error 26.1, correlation 0.62 |
+
+- The heads are the same numbers as in `tarok-c5`. G8 is lower because the bids, and so the hands of the declarers, are others than the ones the head learned from. This cause is inferred, not measured.
+- Still running: the three steps against `rule-v0`, the cards under other rules, the coach's numbers.

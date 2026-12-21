@@ -393,3 +393,67 @@ def test_d347_the_rounds_have_new_seeds_and_weigh_by_open():
         seeds |= new
         before = "s043" if k == 1 else f"s043-r{k - 1}"
         assert cfg["run"]["model"].endswith(f"/{before}/weights/main.safetensors")
+
+
+def run_weights(network, folder):
+    """A weight file as a run of spec 043 writes it: `folder`/weights/main.safetensors."""
+    from tarok_train import export as E
+
+    tensors, meta = W.read(MODEL)
+    rows = B.rows_of(network)
+    new = B.Rows(rows.weight + 0.5, rows.bias - 0.25)
+    data = {**meta, "updates": "0", "changed": f"{B.CHANGED}, a test", "checkpoint_sha256": E.G.sha256(MODEL)}
+    data.pop("measured_rules")
+    source = folder / "weights" / "main.safetensors"
+    source.parent.mkdir(parents=True)
+    W.write(source, B.apply_rows(tensors, new), data)
+    return source, meta
+
+
+def test_c08_the_weights_of_the_run_are_exported_as_a_release(network, tmp_path):
+    """The run writes no training checkpoint: its weight file is the source of the release."""
+    from tarok_train import export as E
+
+    source, meta = run_weights(network, tmp_path / "s043-test")
+    assert E.main(["--checkpoint", str(source), "--out", str(tmp_path / "out"), "--no-golden", "--measured", "S14b"]) == 0
+    written, told = W.read(tmp_path / "out" / "model.safetensors")
+    before, _ = W.read(source)
+    assert set(written) == set(before)
+    for name, value in before.items():
+        assert written[name].dtype == value.dtype and np.array_equal(written[name], value), name
+    assert told["trained_rules"] == meta["trained_rules"]
+    assert "S14=ab" in told["measured_rules"] and "S40=a," in told["measured_rules"]
+    assert told["engine_version"] == meta["engine_version"]
+    assert told["checkpoint_sha256"] == E.G.sha256(source)
+
+
+def test_c08_the_draft_names_the_run_and_plays_no_match_of_a_network_with_itself(network, tmp_path, monkeypatch):
+    from tarok_train import export as E
+
+    source, _ = run_weights(network, tmp_path / "s043-test")
+    golden = {"states": 1, "state_seed": 1, "per_phase": {}, "longest_tokens": 1}
+    keys = ("19_largest", "19_largest_relative", "20_largest", "20_largest_relative", "21_largest", "21_same_action_share", "21_largest_probability_diff")
+    monkeypatch.setattr(E.G, "make", lambda *a, **k: golden)
+    monkeypatch.setattr(E, "net_golden", lambda *a: {"passed": True, "limits": "release", **{f"criterion_{k}": 0.0 for k in keys}})
+    monkeypatch.setattr(E, "play_check", lambda *a: pytest.fail("the network would play itself"))
+    assert E.main(["--checkpoint", str(source), "--out", str(tmp_path / "out")]) == 0
+    text = (tmp_path / "out" / "MODEL.md").read_text(encoding="utf-8")
+    assert "`main.safetensors` in `s043-test/weights`" in text and "Config file: `s043-test`" in text
+    assert E.G.sha256(MODEL) in text  # the file the run started from
+    assert "Not played" in text
+
+
+def test_c08_a_file_that_is_no_weight_file_is_refused_in_one_line(tmp_path, capsys):
+    from tarok_train import export as E
+
+    path = tmp_path / "other.safetensors"
+    path.write_bytes(b"no weights")
+    assert E.main(["--checkpoint", str(path), "--out", str(tmp_path / "out"), "--no-golden"]) == 2
+    assert "not a weight file" in capsys.readouterr().out
+
+
+def test_c08_another_weight_file_is_not_exported(tmp_path, capsys):
+    from tarok_train import export as E
+
+    assert E.main(["--checkpoint", str(MODEL), "--out", str(tmp_path / "out"), "--no-golden"]) == 2
+    assert "spec 043" in capsys.readouterr().out

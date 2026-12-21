@@ -52,6 +52,8 @@ MAGIC = b"S043"
 VERSION = 1
 MAX_OPTIONS = 12
 N_BIDS = 13  # the slots of pass and of the 12 contracts
+# How the header of a weight file of this run begins to say what changed; `export.py` knows it by this.
+CHANGED = "spec 043: the rows 0 to 12 of heads.policy"
 PASS = 0
 ENA = 4
 
@@ -480,7 +482,7 @@ def run(cfg: dict, root: Path, out: Path, held: bool = True) -> dict:
     # No training checkpoint stands behind the file: it is the base with 13 rows in place.
     data["checkpoint_sha256"] = S.sha256(model_path)
     data["updates"] = "0"
-    data["changed"] = "spec 043: the rows 0 to 12 of heads.policy, fitted on whole deals; checkpoint_sha256 is the weight file it started from"
+    data["changed"] = f"{CHANGED}, fitted on whole deals; checkpoint_sha256 is the weight file it started from"
     path = out / "weights" / "main.safetensors"
     path.parent.mkdir(parents=True, exist_ok=True)
     W.write(path, apply_rows(tensors, new), data)

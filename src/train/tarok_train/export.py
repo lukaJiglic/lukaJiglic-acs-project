@@ -20,6 +20,9 @@ interval of h must hold 0. When all pass, `<out>/MODEL.md` is written as a draft
 check only and writes no MODEL.md: a release is f16. An existing MODEL.md in the folder is
 removed first, as it describes the file being replaced; a filled one must be filled again.
 
+A run of spec 043 (`tarok_train.bid_learn`) writes no checkpoint: its weight file, f16 already,
+is given as `--checkpoint`. Rounding changes nothing there, so the play check is left out.
+
 Refused with one line and exit code 2: a checkpoint of the mock environment; an
 encoding version other than 1; an unknown network kind; an output folder that already
 holds a model.safetensors, unless `--overwrite` is given (criterion 4).
@@ -66,6 +69,16 @@ def from_search_learn(data: dict):
         return None, f"the checkpoint started from a network of kind '{kind}': a run of spec 042 is a transformer"
     prefix = "main."
     return {
+        **from_metadata(meta, kind, sizes, f"s042-{data['variant']}", int(run["seed"])),
+        "updates": int(data["steps"]),
+        "model": {name[len(prefix):]: value for name, value in data["state"].items() if name.startswith(prefix)},
+        "started_from": f"Started from `{run['model']}`, SHA-256 `{G.sha256(ROOT / run['model'])}`. {int(data['steps']):,} steps on the labels of the search (spec 042).",
+    }, None
+
+
+def from_metadata(meta: dict, kind: str, sizes: dict, name: str, seed: int) -> dict:
+    """What a checkpoint holds beside its weights, from the header of the weight file a run started from."""
+    return {
         "config": {
             "model": {
                 **sizes,
@@ -75,15 +88,32 @@ def from_search_learn(data: dict):
                 "act_bucket_tokens": 8,
             },
             "env": {"kind": "engine"},
-            "run": {"name": f"s042-{data['variant']}", "seed": int(run["seed"])},
+            "run": {"name": name, "seed": seed},
         },
         "network": kind,
-        "updates": int(data["steps"]),
-        "model": {name[len(prefix):]: value for name, value in data["state"].items() if name.startswith(prefix)},
         "encoding_version": int(meta["encoding_version"]),
         "engine_version": meta["engine_version"],
         R.TRAINED_KEY: {toggle: list(letters) for toggle, letters in R.from_text(meta[R.TRAINED_KEY]).items()},
-        "started_from": f"`{run['model']}`, SHA-256 `{G.sha256(ROOT / run['model'])}`",
+    }
+
+
+def from_bid_learn(path: Path):
+    """(checkpoint data, None) or (None, reason) for the weight file of `tarok_train.bid_learn` (spec 043)."""
+    from .bid_learn import CHANGED
+
+    try:
+        net, meta = W.load_network(path)
+    except Exception as error:  # whatever the reader says: not one of ours
+        return None, f"the checkpoint cannot be read: {path} is not a weight file of this project ({type(error).__name__})"
+    if not meta.get("changed", "").startswith(CHANGED):
+        return None, f"{path} is a weight file, but not one of a run of spec 043: give the run's checkpoint"
+    kind, sizes = W.sizes_from_metadata(meta)
+    run = path.resolve().parent.parent.name  # RUN/weights/main.safetensors
+    return {
+        **from_metadata(meta, kind, sizes, run, 0),
+        "updates": int(meta["updates"]),
+        "model": net.state_dict(),
+        "started_from": f"Only the 13 bid rows of the policy differ from the weight file the run started from, SHA-256 `{meta['checkpoint_sha256']}` (spec 043).",
     }, None
 
 
@@ -91,6 +121,8 @@ def load(path: Path):
     """(checkpoint data, None) or (None, reason)."""
     if not path.is_file():
         return None, f"the checkpoint cannot be read: there is no file {path}"
+    if path.suffix == ".safetensors":
+        return from_bid_learn(path)
     try:
         data = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as error:  # whatever the unpickler says: not one of ours
@@ -155,6 +187,9 @@ def model_md(name: str, data: dict, checkpoint: Path, out: Path, kind: str, size
     config_file = json.loads(run_info.read_text(encoding="utf-8")).get("config_file") if run_info.exists() else None
     # The sizes as the header writes them, so check_models.py can compare the two.
     sizes_text = ", ".join(f"{k} {','.join(map(str, v)) if isinstance(v, (list, tuple)) else v}" for k, v in sizes.items())
+    folder = checkpoint.parent.name
+    if checkpoint.suffix == ".safetensors":  # RUN/weights/main.safetensors
+        folder = f"{checkpoint.resolve().parent.parent.name}/{folder}"
     lines = [
         f"# {name}",
         "",
@@ -168,12 +203,12 @@ def model_md(name: str, data: dict, checkpoint: Path, out: Path, kind: str, size
         "",
         "## Source",
         "",
-        f"- Checkpoint: `{checkpoint.name}` in `{checkpoint.parent.name}`, SHA-256 `{G.sha256(checkpoint)}`.",
+        f"- Checkpoint: `{checkpoint.name}` in `{folder}`, SHA-256 `{G.sha256(checkpoint)}`.",
         f"- Config file: `{config_file or data['config']['run']['name']}`.",
         f"- Engine version {data.get('engine_version')}, encoding version {data['encoding_version']}, module fingerprint `{data.get('engine_sources')}`.",
         f"- Rules (spec 036): trained `{R.to_text(R.model_rules(data)[0])}`; measured `{R.to_text(R.model_rules(data)[1])}`.",
         (
-            f"- Started from {data['started_from']}. {data['updates']:,} steps on the labels of the search (spec 042)."
+            f"- {data['started_from']}"
             if "started_from" in data
             else f"- Updates: {data['updates']:,}. Decisions of the trained network's seats: {data.get('decisions', 0):,}; of past checkpoints' seats: {data.get('frozen_decisions', 0):,}."
         ),
@@ -193,9 +228,13 @@ def model_md(name: str, data: dict, checkpoint: Path, out: Path, kind: str, size
         "",
         "## Play check (D186 B)",
         "",
-        f"- The f16-rounded network against the original: {play['deals']:,} deals in eight seatings, seed {play['seed']}. "
-        f"h {play['h']['mean']:+.4f} ({play['h']['low']:+.4f} to {play['h']['high']:+.4f}): "
-        + ("no difference shown." if play["passed"] else "a difference is shown."),
+        (
+            "- Not played: the source's weights are f16 already, so the release and its source are the same numbers."
+            if play is None
+            else f"- The f16-rounded network against the original: {play['deals']:,} deals in eight seatings, seed {play['seed']}. "
+            f"h {play['h']['mean']:+.4f} ({play['h']['low']:+.4f} to {play['h']['high']:+.4f}): "
+            + ("no difference shown." if play["passed"] else "a difference is shown.")
+        ),
         "",
         "## Evaluation",
         "",
@@ -288,9 +327,12 @@ def checked(args, data, checkpoint, out, net, kind, sizes, meta, parameters) -> 
         return 1
     if args.dtype != "f16":
         return 0
-    play = play_check(net, data, args.play_deals, args.play_tables, args.play_seed, args.threads, args.device)
+    # A network that rounding leaves as it is would play itself, and chance alone fails one such match in twenty.
+    rounded = W.rounded_to_f16(net).state_dict()
+    same = all(torch.equal(value.float().cpu(), rounded[key]) for key, value in net.state_dict().items())
+    play = None if same else play_check(net, data, args.play_deals, args.play_tables, args.play_seed, args.threads, args.device)
     print(json.dumps({"play_check": play}, indent=1))
-    if not play["passed"]:
+    if play is not None and not play["passed"]:
         (out / "model.safetensors").unlink()
         print("the play check shows a difference between the f16-rounded and the original network: no MODEL.md is written, and the weight file is removed")
         return 1
