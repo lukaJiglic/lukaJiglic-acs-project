@@ -1,6 +1,6 @@
 # 028 — Lessons and rule cards
 
-Status: **approved** 2026-12-16 (D319 to D322). Not started; it follows spec 029 (D317).
+Status: **approved** 2026-12-16 (D319 to D322). The first three lessons (D321) and the eleven rule cards are built on 2026-12-21. Open: the user's corrections of the texts, then the other three lessons.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -104,3 +104,93 @@ Puzzles, progress over time, lessons on other rule sets, text made by a language
 - Checked in a result file: the declarer's side announces pagat ultimo in 454 of 10,000 deals and makes it in 407 (`toggles-check`, Default). The opponents never announce it. The shipped `tarok-c1` was not checked.
 - A separate review pass (2026-12-15) corrected the klop auctions, the several deals per lesson, the triggers and the number question.
 - Inferred: that self-play holds 10 clear candidates per topic.
+
+## Rule cards: triggers
+
+Written on 2026-12-21, before the code. The code is `src/app/src/game/rule-cards.ts`: a pure function of the table's state before and after one step.
+
+A trigger reads only what the learner's page holds: the view of seat 0, the public events and, once the deal is over, the result sheet. It never reads another hand. Two states of different deals, or no state before, fire nothing.
+
+"At the end" means the step that ends the deal. The bonuses are then read from the result sheet, so an ultimo that a valat cancels does not fire.
+
+| Order | Card (key) | What fires it |
+|---|---|---|
+| 1 | Klop (`klop`) | The auction ends in klop: the contract becomes klop. |
+| 2 | Berač (`berac`) | The contract becomes berač or odprti berač. |
+| 3 | Called king in the talon (`kralj-v-talonu`) | The talon is turned up and the called king lies in it. |
+| 4 | Talon cards left to the opponents (`ostanek-talona`) | The declarer takes a packet; the rest lies open. |
+| 5 | Kontra and its levels (`kontra`) | A seat says kontra, on the game or on an announcement. |
+| 6 | Trula in one trick (`trula-v-stihu`) | A finished trick holds the škis, the mond and the pagat. Not in barvni valat on a led suit: the trula rule does not hold there. |
+| 7 | Mondfang (`mondfang`) | A finished trick holds the škis and the mond, in a contract that charges for it: tri to solo ena, and solo brez. Under S22 b not when the pagat takes the trick. |
+| 8 | Kralj ultimo (`kralj-ultimo`) | A seat announces it; or, at the end, somebody writes points for it. |
+| 9 | Pagat ultimo (`pagat-ultimo`) | A seat announces it; or, at the end, somebody writes points for it. |
+| 10 | Valat (`valat`) | The contract becomes valat; or a seat announces it; or, at the end, somebody writes points for it. A raise to barvni valat does not fire it. |
+| 11 | Radelc (`radelc`) | At the end, a seat's count of radelci changed, or a radelc doubled an entry. |
+
+When several fire at once, the card higher in the table comes first and the others wait.
+
+The cards appear in "Igra" and in "Vodena igra". They do not appear in "Svetovalec" or in a lesson.
+
+## How the lessons are built
+
+- The tool is `src/bots/src/bin/lessons.rs`. `lessons find` searches seeded deals, `lessons check` replays the lesson files and runs a model on each step.
+- A lesson is a file in `src/app/src/lessons/`: the records of its deals, the steps, the rules, the engine and the model version. It never holds the right number.
+- Two points differ from criterion 3. The texts are not in the lesson file: criterion 13 wants one file for the corrections, so they are in `docs/lessons/028-texts.md`. `src/app/scripts/lesson-texts.mjs` writes the app's module from it and fails when a text is missing.
+- Support (reading 8, criterion 4) means that the model plays the taught move. The share of 50% (reading 3) is a condition for choosing a step with `tarok-c5` only. The played card comes from the search, so another network can give it a low share and still play it.
+- To correct a text: edit `docs/lessons/028-texts.md`, then run `node scripts/lesson-texts.mjs` in `src/app`.
+
+## Results (2026-12-21)
+
+The search: seed 28001, 400 deals, 128 draws, 512 fresh draws for the check, `tarok-c5`.
+
+| Topic | Candidates | Asked (criterion 2) |
+|---|---|---|
+| Štetje tarokov | 65 | 10 |
+| Kje je kralj? | 30 | 10 |
+| Varovanje monda | 79 | 10 |
+| Pagat ultimo, Klicana barva, Klop | not searched yet (D321) | 10 each |
+
+The lessons, chosen by hand from these:
+
+| Lesson | Deals | Steps |
+|---|---|---|
+| Štetje tarokov | 3 | 5 (2 numbers, 3 moves) |
+| Kje je kralj? | 3 | 4 |
+| Varovanje monda | 2 | 4 |
+
+Each move of the lessons, as the search measured it. The gain is over the typical wrong move, in points, with its standard error. All 95% intervals are above 0.
+
+| Deal, decision | Taught | Wrong | Share | Gain |
+|---|---|---|---|---|
+| 155, 41 | XVI | križ 8 | 85% | 22.5 ± 1.4 |
+| 142, 58 | križ 9 | IX | 98% | 15.0 ± 2.0 |
+| 139, 53 | pik 8 | I | 100% | 25.0 ± 0.1 |
+| 26, 26 | srce fant | III | 96% | 11.3 ± 1.8 |
+| 89, 25 | križ kralj | pik 9 | 100% | 4.4 ± 0.9 |
+| 14, 42 | pik 8 | karo dama | 98% | 4.9 ± 0.6 |
+| 14, 47 | karo 1 | karo dama | 97% | 5.9 ± 0.8 |
+| 79, 24 | pik 9 | XXI | 92% | 56.4 ± 2.1 |
+| 79, 33 | IV | XXI | 81% | 27.0 ± 1.9 |
+| 79, 55 | XXI | XIII | 100% | 21.5 ± 0.6 |
+| 144, 56 | XX | XXI | 100% | 40.0 ± 0.0 |
+
+`tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 11 moves. The bots tests check this in CI for all three.
+
+The browser test found one fault, now fixed with its own test: "Preskoči" pressed between two deals was lost, and the next deal played at the slow pace.
+
+A separate review by an Opus agent (2026-12-21) found eleven points and eight texts to correct. All are fixed:
+
+- Two answers of "Kje je kralj?" said that Desni has the king. The declarer can have called their own king, so the sentences now say so.
+- The question for a number could not be answered from the page. "Poglej odigrane karte" now shows the tricks, the rest of the talon and the cards laid away.
+- A rule card open at the end of a deal came along into the next deal.
+- A double tap on "Zapri" closed the next card unread.
+- Older code: at the speed "počasi" the finished trick faded after 0.6 s although the table waited for a tap.
+- Smaller: a correction of the texts alone now starts the app's CI; "Nazaj na Učenje" after a reload; a new try when the model did not load; two missing tests; wrong criterion numbers in comments.
+
+The checks on 2026-12-21, while the match of spec 043 ran on the same computer:
+
+- Unit tests: 548 passed, 2 skipped. The tests of `engine-wasm` and the lesson tests of `src/bots` passed.
+- Browser tests, both browsers: all specs but `net.spec` passed. Two table tests in WebKit first ran out of time under load and passed when repeated.
+- `net.spec` measures the speed of the agent. On the loaded computer it missed its limits, so only CI decides on it.
+
+Screenshots at 390 × 800: `docs/design/app-028/`.

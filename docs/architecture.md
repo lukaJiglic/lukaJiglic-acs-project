@@ -116,6 +116,14 @@ The learner enters a deal played with real cards. `src/bots` finds a stand-in de
 
 In card play the coach, the grades and the adviser give a word and no number (D318).
 
+### Lessons and rule cards — built in part (spec 028)
+
+- `src/bots/src/lessons.rs` finds steps for lessons in seeded deals and checks the lesson files with a model. The files are in `src/app/src/lessons/`.
+- `engine-wasm/src/lesson.rs` (`LessonDeal`) replays one record move by move. The page gets the learner's view only. The worker keeps it beside the session and the evening (`lessonOpen`, `lessonStep`, `lessonJudge`, `lessonClose`).
+- `src/stores/lesson.ts` is the fifth store. `views/LessonView.vue` and `components/lesson/` are the screen, at `#/lekcija/<id>`. The done marks are in `tarok.lessons` on the device.
+- `game/rule-cards.ts` says which rule card a step of the table fires: a pure function of the table before and after. The game store queues the cards; the bots wait while one is open.
+- All texts are in `docs/lessons/028-texts.md`. `scripts/lesson-texts.mjs` writes `src/i18n/lesson-texts.ts`; a test fails when the two differ.
+
 ## Shared formats — planned
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).

@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-21 — spec 028: three lessons and the rule cards (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12n)
+
+**Done:** The search tool for lessons and its check. The first three lessons (D321): Štetje tarokov, Kje je kralj?, Varovanje monda. The lesson mode of the app. The eleven rule cards with their list and their popover at the table. All texts in one file for the user's corrections: `docs/lessons/028-texts.md`.
+
+**Measurements:** 400 deals (seed 28001) give 65, 30 and 79 candidates for the three topics; 10 were asked. `tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 11 moves. A separate review found eleven points, all fixed; one was older: at "počasi" the finished trick faded before the tap.
+
+**Broken:** With a rule card open at 360 × 800, the lower part of the hand is below the fold.
+
+**Next:** The user corrects the texts (criterion 13). Then the lessons Pagat ultimo, Klicana barva and Klop.
+
 ## 2026-12-20 — spec 043: 128 draws and the run on the bids (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **The plan of the run, written before it** (D269; [spec 043](specs/043-bids-from-whole-deals.md), "How it is built"):

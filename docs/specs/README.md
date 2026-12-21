@@ -60,7 +60,7 @@ Tool and model: ...
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 025 | [The explanation panel, layers 1 and 2](025-explanation-panel.md) | built 2026-12-15 (D284, D305); open: the phone check |
 | 026 | [Coached play and review grades](026-coach-and-grades.md) | built 2026-12-15 (D306 to D308); open: criterion 3 on the final agent, the phone check |
-| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); after spec 029 |
+| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); three lessons and the rule cards built 2026-12-21, the texts wait for the user |
 | 029 | [The adviser: entering a real deal](029-adviser.md) | approved 2026-12-16 (D314); built the same day; open: criterion 17, the timed test with real cards |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
