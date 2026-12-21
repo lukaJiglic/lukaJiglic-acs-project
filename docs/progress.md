@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-22 — the work outside training: two spec drafts, counted nouns, documents (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
+
+**Done:** Specs 027 and 030 drafted, not approved (Batch 80). One list of the open phone checks: `docs/manual-tests/phone-checks.md`. README, `docs/architecture.md` and stale lines of the planning README updated. App fix: a counted noun now follows the Slovenian number (tricks taken, cards left, discard, number of moves in Nastavitve). Before, the app could write "1 štihov". `check:style` now reads `tn()` as a text call.
+
+**Measurements:** On the PC while another session's matches used about 10 of 12 threads. Unit tests: 566 passed, 2 skipped, 1 timed out; that file passed alone (9 of 9). Browser tests (chromium and webkit): 121 passed, 2 skipped, 5 webkit tests hit their time limit. Four of the five passed on a rerun. The fifth (spec 023, review) passed alone in 44 s with a limit of 240 s instead of 60 s. Lint, types and `check:style` passed.
+
+**Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge (new model tag in the AI log). This session ran on Sonnet 5.6; D152 names Opus 5.5.
+
+**Next:** The user decides Batch 80 and Batch 69 B and corrects the lesson texts. Then specs 030 and 027.
+
 ## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
 
 **Done:** The lessons Pagat ultimo, Klicana barva and Klop, with drafted texts (D349). All six lessons are in the app. The tool now lets the agent itself play out the draws of the pagat topic.
