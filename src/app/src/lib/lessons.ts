@@ -5,6 +5,9 @@ import { useStorage } from '@vueuse/core'
 import { LESSON_TEXTS } from '../i18n/lesson-texts'
 import counting from '../lessons/stetje-tarokov.json'
 import king from '../lessons/kje-je-kralj.json'
+import calledSuit from '../lessons/klicana-barva.json'
+import klop from '../lessons/klop.json'
+import pagat from '../lessons/pagat-ultimo.json'
 import mond from '../lessons/varovanje-monda.json'
 
 /** What a step asks: how many taroks are out, or a move. */
@@ -21,8 +24,8 @@ export interface Lesson {
   deals: LessonDeal[]
 }
 
-/** In the order of the hub (D321: these three first). */
-export const LESSONS = [counting, king, mond] as Lesson[]
+/** In the order of the hub, the six of the spec. */
+export const LESSONS = [counting, king, mond, pagat, calledSuit, klop] as Lesson[]
 
 export const lessonOf = (id: string): Lesson | null => LESSONS.find((l) => l.id === id) ?? null
 

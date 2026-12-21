@@ -126,7 +126,13 @@ pub fn rule_playout(game: &Game, seat: Seat) -> f64 {
         let action = bot.act(&view).action;
         g.apply(action).expect("rule-v0 plays legally");
     }
-    let score = g.score().expect("a finished game has a score");
+    paper_points(&g, seat)
+}
+
+/// `seat`'s paper reward × 50 in a finished game: its entry minus the mean
+/// of the other three.
+pub(crate) fn paper_points(game: &Game, seat: Seat) -> f64 {
+    let score = game.score().expect("a finished game has a score");
     f64::from(rewards(&score).paper_reward[seat.index()]) * 50.0
 }
 

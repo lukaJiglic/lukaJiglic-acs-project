@@ -115,7 +115,7 @@ pub fn pick_stream(base_seed: u64, index: u64) -> u64 {
 
 /// Plays the deal to its end from `game`, the network in all four seats
 /// with the search. The actions are added to `actions`.
-fn finish(model: &Arc<Model>, mut game: Game, actions: &mut Vec<Action>) -> Game {
+pub(crate) fn finish(model: &Arc<Model>, mut game: Game, actions: &mut Vec<Action>) -> Game {
     // The key is not used: this rule draws from the view.
     let mut seats: Vec<NetBot> = Seat::ALL
         .iter()

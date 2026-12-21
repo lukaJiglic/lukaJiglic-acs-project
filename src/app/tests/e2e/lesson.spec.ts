@@ -21,8 +21,11 @@ async function shot(page: Page, name: string) {
 interface LessonFile {
   deals: { record: { decisions: { chosen: number }[] }; steps: { decision: number; ask: string; wrong?: number }[] }[]
 }
-const lesson = JSON.parse(readFileSync(new URL('../../src/lessons/varovanje-monda.json', import.meta.url), 'utf8')) as LessonFile
-const steps = lesson.deals.flatMap((d) => d.steps.map((s) => ({ taught: d.record.decisions[s.decision].chosen, wrong: s.wrong! })))
+function stepsOf(id: string) {
+  const lesson = JSON.parse(readFileSync(new URL(`../../src/lessons/${id}.json`, import.meta.url), 'utf8')) as LessonFile
+  return lesson.deals.flatMap((d) => d.steps.map((s) => ({ taught: d.record.decisions[s.decision].chosen, wrong: s.wrong! })))
+}
+const steps = stepsOf('varovanje-monda')
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const QUESTION = '[data-test=lesson-question]'
@@ -35,13 +38,20 @@ async function toQuestion(page: Page) {
   await expect(page.locator(QUESTION)).toBeVisible({ timeout: 30_000 })
 }
 
+/** A card (slots 90 to 143) from the hand, or an announcement from the bar. */
+async function answer(page: Page, slot: number) {
+  if (slot >= 90) await page.locator(`[data-test=hand] button[data-slot="${slot}"]`).click({ position: { x: 10, y: 20 } })
+  else await page.locator(`[data-test=action-bar] button[data-slot="${slot}"]`).click()
+  await expect(page.locator('[data-test=lesson-agent]')).toBeVisible({ timeout: 30_000 })
+}
+
 test('spec 028: a lesson from the hub to the done mark', async ({ page }) => {
   test.setTimeout(180_000)
   if (SHOTS) await page.setViewportSize({ width: 390, height: 800 })
   await prepare(page)
   await page.goto(BASE)
   await page.locator('[data-test=tile-learn]').click()
-  await expect(page.locator('[data-test=lessons] .entry')).toHaveCount(3)
+  await expect(page.locator('[data-test=lessons] .entry')).toHaveCount(6)
   await expect(page.locator('[data-test=lesson-done]')).toHaveCount(0)
   await shot(page, 'ucenje')
 
@@ -66,8 +76,7 @@ test('spec 028: a lesson from the hub to the done mark', async ({ page }) => {
     expect(await overflow(page)).toBeLessThanOrEqual(0)
     if (n === 0) await shot(page, 'vprasanje')
     const slot = n === 0 ? s.wrong : s.taught
-    await page.locator(`[data-test=hand] button[data-slot="${slot}"]`).click({ position: { x: 10, y: 20 } })
-    await expect(page.locator('[data-test=lesson-agent]')).toBeVisible({ timeout: 30_000 })
+    await answer(page, slot)
     await expect(page.locator('[data-test=lesson-stored]')).toHaveCount(n === 0 ? 1 : 0)
     if (n === 0) await shot(page, 'odgovor-drugacen')
     if (n === 1) await shot(page, 'odgovor-enak')
@@ -79,3 +88,22 @@ test('spec 028: a lesson from the hub to the done mark', async ({ page }) => {
   await expect(page.locator('[data-test=lesson-varovanje-monda] [data-test=lesson-done]')).toBeVisible()
   await expect(page.locator('[data-test=lesson-done]')).toHaveCount(1)
 })
+
+for (const id of ['pagat-ultimo', 'klicana-barva', 'klop']) {
+  test(`spec 028: "${id}" to the end, the taught move at every step`, async ({ page }) => {
+    test.setTimeout(180_000)
+    if (SHOTS) await page.setViewportSize({ width: 390, height: 800 })
+    await prepare(page)
+    await page.goto(`${BASE}#/lekcija/${id}`)
+    for (const [n, s] of stepsOf(id).entries()) {
+      await toQuestion(page)
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+      await shot(page, `${id}-${n + 1}`)
+      await answer(page, s.taught)
+      await expect(page.locator('[data-test=lesson-stored]')).toHaveCount(0)
+      if (n === 0) await shot(page, `${id}-odgovor`)
+      await page.locator('[data-test=lesson-next]').click()
+    }
+    await expect(page.locator('[data-test=lesson-point]')).toBeVisible({ timeout: 30_000 })
+  })
+}

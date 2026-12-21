@@ -2,7 +2,7 @@
 //! `src\bots` (cmd, release build):
 //!
 //! ```text
-//! cargo run --release --bin lessons -- find --seed 28001 --deals 0:2000 --topics counting,king,mond --draws 128 --check 512 --threads 6 --out candidates.json
+//! cargo run --release --bin lessons -- find --seed 28001 --deals 0:2000 --topics counting,king,mond --draws 128 --check 512 --agent 64 --threads 6 --out candidates.json
 //! cargo run --release --bin lessons -- check ..\app\src\lessons\stetje.json
 //! ```
 //!
@@ -18,7 +18,7 @@ use std::sync::Arc;
 use tarok_bots::Model;
 use tarok_bots::lessons::{Finder, SHIPPED, Topic, read_lesson, support};
 
-const USAGE: &str = "usage: lessons find --seed N --deals A:B --topics a,b --draws N --check N --threads N --out FILE\n       lessons check [--model NAME] FILE...";
+const USAGE: &str = "usage: lessons find --seed N --deals A:B --topics a,b --draws N --check N --agent N --threads N --out FILE\n       lessons check [--model NAME] FILE...";
 
 fn load(name: &str) -> Result<Arc<Model>, String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -31,8 +31,8 @@ fn load(name: &str) -> Result<Arc<Model>, String> {
 }
 
 fn find(args: &[String]) -> Result<bool, String> {
-    let (mut seed, mut deals, mut topics, mut draws, mut check, mut threads, mut out) =
-        (None, None, None, None, None, None, None);
+    let (mut seed, mut deals, mut topics, mut draws) = (None, None, None, None);
+    let (mut check, mut agent, mut threads, mut out) = (None, None, None, None);
     for pair in args.chunks(2) {
         let [flag, v] = pair else {
             return Err(USAGE.into());
@@ -52,14 +52,16 @@ fn find(args: &[String]) -> Result<bool, String> {
             }
             "--draws" => draws = v.parse::<u16>().ok().filter(|&n| n > 0),
             "--check" => check = v.parse::<usize>().ok().filter(|&n| n > 1),
+            "--agent" => agent = v.parse::<usize>().ok().filter(|&n| n > 1),
             "--threads" => threads = v.parse::<usize>().ok(),
             "--out" => out = Some(PathBuf::from(v)),
             _ => return Err(USAGE.into()),
         }
     }
-    let (Some(seed), Some(deals), Some(topics), Some(draws), Some(check), Some(threads), Some(out)) =
-        (seed, deals, topics, draws, check, threads, out)
-    else {
+    let (Some(seed), Some(deals), Some(topics), Some(draws)) = (seed, deals, topics, draws) else {
+        return Err(USAGE.into());
+    };
+    let (Some(check), Some(agent), Some(threads), Some(out)) = (check, agent, threads, out) else {
         return Err(USAGE.into());
     };
     rayon::ThreadPoolBuilder::new()
@@ -73,6 +75,7 @@ fn find(args: &[String]) -> Result<bool, String> {
         seed,
         play_draws: usize::from(draws),
         check_draws: check,
+        agent_draws: agent,
     };
     let found = finder.run(deals);
     let mut text = serde_json::to_string(&found.to_json()).expect("JSON");

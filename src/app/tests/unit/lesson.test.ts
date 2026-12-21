@@ -7,7 +7,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Judgement } from '../../src/engine/types'
 import { cardLabel, isTarok } from '../../src/game/cards'
-import { slotCard } from '../../src/game/slots'
+import { slotCard, slotGroup } from '../../src/game/slots'
 import { LESSONS, LESSONS_KEY, lessonOf, lessonText, stepsOf, type Lesson } from '../../src/lib/lessons'
 import { goBack, navigate, resolveRoute, route, lessonId } from '../../src/lib/router'
 import { useAdviserStore } from '../../src/stores/adviser'
@@ -70,10 +70,14 @@ async function typeNumber(n: number) {
   for (const d of String(n)) await click(`digit-${d}`)
   await click('digit-ok')
 }
+/** A card from the hand, or an announcement from the bar. */
 async function playSlot(slot: number) {
-  const card = w!.find(`[data-test=hand] [data-slot="${slot}"]`)
-  await card.trigger('click')
-  await click('play')
+  if (slotGroup(slot) === 'play') {
+    await w!.find(`[data-test=hand] [data-slot="${slot}"]`).trigger('click')
+    await click('play')
+  } else {
+    await w!.find(`[data-test=action-bar] [data-slot="${slot}"]`).trigger('click')
+  }
   await answered()
 }
 const storedSlot = (lesson: Lesson, n: number) => {

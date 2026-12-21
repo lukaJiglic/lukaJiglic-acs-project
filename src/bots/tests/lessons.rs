@@ -10,11 +10,12 @@ use std::sync::{Arc, OnceLock};
 use common::view_of;
 use serde_json::{Value, json};
 use tarok_bots::lessons::{
-    Candidate, FORMAT, Finder, LEARNER, Lesson, SHIPPED, Topic, choice_of, read_lesson, support,
+    Candidate, FORMAT, Finder, LEARNER, Lesson, SHIPPED, Topic, agent_gain, choice_of, read_lesson,
+    support,
 };
 use tarok_bots::{Model, OneDecision};
 use tarok_engine::record::Record;
-use tarok_engine::{Action, Game, Phase};
+use tarok_engine::{Action, Bonus, Card, CardSet, Game, Phase, Rules};
 
 fn load(name: &str) -> Arc<Model> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -41,6 +42,7 @@ fn finder(topics: &[Topic]) -> Finder {
         seed: SEED,
         play_draws: 8,
         check_draws: 128,
+        agent_draws: 4,
     }
 }
 
@@ -68,7 +70,7 @@ fn at(record: &Record, k: usize) -> Game {
 /// Criterion 1: the same file twice.
 #[test]
 fn a_seeded_run_gives_the_same_file_twice() {
-    let topics = [Topic::Counting, Topic::King, Topic::Mond, Topic::Klop];
+    let topics = Topic::ALL;
     let one = finder(&topics).run(0..12);
     let two = finder(&topics).run(0..12);
     assert_eq!(one.to_json().to_string(), two.to_json().to_string());
@@ -110,6 +112,38 @@ fn every_candidate_is_a_clear_move_of_the_learner() {
     }
 }
 
+/// Reading 3 for the pagat: the rule bot throws the pagat away, so its
+/// playouts call every announcement a loss. The agent's own play must judge
+/// it. Here the learner holds eleven taroks.
+#[test]
+fn an_announced_pagat_is_judged_by_the_agents_own_play() {
+    let model = &models()[0];
+    let (_, deal, dealer) = tarok_bots::arena::deal_of(28_001, 587);
+    let mut game = Game::with_rules(&deal, dealer, [0; 4], Rules::DEFAULT);
+    let announce = Action::Announce(Bonus::PagatUltimo);
+    while !(game.phase() == Phase::Announcements && game.to_act() == Some(LEARNER)) {
+        let action = choice_of(model, &view_of(&game));
+        game.apply(action).unwrap();
+    }
+    let view = view_of(&game);
+    assert!((view.own().hand() & CardSet::TAROKS).len() == 11);
+    assert!(view.own().hand().contains(Card::PAGAT));
+    assert_eq!(choice_of(model, &view), announce);
+
+    let rule = tarok_bots::search::evaluate(&view, &[announce, Action::Done], 64, 1).means();
+    assert!(
+        rule[0] < rule[1],
+        "the reason for the agent's play: {rule:?}"
+    );
+    let (gain, error) = agent_gain(model, &view, announce, Action::Done, 12, 1).unwrap();
+    assert!(gain - 1.96 * error > 0.0, "{gain} ± {error}");
+    // The same stream gives the same number.
+    assert_eq!(
+        agent_gain(model, &view, announce, Action::Done, 12, 1),
+        Some((gain, error))
+    );
+}
+
 /// Each topic's candidates are about the topic, as the learner sees it.
 #[test]
 fn a_candidate_belongs_to_its_topic() {
@@ -137,7 +171,25 @@ fn a_candidate_belongs_to_its_topic() {
                 assert_eq!(public.contract(), Some(Contract::Klop));
                 assert_eq!(game.phase(), Phase::Play);
             }
-            Topic::Pagat | Topic::CalledSuit => {}
+            Topic::Pagat => {
+                let announce = Action::Announce(Bonus::PagatUltimo);
+                let holds = own.hand().contains(Card::PAGAT);
+                if game.phase() == Phase::Announcements {
+                    assert!(holds);
+                    assert!((c.taught == announce) != (c.wrong == announce));
+                } else {
+                    assert!(public.announced(Bonus::PagatUltimo).is_some());
+                    assert!(public.current_trick().is_empty());
+                    assert_eq!(c.kind == "defends", holds);
+                }
+            }
+            Topic::CalledSuit => {
+                assert!(public.current_trick().is_empty());
+                assert!(public.declarer() != Some(LEARNER) && !own.is_called_partner());
+                let suit = public.called_suit();
+                let called = |a: Action| matches!(a, Action::Play(card) if suit.is_some() && card.suit() == suit);
+                assert!(called(c.taught) != called(c.wrong));
+            }
         }
     }
 }
@@ -259,7 +311,7 @@ fn the_lessons_of_the_app_replay_and_the_shipped_model_plays_them() {
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .collect();
     files.sort();
-    assert!(files.len() >= 3, "three lessons first (D321)");
+    assert_eq!(files.len(), 6, "the six lessons of the spec");
     for file in files {
         let name = file.file_stem().unwrap().to_string_lossy().to_string();
         let lesson = read_lesson(&std::fs::read_to_string(&file).unwrap())

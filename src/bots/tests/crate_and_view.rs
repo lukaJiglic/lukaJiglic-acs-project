@@ -154,6 +154,10 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 043: plays whole deals for the bid labels; the row itself
         // comes from the seat's view (`tests/bid_labels.rs`).
         src.join("bid_labels.rs"),
+        // Spec 028: finds the steps of the lessons in self-play and replays
+        // their records; the seats are net bots, and what makes a step reads
+        // the learner's view only (`spot`).
+        src.join("lessons.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

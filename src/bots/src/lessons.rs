@@ -9,7 +9,8 @@
 //!
 //! 1. the network gives the played move at least [`MIN_SHARE`];
 //! 2. on fresh draws of the hidden cards it beats the typical wrong move,
-//!    the 95% interval above 0;
+//!    the 95% interval above 0. The rule bot plays the draws out, but for
+//!    the pagat the agent itself does ([`agent_gain`]);
 //! 3. the shipped model with the app's draws and the other models of
 //!    reading 8 play it too.
 //!
@@ -33,13 +34,14 @@ use tarok_engine::{
 };
 
 use crate::arena::{deal_of, interval};
+use crate::bid_labels::finish;
 use crate::net::{ChoiceRule, Model, NetBot, exp_neg};
 use crate::one_decision::{OneDecision, possible_partners};
 use crate::play_choice::{choose_card, view_stream};
 use crate::random::{Key, Letter, mix};
-use crate::redraw::hidden_from_view;
+use crate::redraw::{Redrawer, hidden_from_view};
 use crate::rule_v0::{RuleBot, trick_winner};
-use crate::search::evaluate;
+use crate::search::{draw_stream, evaluate, paper_points};
 use crate::view::{Bot, BotView};
 
 /// The learner's seat: the app's `USER`, so the table needs no turning.
@@ -284,7 +286,7 @@ fn pagat(view: &BotView<'_>, taught: Action, policy: &[(Action, f64)]) -> Option
             });
         }
         // A question only with taroks enough to think of it.
-        return ((own.hand() & CardSet::TAROKS).len() >= 6).then_some(Spot {
+        return ((own.hand() & CardSet::TAROKS).len() >= 8).then_some(Spot {
             kind: "does not announce",
             wrong: announce,
         });
@@ -384,6 +386,7 @@ pub struct Found {
     pub deals: Range<u64>,
     pub play_draws: usize,
     pub check_draws: usize,
+    pub agent_draws: usize,
     pub candidates: Vec<Candidate>,
 }
 
@@ -399,6 +402,49 @@ pub struct Finder {
     pub play_draws: usize,
     /// Fresh draws for the check against the wrong move.
     pub check_draws: usize,
+    /// The same for a topic whose draws the agent plays out itself.
+    pub agent_draws: usize,
+}
+
+/// `taught` minus `wrong` when the agent itself plays every seat to the end,
+/// on `draws` draws of the hidden cards, and the standard error. Its search
+/// takes [`crate::bid_labels::BID_DRAWS`] draws a card, not the app's 128: a
+/// whole deal is played for each number. The rule bot
+/// throws an announced pagat away, so its playouts say nothing about one.
+/// `None` if fewer than half the draws could be made.
+pub fn agent_gain(
+    model: &Arc<Model>,
+    view: &BotView<'_>,
+    taught: Action,
+    wrong: Action,
+    draws: usize,
+    stream: u64,
+) -> Option<(f64, f64)> {
+    let mut redrawer = Redrawer::from_view(view.public(), view.own());
+    let mut differences = Vec::with_capacity(draws);
+    for t in 0..4 * draws as u64 {
+        if differences.len() == draws {
+            break;
+        }
+        let Ok(drawn) = redrawer.draw(draw_stream(stream, t)) else {
+            continue;
+        };
+        let [a, b] = [taught, wrong].map(|action| {
+            let mut game = drawn.game.clone();
+            game.apply(action).expect("a legal action of the seat");
+            paper_points(&finish(model, game, &mut Vec::new()), view.seat())
+        });
+        differences.push(a - b);
+    }
+    if 2 * differences.len() < draws {
+        return None;
+    }
+    Some(mean_and_error(&differences))
+}
+
+fn mean_and_error(differences: &[f64]) -> (f64, f64) {
+    let i = interval(differences);
+    (i.mean, i.sd / (differences.len() as f64).sqrt())
 }
 
 /// The network's belief that each seat is the one teammate, by seat.
@@ -441,6 +487,7 @@ impl Finder {
             deals,
             play_draws: self.play_draws,
             check_draws: self.check_draws,
+            agent_draws: self.agent_draws,
             candidates: each.into_iter().flatten().collect(),
         }
     }
@@ -545,12 +592,21 @@ impl Finder {
         if share < MIN_SHARE {
             return Vec::new();
         }
+        let spots: Vec<(Topic, Spot)> = topics
+            .iter()
+            .filter_map(|&t| Some((t, spot(t, view, taught, &policy)?)))
+            .collect();
+        // Asked before the playouts: those of the agent take longer.
+        let agree = !spots.is_empty()
+            && std::iter::once(&self.shipped)
+                .chain(&self.also)
+                .all(|m| choice_of(m, view) == taught);
+        if !agree {
+            return Vec::new();
+        }
         let mut out = Vec::new();
-        for &topic in topics {
-            let Some(Spot { kind, wrong }) = spot(topic, view, taught, &policy) else {
-                continue;
-            };
-            let Some((gain, error)) = self.gain(view, taught, wrong) else {
+        for (topic, Spot { kind, wrong }) in spots {
+            let Some((gain, error)) = self.gain(topic, view, taught, wrong) else {
                 continue;
             };
             if gain - 1.96 * error > 0.0 {
@@ -569,17 +625,22 @@ impl Finder {
                 });
             }
         }
-        let agree = out.is_empty()
-            || std::iter::once(&self.shipped)
-                .chain(&self.also)
-                .all(|m| choice_of(m, view) == taught);
-        if agree { out } else { Vec::new() }
+        out
     }
 
     /// `taught` minus `wrong` on draws that the choice did not use, and the
     /// standard error. `None` if fewer than half the draws could be made.
-    fn gain(&self, view: &BotView<'_>, taught: Action, wrong: Action) -> Option<(f64, f64)> {
+    fn gain(
+        &self,
+        topic: Topic,
+        view: &BotView<'_>,
+        taught: Action,
+        wrong: Action,
+    ) -> Option<(f64, f64)> {
         let fresh = mix(view_stream(view) ^ 0x1E55_0000_0000_0028);
+        if topic == Topic::Pagat {
+            return agent_gain(&self.shipped, view, taught, wrong, self.agent_draws, fresh);
+        }
         let eval = evaluate(view, &[taught, wrong], self.check_draws, fresh);
         if 2 * eval.draws() < self.check_draws {
             return None;
@@ -589,8 +650,7 @@ impl Finder {
             .zip(&eval.values[1])
             .map(|(a, b)| a - b)
             .collect();
-        let i = interval(&differences);
-        Some((i.mean, i.sd / (differences.len() as f64).sqrt()))
+        Some(mean_and_error(&differences))
     }
 }
 
@@ -633,6 +693,7 @@ impl Found {
             "deals": [self.deals.start, self.deals.end],
             "play_draws": self.play_draws,
             "check_draws": self.check_draws,
+            "agent_draws": self.agent_draws,
             "candidates": candidates,
             "records": records,
         })

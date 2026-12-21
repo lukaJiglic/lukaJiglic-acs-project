@@ -128,6 +128,45 @@ export const LESSON_TEXTS: Record<string, Record<string, Record<string, string>>
       "vprašanje 4": "Nova igra: ostala sta ti XX in mond, škis pa je še zunaj. S čim začneš?",
       "odgovor 4": "Če škis pade na XX, je mond v zadnjem štihu varen.",
       "poanta": "Mond je varen, ko za tabo v štihu ne igra nihče več in škisa ni na mizi. Dokler je škis zunaj, z mondom ne začenjaj."
+    },
+    "pagat-ultimo": {
+      "naslov": "Pagat ultimo",
+      "opis": "Kdaj ga napoveš, kako ga ubraniš in kako ga preprečiš.",
+      "vprašanje 1": "Igraš ti. V roki imaš pagata in še sedem tarokov, zunaj jih je dvanajst. Ali napoveš pagat ultimo?",
+      "odgovor 1": "Pagat praviloma pobere zadnji štih samo, če takrat nihče drug nima več taroka. Če napovedani ne uspe, izgubiš 50 točk.",
+      "vprašanje 2": "Nova igra: zdaj imaš devet tarokov, med njimi XX, XVIII in XVII. Kaj napoveš?",
+      "odgovor 2": "Za pagat ultimo potrebuješ dovolj tarokov, da ti pagat ostane do konca, in nekaj visokih, ki druge taroke poberejo.",
+      "vprašanje 3": "Ista igra, predzadnji štih. Zunaj ni nobenega taroka več, ostala sta ti pagat in križev kralj. S čim začneš?",
+      "odgovor 3": "Pagat mora počakati na zadnji štih. Tam ga ne more pobrati nihče, ker tarokov zunaj ni več.",
+      "vprašanje 4": "Nova igra: Levi je napovedal pagat ultimo, na srce pa je že dal tarok. S čim začneš, da mu ga poskusiš preprečiti?",
+      "odgovor 4": "Levi nima srca, zato mora za tvojo damo porabiti še en tarok. Če mu drugih zmanjka pred zadnjim štihom, mora dati pagata prezgodaj.",
+      "poanta": "Za pagat ultimo štej svoje taroke in tiste, ki so zunaj. Nasprotniku ga poskusi preprečiti z barvo, ki je nima: zanjo mora dajati taroke."
+    },
+    "klicana-barva": {
+      "naslov": "Klicana barva",
+      "opis": "S čim začneš, ko igraš proti igralcu in njegovemu partnerju.",
+      "vprašanje 1": "Zgornji je klical pikovega kralja, ki ga še ni bilo. V križu sta kralj in dama že padla; s čim začneš?",
+      "odgovor 1": "Če začneš s pikom, lahko štih pobere klicani kralj za igralčevo stran. Križev kralj je že padel.",
+      "vprašanje 2": "Spet začneš ti, pikovega kralja pa še vedno ni bilo. S čim začneš zdaj?",
+      "odgovor 2": "Križa nima nihče več: kdor ima še kak tarok, ga mora dati na tvojega kavala. Pikovo devetko pa bi lahko pobral klicani kralj.",
+      "vprašanje 3": "Nova igra: Desni je klical srčnega kralja, na pik pa je že dal tarok. S čim začneš?",
+      "odgovor 3": "Desni pika nima, zato mora na tvojo desetko dati tarok, če ga še ima. Srčnega kavala bi lahko pobral klicani kralj.",
+      "vprašanje 4": "Zadnja igra: Zgornji je klical srčnega kralja, od srca pa sta ostala samo še kralj in tvoj kaval. S čim začneš?",
+      "odgovor 4": "Zdaj je drugače: kdor ima srčnega kralja, ga mora dati v ta štih.",
+      "poanta": "Proti igralcu ne začenjaj s klicano barvo, razen ko v njej ostane samo še kralj. Začni z barvo, v kateri so visoke karte že padle ali ki je igralec nima."
+    },
+    "klop": {
+      "naslov": "Klop",
+      "opis": "Kako se izogneš štihom in kdaj se znebiš visoke karte.",
+      "vprašanje 1": "V klopu vsak igra zase in noče štihov. Desni je začel s pikovo devetko, ti pa moraš dati višji pik; katerega?",
+      "odgovor 1": "V klopu moraš pobiti, če lahko. Fant za to zadošča; če štih ostane tebi, v njem ni tvojega kralja.",
+      "vprašanje 2": "Nova igra: kara nimaš, zato moraš dati tarok, in za tabo ne igra nihče več. Katerega daš?",
+      "odgovor 2": "Štih je tvoj z vsakim tarokom. Zato se zdaj znebiš visokega, nizki pa ti ostane za štihe, ki jih nočeš.",
+      "vprašanje 3": "Nova igra: Desni je začel s tarokom VI, za tabo igrata še dva. Kateri tarok daš?",
+      "odgovor 3": "XIII lahko še kdo pobije, s škisom pa štih skoraj gotovo ostane tebi.",
+      "vprašanje 4": "Zadnja igra: zunaj sta samo še taroka IV in VI, začneš pa ti. S čim?",
+      "odgovor 4": "Trojko pobijeta oba, štirinajstice pa nobeden od njiju.",
+      "poanta": "Če lahko štih še kdo pobere, daj najnižjo karto, ki zadošča. Če je štih gotovo tvoj, se znebi visoke."
     }
   }
 }
