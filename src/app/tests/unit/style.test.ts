@@ -96,4 +96,11 @@ describe('criterion 24: every visible string from an i18n key', () => {
     expect(style.textProblems("<p>{{ t('a.b', { n: 3 }) }}</p>")).toEqual([])
     expect(style.textProblems(`<p v-if="a > b">{{ t('x') }}</p>`)).toEqual([])
   })
+
+  it('takes tn(), the counted form of t(), as an i18n call', () => {
+    expect(style.textProblems("<p>{{ tn('table.cardsLeft', n) }}</p>")).toEqual([])
+    expect(style.textProblems(`<b :aria-label="tn('a.b', 2)"></b>`)).toEqual([])
+    // Planted fault: another function does not pass its string.
+    expect(style.textProblems("<p>{{ fmtn('Nazaj') }}</p>")).toHaveLength(1)
+  })
 })

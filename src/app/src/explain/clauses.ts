@@ -6,7 +6,7 @@
 import type { ExplainedAction, Explanation, Judgement, TrulaPlace } from '../engine/types'
 import { SLOT, slotGroup, slotLabel } from '../game/slots'
 import { thousands } from '../game/strength'
-import { signed, t, type Key } from '../i18n'
+import { countForm, signed, t, type Key } from '../i18n'
 import type { ModelSignals } from '../model/signals'
 
 /** From this policy on the agent is sure (T3). */
@@ -96,9 +96,7 @@ const whole = (x: number): number => Math.round(x) + 0
 
 /** The Slovenian number: 1 točka, 2 točki, 3 and 4 točke, then točk. */
 function points(n: number, form: 'nom' | 'acc', text: string): string {
-  const r = Math.abs(n) % 100
-  const group = r === 1 ? 'one' : r === 2 ? 'two' : r === 3 || r === 4 ? 'few' : 'many'
-  return t(`explain.points.${form}.${group}`, { n: text })
+  return t(`explain.points.${form}.${countForm(n)}`, { n: text })
 }
 export const inPoints = (x: number): string => points(whole(x), 'nom', signed(whole(x)))
 const byPoints = (x: number): string => points(whole(x), 'acc', String(whole(x)))

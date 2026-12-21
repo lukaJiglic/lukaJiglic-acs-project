@@ -18,6 +18,21 @@ export function t(key: Key, params?: Record<string, string | number>): string {
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m))
 }
 
+/** The Slovenian number of a counted noun: 1, 2, 3 and 4, then the rest; the last two digits decide. */
+export function countForm(n: number): 'one' | 'two' | 'few' | 'many' {
+  const r = Math.abs(n) % 100
+  return r === 1 ? 'one' : r === 2 ? 'two' : r === 3 || r === 4 ? 'few' : 'many'
+}
+
+/** A counted noun: the text of `key` in the form of `n`, with `n` filled in. */
+export function tn(
+  key: 'table.cardsLeft' | 'table.tricksTaken' | 'table.discard' | 'about.moveTimeValue',
+  n: number,
+  params?: Record<string, string | number>,
+): string {
+  return t(`${key}.${countForm(n)}`, { ...params, n })
+}
+
 /** A signed score for the session sheet and the "Nadaljuj" card: +35, −70, 0. */
 export function signed(n: number): string {
   if (n > 0) return `+${n}`

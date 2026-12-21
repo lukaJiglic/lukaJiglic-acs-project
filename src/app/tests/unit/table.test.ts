@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import TableView from '../../src/components/table/TableView.vue'
 import { EngineHost } from '../../src/engine/host'
 import type { TableState } from '../../src/engine/types'
-import { signed, t } from '../../src/i18n'
+import { signed, t, tn } from '../../src/i18n'
 import { useSettings } from '../../src/lib/settings'
 import { useGameStore } from '../../src/stores/game'
 import { loadModule, Picker } from './engine-helper'
@@ -134,8 +134,8 @@ describe('criteria 34 to 36: seats, status bar, marks', () => {
       for (const s of [1, 2, 3]) {
         const seat = w.find(`[data-test=seat-${s}]`)
         expect(seat.text()).toContain(t('level.short.rules'))
-        expect(seat.find('[data-test=cards-left]').text()).toBe(t('table.cardsLeft', { n: st.view.handSizes[s] }))
-        expect(seat.find('[data-test=tricks-taken]').text()).toBe(t('table.tricksTaken', { n: st.view.tricksTaken[s] }))
+        expect(seat.find('[data-test=cards-left]').text()).toBe(tn('table.cardsLeft', st.view.handSizes[s]))
+        expect(seat.find('[data-test=tricks-taken]').text()).toBe(tn('table.tricksTaken', st.view.tricksTaken[s]))
       }
       // The trick lies toward each card's seat: seat 1 left, 2 top, 3 right.
       for (const p of st.view.current) {
