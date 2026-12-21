@@ -94,6 +94,16 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 80 — the work outside training: what is left (asked 2026-12-21, open)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The T0 check of D243 falls today. What stays of T0? | (a) all of it: build specs 027 and 030; (b) drop the attribution rows, keep the counterfactual, the levels screen and the demo; (c) drop spec 027 | (a) | Twenty days are left and each part of 027 is shown only if its check passes. A failed check is a result for the report. (b) changes D80; (c) also changes D83. |
+| B | Approve spec 027: criteria 1 to 14, readings 1 to 7, the sentences as drafts? | (a) approve; (b) correct by number | (a) | They follow D16, D83, D318 and SC-04, and take spec 040's search into account. |
+| C | Approve spec 030: criteria 1 to 11, readings 1 to 3? | (a) approve; (b) correct by number | (a) | Reading 1 departs from SC-08: the levels are the three steps of one network, because more networks break the 15 MB of G14. |
+| D | G18: 30 deals against the agent by two people, over the winter break | (a) collect them: you and one more person; (b) skip, the report says so | (a) | It is the only measurement with people. The tool for the export exists (spec 033, E5). G18 is T1, so (b) is allowed. |
+| E | The probes of hidden concepts that specs 024 and 025 left to 027 (spec 027, open point B) | (a) not built; (b) built as a further part | (a) | A probe needs new training data and its own check. The partner head and the counted facts already say what SC-04 names. No goal asks for a probe. |
+
 ## Batch 78 — the network of round 2 (asked 2026-12-21, answered 2026-12-21: "Da, odigraj tekmo"; see D348)
 
 | # | Question | Options | Recommended | Reason |
