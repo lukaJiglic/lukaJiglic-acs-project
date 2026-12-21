@@ -74,4 +74,4 @@ Tool and model: ...
 | 040 | [The agent's cards: the network proposes, redrawn hands decide](040-search-in-card-play.md) | approved 2026-12-16 (D324); built the same day, part 2 (the king call, D332) too; open: criterion 13, the phone |
 | 041 | [Pagat ultimo is written by its player only](041-pagat-ultimo-by-its-player.md) | approved 2026-12-16 (D330); built the same day (engine 0.7.0); P7 settled (D340) |
 | 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); the three runs are done and one network is chosen and in the app as `tarok-c5` (D341); for the search on draws that fit the bids no gain is shown (D342); the final fine-tune is spec 043 |
-| 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | draft 2026-12-20; its criteria and its run wait for Batch 75 |
+| 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed, so `tarok-c5` stays; the network of round 2 plays the match of criterion 4 all the same (D348) |

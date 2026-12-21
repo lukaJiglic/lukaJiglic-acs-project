@@ -12,6 +12,53 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-20 — spec 043: 128 draws and the run on the bids (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**The plan of the run, written before it** (D269; [spec 043](specs/043-bids-from-whole-deals.md), "How it is built"):
+
+- Config: `src/train/configs/bid-learn/s043.toml`. Base: `tarok-c5`. Only the 13 bid rows learn (D346).
+- Labels: 100,000 decisions, base seed 4343001; 20,000 held back, base seed 4343002. Made with 32 draws.
+- Hypothesis: the network bids less with weak hands and gains about 0.3 points per deal and seat over `tarok-c5`.
+- Checks: the cross-validation shows a gain above 0 with the whole interval; criteria 3 and 5 on the held-back decisions, read once; at most 0.5% of the new choices are options that were not played; at most 1% of the sure bids change; then the matches of criteria 4 and 6.
+- If a check fails, `tarok-c5` stays.
+
+**Result** (table in [spec 043](specs/043-bids-from-whole-deals.md), "Results"):
+
+- Labels done: 100,327 training decisions, 20,070 held back. The fit took 21 minutes.
+- Criteria 3 and 5 are met: +0.97 per held-back decision (0.57 to 1.38). Passing rises from 44% to 54% of the decisions.
+- Criterion 6 is missed. In 20,000 whole auctions ena with at most 3 taroks falls from 623 to 575; at most 311 was needed. The new network moves Solo tri to Ena more than it moves Ena to a pass.
+- So `tarok-c5` stays (D344). Criterion 4 was not played.
+- The label job ended with exit code 1 from a wrong `tail` call in my own wrapper command; the label program itself finished.
+
+**Next:** Batch 77 (answered the same day, see the rounds below).
+
+**128 draws (D343), measured with `tarok-c5`:**
+
+- Težko against `rule-v0`, 10,000 deals, seed 40100: +8.60 points per deal (h +0.1720, +0.1669 to +0.1772). With 32 draws it was +8.45. Summary in `src/bots/results/s043-search-vs-rule-v0-40100.json`.
+- The coach's limits, 600 deals with the search, seed 89001, 20,593 decisions. Cost on fresh draws of a card the search finds surely worse: by 3 to 6 points +3.58 (2.62 to 4.54); 6 to 9 +4.62 (2.66 to 6.59); 9 to 13 +6.23 (3.34 to 9.12); 13 to 22 +13.06 (7.56 to 18.55). The limits 13, 9 and 6 hold; 6 stays (D345).
+- Speed on an idle processor (`time-play.mjs`, 100 deals, 868 cards): median 16.8 ms, p95 37.4 ms, most 50.1 ms. Four times p95 is 150 ms; the limit is 300 ms.
+- `models/tarok-c5/strength.json` now holds the numbers with 128 draws.
+
+**Rounds of Batch 77** (D347), plan written before them:
+
+- Configs `src/train/configs/bid-learn/s043-r1.toml` to `s043-r3.toml`. Round k starts from the network of the round before; round 1 from `runs/s043`.
+- Labels with that network in all four seats: 100,000 decisions (seed 43430k1) and 20,000 held back (43430k2). Each row weighs as many decisions as its deal had open.
+- Hypothesis: with the auctions of the new network in the labels and the bias removed, the weak enas fall by at least a quarter per round.
+- Checks per round: the cross-validation gate, criteria 3 and 5 and the two limits, then a count of 20,000 new deals (43431k1) for `tarok-c5`, the network before and the new one.
+- Stop: criterion 6 met, a check missed, or no fewer weak enas than the round before. Criterion 4 is played only if criterion 6 is met.
+
+**Result of the rounds** (2026-12-20 22:11 to 2026-12-21 09:15; tables in [spec 043](specs/043-bids-from-whole-deals.md), "Results of the three rounds"):
+
+- Weak enas in 20,000 new deals: round 1 498, round 2 410, round 3 373, against 605 to 621 with `tarok-c5`. At most half was needed, so criterion 6 is missed.
+- Rounds 1 and 2 met criteria 3 and 5. Round 3 missed criterion 3 (+0.26, −0.08 to 0.59), and the rounds stopped there.
+- The hypothesis failed: 12%, 15% and 19% fewer per round, not a quarter.
+- `tarok-c5` stays. Criterion 4 was not played in the rounds.
+
+**The match of round 2** (Batch 78, D348), plan written before it:
+
+- `s043-r2` against `tarok-c5`, both with the search at 128 draws, 20,000 deals with 8 seatings, seed 4343201 (not used before). Played once; it is not made longer after the result is seen.
+- Met: h above 0 with the whole 95% interval. Then the release checks of criterion 8 follow. Else `tarok-c5` stays.
+
 ## 2026-12-20 — `tarok-c5` in the app, the limits of the search, the worth of the bids (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:**

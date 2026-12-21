@@ -1,6 +1,6 @@
 # 043 — The bids learn from whole deals
 
-Status: **draft** 2026-12-20. The criteria wait for the user's answer to Batch 75. No label and no training step before it (D70, D73, D208).
+Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. Next step: the match of criterion 4 for the network of round 2 (D348).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -15,7 +15,7 @@ The network bids less with weak hands and more surely with good ones, judged by 
 - **This takes the option that D334 turned down.** D334 chose self-play (a) over labels from played-out deals (b), because bids chosen by playouts gave no proven gain. Those playouts were finished by `rule-v0`. Here all four seats play with the search. In self-play the defenders play without the search, which is worth about 6 points in defence. The network would learn to bid against weaker defenders than it meets in the app.
 - If the other three pass, the forehand still chooses a contract, klop among them. So the goal is fewer bad bids, not deals without a declarer.
 
-## Readings (to approve)
+## Readings (approved, D344)
 
 1. **The decisions.** `tarok-c5` deals with itself. A decision counts if it is a bid or the contract choice after the bidding, and the network gives at least two options 2% or more. One of them is picked at random per deal. The contract choice belongs here, because an ena can be raised to solo tri there.
 2. **The labels.** The deal is played to the end once for each option of 2% or more. All four seats play with the search. The result is the seat's entry minus the mean of the other three.
@@ -49,8 +49,107 @@ Hypothesis: +0.3 points per deal and seat over `tarok-c5`. A linear rule fitted 
 
 Fallback: `tarok-c5`. The freeze is 5 January (D268).
 
+## How it is built (2026-12-20, written before the run)
+
+The run differs from the plan above, which D344 approved, in three points. The text of the criteria is unchanged. The user approved this form (D346). A separate review read the code before the labels were done.
+
+1. **Only 13 rows learn.** Pass and the 12 contracts have rows of their own in the policy output (slots 0 to 12), and these slots are legal only in the bidding and the contract choice. So only these rows are fitted: 13 × 256 weights and 13 constants out of about 3.6 million numbers. Cards, talon, discards, king call, announcements and all other outputs stay the same bit for bit, so reading 4 and criterion 7 hold by construction and the king call needs no new term. Fewer numbers also learn less from luck, and one result spreads by about 70 points.
+2. **The fit has no random steps.** The loss of reading 3 over all decisions is minimised as a whole (`bid_learn.py`, L-BFGS). The old policy's log share counts 2 points, as in the card search (spec 040). How far the rows may move is picked by five-fold cross-validation on the training decisions: each decision is judged by rows that did not see it. This takes the place of the trial of 50 steps and of the stop at half the steps. Options that were not played keep their shares, and so do the bids with one clear option. Those come from 20,000 whole deals of spec 042, because a deal without an open bid gives no label.
+3. **The labels are made with 32 draws**, the search at the time of the time estimate. The app takes 128 since D343. The gain from more draws is about the same on both sides (0.72 and 0.87 points, each give or take 0.6), so it should move a bid's worth by little; that is an inference, not a measurement. Criteria 3 and 5 are therefore judged on play with 32 draws, criterion 4 on play with 128.
+
+The plan of the run in this form:
+
+| Check | When | If it fails |
+|---|---|---|
+| The fit, on throwaway labels: time, memory, the shares equal those of the label program | before the labels are done | fix |
+| Cross-validation on the 100,000 training decisions: a gain above 0 with the whole 95% interval, for the best of nine limits | before the held-back labels are read | the run stops and gets a written review |
+| Criteria 3 and 5 on the 20,000 held-back decisions, read once (a second reading is refused) | after the final fit | `tarok-c5` stays |
+| On the same decisions: the new choice is an option that was not played in at most 0.5%; at most 1% of the bids with one clear option change | after the final fit | `tarok-c5` stays |
+| Criteria 4 and 6 | matches on the processor | `tarok-c5` stays |
+
+Trial on 1,800 throwaway decisions (seed 4343990): the whole cross-validation takes 10 minutes and less than 2 GB on the graphics card. The shares agree within 0.000002. Its gain, 1.7 points per decision (0.04 to 3.4), is from too few decisions to say anything.
+
 ## Limits
 
 - The gain is small by nature: most bids are right already.
 - The other seats keep their bidding while the labels are made. If all four bid better, the value of a bid can shift.
 - A bid with a very low share in the network is not tried, so a bid that it never thinks of is not learned.
+- Only 13 rows learn, from numbers that were trained for the old bids. What those numbers do not hold about a hand cannot be learned.
+- The network's own estimates (Q) and its value output do not learn. The coach and the panel "Zakaj?" show these estimates for bids. Where the new network passes, the old estimate can still rate ena higher, and the coach would then let the ena through. The run reports how often this happens; before a release the user decides what to do about it.
+- Criterion 3 is a mean per picked decision, one per deal, and not per deal and seat. It is not to be compared with the +0.3 of the hypothesis.
+
+## Results (2026-12-20)
+
+Labels: 100,327 training decisions from 161,000 whole deals, 20,070 held back. The fit ran on the graphics card in 21 minutes. Files outside git: `src/train/runs/s043-labels/`, `src/train/runs/s043/summary.json`, `src/train/runs/s043/weights/main.safetensors`.
+
+| Check | Result | Met |
+|---|---|---|
+| Cross-validation, best of nine limits (0.1) | +0.87 per decision (0.70 to 1.05) | yes |
+| 3. Held back, the new choices against `tarok-c5` | +0.97 per decision (0.57 to 1.38), 20,000 decisions | yes |
+| 5. Where the new network bids less (2,563) | +7.09 (4.13 to 10.04) | yes |
+| 5. Where it bids more (535) | +2.47 (−2.83 to 7.77); the mean is above 0, the interval is not | yes, by the mean |
+| Options not played among the new choices | 0.005% (limit 0.5%) | yes |
+| Sure bids changed | 0.05% (limit 1%) | yes |
+| 6. Ena with at most 3 taroks, 20,000 deals (seed 4343101) | 623 with `tarok-c5`, 575 with the new network; at most 311 needed | **no** |
+| 4. The match against `tarok-c5` | not played | — |
+| 7. Cards, talon, discards, king call, announcements | the same by construction (only the 13 bid rows changed) | yes |
+
+Other numbers from the same runs:
+
+- Held back: passing rises from 44.1% to 53.7% of the decisions. Ena with at most 3 taroks falls from 984 to 692 there; the change gains +1.35 per decision (−0.50 to 3.19).
+- 67% of the changed choices go to an option that the old estimates (Q) rate lower. The coach and "Zakaj?" would disagree with the new bids that often.
+- Whole auctions, 20,000 deals, all four seats bid by the most likely option, as under the search in the app: `tarok-c5` declares Ena 15,215 times and Solo tri 4,785 times. The new network declares Ena 16,349 times and Solo tri 3,651 times. No other contract and no klop occurs with either network.
+- In none of the 20,000 deals do the three seats before forehand all pass. Of the weak enas, 294 are the only bid of the auction and 329 are bid over another bid (`tarok-c5`); 280 and 295 with the new network.
+
+What this says:
+
+- The fit does what it was built to do on single decisions with the other seats fixed: it passes more and gains about 1 point per decision.
+- It does not change the auction enough. Mostly it moves Solo tri down to Ena. The weak enas fall by 8%, not by half.
+- Criterion 4 was not played: with criterion 6 missed, `tarok-c5` stays whatever it shows, and the match was thought to take about a day of the processor (later estimate: about 6 hours).
+
+Review of the code after the run (a separate Opus agent, 2026-12-20): no wrong sign, leak, fold leak or format mismatch. Two CI faults were fixed: `bid_labels.rs` was missing from the allow-list of `tests/crate_and_view.rs`, and `bid_count.rs` was not formatted. One bias is open: one open decision is picked per deal, so each row enters with probability 1/`open`. The rows are not weighted by `open`, so deals where the other seats had no choice count too much. That leans the fit towards bidding and may explain part of the miss of criterion 6. Criterion 3 is defined per picked decision, so its number stands. A further round weights each row by `open` first. Smaller points: the read-once marker only guards against a second run, not against a deleted file; the sure bids of spec 042 are not checked by seed.
+
+## Results of the three rounds (D347, 2026-12-21)
+
+Each round made 100,000 training decisions and 20,000 held back, with the network of the round before in all four seats, and weighted each row by the open decisions of its deal. Outputs outside git: `src/train/runs/s043-r1` to `s043-r3`, with their labels beside them.
+
+| | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|
+| Cross-validation, weighted, best limit (0.1 each time) | +0.74 (0.57 to 0.92) | +0.71 (0.53 to 0.90) | +0.26 (0.10 to 0.41) |
+| 3. Held back, against the network before | +0.50 (0.13 to 0.87) | +0.73 (0.36 to 1.10) | +0.26 (−0.08 to 0.59), **missed** |
+| 5. Where it bids less | +4.42 (1.05 to 7.80) | +5.18 (2.01 to 8.35) | +1.90 (−1.63 to 5.43) |
+| 5. Where it bids more | +1.38 (−2.30 to 5.05) | +4.37 (0.54 to 8.20) | +2.73 (−1.52 to 6.98) |
+| Options not played; sure bids changed | 0%; 0.02% | 0%; 0.01% | 0%; 0% |
+| 6. Weak enas in 20,000 new deals: `tarok-c5`, the network before, the new one | 617, 568, 498 | 605, 485, 410 | 621, 458, 373 |
+| 6. At most half of `tarok-c5` | 308 needed, **missed** | 302 needed, **missed** | 310 needed, **missed** |
+
+- The rounds ended with round 3, which missed criterion 3. The last network that passed its checks is that of round 2 (`s043-r2`, sha256 `6989b919…`). It plays a third fewer weak enas than `tarok-c5`.
+- The hypothesis (at least a quarter fewer weak enas per round) failed: 12%, 15% and 19% fewer than the round before.
+- Criterion 4 was not played in the rounds, as D347 says. D348 allows it for the network of round 2.
+- The gains of the rounds are each against the network before, with that network in the other seats. Their sum is not a measured gain over `tarok-c5`.
+
+All networks on the same 20,000 deals (seed 4343121; every count is in `src/bots/results/s043-bid-counts.txt`):
+
+| Network | Ena | Solo tri | Weak enas | of these the only bid | over another bid |
+|---|---|---|---|---|---|
+| `tarok-c5` | 15,301 | 4,699 | 605 | 257 | 348 |
+| first run | 16,356 | 3,644 | 540 | 232 | 308 |
+| round 1 | 17,035 | 2,965 | 485 | 211 | 274 |
+| round 2 | 17,475 | 2,524 | 410 | 156 | 254 |
+| round 3 | 17,663 | 2,336 | 360 | 137 | 223 |
+
+In none of these deals do the three seats before forehand all pass. So the user's remark, that someone wants to play in every game, still holds for every one of these networks.
+
+What the weak enas that are left cost, from the labels of round 3 (made with the network of round 2, which was not fitted to them). Counted are the decisions where it chooses ena and a pass was tried; the number is how much better the pass is, weighted by the open decisions:
+
+| Taroks | Training labels | Held-back labels | Both |
+|---|---|---|---|
+| at most 3 | +3.8 (1.2 to 6.3), 2,874 | −1.4 (−6.8 to 4.0), 583 | +2.9 (0.6 to 5.2) |
+| 4 | +1.1 (−0.3 to 2.4), 8,406 | +2.1 (−1.0 to 5.2), 1,694 | +1.2 (0.0 to 2.5) |
+
+So a small loss is probably left in the weak enas, but the held-back labels alone do not show it. Unweighted, the pass is better in both rows (+3.4, 1.4 to 5.4; +1.8, 0.7 to 2.9).
+
+Review of the rounds (a separate Opus agent, 2026-12-21): no wrong sign, weight, seed or model path. Two limits of the fit it named:
+
+- The smallest of the nine limits (0.1) won in all four runs, so the best one may be smaller still. A looser fit could gain more. This is not tested.
+- The fit does not report whether its 200 steps were enough to converge.

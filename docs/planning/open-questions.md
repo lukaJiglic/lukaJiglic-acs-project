@@ -94,7 +94,25 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 75 — the search and the final fine-tune (asked 2026-12-20, open)
+## Batch 78 — the network of round 2 (asked 2026-12-21, answered 2026-12-21: "Da, odigraj tekmo"; see D348)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The three rounds missed criterion 6 of [spec 043](../specs/043-bids-from-whole-deals.md): at most half the weak enas of `tarok-c5`. The network of round 2 plays a third fewer (410 against 605 in 20,000 deals) and passed every other check so far. D344 and D347 keep `tarok-c5` and play no match. Is the match of criterion 4 played for it all the same? | (a) yes: 20,000 new deals with 8 seatings, both with the search. If it is above 0 with the whole 95% interval, it goes on to the release checks and criterion 6 becomes a reported number; (b) no: `tarok-c5` is the final agent and the bid work ends; (c) no match, another way for the bids is planned first | (a) | The match measures strength directly; "half" was a guess made before the numbers. Rounds 1 and 2 gained on single decisions (in round 3 no gain is shown), but the gain over `tarok-c5` in whole deals is not measured. The match takes about 6 hours of the processor (estimated from the Težko measurement, 10,000 deals in 84 minutes with one side searching) and trains nothing. If it is lost, `tarok-c5` stays. Before a release one more question comes up: the coach shows the old estimates of bids, and they rated about three quarters of the changed bids lower in each round. |
+
+## Batch 77 — the bids after the missed criterion 6 (asked 2026-12-20, answered 2026-12-20: "(c) Three rounds"; see D347)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The fit of spec 043 met criteria 3 and 5 but missed criterion 6: in whole auctions ena with at most 3 taroks falls only from 623 to 575 in 20,000 deals ([spec 043](../specs/043-bids-from-whole-deals.md), "Results"). The labels were made with `tarok-c5` in the other three seats. When one seat now passes, another often bids the ena. What next? | (a) stop the bid work; `tarok-c5` stays, time goes to the app; (b) one more round: new labels with the new network in all four seats, a new fit, the same criteria on new seeds; (c) up to three such rounds in a row, stopping when criterion 6 is met or a round does not lower the weak enas | (c) | One round costs about 3 hours of the processor and 20 minutes of the graphics card, and it runs without me. The labels then show the auctions the new network makes, which one round could not. Each round keeps the gates of D344, so a failed round changes nothing in the app. It is a new training run, so it needs your yes (D208). If a round meets criterion 6, criterion 4 still needs about a day of the processor. A review found a bias that (b) and (c) fix first: the label program picks one open decision per deal, so a bid is sampled less often when other seats also had a choice. Deals where the others are clearly weak count too much, which pushes the fit towards bidding. Each row will be weighted by its number of open decisions. |
+
+## Batch 76 — the form of the final fine-tune (asked 2026-12-20, answered 2026-12-20: "Samo licitiranje"; see D346)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | D344 approved a run on the whole network after a trial of 50 steps. The run as built is narrower ([spec 043](../specs/043-bids-from-whole-deals.md), "How it is built"): only the 13 rows for pass and the 12 contracts learn, and a cross-validation takes the place of the trial and of the stop at half the steps. Is this form approved? | (a) yes; (b) the whole network learns, as first approved | (a) | Cards, talon, king call and announcements stay exactly those of `tarok-c5`. One label spreads by about 70 points, and fewer numbers learn less from luck. The price: the network learns nothing new about a hand, and the coach keeps the old estimates of bids. |
+
+## Batch 75 — the search and the final fine-tune (asked 2026-12-20, answered 2026-12-20: "Se strinjam"; see D343 to D345)
 
 Measured since Batch 74 ([spec 042](../specs/042-learn-from-the-search.md), "After the choice"). For draws that fit the bids no gain is shown. Four times the draws, 128 in place of 32, give 0.7 points in defence (0.07 to 1.38) and still fit the app's time limit: 252 of 300 ms per card. Most bids are right, but ena with 3 taroks or fewer loses 8.6 points against a pass.
 
