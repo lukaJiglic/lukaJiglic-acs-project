@@ -1,6 +1,6 @@
 # 043 — The bids learn from whole deals
 
-Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. Next step: the match of criterion 4 for the network of round 2 (D348).
+Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. The network of round 2 won the match of criterion 4 (D348). Next step: the checks of criterion 8, then the user decides on the release.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -153,3 +153,24 @@ Review of the rounds (a separate Opus agent, 2026-12-21): no wrong sign, weight,
 
 - The smallest of the nine limits (0.1) won in all four runs, so the best one may be smaller still. A looser fit could gain more. This is not tested.
 - The fit does not report whether its 200 steps were enough to converge.
+
+## The match (D348, 2026-12-21)
+
+`s043-r2` against `tarok-c5`, both with the search (128 draws), 20,000 new deals with 8 seatings, seed 4343201, 10 threads, 4 h 18 min. Summary: `src/bots/results/s043-r2-vs-tarok-c5-4343201.json`.
+
+**Criterion 4 is met:** h = +0.0111 (+0.0084 to +0.0139), t = 7.9. That is +0.56 points per deal (0.42 to 0.69).
+
+How each side played in this match:
+
+| | `s043-r2` | `tarok-c5` |
+|---|---|---|
+| Declarer of an ena, per game | 40.1% | 41.1% |
+| Ena won | 72.5% | 69.5% |
+| Declarer of a solo tri, per game | 6.5% | 12.4% |
+| Solo tri won | 81.3% | 75.0% |
+| Kontras per game | 0.157 | 0.135 |
+
+- The new network plays half as many solo tri and wins more of both contracts.
+- The gain is small: `tarok-c5` was ahead of `tarok-c4` by little too.
+- Criterion 6 is still missed (a third fewer weak enas, not half). D348 makes it a reported number.
+- The match is played once. It is not made longer.

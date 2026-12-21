@@ -116,7 +116,7 @@ The learner enters a deal played with real cards. `src/bots` finds a stand-in de
 
 In card play the coach, the grades and the adviser give a word and no number (D318).
 
-### Lessons and rule cards — built in part (spec 028)
+### Lessons and rule cards — built (spec 028)
 
 - `src/bots/src/lessons.rs` finds steps for lessons in seeded deals and checks the lesson files with a model. The files are in `src/app/src/lessons/`.
 - `engine-wasm/src/lesson.rs` (`LessonDeal`) replays one record move by move. The page gets the learner's view only. The worker keeps it beside the session and the evening (`lessonOpen`, `lessonStep`, `lessonJudge`, `lessonClose`).

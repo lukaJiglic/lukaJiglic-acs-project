@@ -12,6 +12,19 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
+
+**Done:** The lessons Pagat ultimo, Klicana barva and Klop, with drafted texts (D349). All six lessons are in the app. The tool now lets the agent itself play out the draws of the pagat topic.
+
+**Measurements:**
+
+- Candidates: 32 for the pagat (800 deals), 18 for the called suit (400 deals), 71 for klop (2,000 deals), seed 28001. All three networks play the taught move at all 23 moves of the six lessons.
+- The match (D348): `s043-r2` against `tarok-c5`, 20,000 deals with 8 seatings, seed 4343201: h +0.0111 (+0.0084 to +0.0139), so +0.56 points per deal (0.42 to 0.69). Criterion 4 of spec 043 is met. Criterion 6 stays missed.
+
+**Broken:** CI of the first half of spec 028 was red: the lesson tool was missing from a test's list of tools that may see the whole game. Only the lesson tests had been run before that push. Fixed; the whole bots suite passes with and without the arena.
+
+**Next:** The user corrects `docs/lessons/028-texts.md`. The release checks of `s043-r2` (criterion 8), then the user decides on the release. Then spec 027.
+
 ## 2026-12-21 — spec 028: three lessons and the rule cards (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12n)
 
 **Done:** The search tool for lessons and its check. The first three lessons (D321): Štetje tarokov, Kje je kralj?, Varovanje monda. The lesson mode of the app. The eleven rule cards with their list and their popover at the table. All texts in one file for the user's corrections: `docs/lessons/028-texts.md`.

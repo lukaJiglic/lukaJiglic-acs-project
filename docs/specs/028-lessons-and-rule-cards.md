@@ -1,6 +1,6 @@
 # 028 — Lessons and rule cards
 
-Status: **approved** 2026-12-16 (D319 to D322). The first three lessons (D321) and the eleven rule cards are built on 2026-12-21. Open: the user's corrections of the texts, then the other three lessons.
+Status: **approved** 2026-12-16 (D319 to D322). The six lessons and the eleven rule cards are built on 2026-12-21 (D321, D349). Open: the user's corrections of the texts (criterion 13).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -148,7 +148,9 @@ The search: seed 28001, 400 deals, 128 draws, 512 fresh draws for the check, `ta
 | Štetje tarokov | 65 | 10 |
 | Kje je kralj? | 30 | 10 |
 | Varovanje monda | 79 | 10 |
-| Pagat ultimo, Klicana barva, Klop | not searched yet (D321) | 10 each |
+| Pagat ultimo | 32 in 800 deals (3 announce, 12 do not, 12 defend, 5 attack) | 10 |
+| Klicana barva | 18 | 10 |
+| Klop | 71 in 2,000 deals | 10 |
 
 The lessons, chosen by hand from these:
 
@@ -157,6 +159,9 @@ The lessons, chosen by hand from these:
 | Štetje tarokov | 3 | 5 (2 numbers, 3 moves) |
 | Kje je kralj? | 3 | 4 |
 | Varovanje monda | 2 | 4 |
+| Pagat ultimo | 3 | 4 |
+| Klicana barva | 3 | 4 |
+| Klop | 4 | 4 |
 
 Each move of the lessons, as the search measured it. The gain is over the typical wrong move, in points, with its standard error. All 95% intervals are above 0.
 
@@ -173,8 +178,22 @@ Each move of the lessons, as the search measured it. The gain is over the typica
 | 79, 33 | IV | XXI | 81% | 27.0 ± 1.9 |
 | 79, 55 | XXI | XIII | 100% | 21.5 ± 0.6 |
 | 144, 56 | XX | XXI | 100% | 40.0 ± 0.0 |
+| 703, 9 | no announcement | pagat ultimo | 97% | 21.5 ± 9.1 |
+| 285, 8 | pagat ultimo | no announcement | 83% | 21.0 ± 3.4 |
+| 285, 53 | križ kralj | I | 100% | 100.0 ± 0.0 |
+| 46, 36 | srce dama | VIII | 94% | 9.7 ± 2.1 |
+| 264, 20 | križ 8 | pik 9 | 73% | 2.4 ± 0.7 |
+| 264, 28 | križ kaval | pik 9 | 65% | 3.4 ± 0.8 |
+| 57, 32 | pik 10 | srce kaval | 100% | 3.7 ± 0.8 |
+| 85, 45 | srce kaval | karo dama | 99% | 3.7 ± 0.2 |
+| 1898, 5 | pik fant | pik kralj | 64% | 21.8 ± 1.4 |
+| 430, 39 | XII | III | 94% | 7.7 ± 1.0 |
+| 1746, 37 | XIII | škis | 99% | 5.5 ± 0.4 |
+| 1167, 40 | III | XIV | 60% | 5.2 ± 0.2 |
 
-`tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 11 moves. The bots tests check this in CI for all three.
+`tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 23 moves. The bots tests check this in CI for all three.
+
+The draws of the pagat topic are played out by the agent itself, not by the rule bot: 64 draws, both moves, all four seats with the search at 32 draws a card (the app takes 128). The rule bot throws an announced pagat away, so its playouts called every one of 16 announcements in 2,800 deals a loss of 22 to 49 points. The first search therefore found no announcement at all. Played out by the agent, three announcements in 800 deals are clear gains. A test holds one of them.
 
 The browser test found one fault, now fixed with its own test: "Preskoči" pressed between two deals was lost, and the next deal played at the slow pace.
 
@@ -194,3 +213,11 @@ The checks on 2026-12-21, while the match of spec 043 ran on the same computer:
 - `net.spec` measures the speed of the agent. On the loaded computer it missed its limits, so only CI decides on it.
 
 Screenshots at 390 × 800: `docs/design/app-028/`.
+
+A second separate review by an Opus agent (2026-12-21) of the other three lessons found seven sentences to correct and three gaps in tests and comments. All are fixed. Among them:
+
+- The first step of "Pagat ultimo" used a deal that "Štetje tarokov" also uses. It now has a deal of its own.
+- Two answers claimed more than the learner can know, for example that the declarer still has a tarok.
+- The point of "Klicana barva" contradicted its own last step.
+
+**CI of the first half was red.** The bots test `c04_no_bot_source_names_the_game_or_the_deal` keeps a list of the tools that may see the whole game. The lesson tool was missing from it. Before that push only the lesson tests of `src/bots` had been run, not the whole suite. The tool is on the list now.

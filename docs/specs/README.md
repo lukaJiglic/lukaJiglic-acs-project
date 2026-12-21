@@ -60,7 +60,7 @@ Tool and model: ...
 | 024 | [The network's signals measured](024-signals-measured.md) | done 2026-12-07 (G8 met, G9 not met) |
 | 025 | [The explanation panel, layers 1 and 2](025-explanation-panel.md) | built 2026-12-15 (D284, D305); open: the phone check |
 | 026 | [Coached play and review grades](026-coach-and-grades.md) | built 2026-12-15 (D306 to D308); open: criterion 3 on the final agent, the phone check |
-| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); three lessons and the rule cards built 2026-12-21, the texts wait for the user |
+| 028 | [Lessons and rule cards](028-lessons-and-rule-cards.md) | approved 2026-12-16 (D319); the six lessons and the rule cards built 2026-12-21, the texts wait for the user |
 | 029 | [The adviser: entering a real deal](029-adviser.md) | approved 2026-12-16 (D314); built the same day; open: criterion 17, the timed test with real cards |
 | 031 | [35 points plus a card wins](031-35-plus-a-card.md) | done 2026-12-07 (engine 0.5.0) |
 | 032 | [The agent's choices before the first card](032-choices-before-the-first-card.md) | done 2026-12-09 (parts 1, 1b, 2 and 3; the fine-tune released as `tarok-c2`, D226) |
@@ -74,4 +74,4 @@ Tool and model: ...
 | 040 | [The agent's cards: the network proposes, redrawn hands decide](040-search-in-card-play.md) | approved 2026-12-16 (D324); built the same day, part 2 (the king call, D332) too; open: criterion 13, the phone |
 | 041 | [Pagat ultimo is written by its player only](041-pagat-ultimo-by-its-player.md) | approved 2026-12-16 (D330); built the same day (engine 0.7.0); P7 settled (D340) |
 | 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); the three runs are done and one network is chosen and in the app as `tarok-c5` (D341); for the search on draws that fit the bids no gain is shown (D342); the final fine-tune is spec 043 |
-| 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed, so `tarok-c5` stays; the network of round 2 plays the match of criterion 4 all the same (D348) |
+| 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed, so `tarok-c5` stays; the network of round 2 won the match of criterion 4 all the same (D348); the release checks are next |
