@@ -26,6 +26,8 @@ use crate::view::BotView;
 pub const MAX_LEGAL: usize = 12;
 /// The share of the cards that is the network's own draw (reading 1).
 pub const OWN_SHARE: f64 = 0.25;
+/// Draws per decision of these labels: the search as it was in spec 042.
+pub const LABEL_DRAWS: usize = 32;
 /// The slot of no card.
 pub const NO_SLOT: u8 = u8::MAX;
 /// The most actions of a deal in the file.
@@ -58,7 +60,7 @@ pub struct Label {
 /// `decision`. `None` outside card play, with one legal card, and where no
 /// draw could be made.
 pub fn label(decision: &OneDecision, view: &BotView<'_>) -> Option<Label> {
-    let (choice, means) = choose_card_with_means(decision, view)?;
+    let (choice, means) = choose_card_with_means(decision, view, LABEL_DRAWS)?;
     if choice.draws == 0 {
         return None;
     }

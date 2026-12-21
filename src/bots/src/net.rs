@@ -25,7 +25,7 @@ use tarok_engine::{Action, ActionSet, Phase};
 
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::choose_card;
+use crate::play_choice::{REDRAWS, choose_card_with};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -477,6 +477,9 @@ pub enum ChoiceRule {
     /// network proposes and redrawn hands decide ([`crate::play_choice`],
     /// spec 040). Not in [`ChoiceRule::ALL`].
     Search,
+    /// `Search` with this number of draws in place of the app's (D343). Not
+    /// in [`ChoiceRule::ALL`].
+    SearchWith(u16),
 }
 
 impl ChoiceRule {
@@ -497,18 +500,39 @@ impl ChoiceRule {
             ChoiceRule::DropUnder10 => "drop-under-10".into(),
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
             ChoiceRule::Search => "search".into(),
+            ChoiceRule::SearchWith(n) => format!("search-{n}"),
+        }
+    }
+
+    /// The draws per card decision of a rule that searches.
+    pub fn draws(self) -> Option<usize> {
+        match self {
+            ChoiceRule::Search => Some(REDRAWS),
+            ChoiceRule::SearchWith(n) => Some(usize::from(n)),
+            _ => None,
         }
     }
 
     /// A rule from its name. A temperature is `tempered:T` (the command
     /// line) or `tempered-T` (the files), T from 0 to 10 with at most two
-    /// decimals.
+    /// decimals. A fixed number of draws is `search:N` or `search-N`.
     pub fn from_name(name: &str) -> Option<ChoiceRule> {
         if let Some(t) = name
             .strip_prefix("tempered:")
             .or_else(|| name.strip_prefix("tempered-"))
         {
             return parse_hundredths(t).map(ChoiceRule::Tempered);
+        }
+        if let Some(n) = name
+            .strip_prefix("search:")
+            .or_else(|| name.strip_prefix("search-"))
+        {
+            // One name for one number: no sign, no zero in front.
+            return n
+                .parse()
+                .ok()
+                .filter(|&k: &u16| k > 0 && k.to_string() == n)
+                .map(ChoiceRule::SearchWith);
         }
         ChoiceRule::ALL
             .into_iter()
@@ -523,9 +547,10 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
     match rule {
         ChoiceRule::Draw => draw(logits, legal, u),
         ChoiceRule::LikelyBeforePlay if phase == Phase::Play => draw(logits, legal, u),
-        ChoiceRule::LikelyBeforePlay | ChoiceRule::LikelyEverywhere | ChoiceRule::Search => {
-            most_likely(logits, legal)
-        }
+        ChoiceRule::LikelyBeforePlay
+        | ChoiceRule::LikelyEverywhere
+        | ChoiceRule::Search
+        | ChoiceRule::SearchWith(_) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
         ChoiceRule::Tempered(_) => most_likely(logits, legal),
@@ -597,8 +622,8 @@ impl Bot for NetBot {
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
-        if self.rule == ChoiceRule::Search
-            && let Some(card) = choose_card(&decision, view)
+        if let Some(draws) = self.rule.draws()
+            && let Some(card) = choose_card_with(&decision, view, draws)
         {
             return Choice {
                 action: card.action,

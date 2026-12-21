@@ -25,8 +25,8 @@ use crate::rule_v0::trick_winner;
 use crate::search::evaluate;
 use crate::view::BotView;
 
-/// Draws per decision.
-pub const REDRAWS: usize = 32;
+/// Draws per decision in the app (D343; 32 before it).
+pub const REDRAWS: usize = 128;
 /// The weight of ln(the network's probability), in relative points.
 pub const LAMBDA: f64 = 2.0;
 /// Standard errors by which a card must beat the card of the points rule.
@@ -160,15 +160,25 @@ fn difference(a: &[f64], b: &[f64]) -> (f64, f64) {
 /// The agent's card at the decision of `view`, where the network answered
 /// `decision`. `None` outside the card play and with one legal card.
 pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
-    choose_card_with_means(decision, view).map(|(choice, _)| choice)
+    choose_card_with(decision, view, REDRAWS)
 }
 
-/// [`choose_card`] and the mean result of each card over the draws, in
+/// [`choose_card`] with `redraws` draws in place of [`REDRAWS`].
+pub fn choose_card_with(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+) -> Option<PlayChoice> {
+    choose_card_with_means(decision, view, redraws).map(|(choice, _)| choice)
+}
+
+/// [`choose_card_with`] and the mean result of each card over the draws, in
 /// relative points, in the order of [`PlayChoice::cards`]. Empty without
 /// draws. The labels of spec 042 are made from it.
 pub fn choose_card_with_means(
     decision: &OneDecision,
     view: &BotView<'_>,
+    redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
@@ -183,7 +193,7 @@ pub fn choose_card_with_means(
     });
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
-    let eval = evaluate(view, &actions, REDRAWS, view_stream(view));
+    let eval = evaluate(view, &actions, redraws, view_stream(view));
     if eval.draws() == 0 {
         let choice = PlayChoice {
             action: points.unwrap_or(network),

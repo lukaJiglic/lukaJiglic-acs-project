@@ -128,7 +128,7 @@ describe('spec 022, criterion 19, and spec 032, criterion 28: the step lines agr
       expect(line).toContain(`${thousands(step.deals)} iger`)
     }
     expect(STEPS.map((s) => stepLine(s))).toEqual([
-      '+8,5 točke na igro proti Pravilom (8,2 do 8,7), 10.000 iger · tarok-c5, 20. 12. 2026',
+      '+8,6 točke na igro proti Pravilom (8,3 do 8,9), 10.000 iger · tarok-c5, 20. 12. 2026',
       '+5,9 točke na igro proti Pravilom (5,6 do 6,1), 10.000 iger · tarok-c5, 20. 12. 2026',
       '+3,5 točke na igro proti Pravilom (3,2 do 3,8), 10.000 iger · tarok-c5, 20. 12. 2026',
     ])

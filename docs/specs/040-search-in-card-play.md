@@ -55,6 +55,8 @@ The proposed test (open point D, its own spec and its own yes): the search of th
 
 ## The fix, as measured
 
+Since 2026-12-20 the app takes 128 draws in place of 32 (D343, measured in spec 042). The numbers of this spec are from 32.
+
 In card play, with two or more legal cards:
 
 1. **The points rule.** In the spots above, and also where only the seat itself knows the sides: the highest card to a teammate, the lowest to an opponent.

@@ -216,6 +216,27 @@ function decisions(): Explanation[] {
   return (sample = out)
 }
 
+let rare: Explanation | null = null
+/**
+ * One card of the points rule (T11). With 128 draws (D343) it decides about
+ * one card in a hundred, so the 500 need not hold one.
+ */
+function pointsRuleCard(): Explanation {
+  for (let seed = 1; !rare && seed <= 200; seed++) {
+    let s = ask<TableState>({ kind: 'start', seed: String(seed), level: 'net', temperature: 0 })
+    while (!s.isOver && !rare) {
+      if (s.toAct !== 0) s = ask<TableState>({ kind: 'botStep' })
+      else {
+        const e = ask<Explanation>({ kind: 'explain' })
+        if (e.play?.decider === 'points') rare = e
+        s = ask<TableState>({ kind: 'apply', slots: e.discardChain ? e.discardChain.map((l) => 23 + l.card) : [e.choice] })
+      }
+    }
+  }
+  if (!rare) throw new Error('no card of the points rule in 200 deals')
+  return rare
+}
+
 describe('criterion 24: G13, every clause backed by its signal', () => {
   it('500 decisions, at least 30 of each phase, 100 % of the clauses pass', () => {
     const all = decisions()
@@ -224,8 +245,8 @@ describe('criterion 24: G13, every clause backed by its signal', () => {
     const ids: Record<string, number> = {}
     let clauses = 0
     const wrong: string[] = []
-    for (const e of all) {
-      count[e.phase] = (count[e.phase] ?? 0) + 1
+    for (const e of [...all, pointsRuleCard()]) {
+      if (e !== rare) count[e.phase] = (count[e.phase] ?? 0) + 1
       const p = explainPanel(e, S)
       const r = audit(e, p)
       clauses += r.clauses
@@ -306,7 +327,7 @@ const FAULTS: [string, Fault][] = [
 describe('criterion 25: the audit catches each planted fault', () => {
   it.each(FAULTS)('%s', (_, fault) => {
     let planted = 0
-    for (const e of decisions()) {
+    for (const e of [...decisions(), pointsRuleCard()]) {
       const good = explainPanel(e, S)
       const bad = fault(e, good)
       if (!bad) continue

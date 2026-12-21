@@ -14,3 +14,5 @@ eval/*/*-deals.json
 s040-*-deals.json
 # Spec 042: the matches of the steps of tarok-c5, summaries only.
 s042-*-deals.json
+# Spec 043 / D343: the match of Težko with 128 draws, summary only.
+s043-*-deals.json

@@ -10,18 +10,18 @@
       "seatings": 8,
       "seed": 40100,
       "h": {
-        "mean": 0.1690729176273104,
-        "low": 0.1639090761933827,
-        "high": 0.17423675906123806
+        "mean": 0.1720166676873807,
+        "low": 0.16685436582698088,
+        "high": 0.1771789695477805
       },
       "points_per_deal": {
-        "mean": 8.453645881365519,
-        "low": 8.195453809669136,
-        "high": 8.711837953061902
+        "mean": 8.600833384369034,
+        "low": 8.342718291349044,
+        "high": 8.858948477389026
       },
       "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
-      "source": "src/bots/results/s042-search-vs-rule-v0-40100.json",
-      "source_sha256": "055ac7db6f7c62c509526768baa8184944c24f2095cf7a215efa1466f31d87bf",
+      "source": "src/bots/results/s043-search-vs-rule-v0-40100.json",
+      "source_sha256": "4481773495abd1061a63cab96e954e11e0636992e41e210ab7986adb5d15d4c9",
       "choice": "search"
     },
     {

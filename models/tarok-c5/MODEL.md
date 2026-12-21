@@ -4,7 +4,7 @@ Written by `python -m tarok_train.export` on 2026-12-20 (spec 020, criterion 39)
 
 `tarok-c4` after it learned its cards from the search (spec 042, variant `one`). Released on 2026-12-20 and the app's agent since then (D341), in place of `tarok-c4`. Its bidding is meant to be that of `tarok-c4`: only the card play was trained. The king call was neither trained nor held, and it has drifted a little: the same king in 90.5% of the calls, no difference in value shown.
 
-**How the app plays it** (spec 040): the suit of the called king is read as pik, and at the step "Težko" the cards are chosen with 32 redraws of the hidden hands, played out by `rule-v0`.
+**How the app plays it** (spec 040): the suit of the called king is read as pik, and at the step "Težko" the cards are chosen with 128 redraws of the hidden hands, played out by `rule-v0` (D343; 32 until 2026-12-20). The numbers below are from 32 where they do not say 128.
 
 **The hypothesis of its run failed** (spec 042). The gain is real and small: most of the defence still comes from the search.
 
@@ -45,7 +45,7 @@ Written by `python -m tarok_train.export` on 2026-12-20 (spec 020, criterion 39)
 The Rust arena on engine 0.7.0, as for `tarok-c4`. Files in `src/bots/results/`; `strength.json` is written from them.
 
 - Steps of the app (spec 032, D217 to D224; spec 040), against `rule-v0`, 10,000 deals, seed 40100. Each step takes the most likely action before the first card. "Težko" searches its cards; the other two draw them at temperature T. The called suit is read as pik. The app shows T divided by the weakest step's T.
-  - Težko, T = 0 (shown 0): h +0.169 (+0.164 to +0.174), a +0.198 (+0.191 to +0.204). File `s042-search-vs-rule-v0-40100.json`.
+  - Težko, T = 0 (shown 0): h +0.172 (+0.167 to +0.177), a +0.201 (+0.195 to +0.207). With 128 draws, file `s043-search-vs-rule-v0-40100.json`. With 32 draws it was h +0.169 (+0.164 to +0.174), file `s042-search-vs-rule-v0-40100.json`.
   - Srednje, T = 1.5 (shown 0.5): h +0.117 (+0.112 to +0.122), a +0.138 (+0.132 to +0.145). File `s042-tempered-1.5-vs-rule-v0-40100.json`.
   - Lažje, T = 3 (shown 1): h +0.070 (+0.065 to +0.076), a +0.088 (+0.082 to +0.095). File `s042-tempered-3-vs-rule-v0-40100.json`.
 - "Lažje" is weaker than with `tarok-c4` (h +0.087). The cause was not looked for; a target with t = 2 is soft, so the shares of the cards may be closer together.
@@ -81,7 +81,7 @@ Measured on 2026-12-20 by `python -m tarok_train.signals` on this file (f16 weig
 Measured on 2026-12-20 by `python -m tarok_train.coach_rates` on this file (spec 026): what a move costs that the coach would stop, by playouts on the true cards. All numbers are in `coach.json`. They are of the network without the search and without reading the called suit as pik, which the app does.
 
 - Before the first card, a move the network plays under 1% of the time costs: bidding 255 points, contract choice 202, king call 15, talon 23, discard 18, announcements 331. Each interval lies above 0, so the coach keeps stopping there.
-- In card play the coach judges by the redraws (spec 040). With this network, 600 deals, seed 89001: cards that are surely worse by 6 to 9 points cost 3.2 on fresh draws (1.5 to 4.8), 9 to 13 cost 7.3 (2.1 to 12.5), 13 to 22 cost 10.3 (5.5 to 15.0), 22 and more 35.6 (25.6 to 45.5). So the limits of 13, 9 and 6 points stay. The limit of 6 passes narrowly; the rule asks for a mean above 3. Cards worse by 3 to 6 points cost 3.8 (1.7 to 5.9), so they pass the rule too. With `tarok-c4` they cost 1.9. The limit is not lowered on this one measurement.
+- In card play the coach judges by the redraws (spec 040). With this network, 600 deals, seed 89001: cards that are surely worse by 6 to 9 points cost 3.2 on fresh draws (1.5 to 4.8), 9 to 13 cost 7.3 (2.1 to 12.5), 13 to 22 cost 10.3 (5.5 to 15.0), 22 and more 35.6 (25.6 to 45.5). So the limits of 13, 9 and 6 points stay. The limit of 6 passes narrowly; the rule asks for a mean above 3. Cards worse by 3 to 6 points cost 3.8 (1.7 to 5.9), so they pass the rule too. With `tarok-c4` they cost 1.9. The limit is not lowered on this one measurement. With 128 draws (same deals and seed): 6 to 9 points cost 4.6 (2.7 to 6.6), 9 to 13 cost 6.2 (3.3 to 9.1), 13 to 22 cost 13.1 (7.6 to 18.6), 22 and more 33.3; 3 to 6 cost 3.6 (2.6 to 4.5). The limits hold, and 6 stays the lowest (D345).
 
 ## Licence
 

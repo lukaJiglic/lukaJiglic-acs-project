@@ -10,7 +10,7 @@ use std::sync::{Arc, OnceLock};
 use common::view_of;
 use tarok_bots::net::{ChoiceRule, NetBot};
 use tarok_bots::play_choice::{
-    Decider, PlayChoice, REDRAWS, SURE, choose_card, points_card, view_stream,
+    Decider, PlayChoice, REDRAWS, SURE, choose_card, choose_card_with, points_card, view_stream,
 };
 use tarok_bots::redraw::Redrawer;
 use tarok_bots::search::{draw_stream, rule_playout};
@@ -340,6 +340,52 @@ fn the_counts_and_the_losses_are_those_of_the_draws() {
         compared += 1;
     });
     assert!(compared > 20, "{compared}");
+}
+
+/// D343: the app searches with 128 draws. A fixed number has its own name,
+/// and the bot plays by that number.
+#[test]
+fn d343_the_number_of_draws() {
+    assert_eq!(REDRAWS, 128);
+    let fixed = ChoiceRule::SearchWith(32);
+    assert_eq!(fixed.name(), "search-32");
+    for name in ["search-32", "search:32"] {
+        assert_eq!(ChoiceRule::from_name(name), Some(fixed));
+    }
+    for wrong in [
+        "search-0",
+        "search-",
+        "search-032",
+        "search-+5",
+        "search-70000",
+    ] {
+        assert_eq!(ChoiceRule::from_name(wrong), None, "{wrong}");
+    }
+    assert_eq!(ChoiceRule::from_name("search"), Some(ChoiceRule::Search));
+    let (mut compared, mut differ) = (0, 0);
+    for n in 0..4 {
+        let deal = Deal::from_seed(40_600 + n);
+        let mut seats: Vec<NetBot> = Seat::ALL
+            .iter()
+            .map(|&s| NetBot::with_rule(model(), key(n, s), fixed))
+            .collect();
+        let mut game = Game::new(&deal, Seat::ALL[n as usize]);
+        while let Some(seat) = game.to_act() {
+            let view = view_of(&game);
+            let action = seats[seat.index()].act(&view).action;
+            let decision = OneDecision::whole(&model(), &view).unwrap();
+            if let Some(choice) = choose_card_with(&decision, &view, 32) {
+                assert_eq!(choice.action, action);
+                assert!(choice.draws <= 32);
+                compared += 1;
+                let more = choose_card(&decision, &view).unwrap();
+                assert!(more.draws <= 128 && more.draws >= choice.draws);
+                differ += usize::from(more.draws > 32);
+            }
+            game.apply(action).unwrap();
+        }
+    }
+    assert!(compared > 60 && differ > 60, "{compared}, {differ}");
 }
 
 /// Criterion 3 and the review of the prototype: the called king is not

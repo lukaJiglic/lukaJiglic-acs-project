@@ -153,9 +153,9 @@ const explanation = object<Explanation>({
     object<PlayView>({
       decider: oneOf<PlayView['decider']>({ network: true, points: true, search: true }),
       network: int(0, 143),
-      draws: int(0, 32),
-      better: int(0, 32),
-      worse: int(0, 32),
+      draws: int(0, 128),
+      better: int(0, 128),
+      worse: int(0, 128),
       cards: list(object<CardAgainst>({ slot: int(0, 143), loss: finite, error: finite })),
     }),
   ),
@@ -268,7 +268,7 @@ describe('spec 025, criterion 8: the review names the decision of each row', () 
       for (const x of r.decisions.silent) expect(decisions[x.decision]).toMatchObject({ seat: x.seat, chosen: 88 })
       expect(r.decisions.silent.length).toBeLessThanOrEqual(4)
     }
-  })
+  }, SLOW)
 })
 
 describe('spec 025, criterion 12: a network of encoding version 2', () => {
