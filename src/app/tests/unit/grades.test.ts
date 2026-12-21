@@ -24,7 +24,6 @@ beforeEach(() => {
   setActivePinia(createPinia())
   setSessionStore(idbStore(`grades-${++db}`))
   setSleep(async () => {})
-  localStorage.clear()
   document.body.innerHTML = ''
   seed = 12n
   vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => {

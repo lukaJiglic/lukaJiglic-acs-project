@@ -295,6 +295,23 @@ export interface Facts {
   skis: TrulaPlace
 }
 
+/** A deal of a lesson so far, from the learner's seat (spec 028). */
+export interface LessonState {
+  view: UserView
+  /** Empty when another seat is to act. */
+  legal: number[]
+  /** The index of the decision to come. */
+  decision: number
+  facts: Facts
+  isOver: boolean
+}
+
+/** The agent's word on the learner's answer, and the move the deal goes on with (D320). */
+export interface LessonAnswer {
+  judgement: Judgement
+  stored: number
+}
+
 export interface Settlement {
   radelci: Seats<number>
   penalty: Seats<number>

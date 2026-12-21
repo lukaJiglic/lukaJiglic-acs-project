@@ -9,6 +9,11 @@ export function setReducedMotion(on: boolean): void {
   reduced = on
 }
 
+/** The rule cards (spec 028) off: the bots would wait for a tap that a test does not make. */
+export function noRuleCards(): void {
+  localStorage.setItem('tarok.settings', JSON.stringify({ ruleCards: false }))
+}
+
 if (typeof window !== 'undefined') Object.defineProperty(window, 'matchMedia', {
   configurable: true,
   value: (query: string) => ({
@@ -26,5 +31,6 @@ if (typeof window !== 'undefined') Object.defineProperty(window, 'matchMedia', {
 beforeEach(() => {
   if (typeof window === 'undefined') return
   localStorage.clear()
+  noRuleCards()
   window.location.hash = ''
 })

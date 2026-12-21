@@ -7,13 +7,16 @@ import type { Page } from '@playwright/test'
 
 export const BASE = '/lukaJiglic-acs-project/'
 
-/** Settings and, for the next session, a known seed. Runs before every load. */
-export async function prepare(page: Page, opts: { seed?: string; speed?: string; confirm?: boolean } = {}) {
+/**
+ * Settings and, for the next session, a known seed. Runs before every load.
+ * The rule cards of spec 028 are off, so they stop no other test; `cards` turns them on.
+ */
+export async function prepare(page: Page, opts: { seed?: string; speed?: string; confirm?: boolean; cards?: boolean } = {}) {
   await page.addInitScript((o) => {
     if (!localStorage.getItem('tarok.settings')) {
       localStorage.setItem(
         'tarok.settings',
-        JSON.stringify({ speed: o.speed ?? 'hitro', confirmPlay: o.confirm ?? false, installHintDismissed: true, everStarted: true }),
+        JSON.stringify({ speed: o.speed ?? 'hitro', confirmPlay: o.confirm ?? false, installHintDismissed: true, everStarted: true, ruleCards: o.cards ?? false }),
       )
     }
     if (o.seed && !sessionStorage.getItem('seedUsed')) {

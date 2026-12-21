@@ -29,7 +29,6 @@ beforeEach(() => {
   setActivePinia(createPinia())
   setSessionStore(idbStore(`coach-${++db}`))
   setSleep(async () => {})
-  localStorage.clear()
   window.location.hash = ''
   document.body.innerHTML = ''
   vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => {

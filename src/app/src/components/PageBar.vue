@@ -9,7 +9,7 @@ defineProps<{ title: string }>()
 <template>
   <header class="bar on-navy">
     <div class="bar-inner">
-      <button class="back" type="button" :aria-label="t('nav.back')" @click="goBack">←</button>
+      <button class="back" type="button" :aria-label="t('nav.back')" @click="goBack()">←</button>
       <h1>{{ title }}</h1>
     </div>
   </header>

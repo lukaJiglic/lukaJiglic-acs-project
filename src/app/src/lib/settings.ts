@@ -15,15 +15,20 @@ export interface Settings {
   netTemperature: number
   /** How strict the coach is in the next coached session (spec 026). */
   strictness: Strictness
+  /** The rule cards on the table (spec 028, reading 6). Turned on again, all are shown again. */
+  ruleCards: boolean
+  /** The rule cards already shown on this device, by id. */
+  seenCards: string[]
 }
 
 export const SETTINGS_KEY = 'tarok.settings'
-const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE, strictness: DEFAULT_STRICTNESS }
+const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE, strictness: DEFAULT_STRICTNESS, ruleCards: true, seenCards: [] }
 
 /** A stored value of an older version falls back to the default. */
 function valid<K extends keyof Settings>(k: K, v: Settings[K]): Settings[K] {
   if (k === 'speed') return (SPEED_ORDER.includes(v as Speed) ? v : DEFAULTS.speed) as Settings[K]
   if (k === 'strictness') return (STRICTNESS.includes(v as Strictness) ? v : DEFAULTS.strictness) as Settings[K]
+  if (k === 'seenCards') return (Array.isArray(v) ? v : DEFAULTS.seenCards) as Settings[K]
   return typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k]
 }
 
@@ -46,5 +51,12 @@ export function useSettings(): SettingRefs {
     everStarted: field('everStarted'),
     netTemperature: field('netTemperature'),
     strictness: field('strictness'),
+    ruleCards: computed({
+      get: () => valid('ruleCards', state.value.ruleCards),
+      set: (on) => {
+        state.value = { ...state.value, ruleCards: on, seenCards: on ? [] : state.value.seenCards }
+      },
+    }),
+    seenCards: field('seenCards'),
   }
 }

@@ -12,7 +12,7 @@ import { SPEED_ORDER } from '../lib/speed'
 import { keptRecords, useGameStore } from '../stores/game'
 import { APP_VERSION, REPO_URL } from '../version'
 
-const { speed, confirmPlay } = useSettings()
+const { speed, confirmPlay, ruleCards } = useSettings()
 const game = useGameStore()
 const online = useOnline()
 const speedKey = (s: string) => `speed.${s}` as Key
@@ -85,6 +85,16 @@ const moveText = computed(() => {
           <span class="toggle-text">
             <span>{{ t('settings.confirm') }}</span>
             <small>{{ t('settings.confirmHint') }}</small>
+          </span>
+        </label>
+
+        <!-- Spec 028, reading 6. -->
+        <label class="toggle" data-test="rule-cards-switch">
+          <input v-model="ruleCards" type="checkbox" />
+          <span class="box" aria-hidden="true"></span>
+          <span class="toggle-text">
+            <span>{{ t('settings.ruleCards') }}</span>
+            <small>{{ t('settings.ruleCardsHint') }}</small>
           </span>
         </label>
       </section>

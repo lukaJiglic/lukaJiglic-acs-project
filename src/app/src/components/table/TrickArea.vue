@@ -10,7 +10,7 @@ import { prefersReducedMotion } from '../../lib/motion'
 import type { Pause } from '../../stores/game'
 import type { UserView } from '../../engine/types'
 
-const props = defineProps<{ view: UserView; pause: Pause | null; legal: number[]; canAct: boolean; marks?: number[] }>()
+const props = defineProps<{ view: UserView; pause: Pause | null; legal: number[]; canAct: boolean; marks?: number[]; hold?: boolean }>()
 const emit = defineEmits<{ packet: [slot: number]; tap: [] }>()
 
 /** The cards on the table: the paused finished trick, or the current one. */
@@ -72,9 +72,11 @@ watch(
   async (p) => {
     if (!p || prefersReducedMotion()) return
     await nextTick()
+    // Under an open rule card (spec 028), and at "počasi" until the tap, the finished trick stays where it is.
+    if (props.hold || p.tap) return
     const els = Object.values(cardEls.value).filter((e): e is HTMLElement => !!e)
     const to = AWAY[positionOf(p.trick.winner)]
-    gsap.to(els, { x: to.x * 0.8, y: to.y * 0.8, opacity: 0, duration: 0.3, ease: 'power2.in', delay: p.tap ? 0.6 : 0.45 })
+    gsap.to(els, { x: to.x * 0.8, y: to.y * 0.8, opacity: 0, duration: 0.3, ease: 'power2.in', delay: 0.45 })
   },
 )
 </script>

@@ -12,6 +12,7 @@ use wasm_bindgen::prelude::*;
 
 use crate::adviser::{Adviser, AdviserError, EntryJson, RefusalView};
 use crate::agent::{self, OUTPUT_LEN};
+use crate::lesson::LessonDeal;
 use crate::session::{LoadedModel, Session, Snapshot, Strictness};
 use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table};
 
@@ -537,6 +538,42 @@ impl WasmAdviser {
 
     pub fn snapshot(&self) -> String {
         json(&self.inner.snapshot())
+    }
+}
+
+/// A deal of a lesson, played again from the learner's seat (spec 028).
+#[wasm_bindgen(js_name = LessonDeal)]
+pub struct WasmLessonDeal {
+    inner: LessonDeal,
+}
+
+#[wasm_bindgen(js_class = LessonDeal)]
+impl WasmLessonDeal {
+    /// The deal of a game record, before its first move.
+    #[wasm_bindgen(constructor)]
+    pub fn new(record: &str) -> Result<WasmLessonDeal, JsError> {
+        Ok(WasmLessonDeal {
+            inner: LessonDeal::new(record).map_err(err)?,
+        })
+    }
+
+    /// What the learner sees and knows, as JSON.
+    pub fn state(&self) -> String {
+        json(&self.inner.state())
+    }
+
+    /// Makes the next stored move.
+    pub fn step(&mut self) -> Result<(), JsError> {
+        self.inner.step().map_err(err)
+    }
+
+    /// The agent's word on a move of the learner, and the stored move, as
+    /// JSON.
+    pub fn judge(&mut self, model: &WasmModel, slots: &[u16]) -> Result<String, JsError> {
+        self.inner
+            .judge(&model.inner, slots)
+            .map(|a| json(&a))
+            .map_err(err)
     }
 }
 

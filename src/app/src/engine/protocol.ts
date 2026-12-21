@@ -76,6 +76,16 @@ export type RequestBody =
   | { kind: 'adviserEnd' }
   /** The record of a finished deal, or null. */
   | { kind: 'adviserRecord'; deal: number }
+  // "Lekcije" (spec 028). The lesson's deal lives beside the session and the
+  // adviser and never touches them (reading 7). Each answers a `LessonState`.
+  /** Opens a deal of a lesson, before its first move. */
+  | { kind: 'lessonOpen'; record: string }
+  /** Makes the stored moves up to the decision `to`. */
+  | { kind: 'lessonStep'; to: number }
+  /** The learner's answer, as `judge`: a `LessonAnswer`. The deal does not move. */
+  | { kind: 'lessonJudge'; slots: number[] }
+  /** Forgets the deal; answers null. */
+  | { kind: 'lessonClose' }
 
 export type Request = RequestBody & { id: number }
 

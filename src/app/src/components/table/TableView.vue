@@ -13,10 +13,12 @@ import ExplainPanel from './ExplainPanel.vue'
 import HandView from './HandView.vue'
 import OpenHand from './OpenHand.vue'
 import ResultView from './ResultView.vue'
+import RuleCard from './RuleCard.vue'
 import SeatBox from './SeatBox.vue'
 import SessionTable from './SessionTable.vue'
 import TrickArea from './TrickArea.vue'
 import CardFace from '../CardFace.vue'
+import { ruleCard, rulesOf } from '../../game/rule-cards'
 import { SLOT } from '../../game/slots'
 import { signed, t, type Key } from '../../i18n'
 import { navigate } from '../../lib/router'
@@ -118,7 +120,39 @@ function closeHeldWhy() {
 
 const explainable = computed(() => game.model.state !== 'failed')
 
-const showResult = computed(() => live.value.isOver && !game.pause && live.value.result !== null)
+// Spec 028, criterion 11: a rule card in the strip's place. The bots wait
+// under it, and the trick and the result sheet too.
+const card = computed(() => (game.card ? { id: game.card, ...ruleCard(game.card, rulesOf(live.value)) } : null))
+watch(
+  () => game.card,
+  (id) => {
+    if (id) game.cardShown(id)
+  },
+  { immediate: true },
+)
+const DOUBLE_TAP_MS = 400
+let closedAt = 0
+/** The next card takes the focus itself; after the last one it goes to the strip. */
+async function closeCard() {
+  // The next card stands in the same place: a double tap must not close it unread.
+  const now = Date.now()
+  if (now - closedAt < DOUBLE_TAP_MS) return
+  closedAt = now
+  game.closeCard()
+  if (!game.card) await focusTable()
+}
+async function cardsOff() {
+  game.cardsOff()
+  await focusTable()
+}
+/** "Več": the card in the list of the session's rules. "Back" comes back to the table. */
+function moreOnCard() {
+  const id = game.card
+  game.stop()
+  navigate('sessionRules', `pravilo-${id}`)
+}
+
+const showResult = computed(() => live.value.isOver && !game.pause && !game.card && live.value.result !== null)
 
 // Spec 023: the review of the deal just finished, from its record.
 const review = ref<{ record: string; outcome: ReviewOutcome } | null>(null)
@@ -196,6 +230,12 @@ const { why, own: whyOwn, ask: explainDecision, close: closeWhy } = useWhy(() =>
 
 // A new deal or phase clears the lifted card and the tray.
 watch([() => view.value.phase, () => info.value.deal], () => ui.reset())
+watch(
+  () => info.value.deal,
+  () => {
+    ui.sessionSheetOpen = false
+  },
+)
 
 /** Closing the hint gives the focus back to "Namig". */
 async function closeHint() {
@@ -336,6 +376,7 @@ function home() {
             <TrickArea
               :view="view"
               :pause="game.pause"
+              :hold="!!game.card"
               :legal="live.legal"
               :can-act="game.canAct"
               :marks="marks"
@@ -367,6 +408,7 @@ function home() {
 
         <div class="shelf">
           <CoachBanner v-if="held" :text="bannerText" @back="takeBack" @play="playHeld" @why="showHeldWhy" />
+          <RuleCard v-else-if="card" :key="card.id" :title="card.title" :sentences="card.sentences" @close="closeCard" @more="moreOnCard" @off="cardsOff" />
           <div v-else class="strip-row">
             <p class="strip" :class="{ turn: live.toAct === 0 && !live.isOver }" data-test="strip" tabindex="-1">
               {{ strip }}<span v-if="game.agreed" class="tick" data-test="coach-tick">{{ tick }}</span>

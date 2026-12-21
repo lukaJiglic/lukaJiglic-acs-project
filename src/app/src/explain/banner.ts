@@ -17,6 +17,12 @@ function ownText(b: string, v: Verdict): string {
   return v.points === null ? t('coach.graded', { b, grade: gradeWord(v) }) : t('coach.gap', { b, n: inPoints(-v.points) })
 }
 
+/** The feedback of a lesson (spec 028, criterion 6): the agent's move, and what the rules say about the learner's. */
+export function answerText(j: Judgement, v: Verdict): string {
+  const agent = t('explain.T1', { action: doing(j.explanation) })
+  return `${agent} ${v.kind === 'same' ? t('lesson.same') : ownText(ownMove(j), v)}`
+}
+
 export function banner(j: Judgement, v: Verdict): string {
   const agent = t('explain.T1', { action: doing(j.explanation) })
   const how = playClause(j.explanation)

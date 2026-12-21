@@ -8,6 +8,7 @@ import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
 import type { DealReview, Explanation, Judgement, TableState, TrickView } from '../engine/types'
 import { DEFAULT_STRICTNESS, stops, verdict, type Strictness, type Verdict } from '../explain/judge'
+import { triggered, type RuleCardId } from '../game/rule-cards'
 import type { Key } from '../i18n'
 import type { ModelRules } from '../lib/rules'
 import { useSettings } from '../lib/settings'
@@ -184,6 +185,8 @@ export const useGameStore = defineStore('game', {
     agreed: false,
     /** Coached play: the model failed, and the deal goes on without the coach (reading 8). */
     coachOff: false,
+    /** The rule cards to show, the first first (spec 028, criterion 11). */
+    cards: [] as RuleCardId[],
     /** The agent's move times in this page, in ms: request to reply in the worker. */
     moveTimes: [] as number[],
     /** "Nadaljuj" on a session of the level "net" waits for the model (criterion 13). */
@@ -193,6 +196,8 @@ export const useGameStore = defineStore('game', {
     /** The user may act now: the user's turn, nothing pending. */
     canAct: (s) => !!s.live && !s.live.isOver && s.live.toAct === 0 && !s.busy && !s.pause && !s.held,
     ended: (s) => !!s.live?.info.ended,
+    /** The open rule card. The coach's banner comes first: the card waits. */
+    card: (s): RuleCardId | null => (s.held ? null : (s.cards[0] ?? null)),
   },
   actions: {
     connect(client: EngineClient) {
@@ -260,6 +265,7 @@ export const useGameStore = defineStore('game', {
      */
     async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string, coach?: Strictness) {
       this.stop()
+      this.cards = []
       this.level = level
       this.notice = null
       this.agreed = false
@@ -332,6 +338,7 @@ export const useGameStore = defineStore('game', {
       try {
         const st = await this.request<TableState>({ kind: 'restore', snapshot: cur.snapshot })
         this.moveTimes = []
+        this.cards = []
         this.level = st.info.level
         this.agreed = false
         // Said before the first move, not after it (spec 026, reading 8).
@@ -375,6 +382,7 @@ export const useGameStore = defineStore('game', {
     /** Makes the action; the coach has nothing more to say here. */
     async make(slots: number[]) {
       this.hint = null
+      this.dropShownCards()
       this.busy = true
       try {
         // A copy: a held action is reactive state, which a message cannot carry.
@@ -577,27 +585,70 @@ export const useGameStore = defineStore('game', {
       this.held = null
       this.agreed = false
       this.waitingModel = false
+      this.dropShownCards()
       this.clearPause()
     },
 
     setLive(st: TableState, detectTrick = true) {
       const before = this.live?.view.tricks.length ?? 0
+      const fired = triggered(this.live, st)
       this.live = st
+      this.cueCards(fired)
       if (detectTrick && st.view.tricks.length > before) {
         const speed = SPEEDS[useSettings().speed.value]
         const pause: Pause = { id: ++pauseCount, trick: st.view.tricks[st.view.tricks.length - 1], tap: speed.tapToContinue }
         this.pause = pause
         if (!pause.tap && speed.trickPauseMs !== null) {
           void sleep(speed.trickPauseMs).then(() => {
-            if (this.pause?.id === pause.id) this.clearPause()
+            // Under an open rule card the trick stays: closing the card ends the pause.
+            if (this.pause?.id === pause.id && !this.card) this.clearPause()
           })
         }
       }
     },
 
-    waitPause(): Promise<void> {
-      if (!this.pause) return Promise.resolve()
-      return new Promise((r) => pauseWaiters.push(r))
+    /** The bots wait for the trick's pause, and while a rule card is open. */
+    async waitPause(): Promise<void> {
+      while (this.pause || this.card) await new Promise<void>((r) => pauseWaiters.push(r))
+    },
+
+    /** Queues the rule cards that a step fired: once per rule and device, none when they are off. */
+    cueCards(fired: RuleCardId[]) {
+      const { ruleCards, seenCards } = useSettings()
+      if (!ruleCards.value) this.cards = []
+      else this.cards.push(...fired.filter((id) => !seenCards.value.includes(id) && !this.cards.includes(id)))
+    },
+
+    /** The table shows a card: it does not come again on this device. */
+    cardShown(id: RuleCardId) {
+      const { seenCards } = useSettings()
+      if (!seenCards.value.includes(id)) seenCards.value = [...seenCards.value, id]
+    },
+
+    /** The user acts or leaves with a card open: it counts as closed. Those that wait stay. */
+    dropShownCards() {
+      const { seenCards } = useSettings()
+      this.cards = this.cards.filter((id) => !seenCards.value.includes(id))
+    },
+
+    /** The deal is left behind: its cards and its last trick go with it. Those not seen come another time. */
+    dropCards() {
+      this.cards = []
+      this.clearPause()
+    },
+
+    /** Closes the open card. After the last one the table goes on. */
+    closeCard() {
+      if (!this.card) return
+      this.cards = this.cards.slice(1)
+      if (!this.card) this.clearPause()
+    },
+
+    /** "Ne kaži več": no rule cards until the settings turn them on. */
+    cardsOff() {
+      useSettings().ruleCards.value = false
+      this.cards = []
+      this.clearPause()
     },
 
     /** A tap on the table at "počasi", or the end of the pause. */
@@ -610,6 +661,7 @@ export const useGameStore = defineStore('game', {
 
     async nextDeal() {
       if (!this.live?.isOver || this.ended) return
+      this.dropCards()
       const st = await this.request<TableState>({ kind: 'nextDeal' })
       this.agreed = false
       this.setLive(st, false)
@@ -620,6 +672,7 @@ export const useGameStore = defineStore('game', {
     /** "Končaj sejo": settles leftover radelci at −70 (in the binding) and keeps the session. */
     async endSession() {
       this.stop()
+      this.dropCards()
       const st = await this.request<TableState>({ kind: 'end' })
       this.setLive(st, false)
       await this.save()
@@ -628,6 +681,7 @@ export const useGameStore = defineStore('game', {
     /** Leaves the finished session's final table for Home. */
     close() {
       this.stop()
+      this.cards = []
       this.live = null
     },
 

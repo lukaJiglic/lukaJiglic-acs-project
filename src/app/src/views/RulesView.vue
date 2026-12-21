@@ -3,8 +3,9 @@
      table menu). The look follows spec 035: tint panels, segments with
      the chosen value in navy. -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import { RULE_CARDS, ruleCard } from '../game/rule-cards'
 import { t } from '../i18n'
 import {
   GROUPS,
@@ -20,6 +21,7 @@ import {
   type RuleValues,
   type ToggleRow,
 } from '../lib/rules'
+import { place } from '../lib/router'
 import { useGameStore } from '../stores/game'
 import { useRulesStore } from '../stores/rules'
 
@@ -56,6 +58,17 @@ const greyed = (row: ToggleRow) => (row.kind === 't0' ? greyedBy(row.id, values.
 const disabled = (row: ToggleRow) => readOnly.value || row.kind !== 't0' || !!greyed(row)
 const chosen = (row: ToggleRow): string =>
   row.kind === 't0' ? values.value[row.id as keyof RuleValues] : playedValue(row, values.value)
+
+/** The rule cards under the rules shown here (spec 028, criterion 10). */
+const cards = computed(() => RULE_CARDS.map((id) => ({ id, ...ruleCard(id, values.value) })))
+
+// "Več" on a card and the hub's link name the place on this page.
+onMounted(() => {
+  const el = place.value === null ? null : document.getElementById(place.value)
+  place.value = null
+  el?.scrollIntoView?.({ block: 'start' })
+  el?.focus({ preventScroll: true })
+})
 
 function pick(row: ToggleRow, letter: string) {
   if (!disabled(row)) rules.set(row.id, letter)
@@ -123,8 +136,15 @@ function pick(row: ToggleRow, letter: string) {
         </div>
       </section>
 
-      <!-- D101: the rule cards come with spec 028. -->
-      <section class="cards" data-test="rule-cards" aria-hidden="true"></section>
+      <!-- D101, spec 028: the rule cards. -->
+      <section class="group" data-test="rule-cards">
+        <h2 id="pravila-na-karticah" class="place" tabindex="-1">{{ t('ruleCards.title') }}</h2>
+        <p class="hint">{{ t('ruleCards.line') }}</p>
+        <article v-for="c in cards" :id="`pravilo-${c.id}`" :key="c.id" class="row place" tabindex="-1" :aria-labelledby="`naslov-${c.id}`">
+          <h3 :id="`naslov-${c.id}`" class="row-name">{{ c.title }}</h3>
+          <p v-for="s in c.sentences" :key="s" class="row-line">{{ s }}</p>
+        </article>
+      </section>
     </main>
   </div>
 </template>
@@ -315,7 +335,14 @@ h2 {
   flex: 1 1 auto;
 }
 
-.cards:empty {
-  display: none;
+/* Where "Več" and the hub's link lead: below the page bar, and marked. */
+.place {
+  scroll-margin-top: 72px;
+}
+
+.place:focus {
+  outline: 3px solid var(--gold-dark);
+  outline-offset: 4px;
+  border-radius: var(--r-s);
 }
 </style>

@@ -2,7 +2,7 @@
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, TableState } from './types'
+import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, TableState } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -32,6 +32,16 @@ export interface EngineModule {
     new (dealer: number, radelci: Uint8Array, rules?: string): AdviserHandle
     restore(snapshot: string): AdviserHandle
   }
+  LessonDeal: new (record: string) => LessonHandle
+}
+
+/** A deal of a lesson, played again from its record (spec 028). */
+export interface LessonHandle {
+  state(): string
+  /** Makes the next stored move. */
+  step(): void
+  judge(model: ModelHandle, slots: Uint16Array): string
+  free(): void
 }
 
 /** An evening at a real table (spec 029). */
@@ -117,6 +127,7 @@ function codeOf(message: string): ErrorCode {
 export class EngineHost {
   private session: SessionHandle | null = null
   private adviser: AdviserHandle | null = null
+  private lesson: LessonHandle | null = null
   private model: { handle: ModelHandle; info: ModelInfo } | null = null
 
   constructor(private mod: EngineModule) {}
@@ -147,6 +158,8 @@ export class EngineHost {
     this.session = null
     this.adviser?.free()
     this.adviser = null
+    this.lesson?.free()
+    this.lesson = null
     this.model?.handle.free()
     this.model = null
   }
@@ -169,6 +182,15 @@ export class EngineHost {
 
   private adviserState(a: AdviserHandle): AdviserState {
     return { ...JSON.parse(a.view()), snapshot: a.snapshot() }
+  }
+
+  private openLesson(): LessonHandle {
+    if (!this.lesson) throw new HostError('no lesson is open', 'noSession')
+    return this.lesson
+  }
+
+  private lessonState(l: LessonHandle): LessonState {
+    return JSON.parse(l.state()) as LessonState
   }
 
   private net(): ModelHandle {
@@ -346,6 +368,30 @@ export class EngineHost {
         }
         case 'adviserRecord':
           return this.evening().record(req.deal) ?? null
+        case 'lessonOpen': {
+          const opened = new this.mod.LessonDeal(req.record)
+          this.lesson?.free()
+          this.lesson = opened
+          return this.lessonState(opened)
+        }
+        case 'lessonStep': {
+          const l = this.openLesson()
+          let st = this.lessonState(l)
+          while (st.decision < req.to) {
+            l.step()
+            st = this.lessonState(l)
+          }
+          return st
+        }
+        case 'lessonJudge': {
+          const slots = slotsOf(req.slots)
+          const net = this.net()
+          return JSON.parse(this.openLesson().judge(net, slots)) as LessonAnswer
+        }
+        case 'lessonClose':
+          this.lesson?.free()
+          this.lesson = null
+          return null
         default:
           throw new HostError(`unknown request ${(req as { kind: string }).kind}`, 'other')
       }

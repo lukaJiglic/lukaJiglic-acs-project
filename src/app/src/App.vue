@@ -1,9 +1,10 @@
 <!-- The shell: the routes of this slice. -->
 <script setup lang="ts">
-import { route } from './lib/router'
+import { lessonId, route } from './lib/router'
 import AdviserView from './views/AdviserView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
+import LessonView from './views/LessonView.vue'
 import PlayView from './views/PlayView.vue'
 import ReviewsView from './views/ReviewsView.vue'
 import RulesView from './views/RulesView.vue'
@@ -30,6 +31,8 @@ const sessionNet = computed(() =>
 <template>
   <HomeView v-if="route === 'home'" />
   <LearnView v-else-if="route === 'learn'" />
+  <!-- Another lesson, or the same after a return, starts anew (spec 028, criterion 8). -->
+  <LessonView v-else-if="route === 'lesson'" :id="lessonId" :key="lessonId" />
   <PlayView v-else-if="route === 'coached'" key="coached" coached />
   <ReviewsView v-else-if="route === 'reviews'" />
   <PlayView v-else-if="route === 'play'" key="play" />

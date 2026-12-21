@@ -26,6 +26,8 @@ describe('criterion 10: one file names the shipped model', () => {
     expect(names).toContain('tarok-c5')
     const named = walk(SRC)
       .filter((f) => !f.includes(join('engine', 'pkg')))
+      // A lesson names the model that chose its moves (spec 028); it loads none.
+      .filter((f) => !(f.includes(join(SRC, 'lessons')) && f.endsWith('.json')))
       .filter((f) => /\.(ts|vue|css|js|json)$/.test(f))
       .filter((f) => {
         const text = readFileSync(f, 'utf8')
