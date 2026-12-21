@@ -1,0 +1,107 @@
+Spec 043, criterion 6: bid_count MODEL SEED 20000 for each network. Weights of runs/ are outside git.
+
+## models/tarok-c5/model.safetensors
+20000 deals, base seed 4343101; columns: the declarer's taroks, 0 to 12
+Ena               15215  [0, 2, 64, 557, 2215, 4224, 4536, 2614, 855, 138, 9, 1, 0]
+SoloTri            4785  [0, 0, 0, 7, 68, 447, 1208, 1597, 1042, 355, 54, 6, 1]
+ena with at most 3 taroks: 623
+  of these: forehand after three passes 0, the only bid 294, over another bid 329
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043/weights/main.safetensors
+20000 deals, base seed 4343101; columns: the declarer's taroks, 0 to 12
+Ena               16349  [0, 2, 51, 522, 2231, 4497, 4969, 2911, 973, 177, 14, 2, 0]
+SoloTri            3651  [0, 0, 0, 1, 42, 292, 860, 1233, 877, 292, 48, 5, 1]
+ena with at most 3 taroks: 575
+  of these: forehand after three passes 0, the only bid 280, over another bid 295
+deals where forehand had to name a contract: 0
+
+## models/tarok-c5/model.safetensors
+20000 deals, base seed 4343111; columns: the declarer's taroks, 0 to 12
+Ena               15143  [0, 1, 67, 549, 2170, 4319, 4403, 2671, 822, 132, 9, 0, 0]
+SoloTri            4857  [0, 0, 0, 5, 82, 441, 1166, 1638, 1100, 372, 52, 1, 0]
+ena with at most 3 taroks: 617
+  of these: forehand after three passes 0, the only bid 276, over another bid 341
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043/weights/main.safetensors
+20000 deals, base seed 4343111; columns: the declarer's taroks, 0 to 12
+Ena               16226  [0, 1, 63, 504, 2169, 4573, 4828, 2951, 949, 174, 14, 0, 0]
+SoloTri            3774  [0, 0, 0, 1, 51, 280, 868, 1321, 894, 314, 44, 1, 0]
+ena with at most 3 taroks: 568
+  of these: forehand after three passes 0, the only bid 261, over another bid 307
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r1/weights/main.safetensors
+20000 deals, base seed 4343111; columns: the declarer's taroks, 0 to 12
+Ena               16835  [0, 2, 52, 444, 2098, 4706, 5129, 3164, 1017, 204, 19, 0, 0]
+SoloTri            3165  [0, 0, 0, 0, 28, 202, 683, 1136, 801, 275, 39, 1, 0]
+ena with at most 3 taroks: 498
+  of these: forehand after three passes 0, the only bid 229, over another bid 269
+deals where forehand had to name a contract: 0
+
+## models/tarok-c5/model.safetensors
+20000 deals, base seed 4343121; columns: the declarer's taroks, 0 to 12
+Ena               15301  [0, 2, 60, 543, 2272, 4261, 4487, 2667, 877, 121, 11, 0, 0]
+SoloTri            4699  [0, 0, 0, 2, 84, 425, 1102, 1643, 1010, 366, 59, 8, 0]
+ena with at most 3 taroks: 605
+  of these: forehand after three passes 0, the only bid 257, over another bid 348
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043/weights/main.safetensors
+20000 deals, base seed 4343121; columns: the declarer's taroks, 0 to 12
+Ena               16356  [0, 1, 52, 487, 2249, 4565, 4917, 2918, 979, 171, 17, 0, 0]
+SoloTri            3644  [0, 0, 0, 1, 56, 270, 810, 1317, 828, 303, 51, 8, 0]
+ena with at most 3 taroks: 540
+  of these: forehand after three passes 0, the only bid 232, over another bid 308
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r1/weights/main.safetensors
+20000 deals, base seed 4343121; columns: the declarer's taroks, 0 to 12
+Ena               17035  [0, 1, 39, 445, 2188, 4736, 5228, 3107, 1068, 203, 20, 0, 0]
+SoloTri            2965  [0, 0, 0, 0, 28, 180, 611, 1101, 718, 273, 46, 8, 0]
+ena with at most 3 taroks: 485
+  of these: forehand after three passes 0, the only bid 211, over another bid 274
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r2/weights/main.safetensors
+20000 deals, base seed 4343121; columns: the declarer's taroks, 0 to 12
+Dve                   1  [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+Ena               17475  [0, 0, 23, 387, 2030, 4836, 5538, 3254, 1139, 238, 27, 3, 0]
+SoloTri            2524  [0, 0, 0, 0, 16, 146, 515, 938, 631, 233, 40, 5, 0]
+ena with at most 3 taroks: 410
+  of these: forehand after three passes 0, the only bid 156, over another bid 254
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r3/weights/main.safetensors
+20000 deals, base seed 4343121; columns: the declarer's taroks, 0 to 12
+Dve                   1  [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+Ena               17663  [0, 1, 18, 341, 1942, 4904, 5683, 3330, 1165, 248, 28, 3, 0]
+SoloTri            2336  [0, 0, 0, 0, 28, 169, 516, 847, 541, 195, 35, 5, 0]
+ena with at most 3 taroks: 360
+  of these: forehand after three passes 0, the only bid 137, over another bid 223
+deals where forehand had to name a contract: 0
+
+## models/tarok-c5/model.safetensors
+20000 deals, base seed 4343131; columns: the declarer's taroks, 0 to 12
+Ena               15263  [0, 1, 57, 563, 2233, 4388, 4544, 2527, 807, 130, 13, 0, 0]
+SoloTri            4737  [0, 0, 0, 6, 87, 469, 1146, 1549, 1075, 353, 48, 4, 0]
+ena with at most 3 taroks: 621
+  of these: forehand after three passes 0, the only bid 287, over another bid 334
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r2/weights/main.safetensors
+20000 deals, base seed 4343131; columns: the declarer's taroks, 0 to 12
+Ena               17445  [0, 0, 31, 427, 2042, 4899, 5584, 3148, 1060, 226, 28, 0, 0]
+SoloTri            2555  [0, 0, 0, 1, 12, 170, 540, 886, 687, 224, 32, 3, 0]
+ena with at most 3 taroks: 458
+  of these: forehand after three passes 0, the only bid 162, over another bid 296
+deals where forehand had to name a contract: 0
+
+## src/train/runs/s043-r3/weights/main.safetensors
+20000 deals, base seed 4343131; columns: the declarer's taroks, 0 to 12
+Ena               17602  [0, 0, 22, 351, 1934, 4944, 5752, 3228, 1107, 235, 29, 0, 0]
+SoloTri            2398  [0, 0, 0, 1, 17, 197, 540, 832, 583, 196, 29, 3, 0]
+ena with at most 3 taroks: 373
+  of these: forehand after three passes 0, the only bid 122, over another bid 251
+deals where forehand had to name a contract: 0

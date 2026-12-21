@@ -151,6 +151,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 042, criterion 7: measures games; the seats are bots.
         src.join("side_table.rs"),
         src.join("bin").join("side_table.rs"),
+        // Spec 043: plays whole deals for the bid labels; the row itself
+        // comes from the seat's view (`tests/bid_labels.rs`).
+        src.join("bid_labels.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

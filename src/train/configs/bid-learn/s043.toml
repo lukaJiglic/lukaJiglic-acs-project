@@ -1,0 +1,32 @@
+# Run config: spec 043, the bids learn from whole deals. Approved with the spec (D344).
+#
+# Run it (cmd, from src\train, venv active, the module tarok_env built):
+#   python -m tarok_train.bid_learn configs\bid-learn\s043.toml --out runs\s043
+
+[run]
+model = "models/tarok-c5/model.safetensors"         # reading 5
+train_labels = "src/train/runs/s043-labels/train"    # criterion 2
+held_labels = "src/train/runs/s043-labels/held"      # criterion 2
+train_sure_deals = "src/train/runs/s042-labels/train" # natural deals of spec 042, for the sure bids only
+held_sure_deals = "src/train/runs/s042-labels/held"
+seed = 43043                                         # the folds of the cross-validation
+device = "cuda"
+
+[labels]
+# How the labels were written (src/bots/src/bin/bid_labels.rs). The run checks the seeds.
+train_base_seed = 4343001
+held_base_seed = 4343002
+train_decisions = 100_000
+held_decisions = 20_000
+train_sure_count = 20_000   # deals, about 5 sure bids each
+held_sure_count = 10_000
+
+[learn]
+min_share = 0.02          # reading 1: an option is open from this share on; the label program's value
+near_points = 2.0         # the old policy's log share counts this many points, as in the card search (spec 040)
+sure_weight = 20.0        # points per KL where nothing was tried: it stays
+ridges = [0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0]   # picked by cross-validation on the training labels
+folds = 5
+iterations = 200          # of L-BFGS
+max_not_played = 0.005    # the new choice may be an option that was not played this often
+max_sure_changed = 0.01   # sure bids whose most likely action may change

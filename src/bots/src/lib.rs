@@ -14,6 +14,7 @@
 //! A bot sees a [`BotView`] only: the public view, its own seat's private
 //! view and the legal set.
 
+pub mod bid_labels;
 pub mod labels;
 pub mod model_rules;
 pub mod net;

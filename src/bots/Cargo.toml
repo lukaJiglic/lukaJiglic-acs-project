@@ -203,3 +203,17 @@ required-features = ["arena"]
 [[bin]]
 name = "play_search"
 required-features = ["arena"]
+
+# Spec 043: what each bid is worth, from whole deals.
+[[bin]]
+name = "bid_labels"
+required-features = ["arena"]
+
+# Spec 043, criterion 6: the contracts that a network declares.
+[[bin]]
+name = "bid_count"
+required-features = ["arena"]
+
+[[test]]
+name = "bid_labels"
+required-features = ["arena"]
