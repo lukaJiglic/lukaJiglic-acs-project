@@ -560,7 +560,9 @@ describe('leaving the table and coming back while a step is under way', () => {
     const post = worker.postMessage.bind(worker)
     worker.postMessage = (req) => void (req.kind === 'apply' ? setTimeout(() => post(req), 80) : post(req))
     let first = 0
-    for (let i = 0; i < 8; i++) {
+    // The deals are random and the user bids first in about every fourth: eight deals
+    // held none in one run of ten. So it deals until there are two such deals.
+    for (let i = 0; i < 60 && first < 2; i++) {
       const started = game.start('rules')
       while (!game.live) await new Promise((r) => setTimeout(r, 0))
       if (game.live.toAct === 0) {
@@ -572,5 +574,5 @@ describe('leaving the table and coming back while a step is under way', () => {
       game.close()
     }
     expect(first).toBeGreaterThan(0)
-  }, 20_000)
+  }, 40_000)
 })
