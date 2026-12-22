@@ -223,6 +223,19 @@ required-features = ["arena"]
 name = "guess_bits"
 required-features = ["arena"]
 
+# Spec 044, criterion 7: the deals the belief network learns from.
+[[bin]]
+name = "belief_deals"
+required-features = ["arena"]
+
+[[test]]
+name = "belief_deals"
+required-features = ["arena"]
+
+[[bin]]
+name = "belief_judge"
+required-features = ["arena"]
+
 # Research note 08: what the seats' actions say about the hidden cards.
 [[example]]
 name = "inference_probe"

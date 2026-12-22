@@ -162,6 +162,13 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // seats are the agent and rule-v0. The weights (`likely_hands.rs`)
         // are scanned here.
         src.join("bin").join("guess_bits.rs"),
+        // Spec 044, criterion 7: plays whole deals and writes where the cards
+        // lay; the seats are bots.
+        src.join("belief_deals.rs"),
+        // Spec 044, criteria 10 to 13: judges the guesses by the true hands,
+        // plays no seat.
+        src.join("guess_judge.rs"),
+        src.join("bin").join("belief_judge.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

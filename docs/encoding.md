@@ -274,6 +274,33 @@ The rules treat the four suits alike. Within a suit a higher card index is a str
 - The engine writes version 1 and gives each row's order as `suit_order`, an index of the 24 orders (`encode::suits::all_orders`, index 0 the identity). The training code maps the rows with the engine's tables (`tarok_env.suit_tables()`, `tarok_train/suits.py`). A test in the engine holds the tables equal to the mapping.
 - Version 1 networks (`tarok-c1`, `tarok-c2`) play as before, bit for bit. The app reads both versions (spec 025, criterion 12); it ships `tarok-c5`, version 1 (D341).
 
+## 9b. Card rows of the belief network (spec 044, part 2)
+
+A second network guesses where every hidden card lies. It plays no card. Its form "cards" reads one row per card. The rows are made from the state (section 4) and the tokens (section 3) of the same decision and from nothing else, in the suit order the playing network reads. `src/train/tarok_train/belief_data.py` makes them. Everything is 0 or 1 except the counts of blocks E, F6 and G3.
+
+**One row per card** (54 rows, 46 numbers):
+
+| Numbers | Content | From |
+|---|---|---|
+| 1 | in the own hand | A1 |
+| 4 | played by this seat | A2 |
+| 3 | on the table as first, second, third card | A3 |
+| 5 | shown in the talon; taken; own discard; shown discard; klop talon card | A4 to A8 |
+| 3 + 3 | other seat cannot hold it; other seat certainly holds it | F2, F3 |
+| 2 | unseen; own highest of its suit | F4, F5 |
+| 12 + 4 | the trick it was played in; its place in that trick | tokens |
+| 1 | it won its trick | tokens, B9 |
+| 6 | its place among the six talon cards | tokens |
+| 2 | of the called suit; the called king | B5 |
+
+**One row per seat** (4 rows, 41 numbers): declarer, revealed partner, dealer, forehand, leader, highest bidder, passed (7); the last bid (13); cards in hand, tricks, points, radelci (4); shown voids (5) and the most taroks it can hold (1), both zero for the observer; its announcements (5) and kontras (6), from the tokens.
+
+**One row for the table** (134 numbers): blocks B1, B2, B4, B5, B7, C1, D1, D2, D3, E4, G1, G2 and the first 13 numbers of F6.
+
+What form "flat" reads and form "cards" does not: the order of the bids and of the announcements, and the level at which a seat said kontra (D2 holds the level the target has now).
+
+The answer is one row of four numbers per card, as in section 7: out of play, then the three other seats. A place that F2 or F3 rules out gets no share. Once the talon is shown, a king, a tarok (unless S14 b is on) and every unseen card of the declarer cannot be out of play.
+
 ## 10. Answers to the open points (D117)
 
 - A. Reward: the zero-sum relative score of section 8.

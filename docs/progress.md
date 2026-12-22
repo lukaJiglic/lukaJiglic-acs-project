@@ -20,7 +20,11 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** nothing known.
 
-**Next:** The table of criterion 4: 160,000 deals for the defence, 40,000 for the declarer's side. Then part 2.
+**Part 2, the same day:** The deals, the three forms, their training and the judge are built. The trial of 50 steps took 0.81 s per step for "cards", 0.18 for "flat" and 0.13 for "rows". On 1,000 trial deals (seed 4430009) the released network's output saves 0.076 bits per unseen card among four agents (0.071 to 0.081) and 0.065 with other players at the table (0.057 to 0.072).
+
+**Running:** The table of criterion 4, 160,000 deals for the defence and 40,000 for the declarer's side. The deals for the training.
+
+**Next:** The first stage on 20,000 deals, then the long runs. Their plan stands in the spec.
 
 ## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 

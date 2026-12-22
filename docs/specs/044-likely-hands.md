@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is being built. Nothing is trained yet.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and its table is being counted. Part 2 is built; its trial of 50 steps is done and no long run has started.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -143,3 +143,35 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 | the network's own shares | 0.077 (0.074 to 0.080) | 0.048 | 0.099 | 84.8% |
 
 **The table of criterion 4, fixed before it runs.** Base and network `tarok-c5`. Defence: 160,000 deals, seed 4420001. Declarer's side: 40,000 deals, seed 4420002. Lines `search` and `likely-512-0.5`. Each is counted once, when its last deal is played. The deciding line is "all", the second line minus the first; the number is the declarer's mean entry, so below 0 is better for the defence. The program was tried on 2,500 other deals (seed 4409001) for its time; that number is not used.
+
+### Part 2 (2026-12-22)
+
+**Built.** `belief_deals` plays the deals of reading 8, `belief.py` and `belief_data.py` hold the three forms and their training, `belief_judge` compares the guesses in Rust on the same draws the search makes. The rows of form "cards" are in section 9b of [encoding.md](../encoding.md).
+
+**Details that the readings left open:**
+
+- A deal is learned at all 48 card decisions, from all four seats. The guess is judged where the search uses it: at the decisions of an agent with two or more legal cards, outside klop and berač.
+- In the mixed half the number of other players is one, two or three with the same chance, and so is each of the six kinds. The older networks play their most likely action. The agents there also draw one card in four from the network.
+- One step is 64 whole deals, about 3,000 decisions. It goes through the card in parts of about 1,000, because 3,000 at once did not fit beside the desktop on 6 GB. The gradient is the same.
+- A place that is certainly impossible gets no share in any form: also "out of play" for a king or a tarok once the talon is shown, and for every unseen card of the declarer then.
+- Reading 5 says that both forms get the same facts. "cards" does not get the order of the bids and a seat's earlier bids. In 14 of 200 deals one seat bid twice.
+- The five groups of criterion 13 count single cards. The fourth group is all unseen taroks, seen by the defence.
+
+**Seeds.** Training 4430001, held back 4430002, the third set 4430003, fixture and trial 4430009.
+
+**Trial of 50 steps** (criterion 9), beside other work on the computer. With the card free "cards" took 0.60 s:
+
+| Form | Learned weights | Width | Seconds per step | Memory at the peak | 12,500 steps, calculated |
+|---|---|---|---|---|---|
+| cards | 631,684 | 128 | 0.81 | 1.7 GB | 2.8 hours |
+| flat | 644,760 (2.1% more) | 108 | 0.18 | not over 1.7 GB | 40 minutes |
+| rows | 55,512 | the released network | 0.13 | not over 1.7 GB | half an hour |
+
+**The plan of the runs, written before they start (D269).** The hypothesis and the checks are those of "Plan of the run".
+
+- First stage: 20,000 deals, 2,500 steps (eight passes), seed 44, each form once. "cards" is stopped only if it is worse than "flat" with its whole interval on all held-back deals, as shares.
+- Long runs: 200,000 deals, 12,500 steps (four passes). "cards" and "flat" with seeds 44 and 45, "rows" with seed 44.
+- The first stage runs "flat" twice: its token embeddings start at the playing network's size, or at 0.02 as those of "cards". The better one on the held-back deals is taken for the long runs, so "flat" does not lose for its start.
+- The sizes and the learning rate are the same for all forms and are not changed after a look at the held-back deals.
+
+**The separate review of part 2** found nothing that makes the comparison wrong. It checked 53,323 targets against the seat that really played the card, with no error. Worked in: the time stop counts the graphics card alone and not a busy processor; the even guess no longer allows places that are impossible, so the check at a quarter of the steps can fail; a run does not write over another one; the fixed positions name their deals.

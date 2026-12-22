@@ -1,0 +1,36 @@
+# Run config: spec 044, part 2, form "flat" (readings 4 to 7).
+#
+# The three configs differ only in [run] form and [network]; tests/test_spec044.py compares them.
+#
+# Run it (cmd, from src\train, venv active, the module tarok_env built):
+#   python -m tarok_train.belief train configs\belief\s044-flat.toml --out runs\s044-flat
+
+[run]
+form = "flat"
+model = "models/tarok-c5/model.safetensors"  # its suit order; form "rows" fits its card rows
+train = "src/train/runs/s044-deals/train"    # belief_deals mixed, base seed 4430001
+held = "src/train/runs/s044-deals/held"      # belief_deals mixed, base seed 4430002
+train_deals = 200_000
+seed = 44
+device = "cuda"
+
+[network]
+width = 108
+layers = 3
+heads = 4
+feed_forward = 432
+embedding_scale = 1.0    # as the playing network starts; the first stage also tries 0.02, the start of "cards"
+
+[learn]
+deals_per_batch = 64      # about 3,000 card decisions per step
+steps = 12500
+lr = 1e-3               # a linear start of `warmup` steps, then a cosine down to lr_end
+lr_end = 1e-5
+warmup = 200
+weight_decay = 0.01
+grad_clip = 1.0
+
+[check]
+every = 500              # steps between measures (the plan of the run in spec 044)
+deals = 1000             # held-back deals per measure
+trial_seconds_per_step = 0.18   # the trial of 50 steps, 2026-12-22; the run stops at twice this

@@ -62,10 +62,19 @@ impl Guess {
         view: &BotView<'_>,
         places: impl Fn(Card) -> [bool; PLACES],
     ) -> Guess {
+        let out = decision.outputs();
+        Guess::from_rows(&out[OUTPUT_LEN - 216..], view, places)
+    }
+
+    /// The guess of any network from its raw card rows, four per real card
+    /// (spec 044, part 2).
+    pub fn from_rows(
+        rows: &[f32],
+        view: &BotView<'_>,
+        places: impl Fn(Card) -> [bool; PLACES],
+    ) -> Guess {
         let seat = view.seat();
         let known = knowledge_views(view.public(), view.own());
-        let out = decision.outputs();
-        let rows = &out[OUTPUT_LEN - 216..];
         let mut shares = vec![[0.0; 4]; 54];
         let mut ln = vec![[0.0; 4]; 54];
         for card in known.unseen {

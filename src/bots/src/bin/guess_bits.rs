@@ -20,12 +20,14 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use rayon::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 use tarok_bots::arena::deal_of;
+use tarok_bots::guess_judge::{
+    bits, brier, drawn_shares, even_draws, even_guess, ratio, smoothed, weights,
+};
 use tarok_bots::likely_hands::Guess;
-use tarok_bots::play_choice::{choose_card, view_stream};
+use tarok_bots::play_choice::choose_card;
 use tarok_bots::redraw::Redrawer;
-use tarok_bots::search::draw_stream;
 use tarok_bots::side_table::defends;
 use tarok_bots::{Bot, BotView, Model, OneDecision, RuleBot};
 use tarok_engine::{CardSet, Game, Phase, Rules, Seat};
@@ -34,8 +36,6 @@ const USAGE: &str = "usage: guess_bits MODEL DEALS SEED THREADS TABLE POOL OUT";
 const POWERS: [f64; 4] = [0.0, 0.25, 0.5, 1.0];
 /// The powers, then the network's own shares.
 const KINDS: usize = POWERS.len() + 1;
-const SMOOTH: f64 = 0.05;
-const FLOOR: f64 = 1e-4;
 
 /// The sums of one deal and one side.
 #[derive(Clone, Copy, Default)]
@@ -57,25 +57,12 @@ struct Sums {
 fn judge(decision: &OneDecision, view: &BotView<'_>, truth: &[CardSet; 4], pool: usize) -> Sums {
     let guess = Guess::new(decision, view);
     let mut redrawer = Redrawer::from_view(view.public(), view.own());
-    let mut draws: Vec<[CardSet; 4]> = Vec::with_capacity(pool);
-    let mut tries = 0;
-    while draws.len() < pool && tries < 4 * pool as u64 {
-        if let Ok(r) = redrawer.draw(draw_stream(view_stream(view), tries)) {
-            draws.push(Seat::ALL.map(|s| r.game.private(s).hand()));
-        }
-        tries += 1;
-    }
+    let draws = even_draws(&mut redrawer, view, pool);
     let mut sums = Sums::default();
     if draws.is_empty() {
         return sums;
     }
-    let ln: Vec<f64> = draws.iter().map(|h| guess.ln_weight(h)).collect();
-    let top = ln.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let weights = POWERS.map(|a| {
-        let w: Vec<f64> = ln.iter().map(|x| (a * (x - top)).exp()).collect();
-        let total: f64 = w.iter().sum();
-        w.into_iter().map(|x| x / total).collect::<Vec<f64>>()
-    });
+    let weights = POWERS.map(|a| weights(&guess, &draws, a));
     sums.positions = 1.0;
     for (worth, w) in sums.worth.iter_mut().zip(&weights) {
         *worth = 1.0 / w.iter().map(|x| x * x).sum::<f64>();
@@ -84,30 +71,22 @@ fn judge(decision: &OneDecision, view: &BotView<'_>, truth: &[CardSet; 4], pool:
     for card in guess.unseen() {
         let is = guess.place(truth, card);
         let mut shares = [[0.0; 4]; KINDS + 1];
-        for (d, hands) in draws.iter().enumerate() {
-            let p = guess.place(hands, card);
-            for (share, w) in shares.iter_mut().zip(&weights) {
-                share[p] += w[d];
-            }
+        for (share, w) in shares.iter_mut().zip(&weights) {
+            *share = drawn_shares(&guess, &draws, w, card);
         }
         let even = shares[0];
         for share in &mut shares[1..POWERS.len()] {
-            for (x, e) in share.iter_mut().zip(even) {
-                *x = (1.0 - SMOOTH) * *x + SMOOTH * e;
-            }
+            *share = smoothed(*share, &even);
         }
         shares[KINDS - 1] = std::array::from_fn(|p| guess.share(card, p));
-        let places = shares[KINDS - 1].iter().filter(|&&x| x > 0.0).count() as f64;
-        shares[KINDS] = shares[KINDS - 1].map(|x| if x > 0.0 { 1.0 / places } else { 0.0 });
+        shares[KINDS] = even_guess(&guess, card);
         sums.cards += 1.0;
         for (kind, share) in shares.iter().enumerate() {
-            let brier = |(p, x): (usize, &f64)| (x - f64::from(u8::from(p == is))).powi(2);
-            sums.brier[kind] += share.iter().enumerate().map(brier).sum::<f64>();
+            sums.brier[kind] += brier(share, is);
             if kind == KINDS {
                 continue;
             }
-            let total: f64 = share.iter().map(|x| x.max(FLOOR)).sum();
-            sums.bits[kind] -= (share[is].max(FLOOR) / total).log2();
+            sums.bits[kind] += bits(share, is);
             if Some(card) == king {
                 let best = (0..4).max_by(|&a, &b| share[a].total_cmp(&share[b]));
                 sums.king_right[kind] += f64::from(u8::from(best == Some(is)));
@@ -116,16 +95,6 @@ fn judge(decision: &OneDecision, view: &BotView<'_>, truth: &[CardSet; 4], pool:
         sums.kings += f64::from(u8::from(Some(card) == king));
     }
     sums
-}
-
-/// The ratio of two sums over the deals, with its 95% interval by deal.
-fn ratio(rows: &[(f64, f64)]) -> Value {
-    let (a, b) = rows.iter().fold((0.0, 0.0), |s, r| (s.0 + r.0, s.1 + r.1));
-    let mean = a / b;
-    let n = rows.len() as f64;
-    let spread: f64 = rows.iter().map(|r| (r.0 - mean * r.1).powi(2)).sum();
-    let half = 1.96 * (spread * n / (n - 1.0)).sqrt() / b;
-    json!({"mean": mean, "low": mean - half, "high": mean + half})
 }
 
 fn main() -> ExitCode {
