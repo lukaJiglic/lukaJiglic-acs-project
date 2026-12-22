@@ -52,6 +52,9 @@ const two = (pi: number, q: number, other: number, qOther: number) => ({
   choice: 135,
 })
 
+/** A phase that is not card play, where an estimate per move is still shown (D365). */
+const EARLY = { phase: 'announcements' as const }
+
 describe('criterion 26: layer 1 at its thresholds', () => {
   it('T1 names the choice; T2 the only action', () => {
     expect(text({}, 'T1')).toBe('Agent bi igral: pik kralj.')
@@ -85,13 +88,13 @@ describe('criterion 26: layer 1 at its thresholds', () => {
     [-CLOSE_CALL + 0.001, 'T6'],
     [-CLOSE_CALL, 'T7'],
   ] as const)('margin %f → %s', (m, want) => {
-    expect(ids(two(0.6, m, 0.4, 0)).filter((x) => ['T5', 'T6', 'T7', 'T8'].includes(x))).toEqual([want])
+    expect(ids({ ...EARLY, ...two(0.6, m, 0.4, 0) }).filter((x) => ['T5', 'T6', 'T7', 'T8'].includes(x))).toEqual([want])
   })
 
   it('the margin names the best other action with π of 1 % or more, never a rarer one', () => {
-    expect(text({}, 'T5')).toBe('Po oceni agenta je to za 10 točk bolje od poteze »pik dama«.')
+    expect(text(EARLY, 'T5')).toBe('Po oceni agenta je to za 10 točk bolje od poteze »pik dama«.')
     // At exactly 1 % an action counts; just under it does not.
-    const at = (pi: number) => ({ actions: [act(95, pi, 20), act(134, 0.19, 0), act(135, 0.8, 5)], choice: 135 })
+    const at = (pi: number) => ({ ...EARLY, actions: [act(95, pi, 20), act(134, 0.19, 0), act(135, 0.8, 5)], choice: 135 })
     expect(text(at(0.01), 'T7')).toBe('Ocena vrednosti daje prednost potezi »tarok VI« za 15 točk, agent pa vseeno izbere svojo.')
     expect(text(at(0.0099), 'T7')).toBeNull()
     expect(ids(at(0.0099))).toContain('T6')
@@ -215,7 +218,7 @@ describe('criterion 26: the partner and the facts', () => {
 
 describe('criterion 26: layer 2', () => {
   it('B1 a row per action of 1 % or more, by π; B2 the rest without numbers', () => {
-    const p = panel()
+    const p = panel(EARLY)
     expect(p.actions.map((r) => [r.slot, r.label, r.q, r.pi, r.choice])).toEqual([
       [135, 'pik kralj', '+12', '70 %', true],
       [134, 'pik dama', '+2', '29 %', false],
@@ -250,6 +253,32 @@ describe('criterion 26: layer 2', () => {
   it('M2 with the phase’s own error', () => {
     const c = panel({ phase: 'discard', choice: 68, actions: [act(68, 1, 0)] }).notes.find((x) => x.id === 'M2')!
     expect(t(c.key, c.params)).toBe('Ocena izida se v tej fazi v povprečju zmoti za 17 točk.')
+  })
+})
+
+describe('D365 (Batch 69 B): card play shows no points per move and no difference', () => {
+  it.each([CLOSE_CALL, 0, -CLOSE_CALL])('margin %f: none of T5, T6 and T7', (m) => {
+    const got = ids(two(0.6, m, 0.4, 0))
+    expect(got.filter((x) => ['T5', 'T6', 'T7'].includes(x))).toEqual([])
+    // The certainty and the expected result of the deal stay.
+    expect(got).toContain('T9')
+  })
+
+  it('layer 2 keeps the share of each move, without its estimate', () => {
+    const p = panel()
+    expect(p.actions.map((r) => [r.pi, r.q])).toEqual([
+      ['70 %', null],
+      ['29 %', null],
+      ['1 %', null],
+    ])
+    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo agent izbere.')
+    expect(p.parts.length).toBeGreaterThan(0)
+  })
+
+  it('every other phase keeps both', () => {
+    const p = panel(EARLY)
+    expect(p.actions.every((r) => r.q !== null)).toBe(true)
+    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo agent izbere. Na koncu vrstice ocenjeni izid v točkah.')
   })
 })
 

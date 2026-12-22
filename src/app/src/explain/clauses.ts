@@ -46,7 +46,8 @@ export interface ActionRow {
   id: 'B1'
   slot: number
   label: string
-  q: string
+  /** The estimate of this move; null in card play (D365). */
+  q: string | null
   pi: string
   share: number
   choice: boolean
@@ -73,6 +74,8 @@ export interface Panel {
   layer1: Clause[]
   partner: PartnerBar[]
   actions: ActionRow[]
+  /** What the numbers of a row are. */
+  actionsNote: Key
   rare: RareRow[]
   parts: PartRow[]
   /** The sum of the parts shown; null without any. */
@@ -133,6 +136,9 @@ export function doing(e: Explanation): string {
   return t(`explain.do.${verb}` as Key, { x: label(e, slot) })
 }
 
+/** Card play shows no points per move and no difference (D365, after D318). */
+const perMove = (e: Explanation): boolean => e.phase !== 'play'
+
 /** The other actions a number may be read for: legal, π of 1 % or more. */
 const others = (e: Explanation): ExplainedAction[] => e.actions.filter((a) => a.slot !== e.choice && a.pi >= RARE)
 
@@ -183,7 +189,7 @@ function decision(e: Explanation, signals: ModelSignals): Clause[] {
     else if (choice.pi < HALF) add('T4', 'explain.T4', { pi: percent(choice.pi) }, { pi: choice.pi })
     const rest = others(e)
     if (!rest.length) add('T8', 'explain.T8', {}, {})
-    else {
+    else if (perMove(e)) {
       const best = rest.reduce((a, b) => (b.q > a.q ? b : a))
       const m = choice.q - best.q
       const params = { action: label(e, best.slot) }
@@ -288,11 +294,12 @@ export function explainPanel(e: Explanation, signals: ModelSignals): Panel {
         id: 'B1',
         slot: a.slot,
         label: label(e, a.slot),
-        q: signed(whole(a.q)),
+        q: perMove(e) ? signed(whole(a.q)) : null,
         pi: percent(a.pi),
         share: a.pi,
         choice: a.slot === e.choice,
       })),
+    actionsNote: perMove(e) ? 'explain.actionsNote' : 'explain.actionsNotePlay',
     rare: byPolicy
       .filter((a) => a.pi < RARE)
       .map((a) => ({ id: 'B2', slot: a.slot, label: label(e, a.slot), untrained: !a.choosable, choice: a.slot === e.choice })),

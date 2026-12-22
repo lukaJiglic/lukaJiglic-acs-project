@@ -538,6 +538,7 @@ export const sl = {
   'explain.place.out': 'še zunaj',
   'explain.actions': 'Možne poteze',
   'explain.actionsNote': 'V odstotkih, kako pogosto jo agent izbere. Na koncu vrstice ocenjeni izid v točkah.',
+  'explain.actionsNotePlay': 'V odstotkih, kako pogosto jo agent izbere.',
   'explain.rare': 'Redke poteze',
   'explain.rareNote': 'ocena ni zanesljiva',
   'explain.untrained': 'agent ni učen s tem pravilom',

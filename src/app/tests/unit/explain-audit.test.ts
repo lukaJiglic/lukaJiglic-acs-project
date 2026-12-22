@@ -86,9 +86,11 @@ function wanted(e: Explanation): Said[] {
     else {
       const m = mine.q - read[0].q
       const action = name(e, read[0].slot)
-      if (m >= 6) say('T5', 'explain.T5', { m: by(m), action })
-      if (Math.abs(m) < 6) say('T6', 'explain.T6', { action })
-      if (m <= -6) say('T7', 'explain.T7', { m: by(-m), action })
+      // D365: card play states no difference.
+      const early = e.phase !== 'play'
+      if (early && m >= 6) say('T5', 'explain.T5', { m: by(m), action })
+      if (early && Math.abs(m) < 6) say('T6', 'explain.T6', { action })
+      if (early && m <= -6) say('T7', 'explain.T7', { m: by(-m), action })
     }
   }
   if (mine.pi >= 0.01 || e.actions.length === 1) say('T9', 'explain.T9', { q: result(mine.q), mae: round(S.qError[e.phase]) })
@@ -146,7 +148,7 @@ function audit(e: Explanation, p: Panel): { wrong: string[]; clauses: number } {
   same(
     'B1',
     p.actions.map((r) => [r.slot, r.label, r.q, r.pi, r.share, r.choice]),
-    seen.filter((a) => a.pi >= 0.01).map((a) => [a.slot, name(e, a.slot), sign(round(a.q)), pct(a.pi), a.pi, a.slot === e.choice]),
+    seen.filter((a) => a.pi >= 0.01).map((a) => [a.slot, name(e, a.slot), e.phase === 'play' ? null : sign(round(a.q)), pct(a.pi), a.pi, a.slot === e.choice]),
   )
   same(
     'B2',
@@ -322,6 +324,10 @@ const FAULTS: [string, Fault][] = [
     (_, p) => swap(p, 'T10', (c) => ({ params: { ...c.params, worse: 0, better: Number(c.params.better) + 1 } })),
   ],
   ['(j) the points rule turned round', (_, p) => swap(p, 'T11', (c) => ({ key: c.key === 'explain.T11.mate' ? 'explain.T11.opponent' : 'explain.T11.mate' }))],
+  [
+    '(k) an estimate per move in card play (D365)',
+    (e, p) => (e.phase === 'play' && p.actions.length ? { ...p, actions: p.actions.map((r) => ({ ...r, q: sign(round(e.actions.find((a) => a.slot === r.slot)!.q)) })) } : null),
+  ],
 ]
 
 describe('criterion 25: the audit catches each planted fault', () => {

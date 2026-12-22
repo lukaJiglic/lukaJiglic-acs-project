@@ -92,19 +92,19 @@ watch(
 
       <div v-if="more" class="layer2" data-test="layer2">
         <h3>{{ t('explain.actions') }}</h3>
-        <p class="quiet">{{ t('explain.actionsNote') }}</p>
+        <p class="quiet">{{ t(panel.actionsNote) }}</p>
         <div
           v-for="a in panel.actions"
           :key="a.slot"
           class="bar-row action"
-          :class="{ choice: a.choice }"
+          :class="{ choice: a.choice, bare: a.q === null }"
           data-test="action-row"
           :data-slot="a.slot"
         >
           <span class="name">{{ a.label }}<span v-if="a.choice" class="tag" data-test="choice-tag">{{ t('explain.mark') }}</span><span v-if="isOwn(a.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span></span>
           <span class="track"><span class="fill" :style="width(a.share)"></span></span>
           <span class="num" data-test="row-pi">{{ a.pi }}</span>
-          <span class="num q" data-test="row-q">{{ a.q }}</span>
+          <span v-if="a.q !== null" class="num q" data-test="row-q">{{ a.q }}</span>
         </div>
         <template v-if="panel.rare.length">
           <h4>{{ t('explain.rare') }}</h4>
@@ -248,6 +248,11 @@ h4 {
   grid-template-columns: minmax(0, 5fr) minmax(40px, 4fr) 48px 40px;
   padding: 4px 0;
   border-bottom: 1px solid var(--line);
+}
+
+/* Card play: a row has no estimate (D365). */
+.bar-row.action.bare {
+  grid-template-columns: minmax(0, 5fr) minmax(40px, 4fr) 48px;
 }
 
 .track {
