@@ -30,6 +30,26 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Next:** The user's answer to Batch 79. If (a): the release into `models/tarok-c6` and the app switch.
 
+## 2026-12-22 — specs 027 and 030, the goals table, the demo script (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
+
+**Done:** Batch 80 and Batch 69 B answered (D360 to D365); Claude goes on with the work outside the agents (D366 to D370). Built: no points per move in card play in "Zakaj?" (D365); the levels screen and `?seme=N` (spec 030, criteria 1 to 4); the cards a choice depends on and the counterfactual in the panel (spec 027); `docs/goals.md` and its check (criterion 6); `docs/demo.md` with seeds 98 and 48 (criterion 5). Report sections drafted: introduction, goals, stack, method, results, limitations, AI-use.
+
+**Measurements:** On the PC at 100% load from other work, after the fixes of the review pass. Unit tests: 623 passed, 2 skipped, 1 timing test failed (coach p95 630 ms against 500 ms) and passed alone. Browser tests, chromium and webkit: 134 passed, 2 skipped. `tools/tests`: 132, one failed (the report build test hung its fault on a `TODO` that the written section no longer has); fixed, the 5 tests of the file pass. Spec 027: 83 counterfactuals on 200 decisions, each confirmed on a new seat; audit 500 decisions, 1,975 clauses, 0 wrong. Time of the numbers in WASM (42 decisions): p95 1.4 s, 3.8 s with the counterfactual, worst 15 s; criterion 9 is not met. CI on `14cc4a7`: app, engine, bots and forward green; the app job took 27 minutes (22 before).
+
+**Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge. G14 is not measured yet: the PC was busy. G2, G5 and G19 are recorded as not met (D369).
+
+**Next:** The main session merges the branch into `main` and publishes (D372; criterion 9 stays as built until measured, D371). Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, and after the final agent the numbers of the report.
+
+## 2026-12-22 — the work outside training: two spec drafts, counted nouns, documents (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
+
+**Done:** Specs 027 and 030 drafted, not approved (Batch 80). One list of the open phone checks: `docs/manual-tests/phone-checks.md`. README, `docs/architecture.md` and stale lines of the planning README updated. App fix: a counted noun now follows the Slovenian number (tricks taken, cards left, discard, number of moves in Nastavitve). Before, the app could write "1 štihov". `check:style` now reads `tn()` as a text call.
+
+**Measurements:** On the PC while another session's matches used about 10 of 12 threads. Unit tests: 566 passed, 2 skipped, 1 timed out; that file passed alone (9 of 9). Browser tests (chromium and webkit): 121 passed, 2 skipped, 5 webkit tests hit their time limit. Four of the five passed on a rerun. The fifth (spec 023, review) passed alone in 44 s with a limit of 240 s instead of 60 s. Lint, types and `check:style` passed.
+
+**Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge (new model tag in the AI log). This session ran on Sonnet 5.6; D152 names Opus 5.5.
+
+**Next:** The user decides Batch 80 and Batch 69 B and corrects the lesson texts. Then specs 030 and 027.
+
 ## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
 
 **Done:** The lessons Pagat ultimo, Klicana barva and Klop, with drafted texts (D349). All six lessons are in the app. The tool now lets the agent itself play out the draws of the pagat topic.

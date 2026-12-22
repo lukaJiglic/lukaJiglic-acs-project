@@ -9,7 +9,10 @@ import type { Level } from '../stores/table'
 export type Status = 'open' | 'finished' | 'closed'
 
 export interface StoredSession {
-  /** The session seed, a decimal string. */
+  /**
+   * The session seed, a decimal string. A seed from the address (spec 030)
+   * can be played again, so such a session adds the time it started.
+   */
   id: string
   status: Status
   engineVersion: string

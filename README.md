@@ -8,7 +8,9 @@ A trained agent that plays four-player Slovenian tarok, and a phone-first web ap
 
 Explanations come from the model's own signals (values, beliefs about hidden cards, attributions, counterfactuals). No language model writes them.
 
-**State on 2026-11-10: planning is finished and building has started. No product code exists yet.** The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
+The app is live at <https://lukajiglic.github.io/lukaJiglic-acs-project/>. It works on a phone and, once stored, offline. The interface is in Slovenian.
+
+**State on 2026-12-21.** Built: the rule engine, the training pipeline, the trained agent `tarok-c5`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards. Still to build: the levels screen, the scripted demo and the counterfactual ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md), both drafts). The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
 
 ## Goals
 
@@ -66,7 +68,8 @@ As used, not as advertised. One row per tool and model. The full log is [docs/pl
 | Claude Code parallel sessions | `claude-fable-5-2` | 2026-11-10 to 2026-11-25 | Execution of specs in the `engine-core` and `train-env` sessions (D109), from spec 002 on |
 | Claude Code parallel sessions | `claude-opus-5-5` | from 2026-11-25 (D152) | Spec work in the `engine-core` and `train-env` sessions; the drafts of specs 011, 019, 020, 021 |
 | Figma connector (Figma MCP server) | none; the agent wrote Plugin API scripts | 2026-11-10 | Drew the wireframe frames |
-| GitHub Actions | none | from 2026-11-10 | CI: repository checks, later tests and builds |
+| Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, drafts of specs 027 and 030 |
+| GitHub Actions | none | from 2026-11-10 | CI: repository checks, tests, builds and the Pages deploy |
 
 Every commit since `0d5045d` (2026-11-10) names the tool and model that produced it in a `Produced-by:` trailer. The eight planning commits before it do not; they are covered by the AI log.
 
@@ -98,28 +101,58 @@ npm run wasm
 
 ## Run
 
-Not yet available. Planned commands (Windows cmd):
+The app, from `src\app`:
+
+```bat
+npm run dev
+```
+
+It opens at `http://localhost:5173/lukaJiglic-acs-project/`.
+
+Tests, from the repository root:
 
 ```bat
 cargo test --manifest-path src\engine\Cargo.toml
+cargo test --manifest-path src\bots\Cargo.toml
+cargo test --manifest-path src\app\engine-wasm\Cargo.toml
+```
+
+The app's tests, from `src\app`:
+
+```bat
+npm test
+npm run e2e:build
+npm run e2e
+```
+
+The training tests need the venv and the built module `tarok_env` ([src/train/README.md](src/train/README.md)):
+
+```bat
 .venv\Scripts\activate
-python -m tarok_train.envcheck
+cd src\train
+python -m pytest -m "not slow and not machine"
 ```
 
 ## Demo
 
-Not yet available. Planned: open the GitHub Pages address of this repository on a phone, install the app, and follow the script in `docs/demo.md` on a seeded deal.
+1. Open <https://lukajiglic.github.io/lukaJiglic-acs-project/> on a phone and install it to the home screen.
+2. "Igra": a deal against the agent. "Namig" shows what the agent would do and why.
+3. "Učenje": coached play, lessons and rule cards.
+4. "Svetovalec": enter a real deal card by card.
+
+A scripted 10-minute demo on a fixed deal is planned in [spec 030](docs/specs/030-levels-demo-goals.md). It is not built yet.
 
 ## Repository layout
 
 | Path | Content |
 |------|---------|
-| `src/engine` | Rust crate `tarok-engine`: rules, scoring, seeding, records, encoding |
+| `src/engine` | Rust crate `tarok-engine`: rules, scoring, seeding, records, encoding, the network's forward pass |
+| `src/bots` | Rust crate: bots, search in card play, arena, lesson and evaluation tools |
 | `src/train` | Python training code: learner, configs, evaluation, export |
 | `src/app` | Vue 3 app (PWA) |
 | `src/assets/cards` | Script-generated SVG cards |
 | `models` | Released weight files with a `MODEL.md` each |
-| `docs` | Planning, specs, progress, architecture, wireframe |
+| `docs` | Planning, specs, progress, architecture, lesson texts, manual tests, design images, wireframe |
 | `report` | Report source (ERK template) |
 | `tools` | Small check scripts |
 

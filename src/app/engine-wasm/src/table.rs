@@ -13,6 +13,7 @@ use crate::explain::{Explanation, USER_LEVEL, explain_game, warm_game};
 use crate::judge::{Judgement, judge_game};
 use crate::seeds::deal_seed;
 use crate::view::UserView;
+use crate::why::{Why, why_game};
 
 /// The default temperature of the level "net" in card play, in hundredths:
 /// the strongest step, T = 0 (spec 032, D219).
@@ -467,6 +468,20 @@ impl Table {
     pub fn judge(&mut self, model: &Arc<Model>, slots: &[u16]) -> Result<Judgement, TableError> {
         self.with_seat(model, |agent, game, k| {
             judge_game(model, agent, game, k, Some(USER_LEVEL), slots)
+        })
+    }
+
+    /// What the user's choice depends on, and the counterfactual for
+    /// `wanted` (spec 027). Refused as `explain` is, and for an illegal
+    /// action.
+    pub fn why(
+        &mut self,
+        model: &Arc<Model>,
+        choice: u16,
+        wanted: Option<u16>,
+    ) -> Result<Why, TableError> {
+        self.with_seat(model, |agent, game, k| {
+            why_game(model, agent, game, k, choice, wanted)
         })
     }
 

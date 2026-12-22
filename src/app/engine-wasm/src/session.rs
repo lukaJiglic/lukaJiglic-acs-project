@@ -15,6 +15,7 @@ use crate::explain::Explanation;
 use crate::judge::Judgement;
 use crate::seeds::first_dealer;
 use crate::table::{BotMove, Level, Net, Table, TableError, USER};
+use crate::why::Why;
 
 /// −70 for each radelc left at the end of a session (D88).
 pub const RADELC_LEFT: i32 = -70;
@@ -492,6 +493,23 @@ impl Session {
             return Err(SessionError::Ended);
         }
         self.table.judge(model, slots).map_err(SessionError::Table)
+    }
+
+    /// What the choice depends on, and the counterfactual (spec 027): the
+    /// second and third layer of a hint or of a stop. Refused as `explain`
+    /// is. Nothing is counted and the snapshot stays the same.
+    pub fn why(
+        &mut self,
+        model: &Arc<Model>,
+        choice: u16,
+        wanted: Option<u16>,
+    ) -> Result<Why, SessionError> {
+        if self.ended.is_some() {
+            return Err(SessionError::Ended);
+        }
+        self.table
+            .why(model, choice, wanted)
+            .map_err(SessionError::Table)
     }
 
     /// The decisions of the current deal at which a hint was asked.

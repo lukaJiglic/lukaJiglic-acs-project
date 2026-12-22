@@ -144,6 +144,8 @@ function tapOwn(card: number) {
 }
 
 // The comparison (criterion 7).
+/** The numbers of spec 027 at the asked decision. */
+const numbers = (choice: number, wanted?: number) => adviser.why(choice, wanted)
 const agentSlots = computed(() => {
   const j = asked.value?.judgement
   return j ? (j.ownSet?.map(SLOT.discard) ?? [j.explanation.choice]) : []
@@ -219,6 +221,7 @@ function home() {
         {{ question }}<span v-if="adviser.agreed" class="tick" data-test="tick">{{ tick }}</span>
       </p>
       <p v-if="adviser.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
+      <p v-if="game.computing && !asked?.why" class="line" data-test="why-busy" role="status">{{ t('explain.computing') }}</p>
       <p v-if="adviser.noAdvice || game.model.state === 'failed'" class="line" data-test="no-advice">{{ t('adviser.noAdvice') }}</p>
       <p v-else-if="adviser.ownTurn && game.model.state === 'loading'" class="line" data-test="model-wait">{{ t('model.loading') }}</p>
 
@@ -329,7 +332,7 @@ function home() {
       <button type="button" class="menu-item" data-test="menu-leave" @click="navigate('home')">{{ t('table.menu.leave') }}</button>
     </div>
 
-    <ExplainPanel v-if="asked?.why" mode="review" status="ready" :explanation="explanation" :signals="game.signals" :own="asked.slots" @close="closeWhy" />
+    <ExplainPanel v-if="asked?.why" mode="review" status="ready" :explanation="explanation" :signals="game.signals" :own="asked.slots" :why="numbers" @close="closeWhy" />
 
     <DealSheet v-if="over || live.ended || sheet" :closable="!over && !live.ended" @close="sheet = false" @end="confirm = 'end'" @home="home" />
 

@@ -324,10 +324,24 @@ describe('criterion 13: the rows show their own values', () => {
     const w = mount(ExplainPanel, { props: { mode: 'review', status: 'ready', explanation: e, signals: SHIPPED_SIGNALS } })
     const texts = (sel: string) => w.findAll(`[data-test=${sel}]`).map((x) => x.text())
     expect(texts('row-pi')).toEqual(p.actions.map((a) => a.pi))
-    expect(texts('row-q')).toEqual(p.actions.map((a) => a.q))
+    // Card play: no estimate per move (D365).
+    expect(texts('row-q')).toEqual([])
+    expect(w.get('[data-test=layer2]').text()).not.toContain('v točkah')
     expect(texts('part')).toEqual(p.parts.map((r) => r.value))
     expect(w.findAll('[data-test=action-row]').map((r) => Number(r.attributes('data-slot')))).toEqual(p.actions.map((a) => a.slot))
     expect(texts('clause').sort()).toEqual([...p.layer1, ...p.notes].map((c) => t(c.key, c.params)).sort())
+    w.unmount()
+  })
+})
+
+describe('D365: before the first card each row keeps its estimate', () => {
+  it('a bidding decision in the review', () => {
+    stateIn('bidding')
+    const e = ask<Explanation>({ kind: 'explain' })
+    const p = explainPanel(e, SHIPPED_SIGNALS)
+    const w = mount(ExplainPanel, { props: { mode: 'review', status: 'ready', explanation: e, signals: SHIPPED_SIGNALS } })
+    expect(w.findAll('[data-test=row-q]').map((x) => x.text())).toEqual(p.actions.map((a) => a.q))
+    expect(w.findAll('[data-test=row-q]').length).toBeGreaterThan(0)
     w.unmount()
   })
 })

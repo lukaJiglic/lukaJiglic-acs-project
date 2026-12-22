@@ -40,6 +40,7 @@ pub mod session;
 pub mod table;
 pub mod view;
 pub mod wasm;
+pub mod why;
 
 pub use adviser::{Adviser, AdviserError, AdviserView, EntryJson, RefusalView, TurnView};
 pub use explain::{Explanation, explain_game, explain_record};
@@ -52,3 +53,4 @@ pub use session::{
 };
 pub use table::{BotMove, DealResult, Level, Table, TableError, USER, result_of};
 pub use view::UserView;
+pub use why::{Why, why_game, why_record};

@@ -2,6 +2,8 @@
 
 Status: **approved** (2026-12-12, D284). All open points as recommended. **Built** on 2026-12-15 (Results). Batch 65 C and D are answered as built (D305). Open: the user's check on the phone (criterion 21). Any check run is asked separately (D208).
 
+Amended on 2026-12-22 (D365): in card play the panel shows no points per move (column of layer 2) and none of T5, T6 and T7. The certainty, T9, the parts and the measured errors stay.
+
 Tool and model: Claude Code, side session of the main session, claude-opus-5-5 (D152).
 
 ## Goal
@@ -84,9 +86,9 @@ Each template has an id, a signal, a condition and a text. Conditions compare un
 | T3 | 1 | π of the choice | π ≥ 0.90 | "Agent je tu odločen: {π} %." |
 | T4 | 1 | π of the choice | π < 0.50 | "Agent ni odločen: tej potezi da le {π} %." |
 | — | 1 | π of the choice | 0.50 ≤ π < 0.90 | No sentence. |
-| T5 | 1 | margin m = Q(choice) − max Q of the other actions | other actions exist; m ≥ c | "Po oceni agenta je to za {m} točk bolje od {dejanje2}." |
-| T6 | 1 | margin m | other actions exist; −c < m < c | "Tesna odločitev: {dejanje2} je po oceni skoraj enako dobro." |
-| T7 | 1 | margin m | other actions exist; m ≤ −c | "Ocena vrednosti daje prednost {dejanje2} za {−m} točk, agent pa vseeno izbere to." |
+| T5 | 1 | margin m = Q(choice) − max Q of the other actions | other actions exist; m ≥ c; not card play (D365) | "Po oceni agenta je to za {m} točk bolje od {dejanje2}." |
+| T6 | 1 | margin m | other actions exist; −c < m < c; not card play (D365) | "Tesna odločitev: {dejanje2} je po oceni skoraj enako dobro." |
+| T7 | 1 | margin m | other actions exist; m ≤ −c; not card play (D365) | "Ocena vrednosti daje prednost {dejanje2} za {−m} točk, agent pa vseeno izbere to." |
 | T8 | 1 | π of the other legal actions | more than one legal action; no other action | "Drugih možnosti agent skoraj nikoli ne izbere." |
 | T9 | 1 | Q(choice); MAE of the phase from the signals file | with T1 or T2 | "Pričakovani izid: {q} točk (običajna napaka ±{mae})." |
 | P1 | 1 | partner head over the possible seats | the user's teammate is not known from the view; two or more seats possible | A bar per possible seat. If the top share ≥ 0.50: "Partner je najverjetneje {igralec}." (declarer) or "Soigralec je najverjetneje {igralec}." (opponent). Else: "Agent še ne ve, kdo je {partner/soigralec}." |
@@ -94,7 +96,7 @@ Each template has an id, a signal, a condition and a text. Conditions compare un
 | F1 | 1 | the view (fact) | the user's teammate is known | "Partner: {igralec}." or "Igralec igra sam." The called partner sees "Ti si partner." |
 | F2 | 1 | the view (fact) | once the contract is fixed | "Tarokov zunaj: {n}." |
 | F3 | 1 | the view (fact) | once the contract is fixed | "Pagat / mond / škis: {v tvoji roki / odigran / založen / v talonu / še zunaj}." |
-| B1 | 2 | Q and π of every legal action with π ≥ 1% | always | A bar per action: its Q and its π. The choice is marked by a word, not by colour only. |
+| B1 | 2 | Q and π of every legal action with π ≥ 1% | always | A bar per action: its Q and its π; in card play its π only (D365). The choice is marked by a word, not by colour only. |
 | B2 | 2 | π < 1% | an action under 1% | Listed last under "Redke poteze", flagged "ocena ni zanesljiva" (open point C). |
 | B3 | 2 | value parts 0 to 8 | parts with |v| ≥ 1 point | "Kako agent oceni končni izid te igre, po delih:" a row per part, then the sum of the rows shown. |
 | M1 | 2 | the signals file, G8 for the user's role | with P1, where G8 measured that role | "Agent ugane {partnerja/soigralca} v {acc} % primerov (merjeno na {n} igrah)." |
@@ -145,7 +147,7 @@ The thresholds 0.90, 0.50, 1% and c are Claude's. 1% follows spec 024 and D201. 
 ### The template audit (G13)
 
 24. An audit test samples 500 decisions from seeded self-play of the shipped model, at least 30 per phase where the phase has that many. It renders layers 1 and 2 with the app's template code. A checker written apart in the test recomputes each clause from the raw explain JSON: its condition, its numbers and its i18n key. G13 is met if 100% of clauses pass. The count goes into the Results.
-25. Planted faults, each caught by a named test: (a) T5's condition inverted; (b) T9 reads another action's Q; (c) P1 shown when the teammate is known; (d) an action with π under 1% shown with a number in B1; (e) T5's margin taken over an action with π under 1%; (f) a value part rendered under the chosen action's label; (g) the partner bars not renormalised over the possible seats; (h) part 9 shown.
+25. Planted faults, each caught by a named test: (a) T5's condition inverted; (b) T9 reads another action's Q; (c) P1 shown when the teammate is known; (d) an action with π under 1% shown with a number in B1; (e) T5's margin taken over an action with π under 1%; (f) a value part rendered under the chosen action's label; (g) the partner bars not renormalised over the possible seats; (h) part 9 shown. Later faults: (i), (j) of spec 040, and (k) a Q shown in card play (D365).
 26. Unit tests on hand-made explain JSON, written before the code: each template on both sides of each threshold; the forced decision; klop; berač; solo; an opponent in a two-against-two game; the declarer who holds the called king; the called partner.
 
 ### Browser tests
@@ -276,7 +278,7 @@ Built 2026-12-15 on the same branch, after merging spec 037's app part.
 | 21 | `tests/unit/explain-audit.test.ts`, "criterion 21" | met on this PC. Times 4, p95: 18 ms with a hint at every decision, 19 ms for one hint alone with two cards left. Without the warm step below that one took 892 ms. The warm step itself takes 128 ms. **The check on the user's phone is open** |
 | 22, 23 | the panel tests; the browser test "Zakaj?"; the raise to barvni valat has its own row and opens | met. A second reading by the reviewer: 7,343 buttons over 238 deals each opened the decision their row names |
 | 24 | `explain-audit.test.ts` | **G13 met**: 500 decisions, 10,450 clauses, 0 without their signal. Bidding 90, contract choice 30, king call 30, talon pick 30, discard 90, announcements 90, card play 140. Every template came up |
-| 25 | the same file, eight named tests | met, all eight caught |
+| 25 | the same file, eight named tests (eleven since D365) | met, all eight caught |
 | 27 | `tests/e2e/explain.spec.ts`, four tests in Chromium and WebKit | met |
 | 28 | the whole browser suite, 57 min: 106 passed, 2 skipped. The bots' suite and clippy pass. `pytest` in CI's selection: 600 passed, 3 failed. The three name every config and did not know spec 037's new one; fixed (`e78c7e4`). The tests marked `slow` and `machine` were not run again. The browser suite ran before the two download fixes below; on 15 Dec the whole suite ran again: 108 passed, 2 skipped, here on the build before the last small fix (`c224855`) and in CI with it. Unit suite, type check, lint, style and the repo checks pass. CI on `main` (`deed01d`): all seven workflows green | met |
 

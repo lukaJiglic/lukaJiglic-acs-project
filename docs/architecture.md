@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **planned, not built** (2026-11-10). This file follows the code: each spec that builds a part updates its section and changes "planned" to "built". Decisions: D51–D64, D106–D111.
+Status: **built**, as of 2026-12-22: every part this file describes exists. This file follows the code: each spec that builds a part updates its section. Decisions: D51–D64, D106–D111.
 
 ## Parts
 
@@ -50,7 +50,7 @@ A Rust crate, `tarok-bots` in `src/bots`, with its own workspace. It reads the e
 
 The LaTeX source of the course report, on the course's ERK template. Nine section files; each names the course requirements it covers in a `% covers:` line. `tools/report_data.py` writes `report/generated/` from the AI log, the decisions, the spec status lines, the commit trailers and the README goals. `tools/check_report.py` checks coverage, order, limits and that the generated files are current (`--skeleton` in CI; `--final` before the hand-in). `tools/build_report.py` runs `pdflatex` twice; the `report` workflow builds the PDF in CI and keeps it as an artifact. The PDF is not committed (D175).
 
-## Training (`src/train`) — planned
+## Training (`src/train`) — built (specs 007, 008, 012; later runs: 014 to 018, 034, 036, 038, 039, 042, 043)
 
 A Python package. The Rust engine steps many games at once through a PyO3 module; the network runs in PyTorch on the GPU in batches (D111). PPO with a full-information critic (D14). A transformer over play and bid tokens with a state token (D18, D30), and an MLP control. Native Windows, pinned CUDA wheel (D55).
 
@@ -114,7 +114,15 @@ The learner enters a deal played with real cards. `src/bots` finds a stand-in de
 - The names the learner gives the seats replace "Levi", "Zgornji" and "Desni" while the page is open (`seatNames` in `i18n`). They stay on the device.
 - The explanation, the grades and the review are those of play. `explainRecord` gets no bot level for an entered deal.
 
-In card play the coach, the grades and the adviser give a word and no number (D318).
+In card play the coach, the grades and the adviser give a word and no number (D318), and the panel "Zakaj?" no points per move (D365).
+
+### What the choice depends on — built (spec 027)
+
+`src/bots/src/attribution.rs` removes one card of the hand at a time from what the seat saw and asks the network again (occlusion). The same asker swaps one card for a card the seat does not hold and repeats the whole choice, search included; a swap is shown only if the choice then equals the learner's move. `engine-wasm/src/why.rs` answers both for a live decision, an adviser entry and a finished record; the worker's requests are `why`, `whyRecord` and `adviserWhy`. The panel asks only when it shows them and writes "računam" meanwhile (`whyClauses` in `explain/clauses.ts`; clauses A0 to A2, K1 to K3, C1). The check against random weights and random order (G11) is `src/bots/src/bin/attribution.rs`; its run is `docs/eval/attribution-tarok-c5.json`.
+
+### Levels and the seeded deal — built (spec 030)
+
+`views/LevelsView.vue` at `#/stopnje` lists the five levels with the measured line of each network step, read from `strength.json`. "Izberi" sets the default of the next setup sheet. `#/igra?seme=N` and `#/vodena-igra?seme=N` start a session with that seed, so the demo repeats (`docs/demo.md`). The goals and what each reached are in `docs/goals.md`.
 
 ### Lessons and rule cards — built (spec 028)
 
@@ -124,7 +132,7 @@ In card play the coach, the grades and the adviser give a word and no number (D3
 - `game/rule-cards.ts` says which rule card a step of the table fires: a pure function of the table before and after. The game store queues the cards; the bots wait while one is open.
 - All texts are in `docs/lessons/028-texts.md`. `scripts/lesson-texts.mjs` writes `src/i18n/lesson-texts.ts`; a test fails when the two differ.
 
-## Shared formats — planned
+## Shared formats — built (specs 004, 006, 009)
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).
 - The encoding contract `docs/encoding.md` (spec 004): card indices, tokens, state features, action vector.

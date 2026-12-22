@@ -35,12 +35,13 @@ def goal_ids(text: str) -> list[str]:
     return re.findall(r"^- (G\d+)(?: \(T\d\))?\. ", text, flags=re.M)
 
 
-# 1. README.md
+# 1. README.md. Spec 001 asked for "not yet available" while nothing was built;
+# since 2026-12-21 the run and demo sections describe the app.
 readme = read("README.md")
 ok, d = has_all(readme, [
     "## What this is", "## Goals", "## Agentic stack", "## Install",
     "## Run", "## Demo", "## Not in scope", "## Licences", "docs/planning",
-    "claude-fable-5-1", "claude-fable-5-2", "not yet available",
+    "claude-fable-5-1", "claude-fable-5-2", "lukajiglic.github.io",
 ])
 check("1  README.md has the required sections", ok, d)
 
@@ -72,9 +73,9 @@ check("3  docs/progress.md has the format and past sessions", ok, d)
 
 # 4. docs/architecture.md
 ok, d = has_all(read("docs/architecture.md"), [
-    "planned, not built", "tarok-engine", "WASM", "PyO3", "src/app", "src/train",
+    "Status: **built**", "tarok-engine", "WASM", "PyO3", "src/app", "src/train",
 ])
-check("4  docs/architecture.md describes the planned architecture", ok, d)
+check("4  docs/architecture.md describes the architecture as built", ok, d)
 
 # 5. docs/specs/README.md
 ok, d = has_all(read("docs/specs/README.md"), [

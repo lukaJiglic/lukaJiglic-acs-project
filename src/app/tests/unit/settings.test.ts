@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import SettingsView from '../../src/views/SettingsView.vue'
-import { t } from '../../src/i18n'
+import { t, tn } from '../../src/i18n'
 import { SPEEDS } from '../../src/lib/speed'
 import { useSettings } from '../../src/lib/settings'
 import { useGameStore } from '../../src/stores/game'
@@ -82,7 +82,7 @@ describe('spec 022, criterion 32: the move time of the agent', () => {
     game.moveTimes = [...Array.from({ length: 100 }, (_, i) => i + 1).filter((x) => x !== 40), 40]
     await w.vm.$nextTick()
     expect(w.find('[data-test=about-move-time]').text()).toBe(
-      t('about.moveTimeValue', { last: 40, median: 50, p95: 95, n: 100 }),
+      tn('about.moveTimeValue', 100, { last: 40, median: 50, p95: 95 }),
     )
   })
 })

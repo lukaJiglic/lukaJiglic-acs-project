@@ -5,6 +5,7 @@ import AdviserView from './views/AdviserView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
 import LessonView from './views/LessonView.vue'
+import LevelsView from './views/LevelsView.vue'
 import PlayView from './views/PlayView.vue'
 import ReviewsView from './views/ReviewsView.vue'
 import RulesView from './views/RulesView.vue'
@@ -37,6 +38,7 @@ const sessionNet = computed(() =>
   <ReviewsView v-else-if="route === 'reviews'" />
   <PlayView v-else-if="route === 'play'" key="play" />
   <AdviserView v-else-if="route === 'adviser'" />
+  <LevelsView v-else-if="route === 'levels'" />
   <RulesView v-else-if="route === 'rules'" />
   <!-- Without a session (an ended one, a direct link) the screen shows the next session's rules. -->
   <RulesView v-else-if="route === 'sessionRules'" :session="sessionRules" :agent="sessionNet" />

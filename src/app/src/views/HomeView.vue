@@ -15,7 +15,7 @@ interface Tile {
   swatch: string
   title: Key
   text: Key
-  to: RouteName | null
+  to: RouteName
 }
 
 // D2 order: Učenje, Igra, Svetovalec. Svetovalec since spec 029.
@@ -24,9 +24,9 @@ const tiles: Tile[] = [
   { id: 'play', swatch: 'clay', title: 'tile.play.title', text: 'tile.play.text', to: 'play' },
   { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: 'adviser' },
 ]
-const links: { id: string; label: Key; to: RouteName | null }[] = [
+const links: { id: string; label: Key; to: RouteName }[] = [
   { id: 'rules', label: 'link.rules', to: 'rules' },
-  { id: 'levels', label: 'link.levels', to: null },
+  { id: 'levels', label: 'link.levels', to: 'levels' },
   { id: 'settings', label: 'link.settings', to: 'settings' },
 ]
 
@@ -46,10 +46,6 @@ const tileEls = ref<HTMLElement[]>([])
 const resumeMode = computed(() => t(game.resumable?.mode === 'coached' ? 'mode.coached' : 'mode.play'))
 const firstRun = computed(() => !settings.everStarted.value && !game.resumable)
 const showInstall = computed(() => install.available.value && !settings.installHintDismissed.value)
-
-function go(to: RouteName | null): void {
-  if (to) navigate(to)
-}
 
 function resume(): void {
   game.resumeRequested = true
@@ -93,17 +89,14 @@ onMounted(() => enterStagger(tileEls.value))
           ref="tileEls"
           type="button"
           class="tile"
-          :class="{ dim: !tile.to }"
           :data-test="`tile-${tile.id}`"
-          :aria-disabled="tile.to ? undefined : 'true'"
-          @click="go(tile.to)"
+          @click="navigate(tile.to)"
         >
           <span class="swatch" :class="tile.swatch"></span>
           <span class="tile-text">
             <span class="tile-title">{{ t(tile.title) }}</span>
             <span class="tile-line">{{ t(tile.text) }}</span>
           </span>
-          <span v-if="!tile.to" class="soon">{{ t('common.soon') }}</span>
         </button>
       </nav>
 
@@ -113,13 +106,10 @@ onMounted(() => enterStagger(tileEls.value))
           :key="link.id"
           type="button"
           class="link"
-          :class="{ dim: !link.to }"
           :data-test="`link-${link.id}`"
-          :aria-disabled="link.to ? undefined : 'true'"
-          @click="go(link.to)"
+          @click="navigate(link.to)"
         >
           {{ t(link.label) }}
-          <span v-if="!link.to" class="soon">{{ t('common.soon') }}</span>
         </button>
       </nav>
 
@@ -294,27 +284,19 @@ onMounted(() => enterStagger(tileEls.value))
   border-bottom: 0;
 }
 
-.tile:not(.dim):hover {
+.tile:hover {
   background: var(--tint);
 }
 
-.tile:not(.dim):active {
+.tile:active {
   background: var(--line);
 }
 
-.tile.dim {
-  cursor: default;
-}
-
-/* The mark: navy for the mode that is built, tint for the ones to come. */
+/* The mark of a mode. */
 .swatch {
   width: 44px;
   height: 44px;
   border-radius: var(--r-s);
-  background: var(--tint);
-}
-
-.tile:not(.dim) .swatch {
   background: var(--navy);
 }
 
@@ -334,12 +316,6 @@ onMounted(() => enterStagger(tileEls.value))
 .tile-line {
   font-size: var(--t-s);
   color: var(--text-soft);
-}
-
-.soon {
-  font-size: var(--t-s);
-  color: var(--text-soft);
-  white-space: nowrap;
 }
 
 /* The install hint: a group on tint. */
@@ -374,12 +350,6 @@ onMounted(() => enterStagger(tileEls.value))
 .links .link {
   gap: 6px;
   color: var(--text);
-}
-
-.links .link.dim {
-  color: var(--text-soft);
-  text-decoration: none;
-  cursor: default;
 }
 
 .footer {

@@ -1,11 +1,13 @@
 <!-- SC-04, the explanation panel (spec 025, criterion 13). Layer 1: what the
      agent would do and why. Layer 2 ("Več"): every action, the parts of the
      estimated result, the measured errors. It renders the clauses of
-     src/explain/clauses.ts and holds no text and no condition of its own. -->
+     src/explain/clauses.ts and holds no text and no condition of its own.
+     The cards the choice depends on (layer 2) and the learner's move against
+     the agent's (layer 3) are computed only when shown (spec 027). -->
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { Explanation } from '../../engine/types'
-import { explainPanel, percent } from '../../explain/clauses'
+import type { Explanation, Why } from '../../engine/types'
+import { contrastMove, explainPanel, percent, whyClauses } from '../../explain/clauses'
 import { t, type Key } from '../../i18n'
 import type { ModelSignals } from '../../model/signals'
 
@@ -17,11 +19,50 @@ const props = defineProps<{
   signals: ModelSignals | null
   /** The user's own move to mark next to the agent's (spec 026, criterion 14). */
   own?: readonly number[]
+  /** The numbers of spec 027 for this decision; without it neither is shown. */
+  why?: (choice: number, wanted?: number) => Promise<Why>
 }>()
 const emit = defineEmits<{ close: [] }>()
 
 const more = ref(props.mode === 'review')
 const panel = computed(() => (props.explanation && props.signals ? explainPanel(props.explanation, props.signals) : null))
+
+/** What was computed for the decision shown; null before and after a failure. */
+const computedWhy = ref<Why | null>(null)
+const computing = ref(false)
+/** What was asked last: the decision and the learner's move. */
+let askedFor: Explanation | null = null
+let askedMove: number | null = null
+let asks = 0
+const wanted = computed(() => (props.explanation ? contrastMove(props.explanation, props.own) : null))
+const spec027 = computed(() => (props.explanation && panel.value ? whyClauses(props.explanation, computedWhy.value, props.own) : null))
+watch(
+  () => [props.status === 'ready' && !!panel.value, more.value || wanted.value !== null, props.explanation, wanted.value] as const,
+  async ([ready, shown, e, move]) => {
+    if (e !== askedFor || move !== askedMove) {
+      computedWhy.value = null
+      computing.value = false
+      askedFor = null
+      asks++
+    }
+    if (!ready || !shown || !e || !props.why || e === askedFor) return
+    askedFor = e
+    askedMove = move
+    const ask = ++asks
+    computing.value = true
+    let next: Why | null = null
+    try {
+      next = await props.why(e.choice, move ?? undefined)
+    } catch (err) {
+      console.warn(err)
+    }
+    // Another decision or move meanwhile: this answer is for the one before.
+    if (ask !== asks) return
+    computedWhy.value = next
+    computing.value = false
+  },
+  { immediate: true },
+)
 
 /** The facts run on in one line; the other sentences stand alone. */
 const isFact = (id: string) => id === 'F1' || id === 'F2' || id === 'F3'
@@ -86,25 +127,33 @@ watch(
         </p>
         <p class="quiet">{{ t('explain.unit') }}</p>
       </div>
+      <div v-if="spec027?.contrast.length" class="layer3" data-test="layer3">
+        <p v-for="c in spec027.contrast" :key="c.id" class="clause" data-test="clause" :data-id="c.id">{{ t(c.key, c.params) }}</p>
+        <p v-if="computing" class="quiet" data-test="why-wait" role="status">{{ t('explain.computing') }}</p>
+      </div>
       <button v-if="mode === 'hint'" type="button" class="btn btn-secondary more" data-test="explain-more" :aria-expanded="more" @click="more = !more">
         {{ more ? t('explain.less') : t('explain.more') }}
       </button>
 
       <div v-if="more" class="layer2" data-test="layer2">
+        <div v-if="spec027?.weights.length" class="weights" data-test="weights">
+          <p v-for="(c, i) in spec027.weights" :key="i" class="clause" :class="c.id" data-test="clause" :data-id="c.id">{{ t(c.key, c.params) }}</p>
+        </div>
+        <p v-else-if="computing && !spec027?.contrast.length" class="quiet" data-test="why-wait" role="status">{{ t('explain.computing') }}</p>
         <h3>{{ t('explain.actions') }}</h3>
-        <p class="quiet">{{ t('explain.actionsNote') }}</p>
+        <p class="quiet">{{ t(panel.actionsNote) }}</p>
         <div
           v-for="a in panel.actions"
           :key="a.slot"
           class="bar-row action"
-          :class="{ choice: a.choice }"
+          :class="{ choice: a.choice, bare: a.q === null }"
           data-test="action-row"
           :data-slot="a.slot"
         >
           <span class="name">{{ a.label }}<span v-if="a.choice" class="tag" data-test="choice-tag">{{ t('explain.mark') }}</span><span v-if="isOwn(a.slot)" class="tag own" data-test="own-tag">{{ t('coach.own') }}</span></span>
           <span class="track"><span class="fill" :style="width(a.share)"></span></span>
           <span class="num" data-test="row-pi">{{ a.pi }}</span>
-          <span class="num q" data-test="row-q">{{ a.q }}</span>
+          <span v-if="a.q !== null" class="num q" data-test="row-q">{{ a.q }}</span>
         </div>
         <template v-if="panel.rare.length">
           <h4>{{ t('explain.rare') }}</h4>
@@ -203,6 +252,8 @@ h4 {
 
 .layer1,
 .layer2,
+.layer3,
+.weights,
 .partner {
   display: flex;
   flex-direction: column;
@@ -214,6 +265,17 @@ h4 {
 .facts {
   margin: 0;
   line-height: 1.35;
+}
+
+/* The learner's move against the agent's stands apart from the rest. */
+.layer3 {
+  padding: 8px 12px;
+  border-radius: var(--r-s);
+  background: var(--tint);
+}
+
+.clause.A0 {
+  font-weight: 700;
 }
 
 /* What the agent would do comes first and largest. */
@@ -248,6 +310,11 @@ h4 {
   grid-template-columns: minmax(0, 5fr) minmax(40px, 4fr) 48px 40px;
   padding: 4px 0;
   border-bottom: 1px solid var(--line);
+}
+
+/* Card play: a row has no estimate (D365). */
+.bar-row.action.bare {
+  grid-template-columns: minmax(0, 5fr) minmax(40px, 4fr) 48px;
 }
 
 .track {

@@ -46,6 +46,8 @@ export function useGrades(record: Ref<string | null>) {
 export function useWhy(grades: () => DealGrades | null) {
   const game = useGameStore()
   const why = ref<{ decision: number; status: 'loading' | 'ready' | 'failed'; explanation: Explanation | null } | null>(null)
+  /** The record the panel was opened on. */
+  let of = ''
   let from: HTMLElement | null = null
   /** The user's own move there, to mark next to the agent's. */
   const own = computed(() => {
@@ -57,6 +59,7 @@ export function useWhy(grades: () => DealGrades | null) {
   })
   async function ask(record: string, decision: number) {
     from = document.activeElement as HTMLElement | null
+    of = record
     why.value = { decision, status: 'loading', explanation: null }
     const mine = why.value
     let next: typeof why.value
@@ -72,5 +75,7 @@ export function useWhy(grades: () => DealGrades | null) {
     why.value = null
     from?.focus()
   }
-  return { why, own, ask, close }
+  /** The numbers of spec 027 for the decision the panel shows. */
+  const numbers = (choice: number, wanted?: number) => game.whyRecord(of, why.value!.decision, choice, wanted)
+  return { why, own, ask, close, numbers }
 }

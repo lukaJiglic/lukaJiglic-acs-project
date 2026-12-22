@@ -615,7 +615,11 @@ fn action_of(event: EventKind) -> Option<Action> {
 /// another seat has said something, so this is exact); in the discards
 /// the hidden ones go first, then the shown taroks. `None` as soon as an
 /// action is illegal or an event differs.
-fn replay(new: &mut Game, public: PublicView<'_>, hidden_discards: &[Card]) -> Option<()> {
+pub(crate) fn replay(
+    new: &mut Game,
+    public: PublicView<'_>,
+    hidden_discards: &[Card],
+) -> Option<()> {
     let target = public.events();
     let mut hidden = hidden_discards.iter();
     let mut checked = 0;

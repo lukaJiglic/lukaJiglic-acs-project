@@ -117,18 +117,18 @@ export function fontProblems(css) {
   return out
 }
 
-/** Quoted strings with a letter in an expression, leaving out the key of each t('…'). */
+/** Quoted strings with a letter in an expression, leaving out the key of each t('…') and tn('…'). */
 function literals(expr) {
   const out = []
   for (const m of expr.matchAll(STRING)) {
     const before = expr.slice(0, m.index)
-    const isKey = /\bt\(\s*$/.test(before)
+    const isKey = /\btn?\(\s*$/.test(before)
     if (!isKey && /\p{L}/u.test(m[0].slice(1, -1))) out.push(m[0])
   }
   return out
 }
 
-/** Criterion 24: visible text in a template that does not come from t(). */
+/** Criterion 24: visible text in a template that does not come from t() or tn(). */
 export function textProblems(template) {
   const out = []
   let t = template.replace(/<!--[\s\S]*?-->/g, '')
