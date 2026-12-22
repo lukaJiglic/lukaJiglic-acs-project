@@ -94,7 +94,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 80 — the work outside training: what is left (asked 2026-12-21, open)
+## Batch 80 — the work outside training: what is left (asked 2026-12-21, answered 2026-12-22: "Sprejmem", all a; see D360 to D364)
 
 | # | Question | Options | Recommended | Reason |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ The user again, the same day, after more play: the agent is very weak and plays 
 | C | Where does the search choose? | (a) everywhere: the bots, "Namig", the coach, the adviser and the review; (b) only the bots | (a) | The complaint names the cards chosen for the user. Under (b) the coach would praise cards that the bots no longer play. |
 | D | One network or several (asked by the user) | (a) plan one test: the networks learn card play from the search's cards; one network, one with a separate output for defence, and a separate network for defence, compared on the same deals; the best goes into the final agent; (b) build separate networks per role and contract now; (c) leave the training as it is | (a) | `tarok-c4`, one network, already defends 4 to 5 points better than `tarok-c1`, so the split is not shown to be needed. The weak signal is the likelier cause (inferred). The test decides it by measurement. It takes the place of the plan for the final fine-tune (D312). Klop and berač are measured first. Every run needs a separate yes (D208). |
 
-## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16, open)
+## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16; B answered 2026-12-22, a, see D365; A open)
 
 | # | Question | Options | Recommended | Reason |
 |---|---|---|---|---|

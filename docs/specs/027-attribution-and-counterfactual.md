@@ -1,6 +1,6 @@
 # 027 — What the choice depends on, and the counterfactual
 
-Status: **draft** (2026-12-21). Waits for the user's approval (Batch 80). Nothing is built.
+Status: **approved** (2026-12-22, D361; drafted 2026-12-21). Being built.
 
 Tool and model: Claude Code, side session, claude-sonnet-5-6.
 
