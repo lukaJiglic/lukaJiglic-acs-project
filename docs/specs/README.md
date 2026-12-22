@@ -75,4 +75,4 @@ Tool and model: ...
 | 041 | [Pagat ultimo is written by its player only](041-pagat-ultimo-by-its-player.md) | approved 2026-12-16 (D330); built the same day (engine 0.7.0); P7 settled (D340) |
 | 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); the three runs are done and one network is chosen and in the app as `tarok-c5` (D341); for the search on draws that fit the bids no gain is shown (D342); the final fine-tune is spec 043 |
 | 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed, so `tarok-c5` stays; the network of round 2 won the match of criterion 4 all the same (D348); the release checks are next |
-| 044 | [The search draws likely hands, and a network that guesses the hidden cards](044-likely-hands.md) | draft 2026-12-21, waits for Batch 85; nothing built, nothing trained |
+| 044 | [The search draws likely hands, and a network that guesses the hidden cards](044-likely-hands.md) | approved 2026-12-22 (D380 to D383); part 1 in work, nothing trained |

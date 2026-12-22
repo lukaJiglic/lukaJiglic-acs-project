@@ -94,7 +94,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 85 — the inference and the cards as inputs (asked 2026-12-21, open)
+## Batch 85 — the inference and the cards as inputs (asked 2026-12-21, answered 2026-12-22: "Sprejmem"; see D380 to D383)
 
 From a side session on the user's idea. The measurements are in [research note 08](research/08-card-inputs-and-inference.md), the draft in [spec 044](../specs/044-likely-hands.md). In short: the agent does guess the hidden cards, but the search that picks its card does not use the guess. The guess is good among players like the network. One other player at the table costs it a quarter; with three `rule-v0` it is worth about nothing.
 
