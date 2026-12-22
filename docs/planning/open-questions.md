@@ -94,7 +94,7 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, open)
+## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, answered 2026-12-22: "Se strinjam z batchem"; see D350, D351)
 
 The release checks of [spec 043](../specs/043-bids-from-whole-deals.md) are done. `tarok-c6` is `tarok-c5` with new bids; everything else is the same weights.
 
