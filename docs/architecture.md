@@ -118,7 +118,7 @@ In card play the coach, the grades and the adviser give a word and no number (D3
 
 ### What the choice depends on — built (spec 027)
 
-`src/bots/src/attribution.rs` removes one card of the hand at a time from what the seat saw and asks the network again (occlusion). The same asker swaps one card for a card the seat does not hold and repeats the whole choice, search included; a swap is shown only if the choice then equals the learner's move. `engine-wasm/src/why.rs` answers both for a live decision, an adviser entry and a finished record; the worker's requests are `why`, `whyRecord` and `adviserWhy`. The panel asks only when it shows them and writes "računam" meanwhile (`whyClauses` in `explain/clauses.ts`; clauses A0 to A2, K1 to K3, C1). The check against random weights and random order (G11) is `src/bots/src/bin/attribution.rs`; its run is `docs/eval/attribution-tarok-c5.json`.
+`src/bots/src/attribution.rs` removes one card of the hand at a time from what the seat saw and asks the network again (occlusion). The same asker swaps one card for a card the seat does not hold and repeats the whole choice, search included; a swap is shown only if the choice then equals the learner's move. `engine-wasm/src/why.rs` answers both for a live decision, an adviser entry and a finished record; the worker's requests are `why`, `whyRecord` and `adviserWhy`. The panel asks only when it shows them and writes "računam" meanwhile (`whyClauses` in `explain/clauses.ts`; clauses A0 to A2, K1 to K3, C1). The check against random weights and random order (G11) is `src/bots/src/bin/attribution.rs`; its run is `docs/eval/attribution-tarok-c6.json`.
 
 ### Levels and the seeded deal — built (spec 030)
 

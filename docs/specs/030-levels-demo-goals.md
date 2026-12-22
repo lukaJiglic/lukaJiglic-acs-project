@@ -67,7 +67,7 @@ Levels and the seed first (before the freeze on 5 Jan), then the demo script, th
 | Criterion | Result |
 |---|---|
 | 1 to 4 | Met. `views/LevelsView.vue`, `lib/router.ts`; `tests/unit/levels.test.ts`, `seed.test.ts`, `tests/e2e/levels.spec.ts`; screenshot in `docs/design/app-030/`. |
-| 5 | Written: `docs/demo.md`, seeds 98 (play) and 48 (coached), checked with `tarok-c5` in `tests/e2e/why.spec.ts`. Pick them again for the final agent. The user rehearses. |
+| 5 | Written: `docs/demo.md`, seeds 92 (play) and 18 (coached), checked with `tarok-c6` in `tests/e2e/why.spec.ts` (2026-12-22; 98 and 48 fitted `tarok-c5`). Pick them again for the final agent. The user rehearses. |
 | 6 | Met. `docs/goals.md`, checked by `tools/tests/test_goals.py`. |
 | 7 | Open: a quiet PC and the phone (`docs/manual-tests/phone-checks.md`, part C). |
 | 8, 9 | Open: the user's tests and deals. |

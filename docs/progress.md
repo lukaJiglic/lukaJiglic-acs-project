@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-22 — the merge of the app session; its numbers on `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The branch `claude/app-rest-3482d4` is merged into `main` (D372). Specs 027 and 030 (criteria 1 to 6) are now on `main`. The tests of the app session that loaded `tarok-c5` load `tarok-c6`. New demo seeds for `tarok-c6`: 92 for play, 18 for coached play (`docs/demo.md`, `src/app/tests/e2e/why.spec.ts`). `docs/goals.md` and the report's results and limitations name `tarok-c6`.
+
+**Measurements:** G11 on `tarok-c6`, 680 decisions, seed 270200: mean Spearman 0.076 ± 0.031 against random weights, deletion area lower by 0.111 ± 0.016; met (`docs/eval/attribution-tarok-c6.json`). G12: 82 counterfactuals on 200 decisions, all confirmed. G13: 500 decisions, 10,444 clauses of spec 025 and 2,000 of spec 027, 0 wrong. Precache 9.26 MB. Seed 92: the agent bids ena (74%); following the hints the user declares ena with a called king and wins 60. Seed 18: the agent bids solo tri, 44 points over passing; the counterfactual swaps škis for tarok XVI. Tests after the merge, on the PC at 100% load from the agent session: Rust (bots, engine, engine-wasm) and `tools/tests` (132) passed. Unit tests: 613 passed, 2 skipped, 11 failed on time limits; the 9 files passed alone except the coach p95 (576 ms against 500 ms), which passed in its own run (6 of 6). Browser tests, chromium and webkit: 134 passed, 2 skipped.
+
+**Next:** Publication on GitHub Pages with this push. Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, criterion 9 of spec 027 on a quiet PC (D371), and spec 044 in the agent session.
+
 ## 2026-12-22 — spec 043: the release of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:** The user accepted Batch 79 (D350, D351). `tarok-c6` is exported into `models/tarok-c6` with the measured rules S14 b, S18 b and S40 b, and is the app's agent in place of `tarok-c5`. MODEL.md, `strength.json`, `signals.json` and `coach.json` are in its folder. The lessons now name `tarok-c6`. The coach keeps the Q gap of the bids (D351).

@@ -31,7 +31,7 @@ async function start(page: Page, address: string): Promise<void> {
 
 test('demo, play: "Namig" says "Ena", "Več" shows the cards the choice depends on', async ({ page }) => {
   test.setTimeout(600_000)
-  await start(page, '#/igra?seme=98')
+  await start(page, '#/igra?seme=92')
   await page.locator('[data-test=hint]').click(SLOW)
   await expect(page.locator('[data-test=explain] [data-id=T1]')).toContainText('ena', SLOW)
   await expect(page.locator('[data-test=weights]')).toHaveCount(0)
@@ -45,13 +45,13 @@ test('demo, play: "Namig" says "Ena", "Več" shows the cards the choice depends 
 
 test('demo, coached play: a pass is stopped, "Zakaj?" shows the move against the agent’s', async ({ page }) => {
   test.setTimeout(600_000)
-  await start(page, '#/vodena-igra?seme=48')
+  await start(page, '#/vodena-igra?seme=18')
   await page.locator('[data-test=table] button[data-slot="0"]:not([disabled])').click(SLOW)
   await expect(page.locator('[data-test=coach-text]')).toContainText('solo tri', SLOW)
   await page.locator('[data-test=coach-why]').click()
   await expect(page.locator('[data-id=K1]')).toContainText('naprej', SLOW)
   await expect(page.locator('[data-id=C1]')).toHaveText(
-    'Če bi namesto karte tarok I imel tarok II, bi tudi agent izbral tvojo potezo.',
+    'Če bi namesto karte škis imel tarok XVI, bi tudi agent izbral tvojo potezo.',
     SLOW,
   )
   await shoot(page, 'zakaj')

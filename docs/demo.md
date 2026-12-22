@@ -1,10 +1,10 @@
 # Demo, 10 minutes (D83)
 
-Demo Day, 2027-01-11. The phone in hand; the laptop is the fallback. Seeds: **98** for play, **48** for coached play.
+Demo Day, 2027-01-11. The phone in hand; the laptop is the fallback. Seeds: **92** for play, **18** for coached play.
 
 The addresses work once this version is on Pages.
 
-The seeds fit `tarok-c5`. They were checked on 2026-12-22. **After the final agent is in the app, pick them again** (the network may choose differently).
+The seeds fit `tarok-c6` (D350). They were picked again for it on 2026-12-22. **After the final agent is in the app, pick them again** (the network may choose differently).
 
 ## The evening before (D296)
 
@@ -28,7 +28,7 @@ Say:
 
 ## 2. Play with explanations (3 minutes)
 
-Address: `#/igra?seme=98`. Step "Težko", then "Začni".
+Address: `#/igra?seme=92`. Step "Težko", then "Začni".
 
 1. At your bid, tap "Namig". The agent says "Ena". Say: the agent's move and the expected result of the deal.
 2. Tap "Več". Say: these are the cards the choice depends on. The app removes one card and asks the network again.
@@ -41,11 +41,11 @@ A scan on the PC found this deal: following every hint declares "Ena" with a cal
 
 ## 3. Coached play and the counterfactual (2 minutes)
 
-Address: `#/vodena-igra?seme=48`. Step "Težko", then "Začni".
+Address: `#/vodena-igra?seme=18`. Step "Težko", then "Začni".
 
 1. At your bid the agent would say "Solo tri". Choose "Naprej". The agent stops you.
 2. Tap "Zakaj?" in the box. Show your move against the agent's.
-3. Show the sentence "Če bi namesto karte tarok I imel tarok II, …". Say: the app swapped one card until the agent chose your move, and checked it.
+3. Show the sentence "Če bi namesto karte škis imel tarok XVI, …". Say: the app swapped one card until the agent chose your move, and checked it.
 4. Tap "Vzemi nazaj" and play the agent's move.
 
 ## 4. Adviser at a real table (2 minutes)

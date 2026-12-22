@@ -102,7 +102,7 @@ Slovenian texts are drafts for the user to correct (D35).
 | Criterion | Result |
 |---|---|
 | 1 to 4 | Met. `src/bots/tests/attribution.rs`. The information and verification faults are harness checks: the planted code stands beside the function, it is not a changed function. The counterfactual is checked apart, on a new seat: 83 counterfactuals on 200 decisions, all confirmed. One shared cache answers as a new one where the called king moves (`src/attribution.rs`). |
-| 5, 6 | Met. `docs/eval/attribution-tarok-c5.json`: 680 decisions, 48 deals, base seed 270100. Spearman 0.106 ± 0.032 (below 0.3). Deletion area difference −0.103 ± 0.015 (below 0). The rows are shown. |
+| 5, 6 | Met. `tarok-c6` (2026-12-22): `docs/eval/attribution-tarok-c6.json`, 680 decisions, base seed 270200, Spearman 0.076 ± 0.031, deletion area difference −0.111 ± 0.016. `tarok-c5`: `docs/eval/attribution-tarok-c5.json`: 680 decisions, 48 deals, base seed 270100. Spearman 0.106 ± 0.032 (below 0.3). Deletion area difference −0.103 ± 0.015 (below 0). The rows are shown. |
 | 7 | Met. Counterfactual found: bidding 55 of 58, discard 3 of 4, king call 8 of 8, card play 165 of 318, talon 2 of 6. |
 | 8 | Met with one difference: a request of its own (`why`, `whyRecord`, `adviserWhy`) instead of new fields. Layer 1 waits for nothing new. |
 | 9 | **Not met.** Measured on the PC under full load from other work, in WASM: median 0.29 s and p95 1.4 s for the cards; 0.68 s and 3.8 s with the counterfactual; worst 15 s at the king call (42 decisions, seeds 98, 48, 3). Times 4 is far over 2 s. "računam" shows meanwhile. Not measured on a quiet PC or a phone. |

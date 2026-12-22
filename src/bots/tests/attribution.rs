@@ -23,7 +23,7 @@ fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../models/tarok-c5/model.safetensors");
+            .join("../../models/tarok-c6/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         Arc::new(Model::from_bytes(&bytes).expect("loads").with_home_suits())
     }))

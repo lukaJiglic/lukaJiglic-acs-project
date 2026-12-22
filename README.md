@@ -10,7 +10,7 @@ Explanations come from the model's own signals (values, beliefs about hidden car
 
 The app is live at <https://lukajiglic.github.io/lukaJiglic-acs-project/>. It works on a phone and, once stored, offline. The interface is in Slovenian.
 
-**State on 2026-12-21.** Built: the rule engine, the training pipeline, the trained agent `tarok-c5`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards. Still to build: the levels screen, the scripted demo and the counterfactual ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md), both drafts). The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
+**State on 2026-12-22.** Built: the rule engine, the training pipeline, the trained agent `tarok-c6`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards, the levels screen, the scripted demo and the counterfactual ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md)). Open: the time of the numbers in spec 027 and the checks on the phone. The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
 
 ## Goals
 

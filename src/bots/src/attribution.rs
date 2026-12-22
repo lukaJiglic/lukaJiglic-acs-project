@@ -334,7 +334,7 @@ mod tests {
 
     fn model() -> Model {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../models/tarok-c5/model.safetensors");
+            .join("../../models/tarok-c6/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         Model::from_bytes(&bytes).expect("loads").with_home_suits()
     }
