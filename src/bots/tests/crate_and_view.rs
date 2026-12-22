@@ -158,6 +158,10 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // their records; the seats are net bots, and what makes a step reads
         // the learner's view only (`spot`).
         src.join("lessons.rs"),
+        // Spec 044, criterion 3: judges the draws by the true hands; the
+        // seats are the agent and rule-v0. The weights (`likely_hands.rs`)
+        // are scanned here.
+        src.join("bin").join("guess_bits.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();

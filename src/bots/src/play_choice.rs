@@ -15,14 +15,18 @@
 //! Everything comes from the seat's own [`BotView`], the random numbers of
 //! the draws too ([`view_stream`]). So the bot, the hint, the coach, the
 //! adviser and the review choose the same card for the same view (reading 2).
+//!
+//! [`choose_card_likely`] is the same choice on draws that fit the network's
+//! guess about the hidden cards ([`crate::likely_hands`], spec 044).
 
 use tarok_engine::{Action, Card, Contract, Phase};
 
+use crate::likely_hands::Likely;
 use crate::net::observe_views;
 use crate::one_decision::OneDecision;
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::evaluate;
+use crate::search::{evaluate, evaluate_likely};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
@@ -144,17 +148,20 @@ pub fn points_card(view: &BotView<'_>) -> Option<Card> {
     }
 }
 
-/// The mean and the standard error of `a - b` over the same draws.
-fn difference(a: &[f64], b: &[f64]) -> (f64, f64) {
+/// The mean and the standard error of `a - b` over the same draws, which
+/// are worth `effective` different ones.
+fn difference(a: &[f64], b: &[f64], effective: f64) -> (f64, f64) {
     let n = a.len() as f64;
     let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| x - y).collect();
     let mean = d.iter().sum::<f64>() / n;
-    if d.len() < 2 {
+    if d.len() < 2 || effective <= 1.0 {
         // No spread to tell from one draw; finite, so it stays a number in JSON.
         return (mean, f64::MAX);
     }
     let spread = d.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0);
-    (mean, (spread / n).sqrt())
+    // Exactly 1 when every draw is another one.
+    let repeats = (n - 1.0) / (effective - 1.0);
+    (mean, (spread / n * repeats).sqrt())
 }
 
 /// The agent's card at the decision of `view`, where the network answered
@@ -180,6 +187,27 @@ pub fn choose_card_with_means(
     view: &BotView<'_>,
     redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
+    choose(decision, view, redraws, None)
+}
+
+/// [`choose_card_with`] on draws that fit the network's guess (spec 044). In
+/// klop and berač the draws stay even: the guess was not measured there.
+pub fn choose_card_likely(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Likely,
+) -> Option<PlayChoice> {
+    let fits = view.public().contract().is_some_and(|c| !c.is_negative());
+    choose(decision, view, redraws, fits.then_some(likely)).map(|(choice, _)| choice)
+}
+
+fn choose(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Option<Likely>,
+) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
     }
@@ -193,7 +221,15 @@ pub fn choose_card_with_means(
     });
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
-    let eval = evaluate(view, &actions, redraws, view_stream(view));
+    let stream = view_stream(view);
+    let (eval, effective) = match likely {
+        None => {
+            let eval = evaluate(view, &actions, redraws, stream);
+            let draws = eval.draws() as f64;
+            (eval, draws)
+        }
+        Some(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+    };
     if eval.draws() == 0 {
         let choice = PlayChoice {
             action: points.unwrap_or(network),
@@ -214,7 +250,7 @@ pub fn choose_card_with_means(
         let base = at(&actions, card);
         let mut best = base;
         for i in 0..actions.len() {
-            let (gain, error) = difference(&eval.values[i], &eval.values[base]);
+            let (gain, error) = difference(&eval.values[i], &eval.values[base], effective);
             if gain > 0.0 && gain > SURE * error && means[i] > means[best] {
                 best = i;
             }
@@ -253,7 +289,7 @@ pub fn choose_card_with_means(
             .iter()
             .zip(&eval.values)
             .map(|(&action, values)| {
-                let (loss, error) = difference(chosen, values);
+                let (loss, error) = difference(chosen, values, effective);
                 Against {
                     action,
                     loss,

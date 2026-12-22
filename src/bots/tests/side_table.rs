@@ -12,7 +12,7 @@ use tarok_bots::arena::{deal_of, play_seating};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::rule_v0::is_berac_hand;
 use tarok_bots::set_contract::SetContract;
-use tarok_bots::side_table::{Mode, Style, defends, klop_seat, measure, play, set_deal};
+use tarok_bots::side_table::{Mode, Rows, Style, defends, klop_seat, measure, play, set_deal};
 use tarok_bots::{Model, NetMaker};
 use tarok_engine::encode::{self, STATE_FEATURES};
 use tarok_engine::{Contract, Game, Phase, Rules};
@@ -33,7 +33,7 @@ fn model() -> Arc<Model> {
 fn net() -> Style {
     Style::Net {
         model: model(),
-        search: false,
+        rule: ChoiceRule::LikelyEverywhere,
     }
 }
 
@@ -107,4 +107,59 @@ fn natural_base_on_both_sides_is_the_network_alone() {
         defended += check_roles(&g, 91_044, d);
     }
     assert!(defended > 50, "{defended}");
+}
+
+/// Spec 044: the draws that fit the guess, as a style of the table.
+#[test]
+fn a_style_with_likely_hands() {
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../models/tarok-c4/model.safetensors"
+    );
+    let Ok(Style::Net { rule, .. }) = Style::parse(&format!("likely-512-0.5:{file}")) else {
+        panic!("a net style");
+    };
+    assert_eq!(rule, ChoiceRule::Likely(512, 50));
+    for wrong in ["likely-512", "likely-512-0.555", "likely-64-0.5"] {
+        assert!(Style::parse(&format!("{wrong}:{file}")).is_err(), "{wrong}");
+    }
+}
+
+/// The rows of a stopped table: the next start goes on where they end.
+#[test]
+fn the_rows_go_on_after_a_stop() {
+    let path = std::env::temp_dir().join(format!("tarok-rows-{}.txt", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let block = |x: f64| {
+        vec![
+            vec![Some((0, x, true)), None],
+            vec![Some((1, -x, false)); 2],
+        ]
+    };
+    let mut rows = Rows::open(&path, "head", 2).unwrap();
+    rows.add(block(1.5)).unwrap();
+    rows.add(block(2.0)).unwrap();
+    let whole = std::fs::read_to_string(&path).unwrap();
+    // A stop in the middle of the third block.
+    std::fs::write(&path, format!("{whole}[4,[[[0,1.0")).unwrap();
+    let mut again = Rows::open(&path, "head", 2).unwrap();
+    assert_eq!(again.deals(), 4);
+    again.add(block(3.0)).unwrap();
+    let last = Rows::open(&path, "head", 2).unwrap().into_lines();
+    assert_eq!(last[0][4], Some((0, 3.0, true)));
+    assert_eq!(last[1][3], Some((1, -2.0, false)));
+    assert_eq!((last[0].len(), last[1].len()), (6, 6));
+    // Another command, a block that is there twice, a file that is no text.
+    assert!(Rows::open(&path, "other", 2).is_err());
+    let second = whole.lines().nth(2).unwrap();
+    std::fs::write(&path, format!("{whole}{second}\n")).unwrap();
+    assert!(Rows::open(&path, "head", 2).is_err());
+    std::fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
+    assert!(Rows::open(&path, "head", 2).is_err());
+    assert_eq!(
+        std::fs::read(&path).unwrap().len(),
+        3,
+        "and it is left alone"
+    );
+    std::fs::remove_file(&path).unwrap();
 }

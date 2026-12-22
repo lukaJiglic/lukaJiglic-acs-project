@@ -15,6 +15,8 @@
 //! there one seat ([`klop_seat`]) plays the style and the number is that
 //! seat's entry.
 
+use std::io::{Error, ErrorKind, Write};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tarok_engine::{Contract, Game, Phase, Rules, Seat};
@@ -32,16 +34,16 @@ use crate::view::{Bot, BotView};
 pub enum Style {
     Random,
     Rule,
-    /// A network, its most likely card, or with the search of spec 040.
+    /// A network and how it picks its card.
     Net {
         model: Arc<Model>,
-        search: bool,
+        rule: ChoiceRule,
     },
 }
 
 impl Style {
-    /// `random`, `rule`, `net:FILE` or `search:FILE`; the network reads
-    /// home suits.
+    /// `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE`
+    /// (spec 044); the network reads home suits.
     pub fn parse(text: &str) -> Result<Style, String> {
         let load = |path: &str| -> Result<Arc<Model>, String> {
             let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
@@ -56,14 +58,20 @@ impl Style {
             None if text == "rule" => Ok(Style::Rule),
             Some(("net", path)) => Ok(Style::Net {
                 model: load(path)?,
-                search: false,
+                rule: ChoiceRule::LikelyEverywhere,
             }),
             Some(("search", path)) => Ok(Style::Net {
                 model: load(path)?,
-                search: true,
+                rule: ChoiceRule::Search,
+            }),
+            Some((name, path)) if name.starts_with("likely-") => Ok(Style::Net {
+                model: load(path)?,
+                rule: ChoiceRule::from_name(name)
+                    .filter(|r| matches!(r, ChoiceRule::Likely(..)))
+                    .ok_or(format!("unknown draws '{name}': likely-POOL-POWER"))?,
             }),
             _ => Err(format!(
-                "unknown style '{text}': random, rule, net:FILE or search:FILE"
+                "unknown style '{text}': random, rule, net:FILE, search:FILE or likely-P-A:FILE"
             )),
         }
     }
@@ -72,15 +80,9 @@ impl Style {
         match self {
             Style::Random => Box::new(RandomBot::new(key)),
             Style::Rule => Box::new(RuleBot),
-            Style::Net { model, search } => Box::new(NetBot::with_rule(
-                Arc::clone(model),
-                key,
-                if *search {
-                    ChoiceRule::Search
-                } else {
-                    ChoiceRule::LikelyEverywhere
-                },
-            )),
+            Style::Net { model, rule } => {
+                Box::new(NetBot::with_rule(Arc::clone(model), key, *rule))
+            }
         }
     }
 }
@@ -227,4 +229,84 @@ pub fn measure(game: &Game, d: u64) -> Option<(usize, f64, bool)> {
         f64::from(score.entry(declarer)),
         score.declarer_won(),
     ))
+}
+
+/// One deal of a line: the group, the number, won. None: not counted.
+pub type Counted = Option<(usize, f64, bool)>;
+
+/// The rows of a table that is played in blocks: one file, a line of JSON
+/// per block, so a stopped run goes on after its last whole block.
+pub struct Rows {
+    path: PathBuf,
+    /// By line of the table, then by deal.
+    lines: Vec<Vec<Counted>>,
+}
+
+impl Rows {
+    /// The rows of an earlier start of the command `head` names, or none. A
+    /// last block cut off in the writing is dropped. An error if the file
+    /// cannot be read, belongs to another command or misses a block.
+    pub fn open(path: &Path, head: &str, lines: usize) -> Result<Rows, Error> {
+        let bad = |text: &str| {
+            Error::new(
+                ErrorKind::InvalidData,
+                format!("{}: {text}", path.display()),
+            )
+        };
+        let text = match std::fs::read_to_string(path) {
+            Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
+            read => read?,
+        };
+        let mut rows = Rows {
+            path: path.to_path_buf(),
+            lines: vec![Vec::new(); lines],
+        };
+        let mut keep = format!("{head}\n");
+        if let Some((first, rest)) = text.split_once('\n') {
+            if first != head {
+                return Err(bad("the rows of another command"));
+            }
+            for line in rest.split_inclusive('\n').filter(|l| l.ends_with('\n')) {
+                let (from, block): (u64, Vec<Vec<Counted>>) = serde_json::from_str(line)?;
+                if from != rows.deals() || !rows.fits(&block) {
+                    return Err(bad("a block twice or out of place"));
+                }
+                keep.push_str(line);
+                rows.extend(block);
+            }
+        }
+        if keep != text {
+            std::fs::write(path, keep)?;
+        }
+        Ok(rows)
+    }
+
+    /// The deals that are played in every line.
+    pub fn deals(&self) -> u64 {
+        self.lines[0].len() as u64
+    }
+
+    /// Writes the next block and keeps it.
+    pub fn add(&mut self, block: Vec<Vec<Counted>>) -> Result<(), Error> {
+        assert!(self.fits(&block), "as many deals in every line");
+        let text = serde_json::to_string(&(self.deals(), &block))?;
+        let mut file = std::fs::OpenOptions::new().append(true).open(&self.path)?;
+        file.write_all(format!("{text}\n").as_bytes())?;
+        self.extend(block);
+        Ok(())
+    }
+
+    pub fn into_lines(self) -> Vec<Vec<Counted>> {
+        self.lines
+    }
+
+    fn fits(&self, block: &[Vec<Counted>]) -> bool {
+        block.len() == self.lines.len() && block.iter().all(|l| l.len() == block[0].len())
+    }
+
+    fn extend(&mut self, block: Vec<Vec<Counted>>) {
+        for (line, new) in self.lines.iter_mut().zip(block) {
+            line.extend(new);
+        }
+    }
 }

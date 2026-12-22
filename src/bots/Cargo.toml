@@ -218,6 +218,11 @@ required-features = ["arena"]
 name = "bid_labels"
 required-features = ["arena"]
 
+# Spec 044: draws that fit the network's guess, and what they know.
+[[bin]]
+name = "guess_bits"
+required-features = ["arena"]
+
 # Research note 08: what the seats' actions say about the hidden cards.
 [[example]]
 name = "inference_probe"

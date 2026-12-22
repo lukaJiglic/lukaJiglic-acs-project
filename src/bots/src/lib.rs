@@ -4,6 +4,7 @@
 //! - [`OneDecision`]: the network's answer at one decision (spec 025).
 //! - [`play_choice`]: the agent's card: the network proposes, redrawn
 //!   hands decide (spec 040).
+//! - [`likely_hands`]: the draws that fit the network's guess (spec 044).
 //! - [`RandomBot`]: `random` and `silent-random`.
 //! - [`RuleBot`]: the rule bot v0, the numbered heuristics of spec 011.
 //! - [`SearchBot`]: the playout bot of spec 033 (D251): `rule-v0`
@@ -16,6 +17,7 @@
 
 pub mod bid_labels;
 pub mod labels;
+pub mod likely_hands;
 pub mod model_rules;
 pub mod net;
 pub mod one_decision;

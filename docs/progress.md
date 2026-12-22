@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-22 — spec 044, part 1: the search draws likely hands (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** Batch 85 is answered, all as recommended (D380 to D383). Part 1 of [spec 044](specs/044-likely-hands.md) is built: draws weighted by the network's own guess of the hidden cards. The app still plays the old search. Nothing was trained.
+
+**Measurements:** a = 0.5 is the best power: 0.066 bits saved per unseen card (0.064 to 0.067), 2,000 deals. With no weight the choice is the old one on 10,153 decisions. In the module under Node 4 × p95 is 181 ms against 160 ms today (limit 300).
+
+**Broken:** nothing known.
+
+**Next:** The table of criterion 4: 160,000 deals for the defence, 40,000 for the declarer's side. Then part 2.
+
 ## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** Research note [08](planning/research/08-card-inputs-and-inference.md), the draft of [spec 044](specs/044-likely-hands.md) and Batch 85. The measuring program `src/bots/examples/inference_probe.rs`; its analysis and outputs are in `src/bots/results/note08/`. No training, no change of the product.

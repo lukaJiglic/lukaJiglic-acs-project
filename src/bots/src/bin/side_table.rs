@@ -7,12 +7,17 @@
 //!
 //! `BASE` is the base network's file, `MODE` natural, klop or berac, and
 //! each `LINE` is `defence=STYLE` or `declarer=STYLE`, a style being
-//! `random`, `rule`, `net:FILE` or `search:FILE`. The other side plays as
+//! `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE` (spec
+//! 044: a pool of P draws, weighted to the power A). The other side plays as
 //! `net:BASE`. In klop `defence=STYLE` is one seat. See
 //! `tarok_bots::side_table`.
 //!
 //! The file also compares every two lines of the same side on the same
 //! deals (criterion 8 decides between the variants by that interval).
+//!
+//! The deals are played in blocks and kept in `OUT.rows`. The same command
+//! started again goes on after the last whole block. Nothing is counted or
+//! printed before the last deal, so no one can stop at a good moment.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -21,7 +26,7 @@ use rayon::prelude::*;
 use serde_json::json;
 use tarok_bots::Model;
 use tarok_bots::arena::interval;
-use tarok_bots::side_table::{Mode, Style, measure, play};
+use tarok_bots::side_table::{Counted, Mode, Rows, Style, measure, play};
 
 const USAGE: &str = "usage: side_table BASE MODE DEALS SEED THREADS OUT LINE...";
 const GROUPS: [&str; 5] = ["with a partner", "alone", "berac", "klop", "all"];
@@ -32,8 +37,15 @@ fn counted(g: usize, x: usize, y: usize) -> bool {
     x == y && (x == g || g + 1 == GROUPS.len())
 }
 
-/// One deal of a line: the group, the number, won. None: not counted.
-type Counted = Option<(usize, f64, bool)>;
+/// Deals per block.
+const BLOCK: u64 = 2_000;
+
+/// FNV-1a: a short name for the content of a file.
+fn fnv(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+    })
+}
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -56,14 +68,61 @@ fn main() -> ExitCode {
         .build_global()
         .expect("the thread pool");
     let net = Style::parse(&format!("net:{base_path}")).expect("the base style");
-    let run = |declarer: &Style, defence: &Style| -> Vec<Counted> {
-        (0..deals)
+    let run = |deals: std::ops::Range<u64>, declarer: &Style, defence: &Style| -> Vec<Counted> {
+        deals
             .into_par_iter()
             .map(|d| measure(&play(&base, seed, d, mode, declarer, defence), d))
             .collect()
     };
     let started = std::time::Instant::now();
-    let reference = run(&net, &net);
+    // The base on both sides, then the lines: the declarer's side, the defence.
+    let mut styles = vec![(net.clone(), net.clone())];
+    for line in &args[6..] {
+        let (side, style) = line.split_once('=').expect("LINE is side=STYLE");
+        let s = Style::parse(style).expect("a style");
+        styles.push(match side {
+            "defence" => (net.clone(), s),
+            "declarer" => (s, net.clone()),
+            _ => panic!("the side is defence or declarer, not {side}"),
+        });
+    }
+    // The program itself is part of the name: a new build starts anew.
+    let program = std::fs::read(std::env::current_exe().expect("this program")).expect("its file");
+    let build = fnv(&program);
+    let nets: Vec<u64> = args[6..]
+        .iter()
+        .map(|line| {
+            line.split_once(':')
+                .map_or(0, |(_, path)| fnv(&std::fs::read(path).expect("a model")))
+        })
+        .collect();
+    let base_net = fnv(&std::fs::read(&base_path).expect("the base model"));
+    let head = json!([
+        base_path,
+        args[1],
+        deals,
+        seed,
+        args[6..],
+        build,
+        base_net,
+        nets
+    ]);
+    let path = std::path::PathBuf::from(format!("{out}.rows"));
+    let mut rows = Rows::open(&path, &head.to_string(), styles.len()).expect("the rows file");
+    while rows.deals() < deals {
+        let from = rows.deals();
+        let to = deals.min(from + BLOCK);
+        let block: Vec<Vec<Counted>> = styles.iter().map(|(a, b)| run(from..to, a, b)).collect();
+        rows.add(block).expect("the rows file");
+        eprintln!(
+            "{to} of {deals} deals, {:.0} s",
+            started.elapsed().as_secs_f64()
+        );
+    }
+    assert_eq!(rows.deals(), deals);
+    let all = rows.into_lines();
+    let mut all = all.into_iter();
+    let reference = all.next().expect("the base");
     let mut lines = Vec::new();
     let mut emit = |name: &str, rows: &[Counted]| {
         for (g, group) in GROUPS.iter().enumerate() {
@@ -98,13 +157,8 @@ fn main() -> ExitCode {
     emit("base on both sides", &reference);
     let mut played: Vec<(&str, &String, Vec<Counted>)> = Vec::new();
     for line in &args[6..] {
-        let (side, style) = line.split_once('=').expect("LINE is side=STYLE");
-        let s = Style::parse(style).expect("a style");
-        let rows = match side {
-            "defence" => run(&net, &s),
-            "declarer" => run(&s, &net),
-            _ => panic!("the side is defence or declarer, not {side}"),
-        };
+        let (side, _) = line.split_once('=').expect("LINE is side=STYLE");
+        let rows = all.next().expect("a line's rows");
         emit(line, &rows);
         played.push((side, line, rows));
     }

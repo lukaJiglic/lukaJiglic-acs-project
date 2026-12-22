@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **draft** (2026-12-21). Waits for Batch 85 in [open-questions.md](../planning/open-questions.md). Nothing is built and nothing is trained.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is being built. Nothing is trained yet.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -32,7 +32,7 @@ Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measu
 - A playing network with one row per card (Batch 85 D; after the course).
 - Klop and berač: the search there stays as it is, because the network was not measured on them here.
 
-## Readings (Claude's, to be confirmed)
+## Readings (approved with the spec, D380)
 
 1. **The pool.** The redraws of spec 033 are made as today, but P of them in place of 128 (P is 512 at the start). Each gets a weight. 128 draws are then taken from the pool by weight, by systematic resampling. The rest of spec 040 stays: every legal card on every draw, `rule-v0` finishes, the score mean + 2 × ln(the network's share), the points rule.
 2. **The weight** of a draw is the product, over the unseen cards (block F4), of the network's share for the place where the draw puts the card, to the power a. Cards of the taken packet do not count: the network's output is not trained on them (`docs/encoding.md`). The shares are first limited to the places that are possible. a makes up for counting the same hint several times. In note 08 a = 0.5 was better than a = 1. It is picked on positions that are used for nothing else.
@@ -116,8 +116,30 @@ One per part and one per released weight file, with the trailers of D74.
 
 ## Open points for the user
 
-Batch 85 in [open-questions.md](../planning/open-questions.md).
+None. Batch 85 is answered (D380 to D383).
 
 ## Results
 
-None yet.
+### Part 1 (2026-12-22)
+
+**Built.** `likely_hands.rs` holds the weight and the resampling, `choose_card_likely` the choice. The choice rule is called `likely-512-0.5`: the pool and the power a. The app still plays `search`. A draw that is taken more than once counts as often, and the standard error of the points rule goes by the number of different draws. No share counts as less than 0.001 in the weight, as in note 08, so one card cannot rule out a draw. Reading 2 did not say this.
+
+| Criterion | Result |
+|---|---|
+| 1, a = 0 and P = 128 | met: the same card, counts, losses and errors on 10,153 decisions |
+| 2, the seat's view only | met by test, with the bot's own card |
+| 3, the choice of a | **a = 0.5**, on 2,000 deals, seed 4410001 (`src/bots/results/spec-044/`) |
+| 4, the table | the plan is below; the result is not there yet |
+| 5, speed in the module under Node | met with P = 512: 4 × p95 is 181 ms (limit 300). Today's search has 160 ms, P = 256 has 145 ms. One measurement each, 100 deals; that 256 comes out under today's search shows how much one measurement varies |
+
+Criterion 3, bits saved per unseen card against the even draws, 68,730 positions of four agents:
+
+| Draws | All | Declarer's side | Defence | Likeliest seat of the called king right |
+|---|---|---|---|---|
+| even | 0 | 0 | 0 | 46.6% |
+| a = 0.25 | 0.043 (0.042 to 0.044) | 0.027 | 0.054 | 84.7% |
+| **a = 0.5** | **0.066 (0.064 to 0.067)** | 0.043 | 0.082 | 85.2% |
+| a = 1 | 0.044 (0.041 to 0.046) | 0.040 | 0.046 | 85.0% |
+| the network's own shares | 0.077 (0.074 to 0.080) | 0.048 | 0.099 | 84.8% |
+
+**The table of criterion 4, fixed before it runs.** Base and network `tarok-c5`. Defence: 160,000 deals, seed 4420001. Declarer's side: 40,000 deals, seed 4420002. Lines `search` and `likely-512-0.5`. Each is counted once, when its last deal is played. The deciding line is "all", the second line minus the first; the number is the declarer's mean entry, so below 0 is better for the defence. The program was tried on 2,500 other deals (seed 4409001) for its time; that number is not used.

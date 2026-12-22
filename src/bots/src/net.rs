@@ -23,9 +23,10 @@ use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::{Cache, NetError, Network, Outputs};
 use tarok_engine::{Action, ActionSet, Phase};
 
+use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{REDRAWS, choose_card_with};
+use crate::play_choice::{REDRAWS, choose_card_likely, choose_card_with};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -480,6 +481,10 @@ pub enum ChoiceRule {
     /// `Search` with this number of draws in place of the app's (D343). Not
     /// in [`ChoiceRule::ALL`].
     SearchWith(u16),
+    /// `Search` on draws that fit the network's guess (spec 044): the pool,
+    /// at least [`REDRAWS`], and the power a in hundredths. Not in
+    /// [`ChoiceRule::ALL`].
+    Likely(u16, u16),
 }
 
 impl ChoiceRule {
@@ -501,13 +506,14 @@ impl ChoiceRule {
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
             ChoiceRule::Search => "search".into(),
             ChoiceRule::SearchWith(n) => format!("search-{n}"),
+            ChoiceRule::Likely(pool, a) => format!("likely-{pool}-{}", format_hundredths(a)),
         }
     }
 
     /// The draws per card decision of a rule that searches.
     pub fn draws(self) -> Option<usize> {
         match self {
-            ChoiceRule::Search => Some(REDRAWS),
+            ChoiceRule::Search | ChoiceRule::Likely(..) => Some(REDRAWS),
             ChoiceRule::SearchWith(n) => Some(usize::from(n)),
             _ => None,
         }
@@ -515,7 +521,8 @@ impl ChoiceRule {
 
     /// A rule from its name. A temperature is `tempered:T` (the command
     /// line) or `tempered-T` (the files), T from 0 to 10 with at most two
-    /// decimals. A fixed number of draws is `search:N` or `search-N`.
+    /// decimals. A fixed number of draws is `search:N` or `search-N`, draws
+    /// that fit the guess are `likely:P:A` or `likely-P-A`.
     pub fn from_name(name: &str) -> Option<ChoiceRule> {
         if let Some(t) = name
             .strip_prefix("tempered:")
@@ -534,11 +541,28 @@ impl ChoiceRule {
                 .filter(|&k: &u16| k > 0 && k.to_string() == n)
                 .map(ChoiceRule::SearchWith);
         }
+        if let Some(rest) = name.strip_prefix("likely:") {
+            return likely_from(rest.split_once(':')?);
+        }
+        if let Some(rest) = name.strip_prefix("likely-")
+            && let Some(parts) = rest.split_once('-')
+            && let Some(rule) = likely_from(parts)
+        {
+            return Some(rule);
+        }
         ChoiceRule::ALL
             .into_iter()
             .chain([ChoiceRule::Search])
             .find(|r| r.name() == name)
     }
+}
+
+/// The pool and the power of `likely-P-A`.
+fn likely_from((pool, power): (&str, &str)) -> Option<ChoiceRule> {
+    let p: u16 = pool.parse().ok()?;
+    (usize::from(p) >= REDRAWS && p.to_string() == pool)
+        .then(|| parse_hundredths(power))?
+        .map(|a| ChoiceRule::Likely(p, a))
 }
 
 /// The slot `rule` picks in `phase` with the uniform number `u`. `Search`
@@ -550,7 +574,8 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         ChoiceRule::LikelyBeforePlay
         | ChoiceRule::LikelyEverywhere
         | ChoiceRule::Search
-        | ChoiceRule::SearchWith(_) => most_likely(logits, legal),
+        | ChoiceRule::SearchWith(_)
+        | ChoiceRule::Likely(..) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
         ChoiceRule::Tempered(_) => most_likely(logits, legal),
@@ -622,9 +647,14 @@ impl Bot for NetBot {
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
-        if let Some(draws) = self.rule.draws()
-            && let Some(card) = choose_card_with(&decision, view, draws)
-        {
+        let searched = self.rule.draws().and_then(|draws| match self.rule {
+            ChoiceRule::Likely(pool, hundredths) => {
+                let pool = usize::from(pool);
+                choose_card_likely(&decision, view, draws, Likely { pool, hundredths })
+            }
+            _ => choose_card_with(&decision, view, draws),
+        });
+        if let Some(card) = searched {
             return Choice {
                 action: card.action,
                 line: None,
