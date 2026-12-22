@@ -94,6 +94,20 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, open)
+
+The release checks of [spec 043](../specs/043-bids-from-whole-deals.md) are done. `tarok-c6` is `tarok-c5` with new bids; everything else is the same weights.
+
+- Against `tarok-c5`: +0.56 points per deal (0.42 to 0.69), Default, 20,000 deals. Under the six other rule sets +0.07 to +0.44; never worse, twice the interval touches 0.
+- Against `rule-v0` the steps of the app are as strong as `tarok-c5`'s (Težko +8.59 against +8.60).
+- Golden check, speed, G8, the coach's phase costs and its card limits: all met. G9 is not met, as in every release.
+- The Q outputs of the bids were not trained. The coach judges a bid by the Q gap between the agent's bid and the learner's. In 12.8% of its bids the most likely bid of `tarok-c6` is not the one its Q rates best (`tarok-c5`: 9.6%); in 3.5% Q rates another bid at least 9 points higher (2.3%). There "Zakaj?" shows a higher estimate for a bid the agent does not play, and the coach lets that bid through, for example a weak ena where the agent passes.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Is `tarok-c6` released as the app's agent? | (a) yes: export into `models/tarok-c6`, MODEL.md, strength lines, the app's switch, the lesson and golden checks; `tarok-c5` stays in `models/` for the record; (b) no, `tarok-c5` stays | (a) | It beats `tarok-c5` head to head, is not worse under any rule set, and meets every check `tarok-c5` met. It bids about a third fewer weak enas (410 against 605 in 20,000 deals), the fault the user reported. |
+| B | What do the coach and "Zakaj?" do with the old Q of the bids? | (a) in the bidding they judge by the network's shares only: the coach stops a bid the agent gives under 1% (as now), shows no points there, and "Zakaj?" shows the shares of the bids, not their estimates; (b) keep the Q gap as now, with the gap to the old estimates; (c) train the Q outputs of the bids on the labels of spec 043 (a training run, asked first by D208) | (b) | The contradiction is only a little larger than with `tarok-c5` (12.8% against 9.6% of bids), and the coach already works this way. (a) would hide the points of all bids to fix a few. (c) costs a run and checks that the time before the freeze (5 Jan) may need for spec 044. |
+
 ## Batch 78 — the network of round 2 (asked 2026-12-21, answered 2026-12-21: "Da, odigraj tekmo"; see D348)
 
 | # | Question | Options | Recommended | Reason |

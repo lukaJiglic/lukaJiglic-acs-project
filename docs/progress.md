@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-22 — spec 043: the release checks of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The checks of criterion 8 for the network of round 2, as `tarok-c6`, outside git in `src/train/runs/release-c6/`. Batch 79 (the release, and the old Q of the bids) is put to the user. On the user's order two side sessions started on 21 December: one for all work outside the agents, one for how to improve them (spec 044 drafted there).
+
+**Measurements:** Arena, 10,000 deals × 8 seatings each. Steps against `rule-v0`, seed 40100: Težko +8.59, Srednje +5.83, Lažje +3.62 points per deal (`tarok-c5` +8.60, +5.86, +3.51). Against `tarok-c5` under six rule sets, seeds 4343211 to 4343219: +0.07 to +0.44, none below 0. The coach: every phase cost above its limit; card limits 13, 9 and 6 hold. Details and intervals in spec 043.
+
+**Broken:** The computer restarted at 15:42 on 21 December and killed three background tasks; they were started again and finished.
+
+**Next:** The user's answer to Batch 79. If (a): the release into `models/tarok-c6` and the app switch.
+
 ## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
 
 **Done:** The lessons Pagat ultimo, Klicana barva and Klop, with drafted texts (D349). All six lessons are in the app. The tool now lets the agent itself play out the draws of the pagat topic.

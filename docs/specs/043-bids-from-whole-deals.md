@@ -1,6 +1,6 @@
 # 043 — The bids learn from whole deals
 
-Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. The network of round 2 won the match of criterion 4 (D348). Next step: the checks of criterion 8, then the user decides on the release.
+Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. The network of round 2 won the match of criterion 4 (D348). The checks of criterion 8 are done (2026-12-22): every check with a limit is met, except G9, as in every release. Next: the user decides on the release and on the old Q of the bids (Batch 79).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 
@@ -190,4 +190,47 @@ The candidate has the working name `tarok-c6`. It is the file of `s043-r2` as `t
 | G10, Q of the action taken | mean error +1.3, mean absolute error 26.1, correlation 0.62 |
 
 - The heads are the same numbers as in `tarok-c5`. G8 is lower because the bids, and so the hands of the declarers, are others than the ones the head learned from. This cause is inferred, not measured.
-- Still running: the three steps against `rule-v0`, the cards under other rules, the coach's numbers.
+- The heads were not trained in this spec; only the bid rows of the policy head were.
+
+Measured on 2026-12-21 and 22. The Rust arena on engine 0.7.0, 10,000 deals × 8 seatings per match, home suits on. Points per deal with 95% intervals; h is half the paired difference (D158).
+
+**The steps of the app**, against `rule-v0`, seed 40100, the same deals as `tarok-c5`'s files:
+
+| Step | `tarok-c6` | `tarok-c5` |
+|---|---|---|
+| Težko, the search with 128 draws | +8.59 (+8.34 to +8.85) | +8.60 (+8.34 to +8.86) |
+| Srednje, T = 1.5 | +5.83 (+5.57 to +6.09) | +5.86 (+5.59 to +6.12) |
+| Lažje, T = 3 | +3.62 (+3.36 to +3.88) | +3.51 (+3.25 to +3.78) |
+
+- The steps keep their order and their gaps. Against `rule-v0` the new bids show no gain: the two columns differ by less than their noise. The gain of +0.56 points per deal shows in the match against `tarok-c5` itself.
+
+**Other rules**, the most likely action in every seat, no search (the same form as spec 042's table):
+
+| Rules | Against `tarok-c5` | Against `rule-v0` | `tarok-c5` against `rule-v0` |
+|---|---|---|---|
+| S14 b | +0.18 (−0.01 to +0.37) | +6.92 (+6.66 to +7.18) | +6.80 (+6.54 to +7.06) |
+| S18 b | +0.31 (+0.15 to +0.48) | +6.80 (+6.54 to +7.05) | +6.57 (+6.31 to +6.83) |
+| S40 b | +0.20 (+0.02 to +0.38) | +6.81 (+6.55 to +7.07) | +6.66 (+6.40 to +6.92) |
+| pagat.com | +0.22 (+0.04 to +0.41) | not measured | not measured |
+| Majority | +0.44 (+0.24 to +0.64) | not measured | not measured |
+| Tarok.net | +0.07 (−0.07 to +0.22) | not measured | not measured |
+
+- Seeds 4343211 to 4343219. Files in `src/bots/results/eval/spec-043/`. `tarok-c5`'s column is from `src/bots/results/eval/spec-042/`, seeds 88214 to 88216: other deals, so the two columns against `rule-v0` are not paired, and their differences (+0.12 to +0.23) are within the noise.
+- Under no rule set is `tarok-c6` worse than `tarok-c5`. Under S14 b and Tarok.net the interval includes 0.
+
+**The coach's numbers** (`python -m tarok_train.coach_rates`, 5,000 deals, the file `release-c6/coach.json`). A move the network plays under 1% of the time costs, before the first card: bidding 283 points (249 to 318; `tarok-c5` 255), contract choice 152 (121 to 184; 202), king call 17 (8 to 25; 15), talon 21 (12 to 30; 23), discard 10 (5 to 14; 18), announcements 366 (278 to 469; 331). Each interval lies above 0 and each mean above 3, so the coach keeps stopping there.
+
+**The coach's limits in card play** (`play_search coach`, 600 deals, seed 89001, the search with 128 draws (`play_choice::REDRAWS`), each card turned down by the search played out on 16 fresh draws):
+
+| Cards surely worse by | Cost on fresh draws | `tarok-c5` |
+|---|---|---|
+| 3 to 6 points | 3.17 (2.39 to 3.94), 148 cards | 3.6 (2.6 to 4.5) |
+| 6 to 9 | 5.39 (3.62 to 7.16), 77 cards | 4.6 (2.7 to 6.6) |
+| 9 to 13 | 6.69 (4.19 to 9.20), 70 cards | 6.2 (3.3 to 9.1) |
+| 13 to 22 | 11.74 (7.44 to 16.05), 60 cards | 13.1 (7.6 to 18.6) |
+| 22 and more | 25.89 (19.01 to 32.78), 73 cards | 33.3 |
+
+- The limits of 13, 9 and 6 points pass the rule (mean above 3, interval above 0) and stay. 3 to 6 passes narrowly again; the lowest limit stays 6 (D345).
+- `coach.json` also has the older card-play groups judged by the Q gap. "1% or more, gap 9 or more" fails here: 1.96 (−2.12 to +5.62), against 7.45 (3.43 to 12.19) for `tarok-c5`. The card-play weights of the two networks are the same, so this is a difference of the 400 sampled decisions, not of the networks. The app judges cards by the redraws since spec 040, not by this group. A move under 1% in card play costs 3.72 (0.76 to 6.57).
+
+**What the checks leave open.** Every check that the app relies on is met, except G9, which no release meets. Two points are for the user: the release itself, and what the coach does with the old Q estimates of the bids. The Q outputs did not learn (Limits). Measured on the signal records (5,000 self-play deals each, `src/train/runs/signals-tarok-c{5,6}/decisions.npz`), bids with a choice: the network's most likely bid is not the one its Q rates best in 12.8% of 23,515 bids for `tarok-c6`, against 9.6% of 23,965 for `tarok-c5`. Q rates another bid at least 9 points higher in 3.5% (`tarok-c5` 2.3%). At those bids "Zakaj?" shows a higher estimate for a bid the agent does not play, and the coach lets that bid through. (In the fits, 76% of the bids `s043-r2` changed against `s043-r1` went to an option the old Q rates lower; 67%, 72% and 81% in the other rounds, each against the network before it, `src/train/runs/s043*/summary.json`.)
