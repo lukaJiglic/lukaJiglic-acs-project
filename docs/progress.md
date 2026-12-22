@@ -12,6 +12,21 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** Research note [08](planning/research/08-card-inputs-and-inference.md), the draft of [spec 044](specs/044-likely-hands.md) and Batch 85. The measuring program `src/bots/examples/inference_probe.rs`; its analysis and outputs are in `src/bots/results/note08/`. No training, no change of the product.
+
+**Measurements** (`tarok-c5`, seeds 4400100 to 4406100; 95% intervals by deal):
+
+- The network names the seat of the hidden called king right in 84.8% of 772 positions; the likeliest seat of the search's draws is right in 53.5%.
+- Bits saved per unseen card against the search's draws, four agents, 3,600 positions: the network's card output 0.083 (0.078 to 0.088), draws weighted by all actions 0.123 (0.119 to 0.127), by the bids alone 0.017 (0.013 to 0.021).
+- With one seat of `rule-v0` the output saves 0.063 (0.052 to 0.074), 900 positions. With three it saves nothing: −0.016 (−0.033 to 0.003), 1,000 positions.
+- Worth of draws weighted by the output, per card in defence: +0.14 points (0.06 to 0.22) if the seats play like the network; on the true deals not shown, +0.03 (−0.25 to 0.26).
+
+**Broken:** Two runs were stopped before their planned size, because another program took the processor. The sizes in the note are the true ones.
+
+**Next:** The user answers Batch 85.
+
 ## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
 
 **Done:** The lessons Pagat ultimo, Klicana barva and Klop, with drafted texts (D349). All six lessons are in the app. The tool now lets the agent itself play out the draws of the pagat topic.

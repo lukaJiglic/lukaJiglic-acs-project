@@ -1,0 +1,123 @@
+# 044 — The search draws likely hands, and a network that guesses the hidden cards
+
+Status: **draft** (2026-12-21). Waits for Batch 85 in [open-questions.md](../planning/open-questions.md). Nothing is built and nothing is trained.
+
+Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
+
+## Goal
+
+1. The agent's card takes into account what the other seats have bid and played, and not only what is certain.
+2. A small network guesses where each hidden card lies. Its input is the user's idea: every card has a fixed place, with everything known about it.
+3. A clean test says whether that input is better than today's. The answer decides whether the playing network is rebuilt the same way after the course.
+
+## Why
+
+- The user, 2026-12-21: every card should have a fixed place at the input, with whether we hold it, whether it has fallen, who played it and when. And the inference must get better, because none is visible.
+- The card at "Težko" is chosen by the search of spec 040. Its 128 draws agree with the certain facts (voids that were shown, the taken packet, the announcements) and are even otherwise. A bid, a talon pick or a card that was not played changes nothing in them.
+- The network knows more than its search uses. Where the called king is hidden, the network's likeliest seat is right in 85% of the positions, and the likeliest seat of the draws in 54% (note 08).
+- With the true hands in place of the draws the defence does 5.25 points better than with 32 draws (4.45 to 6.05; spec 042, 20,000 deals). That is the most that better draws can give with this finisher.
+- D342 weighed the draws by the bids alone, and no gain was shown. The cards played were never used.
+- **The gain will be small.** Note 08 infers about 0 to 0.4 points per deal in defence; one of its three measures shows a gain. So the table for the defence is eight times larger than that of D342.
+
+## In scope
+
+- Part 1, no training: the search takes its draws from a larger pool, weighted by the outputs the network already has.
+- Part 2, training: the belief network in two forms of input, and as a third form only today's card rows fitted again. The three are compared.
+- The search on the draws of the best form, if it passes.
+
+## Out of scope
+
+- The playing network. Its weights do not change in this spec, so nothing that works now can be lost.
+- Showing the guess in the app (Batch 85 C; an app spec of its own).
+- A playing network with one row per card (Batch 85 D; after the course).
+- Klop and berač: the search there stays as it is, because the network was not measured on them here.
+
+## Readings (Claude's, to be confirmed)
+
+1. **The pool.** The redraws of spec 033 are made as today, but P of them in place of 128 (P is 512 at the start). Each gets a weight. 128 draws are then taken from the pool by weight, by systematic resampling. The rest of spec 040 stays: every legal card on every draw, `rule-v0` finishes, the score mean + 2 × ln(the network's share), the points rule.
+2. **The weight** of a draw is the product, over the unseen cards (block F4), of the network's share for the place where the draw puts the card, to the power a. Cards of the taken packet do not count: the network's output is not trained on them (`docs/encoding.md`). The shares are first limited to the places that are possible. a makes up for counting the same hint several times. In note 08 a = 0.5 was better than a = 1. It is picked on positions that are used for nothing else.
+3. **Only the seat's view goes in.** The weight, the pool and the random numbers come from the `BotView`, as in reading 2 of spec 040. So the bot, the hint, the coach, the adviser and the review still choose the same card.
+4. **The belief network's input, form "cards".** One token per card, 54 in all. Each holds: the card; my hand, played, on the table, in the shown talon, in the taken packet, my discard; who played it, in which trick, at which place in the trick, and whether it won; for each other seat whether it certainly holds it or certainly cannot; whether it is the called king or of the called suit. Four tokens for the seats: role, bids, announcements and kontra, cards left, suits shown void. One token for the table: contract, rules, trick, points, whose turn.
+5. **Form "flat".** Today's input: the state vector through one linear layer, and the event tokens. The same number of layers, about the same number of weights (within 5%), the same data, steps and seeds. The flat input layer alone needs a share of the weights, so the width differs; both widths stand in the configs. The two forms get the same facts. Only the shape differs.
+   **Form "rows".** The released network stays as it is, and only its 54 × 4 card rows are fitted again on the same deals. The same was done for the bid rows in spec 043. It amends D202, which chose no training change for that output. It costs nothing in the browser and changes no card the network plays alone. It shows whether a new network is needed at all.
+6. **The target** is the true place of every unseen card: one of the other seats or out of play. The loss is the cross-entropy per unseen card.
+7. **Size.** Form "cards": 3 layers, width 128, about 0.65 million weights, about 1.3 MB in f16. That is a calculation, not a measurement.
+8. **The data are mixed.** Half of the deals: the agent of the app in all four seats, with the search, one card in four the network's own draw, as in spec 042. The other half: one to three seats are played by others, drawn from `tarok-c1` to `tarok-c4`, the present network at T = 1, and `rule-v0`. The reason is note 08: today's guess is good among players that play like the network. One `rule-v0` among three agents costs it a quarter, and at a table of three `rule-v0` it is worth about nothing. No labels from the search are needed, only the deals. The held-back deals are kept in the same two halves. A third held-back set of 2,000 deals has a player that is in no training deal: `rule-v0` that plays a random legal card in one trick out of four.
+
+## Acceptance criteria
+
+### Part 1: the pool and the weights (no training)
+
+1. With a = 0 and P = 128 the search chooses the same card as today on 10,000 decisions.
+2. The weight uses the seat's view only. A test swaps the hidden cards of the other seats and gets the same choice.
+3. a is picked out of 0.25, 0.5 and 1 on 2,000 deals that no other count uses, by the bits saved per unseen card.
+4. The table "one side's cards" with the released network, against the present search on the same new deals (seeds of 4400001 and up): **160,000 deals for the defence**, 40,000 for the declarer's side. The interval for the defence is then about ±0.24 points (calculated from ±0.67 with 20,000 deals in D342). **Part 1 goes on to a release only if** the defence is better with its whole 95% interval. Then the declarer's side decides where the weights are used: on both sides if its interval is not wholly below 0, else in defence alone. Lines for a declarer with a partner and alone.
+5. Speed in the app's module under Node: 4 × p95 per card is at most 300 ms (criterion 10 of spec 040). If not, P goes down to 256.
+6. The table is counted once, with the number of deals fixed above. It is not made longer after a look at the result. If criterion 4 is missed, the app's search stays as it is. The number is reported, and part 2 goes on: it brings better shares to the same machine.
+
+### Part 2: the belief network
+
+7. The deals: 200,000 for training and 10,000 held back, from seeds of 4400001 and up that nothing else used. The same deals for any number of threads.
+8. The input is built from the seat's view only. The test of criterion 2 covers it. A test builds the card facts of form "cards" back from the state vector and the tokens of form "flat", so both hold the same facts.
+9. The three forms of readings 4 and 5, with a config each. A trial of 50 steps gives time and memory. Then **a first stage on 20,000 deals**, one seed per form, read on the held-back deals. If "cards" is worse there than "flat" with its whole 95% interval, its long runs do not start. If one long run would take more than 6 hours, it does not start and the user is asked.
+10. On the held-back deals, per unseen card, in bits saved against the present draws: "cards", "flat", "rows" and the released network's own card output. Each is measured twice: as shares per card, and as weights on 256 draws, which is how the search uses them. Intervals by deal, and each half of the data on its own line.
+11. **"cards" counts as the better input only if** it saves more than "flat" with its whole 95% interval, on two training seeds. The deciding number is the bits saved as shares per card, over all deals held back in criterion 7. The rest is reported. Otherwise the result is "no difference shown".
+12. G9 (at least 10% better in Brier than an even guess over the possible places) is reported for all forms. `tarok-c5` has 6.2% on the deals of its `MODEL.md` and 8.3% on those of note 08. Both sets are counted again here.
+13. **The inference positions.** A fixed file of at least 500 held-back positions in each of five groups: a suit another seat led, a king that did not come when its suit was played, the XX, the mond and the škis, the declarer's taroks, the called king. Each model gets one number per group. The file stays for later models.
+14. The best form goes into the search in place of the network's own card output, with a picked as in criterion 3. "rows" is taken if no new network beats it with the whole interval, because it costs nothing. The table of criterion 4 on new deals, against the search that is released then. The same rule decides.
+
+### Before a release
+
+15. The forward pass in Rust equals PyTorch on golden states. Weights at most 3 MB, the whole model download at most 15 MB (G14). The speed limit of criterion 5 holds with the belief network.
+16. A match over all seats against the released agent, 20,000 new deals with 8 seatings. For part 1 alone: not worse (the interval is not wholly below 0), because a gain of 0.25 in defence is probably under 0.1 over all seats and such a match sees about 0.14. For part 2: above 0 with the whole 95% interval.
+17. **Against players who play differently.** In the held-back deals with other players the guess is not worse than the present draws: the bits saved are not wholly below 0. The table of criterion 4 with `rule-v0` on the other side, 40,000 deals: the new search is not worse than the present one there. The agent also meets people, who do not play like it.
+18. The coach's limits, the 20 test hands and the three steps are measured as for `tarok-c5`.
+19. Tests before the code, a separate review, all suites, CI green, a run log with the hypothesis and the checks written before the run (D269).
+
+## Plan of the run (D269)
+
+| Step | Where | Time | Needs a yes |
+|---|---|---|---|
+| Part 1: code, tests, choice of a, the table | processor | 2 days of work, one or two nights of counting (estimated; about 7 to 9 hours if 10 threads are free) | the approval of this spec |
+| The deals of criterion 7 | processor | about 5 hours, from 40,000 deals per hour on 7 threads (spec 043) | the approval of this spec |
+| The trial of 50 steps and the first stage on 20,000 deals, three forms | graphics card | about half an hour of deals, then under an hour per form (estimated) | yes (Batch 85 B) |
+| The long runs: "cards" and "flat" × two seeds, "rows" once | graphics card | 1 to 3 hours each, estimated from the speeds of spec 003; the trial gives the true number | yes (Batch 85 B) |
+| The table and the match | processor | two nights (estimated) | no |
+
+**Hypothesis.** Among four agents the released network's own output saves 0.083 bits per unseen card against the present draws (note 08). "cards" saves at least 0.123, what the weighted actions reach there, and "flat" saves less than "cards". At a table with three `rule-v0` today's output saves about nothing, and "cards" saves more than 0. In the search the present output gives the defence about 0.25 points per deal (0 to 0.4), the best form up to 1.
+
+**The chance of part 1.** If the true gain is 0.25, a table with ±0.24 shows it about every second time. A miss therefore does not prove that there is no gain.
+
+**What each result means.**
+
+- "cards" beats "flat": the user's input form carries over. A playing network with one row per card is planned after the course.
+- No difference: today's input holds enough, and the weak guess came from the low weight of that output in the training.
+- Better guesses but no gain in the search: the limit is the finisher `rule-v0` and not the draws. Then the next step is a better finisher.
+
+**Checks on the way,** every 500 steps on 1,000 held-back deals. The run stops if the loss is not a number, if after a quarter of the steps the network is not better than an even guess over the possible places, or if the graphics card needs more than twice the time of the trial. A stopped run gets a written review.
+
+**Dates.** Part 1 by 26 December. The runs by 29 December. Tables and match by 1 January. If criterion 14 or 16 is not met by **2 January**, the released agent stays and is frozen on 5 January (D268).
+
+## Checks
+
+Criteria 1, 2, 7 and 8 by tests in `src/bots/tests/` and `src/train/tests/`. Criteria 4, 14 and 16 by `side_table` and `arena`. Criteria 5 and 15 by the measurement script of spec 040. Criteria 10 to 13 by a new script that reads the held-back deals.
+
+## Files expected to change
+
+- `src/bots/src/play_choice.rs`, `src/bots/src/search.rs`, a new `src/bots/src/likely_hands.rs`, their tests
+- `src/bots/src/bin/side_table.rs` (the style with weights)
+- Part 2: a new `src/train/tarok_train/belief.py`, two configs, tests; a new forward pass in `src/engine`
+- `docs/encoding.md`: a section on the card tokens
+- `models/`: the belief network with its `MODEL.md`
+
+## Commits
+
+One per part and one per released weight file, with the trailers of D74.
+
+## Open points for the user
+
+Batch 85 in [open-questions.md](../planning/open-questions.md).
+
+## Results
+
+None yet.
