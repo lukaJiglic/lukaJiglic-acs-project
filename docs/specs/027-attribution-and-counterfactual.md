@@ -114,3 +114,5 @@ Slovenian texts are drafts for the user to correct (D35).
 **Readings used:** the rows are the three largest changes from 5 points on; none where one action is legal or where the search changed the card; a discard of more than one card gets no comparison; the panel sends the agent's choice it already has (D368).
 
 **Known limit.** The numbers are computed in the one engine worker. A move tapped while they run waits for them. The table then says "računam".
+
+**After the report (D371):** criterion 9 stays as built. Measure on a quiet PC and the phone, then decide.

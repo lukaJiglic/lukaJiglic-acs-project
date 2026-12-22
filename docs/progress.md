@@ -20,7 +20,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge. G14 is not measured yet: the PC was busy. G2, G5 and G19 are recorded as not met (D369).
 
-**Next:** The user reads the branch and says whether it goes to `main`. Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, and after the final agent the numbers of the report.
+**Next:** The main session merges the branch into `main` and publishes (D372; criterion 9 stays as built until measured, D371). Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, and after the final agent the numbers of the report.
 
 ## 2026-12-22 — the work outside training: two spec drafts, counted nouns, documents (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
 
