@@ -172,6 +172,7 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 - First stage: 20,000 deals, 2,500 steps (eight passes), seed 44, each form once. "cards" is stopped only if it is worse than "flat" with its whole interval on all held-back deals, as shares.
 - Long runs: 200,000 deals, 12,500 steps (four passes). "cards" and "flat" with seeds 44 and 45, "rows" with seed 44.
 - The first stage runs "flat" twice: its token embeddings start at the playing network's size, or at 0.02 as those of "cards". The better one on the held-back deals is taken for the long runs, so "flat" does not lose for its start.
+- A run starts only when the graphics card is free, because other programs also use it. A run that its time check stops starts again from the beginning with the same seed.
 - The sizes and the learning rate are the same for all forms and are not changed after a look at the held-back deals.
 
 **The separate review of part 2** found nothing that makes the comparison wrong. It checked 53,323 targets against the seat that really played the card, with no error. Worked in: the time stop counts the graphics card alone and not a busy processor; the even guess no longer allows places that are impossible, so the check at a quarter of the steps can fail; a run does not write over another one; the fixed positions name their deals.
