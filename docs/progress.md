@@ -24,7 +24,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Running:** The table of criterion 4, 160,000 deals for the defence and 40,000 for the declarer's side. The deals for the training.
 
-**Next:** The first stage on 20,000 deals, then the long runs. Their plan stands in the spec.
+**Stopped:** The first stage, on the user's word that the graphics card must not be used. Three of four runs are done; "cards" must run again.
+
+**Next:** The user's word for the graphics card. Then the end of the first stage and the long runs. Their plan stands in the spec.
 
 ## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
