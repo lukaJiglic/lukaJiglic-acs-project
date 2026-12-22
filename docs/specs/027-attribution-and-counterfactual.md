@@ -1,6 +1,6 @@
 # 027 — What the choice depends on, and the counterfactual
 
-Status: **approved** (2026-12-22, D361; drafted 2026-12-21). Being built.
+Status: **approved** (2026-12-22, D361; drafted 2026-12-21). Built on 2026-12-22; criterion 9 not met.
 
 Tool and model: Claude Code, side session, claude-sonnet-5-6.
 
@@ -96,3 +96,21 @@ Slovenian texts are drafts for the user to correct (D35).
 
 - Checked in the code: the files named under "What exists".
 - Inferred, not measured: the time on a phone; that the network's attributions beat a random order; how often a one-card change gives the learner's move.
+
+## Results (2026-12-22, parallel session, claude-sonnet-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1 to 4 | Met. `src/bots/tests/attribution.rs`. The information and verification faults are harness checks: the planted code stands beside the function, it is not a changed function. The counterfactual is checked apart, on a new seat: 83 counterfactuals on 200 decisions, all confirmed. One shared cache answers as a new one where the called king moves (`src/attribution.rs`). |
+| 5, 6 | Met. `docs/eval/attribution-tarok-c5.json`: 680 decisions, 48 deals, base seed 270100. Spearman 0.106 ± 0.032 (below 0.3). Deletion area difference −0.103 ± 0.015 (below 0). The rows are shown. |
+| 7 | Met. Counterfactual found: bidding 55 of 58, discard 3 of 4, king call 8 of 8, card play 165 of 318, talon 2 of 6. |
+| 8 | Met with one difference: a request of its own (`why`, `whyRecord`, `adviserWhy`) instead of new fields. Layer 1 waits for nothing new. |
+| 9 | **Not met.** Measured on the PC under full load from other work, in WASM: median 0.29 s and p95 1.4 s for the cards; 0.68 s and 3.8 s with the counterfactual; worst 15 s at the king call (42 decisions, seeds 98, 48, 3). Times 4 is far over 2 s. "računam" shows meanwhile. Not measured on a quiet PC or a phone. |
+| 10, 11 | Met. Unit tests and `tests/e2e/why.spec.ts`. |
+| 12 | Met. 500 decisions, 1,975 clauses of this spec, 0 wrong. The three planted faults are caught. "C1 without verification" is caught as a C1 the answer does not hold; the check itself is criterion 3. |
+| 13 | Met. `engine-wasm/tests/why.rs`. |
+| 14 | Screenshots in `docs/design/app-027/`. Separate review pass done. Suites and CI: in `docs/progress.md`. |
+
+**Readings used:** the rows are the three largest changes from 5 points on; none where one action is legal or where the search changed the card; a discard of more than one card gets no comparison; the panel sends the agent's choice it already has (D368).
+
+**Known limit.** The numbers are computed in the one engine worker. A move tapped while they run waits for them. The table then says "računam".

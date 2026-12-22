@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **built**, as of 2026-12-21: every part this file describes exists. Not built yet: the levels screen, the scripted demo (spec 030) and attribution with the counterfactual (spec 027). This file follows the code: each spec that builds a part updates its section. Decisions: D51–D64, D106–D111.
+Status: **built**, as of 2026-12-22: every part this file describes exists. This file follows the code: each spec that builds a part updates its section. Decisions: D51–D64, D106–D111.
 
 ## Parts
 
@@ -114,7 +114,15 @@ The learner enters a deal played with real cards. `src/bots` finds a stand-in de
 - The names the learner gives the seats replace "Levi", "Zgornji" and "Desni" while the page is open (`seatNames` in `i18n`). They stay on the device.
 - The explanation, the grades and the review are those of play. `explainRecord` gets no bot level for an entered deal.
 
-In card play the coach, the grades and the adviser give a word and no number (D318).
+In card play the coach, the grades and the adviser give a word and no number (D318), and the panel "Zakaj?" no points per move (D365).
+
+### What the choice depends on — built (spec 027)
+
+`src/bots/src/attribution.rs` removes one card of the hand at a time from what the seat saw and asks the network again (occlusion). The same asker swaps one card for a card the seat does not hold and repeats the whole choice, search included; a swap is shown only if the choice then equals the learner's move. `engine-wasm/src/why.rs` answers both for a live decision, an adviser entry and a finished record; the worker's requests are `why`, `whyRecord` and `adviserWhy`. The panel asks only when it shows them and writes "računam" meanwhile (`whyClauses` in `explain/clauses.ts`; clauses A0 to A2, K1 to K3, C1). The check against random weights and random order (G11) is `src/bots/src/bin/attribution.rs`; its run is `docs/eval/attribution-tarok-c5.json`.
+
+### Levels and the seeded deal — built (spec 030)
+
+`views/LevelsView.vue` at `#/stopnje` lists the five levels with the measured line of each network step, read from `strength.json`. "Izberi" sets the default of the next setup sheet. `#/igra?seme=N` and `#/vodena-igra?seme=N` start a session with that seed, so the demo repeats (`docs/demo.md`). The goals and what each reached are in `docs/goals.md`.
 
 ### Lessons and rule cards — built (spec 028)
 

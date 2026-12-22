@@ -5,4 +5,9 @@
 %   in the spec Results, process slips in docs/planning/ai-log.md.
 
 \section{Limitations and next steps}
-TODO
+\paragraph{Product.} The app is in Slovenian only. It has no online play with friends, no three-player tarok and no playing styles. The agent is one network; the levels are one rule bot, one random bot and three steps of that network. The explanations say what the network does, not why the game works that way. The network's estimate of a move is often wrong by many points, so the app shows no points per move in card play. The belief head did not reach its goal (G9).
+
+\paragraph{Agent.} The network bids more games with weak hands than a good player would. A run that trained only the bidding missed one of its criteria, so it was not released.
+% TODO (after the final agent): update the two sentences above.
+
+\paragraph{Process.} A push after running only the new tests made CI red once; the whole suite a change touches now runs before a push. Timed tests failed on a PC that was also running matches. One early commit has no trailer (G19). The generated counts of this report have to be written again after every merge.

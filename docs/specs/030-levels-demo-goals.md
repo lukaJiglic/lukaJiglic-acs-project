@@ -1,6 +1,6 @@
 # 030 — Levels screen, demo, goals measured
 
-Status: **approved** (2026-12-22, D362; drafted 2026-12-21). Being built.
+Status: **approved** (2026-12-22, D362; drafted 2026-12-21). Criteria 1 to 6 built on 2026-12-22.
 
 Tool and model: Claude Code, side session, claude-sonnet-5-6.
 
@@ -61,3 +61,15 @@ The last parts of T0 that no spec owns: the levels screen (SC-08), a demo that r
 ## Order
 
 Levels and the seed first (before the freeze on 5 Jan), then the demo script, then the goals table. The report's stable sections are drafted before 5 Jan; results after the final agent is in (8 to 10 Jan, D268).
+
+## Results (2026-12-22, parallel session, claude-sonnet-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1 to 4 | Met. `views/LevelsView.vue`, `lib/router.ts`; `tests/unit/levels.test.ts`, `seed.test.ts`, `tests/e2e/levels.spec.ts`; screenshot in `docs/design/app-030/`. |
+| 5 | Written: `docs/demo.md`, seeds 98 (play) and 48 (coached), checked with `tarok-c5` in `tests/e2e/why.spec.ts`. Pick them again for the final agent. The user rehearses. |
+| 6 | Met. `docs/goals.md`, checked by `tools/tests/test_goals.py`. |
+| 7 | Open: a quiet PC and the phone (`docs/manual-tests/phone-checks.md`, part C). |
+| 8, 9 | Open: the user's tests and deals. |
+| 10 | Drafted: introduction, goals, stack, method, results, limitations, AI-use. Open: the abstract, the final numbers, title page, demo tag. |
+| 11 | Suites and CI: in `docs/progress.md`. |

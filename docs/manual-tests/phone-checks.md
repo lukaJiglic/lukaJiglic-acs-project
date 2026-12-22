@@ -30,3 +30,16 @@ Follow `029-adviser.md`. Short form:
 | 11 | Enter a whole deal with real cards; time the entry. | At most 6 minutes of entry. Write the time. |
 | 12 | Count the score by hand. | The same as the app's. |
 | 13 | Once: a wrong card, then Razveljavi; once: close and reopen the app. | Nothing is lost. |
+
+## C. The newest parts (after this version is on Pages)
+
+Specs 027 and 030. About 10 minutes.
+
+| # | Do | Good if |
+|---|---|---|
+| 14 | Open the address with `#/igra?seme=98`, step "Težko", Začni. At your bid tap Namig, then Več. | "računam" shows briefly, then cards with their sentences. Write the seconds you waited. |
+| 15 | Home, Stopnje. Tap Izberi on a level, then open Igra. | The setup sheet has that level. |
+| 16 | `#/vodena-igra?seme=48`, Začni. Choose "Naprej" at your bid. Tap Zakaj? | Your move against the agent's, and the sentence "Če bi namesto karte …". |
+| 17 | Turn on mobile data only, clear the site data, open the address. | The app is ready within 5 seconds. Write the seconds (G14). |
+| 18 | Play a few cards against "Agent", "Težko". | No move takes half a second or more. Write "mediana / p95" from Nastavitve (G14). |
+| 19 | Rehearse `docs/demo.md` once with a clock. | At most 10 minutes. |
