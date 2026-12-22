@@ -218,6 +218,11 @@ required-features = ["arena"]
 name = "bid_labels"
 required-features = ["arena"]
 
+# Research note 08: what the seats' actions say about the hidden cards.
+[[example]]
+name = "inference_probe"
+required-features = ["arena"]
+
 # Spec 028: the steps of the lessons, and the check of a lesson file.
 [[bin]]
 name = "lessons"

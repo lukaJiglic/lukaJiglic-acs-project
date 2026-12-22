@@ -1,0 +1,32 @@
+2316 spots
+side of the winner known, team-mate                          n  609  points given (0 lowest, 1 highest) 0.349  se 0.016  worth of the highest over the lowest -0.77 se 0.69  head 1.00
+side of the winner known, opponent                           n 1366  points given (0 lowest, 1 highest) 0.168  se 0.008  worth of the highest over the lowest -2.53 se 0.42  head 0.00
+side of the winner hidden, team-mate                         n  160  points given (0 lowest, 1 highest) 0.179  se 0.025  worth of the highest over the lowest -0.85 se 1.95  head 0.94
+side of the winner hidden, opponent                          n  181  points given (0 lowest, 1 highest) 0.163  se 0.021  worth of the highest over the lowest -6.98 se 2.32  head 0.15
+hidden, head says team-mate 0-0.35; truth 0.03               n  154  points given (0 lowest, 1 highest) 0.166  se 0.023  worth of the highest over the lowest -3.35 se 1.99  head 0.06
+hidden, head says team-mate 0.35-0.55; truth 0.25            n   20  points given (0 lowest, 1 highest) 0.143  se 0.047  worth of the highest over the lowest -22.96 se 11.73  head 0.43
+hidden, head says team-mate 0.55-0.75; truth 0.29            n   14  points given (0 lowest, 1 highest) 0.128  se 0.069  worth of the highest over the lowest +2.38 se 8.73  head 0.64
+hidden, head says team-mate 0.75-0.9; truth 0.50             n   12  points given (0 lowest, 1 highest) 0.285  se 0.079  worth of the highest over the lowest -18.33 se 11.04  head 0.84
+hidden, head says team-mate 0.9-1.01; truth 1.00             n  141  points given (0 lowest, 1 highest) 0.175  se 0.027  worth of the highest over the lowest -1.69 se 2.07  head 0.99
+hidden: correlation of the head's share with the points given 0.015126763717986397
+role 0, known, team-mate                                     n   59  points given (0 lowest, 1 highest) 0.399  se 0.053  worth of the highest over the lowest +2.60 se 3.11  head 1.00
+role 0, known, opponent                                      n   66  points given (0 lowest, 1 highest) 0.135  se 0.028  worth of the highest over the lowest -9.46 se 3.24  head 0.00
+role 0, hidden, team-mate                                    n   55  points given (0 lowest, 1 highest) 0.067  se 0.027  worth of the highest over the lowest -8.15 se 4.60  head 0.94
+role 0, hidden, opponent                                     n   90  points given (0 lowest, 1 highest) 0.127  se 0.024  worth of the highest over the lowest -13.13 se 4.26  head 0.23
+role 1, known, team-mate                                     n  344  points given (0 lowest, 1 highest) 0.296  se 0.020  worth of the highest over the lowest -2.83 se 0.93  head 1.00
+role 1, known, opponent                                      n  334  points given (0 lowest, 1 highest) 0.209  se 0.017  worth of the highest over the lowest -3.54 se 1.00  head 0.00
+role 2, known, team-mate                                     n  206  points given (0 lowest, 1 highest) 0.424  se 0.029  worth of the highest over the lowest +1.70 se 0.92  head 1.00
+role 2, known, opponent                                      n  966  points given (0 lowest, 1 highest) 0.156  se 0.009  worth of the highest over the lowest -1.70 se 0.42  head 0.00
+role 2, hidden, team-mate                                    n  105  points given (0 lowest, 1 highest) 0.238  se 0.034  worth of the highest over the lowest +2.97 se 1.63  head 0.94
+role 2, hidden, opponent                                     n   91  points given (0 lowest, 1 highest) 0.199  se 0.034  worth of the highest over the lowest -0.90 se 1.65  head 0.06
+last to play, known, team-mate                               n  253  points given (0 lowest, 1 highest) 0.558  se 0.026  worth of the highest over the lowest +0.76 se 0.79  head 1.00
+last to play, known, opponent                                n  535  points given (0 lowest, 1 highest) 0.100  se 0.009  worth of the highest over the lowest -3.27 se 0.61  head 0.00
+last to play, hidden, team-mate                              n   44  points given (0 lowest, 1 highest) 0.325  se 0.055  worth of the highest over the lowest +2.57 se 2.22  head 0.89
+last to play, hidden, opponent                               n   88  points given (0 lowest, 1 highest) 0.100  se 0.023  worth of the highest over the lowest -9.55 se 3.72  head 0.13
+not last, known, team-mate                                   n  356  points given (0 lowest, 1 highest) 0.201  se 0.016  worth of the highest over the lowest -1.86 se 1.04  head 1.00
+not last, known, opponent                                    n  831  points given (0 lowest, 1 highest) 0.211  se 0.011  worth of the highest over the lowest -2.05 se 0.56  head 0.00
+not last, hidden, team-mate                                  n  116  points given (0 lowest, 1 highest) 0.124  se 0.025  worth of the highest over the lowest -2.15 se 2.55  head 0.96
+not last, hidden, opponent                                   n   93  points given (0 lowest, 1 highest) 0.222  se 0.033  worth of the highest over the lowest -4.54 se 2.81  head 0.17
+all known: team-mate minus opponent 0.182 (0.144 to 0.220) hidden 0.016 (-0.045 to 0.077)
+last known: team-mate minus opponent 0.458 (0.393 to 0.527) hidden 0.225 (0.116 to 0.345)
+not last known: team-mate minus opponent -0.010 (-0.047 to 0.027) hidden -0.098 (-0.181 to -0.013)

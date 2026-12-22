@@ -1,0 +1,135 @@
+900 positions, 150 deals, 18551 unseen cards
+rank of the truth: share of draws that explain the actions better: +0.076 (+0.062 to +0.093)
+
+places of unseen cards: skill of Brier against 'uniform' redraws; bits per card; ESS
+possible places      Brier 0.6750  skill -0.0311 | bits/card +1.655 (+1.644 to +1.665) | saved -0.065 (-0.070 to -0.059) | ESS 0.0
+head                 Brier 0.6297  skill +0.0381 | bits/card +1.527 (+1.512 to +1.541) | saved +0.063 (+0.052 to +0.074) | ESS 0.0
+uniform              Brier 0.6546  skill -0.0000 | bits/card +1.591 (+1.578 to +1.602) | saved +0.000 (+0.000 to +0.000) | ESS 256.0
+bids                 Brier 0.6464  skill +0.0126 | bits/card +1.576 (+1.563 to +1.588) | saved +0.014 (+0.008 to +0.021) | ESS 148.8
+before play          Brier 0.6668  skill -0.0186 | bits/card +1.637 (+1.603 to +1.670) | saved -0.046 (-0.073 to -0.020) | ESS 60.0
+cards played         Brier 0.6667  skill -0.0185 | bits/card +1.660 (+1.634 to +1.687) | saved -0.070 (-0.095 to -0.046) | ESS 14.4
+all a=1              Brier 0.7113  skill -0.0866 | bits/card +1.805 (+1.761 to +1.850) | saved -0.214 (-0.256 to -0.174) | ESS 6.5
+all a=.5             Brier 0.6323  skill +0.0341 | bits/card +1.545 (+1.523 to +1.566) | saved +0.046 (+0.029 to +0.062) | ESS 23.3
+all a=.25            Brier 0.6151  skill +0.0604 | bits/card +1.499 (+1.485 to +1.513) | saved +0.091 (+0.084 to +0.098) | ESS 84.6
+all e=.1             Brier 0.6796  skill -0.0382 | bits/card +1.695 (+1.659 to +1.731) | saved -0.104 (-0.136 to -0.073) | ESS 9.0
+all T=2              Brier 0.6602  skill -0.0085 | bits/card +1.625 (+1.595 to +1.656) | saved -0.035 (-0.060 to -0.010) | ESS 14.9
+king place           Brier 0.6512  skill +0.0052 | bits/card +1.583 (+1.571 to +1.594) | saved +0.007 (+0.005 to +0.010) | ESS 256.0
+king place + a=.25   Brier 0.6151  skill +0.0604 | bits/card +1.499 (+1.485 to +1.513) | saved +0.092 (+0.084 to +0.099) | ESS 80.8
+king place + a=.5    Brier 0.6334  skill +0.0324 | bits/card +1.548 (+1.527 to +1.570) | saved +0.043 (+0.027 to +0.060) | ESS 22.4
+head a=.5 + a=.25    Brier 0.6242  skill +0.0465 | bits/card +1.519 (+1.502 to +1.535) | saved +0.071 (+0.061 to +0.083) | ESS 41.8
+plays a=.5           Brier 0.6250  skill +0.0453 | bits/card +1.530 (+1.514 to +1.545) | saved +0.060 (+0.049 to +0.071) | ESS 53.1
+plays a=.25          Brier 0.6244  skill +0.0463 | bits/card +1.527 (+1.513 to +1.539) | saved +0.064 (+0.058 to +0.069) | ESS 133.8
+head a=1             Brier 0.6468  skill +0.0120 | bits/card +1.572 (+1.554 to +1.588) | saved +0.019 (+0.008 to +0.030) | ESS 52.9
+head a=.5            Brier 0.6337  skill +0.0320 | bits/card +1.539 (+1.526 to +1.551) | saved +0.051 (+0.046 to +0.058) | ESS 144.2
+rule misses c=1      Brier 0.6321  skill +0.0344 | bits/card +1.543 (+1.529 to +1.557) | saved +0.047 (+0.041 to +0.054) | ESS 120.5
+rule misses c=.3     Brier 0.6444  skill +0.0156 | bits/card +1.570 (+1.557 to +1.581) | saved +0.021 (+0.019 to +0.023) | ESS 235.5
+app (first 128)      Brier 0.6567  skill -0.0031 | bits/card +1.595 (+1.583 to +1.606) | saved -0.004 (-0.006 to -0.002) | ESS 128.0
+
+called king hidden: probability on the true place, share right
+possible places      n 202 p 0.455 right 0.475
+head                 n 202 p 0.788 right 0.851
+uniform              n 202 p 0.472 right 0.510
+bids                 n 202 p 0.534 right 0.579
+before play          n 202 p 0.534 right 0.574
+cards played         n 202 p 0.782 right 0.827
+all a=1              n 202 p 0.787 right 0.837
+all a=.5             n 202 p 0.758 right 0.832
+all a=.25            n 202 p 0.696 right 0.837
+all e=.1             n 202 p 0.781 right 0.842
+all T=2              n 202 p 0.764 right 0.837
+king place           n 202 p 0.774 right 0.842
+king place + a=.25   n 202 p 0.815 right 0.881
+king place + a=.5    n 202 p 0.829 right 0.881
+head a=.5 + a=.25    n 202 p 0.788 right 0.866
+plays a=.5           n 202 p 0.745 right 0.817
+plays a=.25          n 202 p 0.676 right 0.827
+head a=1             n 202 p 0.769 right 0.812
+head a=.5            n 202 p 0.696 right 0.827
+rule misses c=1      n 202 p 0.523 right 0.609
+rule misses c=.3     n 202 p 0.489 right 0.594
+app (first 128)      n 202 p 0.473 right 0.515
+
+taroks in the declarer's hand (seen by others): mean, mean abs error
+possible places      n 563 said 3.41 true 3.80 abs err 0.88
+head                 n 563 said 3.97 true 3.80 abs err 0.69
+uniform              n 563 said 3.30 true 3.80 abs err 0.93
+bids                 n 563 said 3.79 true 3.80 abs err 0.71
+before play          n 563 said 3.90 true 3.80 abs err 0.71
+cards played         n 563 said 3.59 true 3.80 abs err 0.66
+all a=1              n 563 said 3.92 true 3.80 abs err 0.59
+all a=.5             n 563 said 3.85 true 3.80 abs err 0.58
+all a=.25            n 563 said 3.71 true 3.80 abs err 0.62
+all e=.1             n 563 said 3.91 true 3.80 abs err 0.58
+all T=2              n 563 said 3.91 true 3.80 abs err 0.59
+king place           n 563 said 3.32 true 3.80 abs err 0.92
+king place + a=.25   n 563 said 3.72 true 3.80 abs err 0.62
+king place + a=.5    n 563 said 3.86 true 3.80 abs err 0.58
+head a=.5 + a=.25    n 563 said 3.91 true 3.80 abs err 0.59
+plays a=.5           n 563 said 3.52 true 3.80 abs err 0.68
+plays a=.25          n 563 said 3.44 true 3.80 abs err 0.75
+head a=1             n 563 said 3.93 true 3.80 abs err 0.68
+head a=.5            n 563 said 3.66 true 3.80 abs err 0.70
+rule misses c=1      n 563 said 3.34 true 3.80 abs err 0.88
+rule misses c=.3     n 563 said 3.31 true 3.80 abs err 0.91
+app (first 128)      n 563 said 3.30 true 3.80 abs err 0.93
+
+bits per card by group
+tarok (n 7320): possible places 1.551, uniform 1.555, head 1.495, before play 1.590, cards played 1.597, all a=1 1.744, all a=.5 1.495, all a=.25 1.461
+XX, mond, skis (n 962): possible places 1.558, uniform 1.569, head 1.399, before play 1.428, cards played 1.549, all a=1 1.530, all a=.5 1.334, all a=.25 1.340
+king of a suit someone followed without it (n 144): possible places 1.399, uniform 1.341, head 1.241, before play 1.305, cards played 1.095, all a=1 1.082, all a=.5 0.994, all a=.25 1.073
+suit card, the suit was led by another seat (n 3690): possible places 1.578, uniform 1.452, head 1.384, before play 1.440, cards played 1.479, all a=1 1.536, all a=.5 1.316, all a=.25 1.300
+
+points lost per decision against the best card on the true deal, rule-v0 finishes; gain over even draws of the same number
+uniform            loss 4.213 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.04
+bids               loss 4.093 | gain all +0.120 (-0.276 to +0.613) | defence -0.132 (-0.707 to +0.244) | declarer's side +0.350 (-0.113 to +1.154) | king hidden +0.380 (-1.319 to +2.548) | other card 0.06
+before play        loss 3.763 | gain all +0.450 (+0.059 to +0.922) | defence +0.510 (+0.090 to +1.045) | declarer's side +0.395 (-0.130 to +1.201) | king hidden +1.023 (-0.207 to +3.084) | other card 0.07
+cards played       loss 3.889 | gain all +0.324 (-0.280 to +0.946) | defence +0.105 (-0.546 to +0.599) | declarer's side +0.523 (-0.418 to +1.578) | king hidden -0.289 (-2.305 to +1.860) | other card 0.10
+all a=1            loss 4.257 | gain all -0.044 (-0.728 to +0.611) | defence -0.393 (-1.549 to +0.488) | declarer's side +0.272 (-0.578 to +1.217) | king hidden -0.685 (-3.067 to +1.844) | other card 0.14
+all a=.5           loss 3.978 | gain all +0.235 (-0.346 to +0.813) | defence -0.090 (-1.011 to +0.638) | declarer's side +0.530 (-0.135 to +1.367) | king hidden -0.231 (-2.332 to +2.138) | other card 0.09
+all a=.25          loss 4.052 | gain all +0.161 (-0.252 to +0.648) | defence -0.043 (-0.634 to +0.439) | declarer's side +0.346 (-0.143 to +1.159) | king hidden +0.281 (-1.413 to +2.436) | other card 0.06
+all e=.1           loss 3.976 | gain all +0.237 (-0.387 to +0.846) | defence +0.058 (-0.864 to +0.812) | declarer's side +0.399 (-0.452 to +1.325) | king hidden -0.668 (-3.067 to +1.844) | other card 0.13
+all T=2            loss 3.994 | gain all +0.219 (-0.315 to +0.795) | defence +0.171 (-0.482 to +0.776) | declarer's side +0.261 (-0.586 to +1.203) | king hidden -0.074 (-2.064 to +2.208) | other card 0.11
+king place         loss 4.235 | gain all -0.022 (-0.078 to +0.011) | defence +0.000 (-0.044 to +0.034) | declarer's side -0.042 (-0.132 to +0.000) | king hidden -0.099 (-0.338 to +0.057) | other card 0.04
+king place + a=.25 loss 4.065 | gain all +0.148 (-0.269 to +0.641) | defence -0.023 (-0.625 to +0.479) | declarer's side +0.304 (-0.208 to +1.143) | king hidden +0.223 (-1.452 to +2.448) | other card 0.06
+king place + a=.5  loss 4.115 | gain all +0.098 (-0.519 to +0.693) | defence -0.082 (-1.011 to +0.646) | declarer's side +0.261 (-0.581 to +1.176) | king hidden -0.842 (-3.265 to +1.639) | other card 0.10
+head a=.5 + a=.25  loss 3.915 | gain all +0.298 (-0.020 to +0.750) | defence +0.023 (-0.121 to +0.199) | declarer's side +0.547 (-0.031 to +1.420) | king hidden +0.693 (-0.374 to +2.663) | other card 0.08
+plays a=.5         loss 3.956 | gain all +0.257 (-0.276 to +0.819) | defence +0.078 (-0.565 to +0.575) | declarer's side +0.420 (-0.437 to +1.379) | king hidden -0.289 (-2.305 to +1.860) | other card 0.09
+plays a=.25        loss 4.161 | gain all +0.052 (+0.004 to +0.130) | defence +0.101 (+0.000 to +0.256) | declarer's side +0.007 (+0.000 to +0.022) | king hidden +0.017 (+0.000 to +0.052) | other card 0.05
+head a=1           loss 4.187 | gain all +0.026 (-0.148 to +0.189) | defence +0.027 (-0.278 to +0.264) | declarer's side +0.025 (-0.169 to +0.234) | king hidden -0.099 (-0.341 to +0.058) | other card 0.06
+head a=.5          loss 4.207 | gain all +0.006 (-0.276 to +0.219) | defence -0.129 (-0.679 to +0.216) | declarer's side +0.127 (+0.007 to +0.313) | king hidden -0.495 (-1.596 to +0.000) | other card 0.05
+rule misses c=1    loss 4.017 | gain all +0.196 (+0.046 to +0.372) | defence +0.043 (+0.000 to +0.129) | declarer's side +0.335 (+0.061 to +0.670) | king hidden +0.017 (+0.000 to +0.052) | other card 0.05
+rule misses c=.3   loss 4.172 | gain all +0.041 (-0.076 to +0.170) | defence +0.035 (+0.000 to +0.112) | declarer's side +0.046 (-0.170 to +0.295) | king hidden +0.000 (+0.000 to +0.000) | other card 0.04
+app (first 128)    loss 4.067 | gain all +0.146 (-0.026 to +0.374) | defence +0.218 (-0.016 to +0.603) | declarer's side +0.081 (-0.141 to +0.316) | king hidden +0.272 (-0.055 to +0.864) | other card 0.00
+network alone      loss 4.554 | gain all -0.341 (-0.841 to +0.015) | defence -0.249 (-1.029 to +0.233) | declarer's side -0.424 (-1.052 to +0.074) | king hidden -0.660 (-1.943 to +0.017) | other card 0.10
+true deal          loss 0.467 | gain all +3.746 (+2.766 to +4.807) | defence +3.049 (+1.759 to +4.609) | declarer's side +4.379 (+3.018 to +5.869) | king hidden +4.851 (+2.382 to +7.866) | other card 0.16
+
+points lost per decision against the best card on the true deal, the network finishes; gain over even draws of the same number
+uniform            loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.04
+bids               loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.06
+before play        loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.07
+cards played       loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.10
+all a=1            loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.14
+all a=.5           loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.09
+all a=.25          loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.06
+all e=.1           loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.13
+all T=2            loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.11
+king place         loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.04
+king place + a=.25 loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.06
+king place + a=.5  loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.10
+head a=.5 + a=.25  loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.08
+plays a=.5         loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.09
+plays a=.25        loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.05
+head a=1           loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.06
+head a=.5          loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.05
+rule misses c=1    loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.05
+rule misses c=.3   loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.04
+app (first 128)    loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.00
+network alone      loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.10
+true deal          loss 0.000 | gain all +0.000 (+0.000 to +0.000) | defence +0.000 (+0.000 to +0.000) | declarer's side +0.000 (+0.000 to +0.000) | king hidden +0.000 (+0.000 to +0.000) | other card 0.16
+
+by trick: bits saved per card (all a=1, head); defence share 0.47555555555555556
+1 2 179 head: 0.048 all a=1: -0.202 all a=.5: -0.005 uniform 1.660
+3 4 164 head: 0.077 all a=1: -0.354 all a=.5: -0.006 uniform 1.647
+5 6 172 head: 0.072 all a=1: -0.296 all a=.5: 0.038 uniform 1.564
+7 8 152 head: 0.099 all a=1: -0.135 all a=.5: 0.123 uniform 1.539
+9 12 233 head: 0.019 all a=1: 0.128 all a=.5: 0.242 uniform 1.358
