@@ -48,7 +48,7 @@ use crate::view::{Bot, BotView};
 pub const LEARNER: Seat = Seat::ALL[0];
 
 /// The model the app ships, as `src/app/src/model/shipped.ts` names it.
-pub const SHIPPED: &str = "tarok-c5";
+pub const SHIPPED: &str = "tarok-c6";
 
 /// The network's least share for a taught move (reading 3).
 pub const MIN_SHARE: f64 = 0.5;

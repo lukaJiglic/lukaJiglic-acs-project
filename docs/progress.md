@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-22 — spec 043: the release of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The user accepted Batch 79 (D350, D351). `tarok-c6` is exported into `models/tarok-c6` with the measured rules S14 b, S18 b and S40 b, and is the app's agent in place of `tarok-c5`. MODEL.md, `strength.json`, `signals.json` and `coach.json` are in its folder. The lessons now name `tarok-c6`. The coach keeps the Q gap of the bids (D351).
+
+**Measurements:** The export's golden check passed on 10,003 states. The tensors are the same bytes as the checked candidate; only the metadata of the measured rules differs, so the SHA-256 is now `983dde41…`. `lessons check --model tarok-c6`: every step of the six lessons is supported. The signals were measured again on the released file (the app's test ties `signals.json` to the shipped SHA-256), on the CPU because the GPU was busy: G8 66.9% and 84.5%, G10 mean absolute error 26.5. The first run on the GPU (67.9%, 85.0%, 26.1) lies inside these intervals. The deal for the pagat lesson test moved from 587 to 149: with `tarok-c6` the learner bids ena in deal 587 and holds 10 taroks.
+
+**Next:** The side sessions go on: specs 027 and 030 in the app session, spec 044 in the agent session. The user decides on merging their branches.
+
 ## 2026-12-22 — spec 043: the release checks of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:** The checks of criterion 8 for the network of round 2, as `tarok-c6`, outside git in `src/train/runs/release-c6/`. Batch 79 (the release, and the old Q of the bids) is put to the user. On the user's order two side sessions started on 21 December: one for all work outside the agents, one for how to improve them (spec 044 drafted there).

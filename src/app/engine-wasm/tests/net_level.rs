@@ -1,7 +1,7 @@
 //! Spec 022, criteria 10 to 14 (native half): the level "net" in the
 //! session, its snapshot and its restore. Spec 032 part 1b, criteria 29 to
 //! 31: the temperature of the level "net" in card play (D218). The model is the release
-//! `models/tarok-c5`. The Node test (`src/app/tests/unit/net-level.test.ts`)
+//! `models/tarok-c6`. The Node test (`src/app/tests/unit/net-level.test.ts`)
 //! plays the sessions of `golden/net-parity.json` in the WASM build.
 //!
 //! Write the file again after a deliberate change (cmd):
@@ -19,9 +19,9 @@ use tarok_wasm::parity::{Digest, Picker};
 use tarok_wasm::table::DEFAULT_TEMPERATURE;
 use tarok_wasm::{Level, LoadedModel, ModelRef, Session, SessionError, Snapshot, USER};
 
-/// The SHA-256 of `models/tarok-c5/model.safetensors` (its MODEL.md). The
+/// The SHA-256 of `models/tarok-c6/model.safetensors` (its MODEL.md). The
 /// Node test checks it against the file's bytes.
-const SHA: &str = "5e518022c7b88b09ca28cf7ae8bee3b347891083b0a9565087d3966a75c7b3f1";
+const SHA: &str = "983dde41d28d2a8b6bff7f666c93d0dd0332d33a93f5a4a4f379cc26dfd31428";
 
 /// Sessions of the parity file at the default step, T = 0 (D219).
 const NET_SESSIONS: u64 = 200;
@@ -35,7 +35,7 @@ fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../models/tarok-c5/model.safetensors");
+            .join("../../../models/tarok-c6/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         // As `NetModel` loads it in the module.
         Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
@@ -45,7 +45,7 @@ fn model() -> Arc<Model> {
 fn loaded() -> LoadedModel {
     LoadedModel {
         model: model(),
-        name: "tarok-c5".into(),
+        name: "tarok-c6".into(),
         sha256: SHA.into(),
     }
 }
@@ -107,7 +107,7 @@ fn c11_snapshot_versions() {
     assert_eq!(
         snap.model,
         Some(ModelRef {
-            name: "tarok-c5".into(),
+            name: "tarok-c6".into(),
             sha256: SHA.into()
         })
     );
@@ -206,7 +206,7 @@ fn c12_c13_restore_needs_the_same_model() {
     }
     // The same file under another name resumes: the hash decides.
     let renamed = LoadedModel {
-        name: "tarok-c5-copy".into(),
+        name: "tarok-c6-copy".into(),
         ..loaded()
     };
     let back = Session::restore_with(&snap, Some(&renamed)).unwrap();

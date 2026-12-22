@@ -123,14 +123,14 @@ fn c12_both_contracts_at_the_levels_random_and_rules() {
 #[test]
 fn c12_both_contracts_at_the_level_net() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../models/tarok-c5/model.safetensors");
+        .join("../../../models/tarok-c6/model.safetensors");
     let model = LoadedModel {
         model: Arc::new(
             Model::from_bytes(&std::fs::read(path).unwrap())
                 .unwrap()
                 .with_home_suits(),
         ),
-        name: "tarok-c5".into(),
+        name: "tarok-c6".into(),
         sha256: "test".into(),
     };
     let seen = check(Level::Net, Some(model), 12);

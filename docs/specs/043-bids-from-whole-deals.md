@@ -1,6 +1,6 @@
 # 043 — The bids learn from whole deals
 
-Status: **run and three more rounds done, criterion 6 missed** (2026-12-21). `tarok-c5` stays the agent (D344). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. The network of round 2 won the match of criterion 4 (D348). The checks of criterion 8 are done (2026-12-22): every check with a limit is met, except G9, as in every release. Next: the user decides on the release and on the old Q of the bids (Batch 79).
+Status: **done; the network of round 2 is released as `tarok-c6` and is the app's agent** (2026-12-22, D350). Criterion 6 was missed (2026-12-21). The readings and the criteria are approved (D344), the form of the run (D346) and the rounds (D347) too. The network of round 2 won the match of criterion 4 (D348). The checks of criterion 8 are done (2026-12-22): every check with a limit is met, except G9, as in every release. The user released it (D350) and kept the coach's Q gap of the bids as it is (D351).
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 

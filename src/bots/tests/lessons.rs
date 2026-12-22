@@ -118,7 +118,7 @@ fn every_candidate_is_a_clear_move_of_the_learner() {
 #[test]
 fn an_announced_pagat_is_judged_by_the_agents_own_play() {
     let model = &models()[0];
-    let (_, deal, dealer) = tarok_bots::arena::deal_of(28_001, 587);
+    let (_, deal, dealer) = tarok_bots::arena::deal_of(28_001, 149);
     let mut game = Game::with_rules(&deal, dealer, [0; 4], Rules::DEFAULT);
     let announce = Action::Announce(Bonus::PagatUltimo);
     while !(game.phase() == Phase::Announcements && game.to_act() == Some(LEARNER)) {

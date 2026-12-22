@@ -191,7 +191,7 @@ Each move of the lessons, as the search measured it. The gain is over the typica
 | 1746, 37 | XIII | škis | 99% | 5.5 ± 0.4 |
 | 1167, 40 | III | XIV | 60% | 5.2 ± 0.2 |
 
-`tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 23 moves. The bots tests check this in CI for all three.
+`tarok-c5`, `tarok-c1` and `tarok-c3` play the taught move at all 23 moves. The bots tests check this in CI for all three; since 2026-12-22 for `tarok-c6` (D350) in place of `tarok-c5`, which plays every step too.
 
 The draws of the pagat topic are played out by the agent itself, not by the rule bot: 64 draws, both moves, all four seats with the search at 32 draws a card (the app takes 128). The rule bot throws an announced pagat away, so its playouts called every one of 16 announcements in 2,800 deals a loss of 22 to 49 points. The first search therefore found no announcement at all. Played out by the agent, three announcements in 800 deals are clear gains. A test holds one of them.
 
