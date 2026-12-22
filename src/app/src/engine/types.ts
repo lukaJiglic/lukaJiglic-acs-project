@@ -199,6 +199,28 @@ export interface CardAgainst {
   loss: number
   /** The standard error of `loss`. */
   error: number
+  /** On how many draws this card did better, and worse, than the agent's (spec 027). */
+  better: number
+  worse: number
+}
+
+/**
+ * `why`: what the choice depends on, and the counterfactual (spec 027), from
+ * engine-wasm/src/why.rs. Computed only when the panel shows it.
+ */
+export interface Why {
+  decision: number
+  /** Cards of the deciding seat's hand. Empty where nothing can be said. */
+  attribution: CardWeight[]
+  /** One changed card after which the agent takes the move asked for, or null. */
+  counterfactual: { out: number; into: number } | null
+}
+
+export interface CardWeight {
+  card: number
+  /** The network's probability of the choice with the card, and without it. */
+  with: number
+  without: number
 }
 
 export interface ExplainedAction {

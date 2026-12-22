@@ -19,6 +19,7 @@ use crate::judge::{Judgement, judge_game};
 use crate::session::{DealRow, RADELC_LEFT, Settlement};
 use crate::table::{DealResult, TableError, USER, result_on};
 use crate::view::UserView;
+use crate::why::{Why, why_game};
 
 /// The version of the stored form.
 pub const ADVISER_VERSION: u32 = 1;
@@ -320,6 +321,21 @@ impl Adviser {
             let game = stand.game();
             let k = game.full().actions().count();
             judge_game(model, agent, game, k, Some(USER_LEVEL), slots)
+        })
+    }
+
+    /// What the learner's choice depends on, and the counterfactual (spec
+    /// 027), for the move that was asked about.
+    pub fn why(
+        &mut self,
+        model: &Arc<Model>,
+        choice: u16,
+        wanted: Option<u16>,
+    ) -> Result<Why, AdviserError> {
+        self.ask(model, |agent, stand| {
+            let game = stand.game();
+            let k = game.full().actions().count();
+            why_game(model, agent, game, k, choice, wanted)
         })
     }
 

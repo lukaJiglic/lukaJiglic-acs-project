@@ -156,7 +156,7 @@ const explanation = object<Explanation>({
       draws: int(0, 128),
       better: int(0, 128),
       worse: int(0, 128),
-      cards: list(object<CardAgainst>({ slot: int(0, 143), loss: finite, error: finite })),
+      cards: list(object<CardAgainst>({ slot: int(0, 143), loss: finite, error: finite, better: int(0, 128), worse: int(0, 128) })),
     }),
   ),
   discardChain: orNull(list(object<DiscardLink>({ card: int(0, 53), pi: share }))),

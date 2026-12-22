@@ -4,6 +4,7 @@ import { computed, type WritableComputedRef } from 'vue'
 import { DEFAULT_STRICTNESS, STRICTNESS, type Strictness } from '../explain/judge'
 import { DEFAULT_TEMPERATURE } from '../engine/protocol'
 import { SPEED_ORDER, type Speed } from './speed'
+import type { Level } from '../stores/table'
 
 export interface Settings {
   speed: Speed
@@ -13,6 +14,8 @@ export interface Settings {
   everStarted: boolean
   /** The temperature step of the level Agent, T in hundredths (spec 032, criterion 29). */
   netTemperature: number
+  /** The level picked on "Stopnje" for the next sessions; empty keeps the app's own (spec 030). */
+  chosenLevel: Level | ''
   /** How strict the coach is in the next coached session (spec 026). */
   strictness: Strictness
   /** The rule cards on the table (spec 028, reading 6). Turned on again, all are shown again. */
@@ -22,17 +25,21 @@ export interface Settings {
 }
 
 export const SETTINGS_KEY = 'tarok.settings'
-const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE, strictness: DEFAULT_STRICTNESS, ruleCards: true, seenCards: [] }
+const DEFAULTS: Settings = { speed: 'normalno', confirmPlay: true, installHintDismissed: false, everStarted: false, netTemperature: DEFAULT_TEMPERATURE, chosenLevel: '', strictness: DEFAULT_STRICTNESS, ruleCards: true, seenCards: [] }
 
 /** A stored value of an older version falls back to the default. */
 function valid<K extends keyof Settings>(k: K, v: Settings[K]): Settings[K] {
   if (k === 'speed') return (SPEED_ORDER.includes(v as Speed) ? v : DEFAULTS.speed) as Settings[K]
+  if (k === 'chosenLevel') return (['random', 'rules', 'net'].includes(v as string) ? v : '') as Settings[K]
   if (k === 'strictness') return (STRICTNESS.includes(v as Strictness) ? v : DEFAULTS.strictness) as Settings[K]
   if (k === 'seenCards') return (Array.isArray(v) ? v : DEFAULTS.seenCards) as Settings[K]
   return typeof v === typeof DEFAULTS[k] ? v : DEFAULTS[k]
 }
 
-type SettingRefs = { [K in keyof Settings]: WritableComputedRef<Settings[K]> }
+type SettingRefs = { [K in keyof Settings]: WritableComputedRef<Settings[K]> } & {
+  /** The choice of "Stopnje" (spec 030): the level and, for the agent, its step. */
+  chooseLevel: (level: Level, temperature?: number) => void
+}
 
 /** One ref per setting. Instances with the same key stay in sync (VueUse). */
 export function useSettings(): SettingRefs {
@@ -50,6 +57,11 @@ export function useSettings(): SettingRefs {
     installHintDismissed: field('installHintDismissed'),
     everStarted: field('everStarted'),
     netTemperature: field('netTemperature'),
+    chosenLevel: field('chosenLevel'),
+    // One write: the storage drops a second write in the same tick.
+    chooseLevel: (level, temperature) => {
+      state.value = { ...state.value, chosenLevel: level, ...(temperature === undefined ? {} : { netTemperature: temperature }) }
+    },
     strictness: field('strictness'),
     ruleCards: computed({
       get: () => valid('ruleCards', state.value.ruleCards),

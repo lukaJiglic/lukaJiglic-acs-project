@@ -184,6 +184,15 @@ required-features = ["arena"]
 name = "new_action_value"
 required-features = ["arena"]
 
+# Spec 027: changed hands, attribution and the counterfactual, and G11.
+[[bin]]
+name = "attribution"
+required-features = ["arena"]
+
+[[test]]
+name = "attribution"
+required-features = ["arena"]
+
 # Spec 025, criteria 1 to 3: one decision's outputs. Its fixture is JSON.
 [[test]]
 name = "one_decision"

@@ -180,6 +180,29 @@ pub fn judge_record(model: &WasmModel, record: &str, seat_in: f64) -> Result<Str
         .map_err(err)
 }
 
+/// What the choice at decision `decision` of a finished deal depends on, and
+/// the counterfactual for `wanted`, as JSON (spec 027). `choice` is the
+/// agent's action there, as `explainRecord` gave it.
+#[wasm_bindgen(js_name = whyRecord)]
+pub fn why_record(
+    model: &WasmModel,
+    record: &str,
+    decision: f64,
+    choice: f64,
+    wanted: Option<f64>,
+) -> Result<String, JsError> {
+    let k = whole(decision, u32::MAX, "decision")? as usize;
+    crate::why::why_record(
+        &model.inner,
+        record,
+        k,
+        slot(choice)?,
+        wanted.map(slot).transpose()?,
+    )
+    .map(|w| w.to_json())
+    .map_err(err)
+}
+
 /// The version of this binding crate.
 #[wasm_bindgen(js_name = bindingVersion)]
 pub fn binding_version() -> String {
@@ -347,6 +370,20 @@ impl WasmSession {
             .map_err(err)
     }
 
+    /// What the choice depends on, and the counterfactual for `wanted`, as
+    /// JSON (spec 027). `choice` is the agent's action as `explain` gave it.
+    pub fn why(
+        &mut self,
+        model: &WasmModel,
+        choice: f64,
+        wanted: Option<f64>,
+    ) -> Result<String, JsError> {
+        self.inner
+            .why(&model.inner, slot(choice)?, wanted.map(slot).transpose()?)
+            .map(|w| w.to_json())
+            .map_err(err)
+    }
+
     /// Makes the session a coached one: `mild`, `medium` or `strict` (spec
     /// 026, criterion 18).
     #[wasm_bindgen(js_name = setCoach)]
@@ -504,6 +541,20 @@ impl WasmAdviser {
         self.inner
             .judge(&model.inner, slots)
             .map(|j| j.to_json())
+            .map_err(err)
+    }
+
+    /// What the choice depends on, and the counterfactual for `wanted`, as
+    /// JSON (spec 027). `choice` is the agent's action as `explain` gave it.
+    pub fn why(
+        &mut self,
+        model: &WasmModel,
+        choice: f64,
+        wanted: Option<f64>,
+    ) -> Result<String, JsError> {
+        self.inner
+            .why(&model.inner, slot(choice)?, wanted.map(slot).transpose()?)
+            .map(|w| w.to_json())
             .map_err(err)
     }
 

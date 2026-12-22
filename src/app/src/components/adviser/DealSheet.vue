@@ -40,7 +40,7 @@ const status = computed(() => {
 })
 const explainable = computed(() => game.model.state !== 'failed')
 const { status: gradeStatus, grades } = useGrades(computed(() => review.value?.result.record ?? null))
-const { why, own, ask, close } = useWhy(() => grades.value)
+const { why, own, ask, close, numbers } = useWhy(() => grades.value)
 
 watch(
   shown,
@@ -89,7 +89,7 @@ watch(
       </template>
     </div>
 
-    <ExplainPanel v-if="why" :key="why.decision" mode="review" :status="why.status" :explanation="why.explanation" :signals="game.signals" :own="own" @close="close" />
+    <ExplainPanel v-if="why" :key="why.decision" mode="review" :status="why.status" :explanation="why.explanation" :signals="game.signals" :own="own" :why="numbers" @close="close" />
   </div>
 </template>
 

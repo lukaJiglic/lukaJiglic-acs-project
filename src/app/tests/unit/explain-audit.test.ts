@@ -5,8 +5,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { EngineHost } from '../../src/engine/host'
 import type { RequestBody } from '../../src/engine/protocol'
-import type { DealReview, Explanation, Phase, TableState } from '../../src/engine/types'
-import { explainPanel, type Panel } from '../../src/explain/clauses'
+import type { DealReview, Explanation, Phase, TableState, Why } from '../../src/engine/types'
+import { explainPanel, whyClauses, type Panel, type WhyPanel } from '../../src/explain/clauses'
 import { slotLabel } from '../../src/game/slots'
 import { sl } from '../../src/i18n/sl'
 import { SHIPPED_SIGNALS as S } from '../../src/model/shipped'
@@ -179,6 +179,9 @@ const phaseOf = (slot: number, after: boolean): Exclude<Phase, 'over'> =>
   slot <= 12 ? (after ? 'contractChoice' : 'bidding') : slot <= 16 ? 'kingCall' : slot <= 22 ? 'talonPick' : slot <= 76 ? 'discard' : slot <= 89 ? 'announcements' : 'play'
 
 let sample: Explanation[] | null = null
+/** The record a decision of the sample was taken from, for `whyRecord`. */
+const from = new Map<Explanation, string>()
+
 /** The same 500 for every test here. */
 function decisions(): Explanation[] {
   if (sample) return sample
@@ -211,6 +214,7 @@ function decisions(): Explanation[] {
         expect(e.phase, `seed ${seed} decision ${k}`).toBe(phase)
         expect(e.taken).toBe(taken[k])
         out.push(e)
+        from.set(e, record)
         left[phase as keyof typeof left]--
       }
     }
@@ -343,6 +347,129 @@ describe('criterion 25: the audit catches each planted fault', () => {
     }
     expect(planted).toBeGreaterThan(0)
   }, 600_000)
+})
+
+// ---- Spec 027, criterion 12: the sentences of the attribution and of the learner's move. ----
+
+/** A move that is not the agent's: the one it gives the most after its own. */
+function other(e: Explanation): number | undefined {
+  if ((e.discardChain?.length ?? 0) > 1) return undefined
+  return [...e.actions].filter((a) => a.slot !== e.choice && a.choosable).sort((a, b) => b.pi - a.pi || a.slot - b.slot)[0]?.slot
+}
+
+/** The clauses of spec 027 as its table gives them. */
+function wantedWhy(e: Explanation, why: Why, own: number | undefined): { weights: Said[]; contrast: Said[] } {
+  const card = (c: number) => small(slotLabel(90 + c))
+  const rows = why.attribution
+    .filter((r) => Math.abs(r.with - r.without) >= 0.05 - 1e-6)
+    .sort((a, b) => Math.abs(b.with - b.without) - Math.abs(a.with - a.without) || a.card - b.card)
+    .slice(0, 3)
+  const weights: Said[] = rows.map((r) => {
+    const id = r.with > r.without ? 'A1' : 'A2'
+    return { id, key: `explain.${id}`, params: { card: card(r.card), without: pct(r.without), with: pct(r.with) } }
+  })
+  if (weights.length) weights.unshift({ id: 'A0', key: 'explain.A0', params: {} })
+  const contrast: Said[] = []
+  if (own === undefined) return { weights, contrast }
+  const move = e.actions.find((a) => a.slot === own)!
+  const choice = e.actions.find((a) => a.slot === e.choice)!
+  const say = (id: string, params: Said['params']) => contrast.push({ id, key: `explain.${id}`, params })
+  say('K1', { move: name(e, own), p: move.pi < 0.01 ? '< 1 %' : pct(move.pi), choice: name(e, e.choice), q: pct(choice.pi) })
+  const drawn = e.play?.cards.find((c) => c.slot === own)
+  if (e.play && e.play.draws > 0 && drawn) say('K2', { n: e.play.draws, better: drawn.better, worse: drawn.worse })
+  const gap = choice.q - move.q
+  if (e.phase !== 'play' && move.pi >= 0.01 && choice.pi >= 0.01 && round(gap) > 0) say('K3', { points: by(gap) })
+  if (why.counterfactual) say('C1', { out: card(why.counterfactual.out), into: card(why.counterfactual.into) })
+  return { weights, contrast }
+}
+
+const same = (got: Said[], want: Said[]) =>
+  JSON.stringify(got.map((c) => [c.id, c.key, Object.entries(c.params).sort()])) ===
+  JSON.stringify(want.map((c) => [c.id, c.key, Object.entries(c.params).sort()]))
+
+function auditWhy(e: Explanation, why: Why, own: number | undefined, p: WhyPanel): { wrong: string[]; clauses: number } {
+  const want = wantedWhy(e, why, own)
+  const wrong: string[] = []
+  for (const part of ['weights', 'contrast'] as const)
+    if (!same(p[part], want[part])) wrong.push(`${part}: ${JSON.stringify(p[part])} != ${JSON.stringify(want[part])}`)
+  // Every sentence exists and takes all its values.
+  for (const c of [...p.weights, ...p.contrast]) {
+    const text: string | undefined = (sl as Record<string, string>)[c.key]
+    if (text === undefined) wrong.push(`${c.id}: no text`)
+    else for (const m of text.matchAll(/\{(\w+)\}/g)) if (!(m[1] in c.params)) wrong.push(`${c.id}: no ${m[1]}`)
+    // Criterion 11: no points in card play.
+    if (e.phase === 'play' && c.id === 'K3') wrong.push('K3 in card play')
+  }
+  return { wrong, clauses: p.weights.length + p.contrast.length }
+}
+
+let numbers: [Explanation, Why, number | undefined][] | null = null
+/** The numbers of every decision of the sample, computed once. */
+function computed(): [Explanation, Why, number | undefined][] {
+  numbers ??= decisions().map((e) => {
+    const wanted = other(e)
+    const why = ask<Why>({ kind: 'whyRecord', record: from.get(e)!, decision: e.decision, choice: e.choice, wanted })
+    return [e, why, wanted]
+  })
+  return numbers
+}
+
+describe('spec 027, criterion 12: G13 for the attribution and the learner’s move', () => {
+  it('500 decisions, 100 % of the clauses pass', () => {
+    const started = Date.now()
+    let clauses = 0
+    const ids: Record<string, number> = {}
+    const wrong: string[] = []
+    for (const [e, why, own] of computed()) {
+      const p = whyClauses(e, why, own === undefined ? undefined : [own])
+      const r = auditWhy(e, why, own, p)
+      clauses += r.clauses
+      wrong.push(...r.wrong.map((w) => `${e.phase} ${e.decision}: ${w}`))
+      for (const c of [...p.weights, ...p.contrast]) ids[c.id] = (ids[c.id] ?? 0) + 1
+    }
+    process.stderr.write(`G13, spec 027: ${clauses} clauses, ${wrong.length} wrong; ${JSON.stringify(ids)}; ${Math.round((Date.now() - started) / 1000)} s\n`)
+    expect(wrong.slice(0, 5)).toEqual([])
+    for (const id of ['A0', 'A1', 'A2', 'K1', 'K2', 'K3', 'C1']) expect(ids[id] ?? 0, id).toBeGreaterThan(0)
+  }, 3_600_000)
+
+  it.each([
+    [
+      'the sign of A1 and A2 swapped',
+      (_e: Explanation, p: WhyPanel): WhyPanel => ({
+        ...p,
+        weights: p.weights.map((c) => {
+          const id = c.id === 'A1' ? 'A2' : c.id === 'A2' ? 'A1' : c.id
+          return { ...c, id, key: `explain.${id}` as typeof c.key }
+        }),
+      }),
+      (p: WhyPanel) => p.weights.length > 0,
+    ],
+    [
+      'C1 shown without a verified hand',
+      (_e: Explanation, p: WhyPanel): WhyPanel => ({
+        ...p,
+        contrast: [...p.contrast, { id: 'C1', key: 'explain.C1', params: { out: 'pik kralj', into: 'tarok II' }, used: {} }],
+      }),
+      (p: WhyPanel) => p.contrast.length > 0 && !p.contrast.some((c) => c.id === 'C1'),
+    ],
+    [
+      'K3 shown in card play',
+      (e: Explanation, p: WhyPanel): WhyPanel =>
+        e.phase !== 'play'
+          ? p
+          : { ...p, contrast: [...p.contrast, { id: 'K3', key: 'explain.K3', params: { points: '3 točke' }, used: {} }] },
+      (p: WhyPanel) => p.contrast.length > 0,
+    ],
+  ])('catches %s', (_name, fault, has) => {
+    let tried = 0
+    for (const [e, why, own] of computed()) {
+      const good = whyClauses(e, why, own === undefined ? undefined : [own])
+      if (!has(good) || (_name === 'K3 shown in card play' && e.phase !== 'play')) continue
+      expect(auditWhy(e, why, own, fault(e, good)).wrong.length, `${e.phase} ${e.decision}`).toBeGreaterThan(0)
+      tried++
+    }
+    expect(tried).toBeGreaterThan(0)
+  }, 3_600_000)
 })
 
 describe('criterion 21: the time of a hint', () => {

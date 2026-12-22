@@ -2,7 +2,7 @@
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, TableState } from './types'
+import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, TableState, Why } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -13,6 +13,8 @@ export interface EngineModule {
   explainRecord(model: ModelHandle, record: string, decision: number, level?: string): string
   /** Every decision of a seat in a finished deal (spec 026, criterion 6). */
   judgeRecord(model: ModelHandle, record: string, seat: number): string
+  /** Attribution and counterfactual of one decision of a finished deal (spec 027). */
+  whyRecord(model: ModelHandle, record: string, decision: number, choice: number, wanted?: number): string
   Session: {
     new (seed: bigint, level: string, rules?: string): SessionHandle
     restore(snapshot: string): SessionHandle
@@ -52,6 +54,7 @@ export interface AdviserHandle {
   enter(entry: string): string | undefined
   undo(): boolean
   judge(model: ModelHandle, slots: Uint16Array): string
+  why(model: ModelHandle, choice: number, wanted?: number): string
   warm(model: ModelHandle): void
   nextDeal(): void
   dropDeal(): void
@@ -76,6 +79,7 @@ export interface SessionHandle {
   explain(model: ModelHandle): string
   /** The user's intended action or discard set (spec 026, criterion 4). */
   judge(model: ModelHandle, slots: Uint16Array): string
+  why(model: ModelHandle, choice: number, wanted?: number): string
   /** Reads the deal so far, so the next `explain` is quick (criterion 21). */
   warm(model: ModelHandle): void
   setCoach(strictness: string): void
@@ -109,6 +113,10 @@ function slotsOf(slots: number[]): Uint16Array {
   if (slots.some((s) => !Number.isInteger(s) || s < 0 || s >= SLOTS)) throw new HostError(`no such action: ${slots}`, 'other')
   return Uint16Array.from(slots)
 }
+
+/** One slot, checked as `slotsOf` checks a list. */
+const slotOf = (slot: number): number => slotsOf([slot])[0]
+const maybeSlot = (slot: number | undefined): number | undefined => (slot === undefined ? undefined : slotOf(slot))
 
 function bytes(values: number[], max: number, what: string): Uint8Array {
   if (values.some((v) => !Number.isInteger(v) || v < 0 || v > max)) throw new HostError(`no such ${what}: ${values}`, 'other')
@@ -293,6 +301,14 @@ export class EngineHost {
           else s.noteTakenBack()
           return this.state(s)
         }
+        case 'why': {
+          const [choice, wanted] = [slotOf(req.choice), maybeSlot(req.wanted)]
+          const net = this.net()
+          return JSON.parse(this.live().why(net, choice, wanted)) as Why
+        }
+        case 'whyRecord':
+          // Needs no session, as the review.
+          return JSON.parse(this.mod.whyRecord(this.net(), req.record, req.decision, slotOf(req.choice), maybeSlot(req.wanted))) as Why
         case 'judgeRecord':
           return JSON.parse(this.mod.judgeRecord(this.net(), req.record, req.seat)) as Judgement[]
         case 'warm':
@@ -347,6 +363,11 @@ export class EngineHost {
           const slots = slotsOf(req.slots)
           const net = this.net()
           return JSON.parse(this.evening().judge(net, slots)) as Judgement
+        }
+        case 'adviserWhy': {
+          const [choice, wanted] = [slotOf(req.choice), maybeSlot(req.wanted)]
+          const net = this.net()
+          return JSON.parse(this.evening().why(net, choice, wanted)) as Why
         }
         case 'adviserWarm':
           this.evening().warm(this.net())

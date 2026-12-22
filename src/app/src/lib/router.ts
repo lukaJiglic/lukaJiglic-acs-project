@@ -2,7 +2,7 @@
 // links, and a hash route reloads offline without a 404 trick.
 import { ref } from 'vue'
 
-export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'adviser' | 'settings' | 'rules' | 'sessionRules' | 'lesson'
+export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'adviser' | 'settings' | 'rules' | 'sessionRules' | 'lesson' | 'levels'
 
 // SC-07 (spec 036, criterion 23): the rules for the next session, and the
 // live session's rules, read-only, from the table menu.
@@ -18,6 +18,8 @@ const HASHES: Record<RouteName, string> = {
   settings: '#/nastavitve',
   rules: '#/pravila',
   sessionRules: '#/pravila-seje',
+  // SC-08 (spec 030).
+  levels: '#/stopnje',
   // A lesson (spec 028); its name follows the slash.
   lesson: '#/lekcija/',
 }
@@ -25,8 +27,27 @@ const HASHES: Record<RouteName, string> = {
 /** The name of the lesson in the hash, or ''. */
 const lessonIn = (hash: string) => (hash.startsWith(HASHES.lesson) ? hash.slice(HASHES.lesson.length) : '')
 
+/** The two tables a seed may be asked for. */
+const SEEDED: readonly RouteName[] = ['play', 'coached']
+
+/** The table of a hash with a query, or null. */
+const asked = (hash: string): RouteName | null => SEEDED.find((name) => hash.startsWith(`${HASHES[name]}?`)) ?? null
+
+/**
+ * The seed of `#/igra?seme=N` and `#/vodena-igra?seme=N` (spec 030,
+ * criteria 4 and 5), the one parameter an address takes, so the demo repeats
+ * (D83). Null for a bad or missing value.
+ */
+export function seedIn(hash: string): string | null {
+  if (!asked(hash)) return null
+  const value = new URLSearchParams(hash.slice(hash.indexOf('?') + 1)).get('seme')
+  return value !== null && /^\d{1,19}$/.test(value) ? value : null
+}
+
 export function resolveRoute(hash: string): RouteName {
   if (lessonIn(hash)) return 'lesson'
+  const table = asked(hash)
+  if (table) return table
   const found = (Object.keys(HASHES) as RouteName[]).find((name) => HASHES[name] === hash)
   return found ?? 'home'
 }
@@ -37,9 +58,19 @@ export const route = ref<RouteName>(resolveRoute(window.location.hash))
 /** The lesson of the route 'lesson'. */
 export const lessonId = ref(lessonIn(window.location.hash))
 
+/** The seed the address asks for, until a session has been dealt with it. */
+export const seed = ref(seedIn(window.location.hash))
+
+/** The seed is dealt: the address loses it, so a reload resumes the session. */
+export function dropSeed(): void {
+  window.history.replaceState(window.history.state, '', HASHES[route.value])
+  seed.value = null
+}
+
 window.addEventListener('hashchange', () => {
   route.value = resolveRoute(window.location.hash)
   lessonId.value = lessonIn(window.location.hash)
+  seed.value = seedIn(window.location.hash)
 })
 
 /** Steps taken inside the app, so "back" can return through history. */
@@ -54,6 +85,7 @@ export function navigate(name: RouteName, at: string | null = null): void {
   const id = name === 'lesson' ? (at ?? '') : ''
   window.location.hash = HASHES[name] + id
   lessonId.value = id
+  seed.value = null
   route.value = name
 }
 
@@ -69,6 +101,7 @@ export function goBack(fallback: RouteName = 'home'): void {
     window.history.back()
   } else {
     window.location.replace(HASHES[fallback])
+    seed.value = null
     route.value = fallback
   }
 }

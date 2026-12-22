@@ -3,7 +3,7 @@
 // model's measured signals: a condition on unrounded numbers, an i18n key
 // and the values it used. No text is written here and none is generated
 // (D16); the component only renders what these functions give.
-import type { ExplainedAction, Explanation, Judgement, TrulaPlace } from '../engine/types'
+import type { ExplainedAction, Explanation, Judgement, TrulaPlace, Why } from '../engine/types'
 import { SLOT, slotGroup, slotLabel } from '../game/slots'
 import { thousands } from '../game/strength'
 import { countForm, signed, t, type Key } from '../i18n'
@@ -19,6 +19,10 @@ export const RARE = 0.01
 export const CLOSE_CALL = 6
 /** A part of the deal's result is shown from this size on, in points. */
 export const PART = 1
+/** An attribution is named from this size on, in probability (spec 027, A1 and A2). */
+export const WEIGHT = 0.05
+/** At most this many cards are named. */
+const WEIGHTS = 3
 /** The parts shown: the last one, radelc, is training-only (reading 4). */
 const SHOWN_PARTS = 9
 
@@ -26,6 +30,7 @@ const SHOWN_PARTS = 9
 export type ClauseId =
   | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10' | 'T11'
   | 'P1' | 'F1' | 'F2' | 'F3' | 'M1' | 'M2' | 'D1' | 'R1'
+  | 'A0' | 'A1' | 'A2' | 'K1' | 'K2' | 'K3' | 'C1'
 
 export interface Clause {
   id: ClauseId
@@ -308,4 +313,72 @@ export function explainPanel(e: Explanation, signals: ModelSignals): Panel {
     notes: notes(e, signals, bars),
     marks: e.discardChain ? e.discardChain.map((l) => SLOT.discard(l.card)) : [e.choice],
   }
+}
+
+/**
+ * The learner's move against the agent's, where they differ (spec 027): one
+ * action. A discard of more than one card is no single move and gets none.
+ */
+export function contrastMove(e: Explanation, own?: readonly number[]): number | null {
+  if (own?.length !== 1 || (e.discardChain?.length ?? 0) > 1) return null
+  return own[0] !== e.choice && e.actions.some((a) => a.slot === own[0]) ? own[0] : null
+}
+
+export interface WhyPanel {
+  /** A0 and up to three of A1 and A2: the cards the choice depends on. */
+  weights: Clause[]
+  /** K1, K2, K3 and C1: the learner's move against the agent's. */
+  contrast: Clause[]
+}
+
+/** The sentences of spec 027. `why` is null while it is not computed. */
+export function whyClauses(e: Explanation, why: Why | null, own?: readonly number[]): WhyPanel {
+  const card = (c: number) => label(e, SLOT.play(c))
+  const weights: Clause[] = (why?.attribution ?? [])
+    .map((a) => ({ ...a, value: a.with - a.without }))
+    // A part in a million of room, so that 70 % minus 65 % counts as 5 points.
+    .filter((a) => Math.abs(a.value) >= WEIGHT - 1e-6)
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value) || a.card - b.card)
+    .slice(0, WEIGHTS)
+    .map((a) => {
+      const id = a.value > 0 ? 'A1' : 'A2'
+      return {
+        id,
+        key: `explain.${id}`,
+        params: { card: card(a.card), without: percent(a.without), with: percent(a.with) },
+        used: { card: a.card, with: a.with, without: a.without },
+      }
+    })
+  if (weights.length) weights.unshift({ id: 'A0', key: 'explain.A0', params: {}, used: {} })
+
+  const contrast: Clause[] = []
+  const slot = contrastMove(e, own)
+  if (slot === null) return { weights, contrast }
+  const move = e.actions.find((a) => a.slot === slot)!
+  const choice = e.actions.find((a) => a.slot === e.choice)!
+  contrast.push({
+    id: 'K1',
+    key: 'explain.K1',
+    params: { move: label(e, slot), p: move.pi < RARE ? '< 1 %' : percent(move.pi), choice: label(e, e.choice), q: percent(choice.pi) },
+    used: { slot, pi: move.pi, choice: e.choice, choicePi: choice.pi },
+  })
+  const draws = e.play?.draws ?? 0
+  const against = e.play?.cards.find((c) => c.slot === slot)
+  if (draws > 0 && against) {
+    const { better, worse } = against
+    contrast.push({ id: 'K2', key: 'explain.K2', params: { n: draws, better, worse }, used: { slot, draws, better, worse } })
+  }
+  // Points per move only before the first card (D365), and only where both estimates are reliable.
+  const m = choice.q - move.q
+  if (perMove(e) && move.pi >= RARE && choice.pi >= RARE && whole(m) > 0)
+    contrast.push({ id: 'K3', key: 'explain.K3', params: { points: byPoints(m) }, used: { m, slot } })
+  const changed = why?.counterfactual
+  if (changed)
+    contrast.push({
+      id: 'C1',
+      key: 'explain.C1',
+      params: { out: card(changed.out), into: card(changed.into) },
+      used: { out: changed.out, into: changed.into, slot },
+    })
+  return { weights, contrast }
 }

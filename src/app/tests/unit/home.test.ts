@@ -40,12 +40,12 @@ describe('criterion 28: header, tiles and links', () => {
     }
   })
 
-  it('has the links Pravila (live, spec 036), Stopnje (dimmed) and Nastavitve (live)', async () => {
+  it('has the links Pravila (spec 036), Stopnje (spec 030) and Nastavitve, all live', async () => {
     const w = mountHome()
     expect(w.find('[data-test=link-rules]').attributes('aria-disabled')).toBeUndefined()
     await w.find('[data-test=link-rules]').trigger('click')
     expect(window.location.hash).toBe('#/pravila')
-    expect(w.find('[data-test=link-levels]').attributes('aria-disabled')).toBe('true')
+    expect(w.find('[data-test=link-levels]').attributes('aria-disabled')).toBeUndefined()
     expect(w.find('[data-test=link-settings]').attributes('aria-disabled')).toBeUndefined()
   })
 
@@ -67,13 +67,6 @@ describe('criterion 28: header, tiles and links', () => {
     expect(window.location.hash).toBe('#/svetovalec')
   })
 
-  it('a dimmed link says "kmalu" and does nothing', async () => {
-    const w = mountHome()
-    const link = w.find('[data-test=link-levels]')
-    expect(link.text()).toContain(t('common.soon'))
-    await link.trigger('click')
-    expect(window.location.hash).toBe('')
-  })
 })
 
 describe('criterion 29: the "Nadaljuj" card', () => {
