@@ -11,4 +11,14 @@
 %   tools/check_trailers.py.
 
 \section{Method --- how you directed the agents}
-TODO
+\paragraph{Decisions.} Claude Code proposed and the student decided. Questions came in batches: each item had options, one recommendation and a reason. The answers are numbered in \texttt{docs/planning/decisions.md}, \countDecisions{} of them, with date and author. Decided items are not asked again.
+
+\paragraph{Specs.} Each task has a file in \texttt{docs/specs/} with a goal, acceptance criteria, the files expected to change, and the model used. There are \countSpecs{} spec files. The student approved the criteria before any code, and the tests were written from the criteria.
+
+\paragraph{State.} Sessions are short-lived and share nothing but files. \texttt{CLAUDE.md} holds the standing instructions. \texttt{docs/progress.md} has one entry per session with what was done, measured and broken. \texttt{docs/architecture.md} describes the system as built. \texttt{docs/planning/ai-log.md} has one row per session and per subagent.
+
+\paragraph{Parallel work.} Independent tasks ran in parallel Claude Code sessions, each with its own files or its own git worktree. A session that finished a task left a short hand-over note for the next one.
+
+\paragraph{Verification.} Before a commit: the criteria of the spec are met and named; the tests pass locally; a second agent, apart from the one that wrote the code, reviews the diff. After the push, CI runs the engine, bot, forward-pass and app tests. Several checks had to show that they catch a planted fault. There were \countReviewSubRows{} review rows in the AI log.
+
+\paragraph{Commits.} Commits say what and why and carry trailers for the spec, the tool, the model tag and the log row. One early commit has none. A script checks the trailer. The counts are in the AI-use declaration.

@@ -16,7 +16,7 @@ use tarok_engine::encode::{N_ACTIONS, N_SCORE_PARTS};
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::{Action, Card, CardSet, Contract, Game, Phase, PublicPartner, Seat, Target};
 
-use crate::review::{Replayed, ReviewError, replayed};
+use crate::review::{ReviewError, at_decision};
 use crate::table::{Level, TableError, USER};
 use crate::view::phase_name;
 
@@ -57,6 +57,10 @@ pub struct CardAgainst {
     pub loss: f64,
     /// The standard error of `loss`.
     pub error: f64,
+    /// On how many redrawn hands this card did better, and worse, than the
+    /// agent's card (spec 027).
+    pub better: u32,
+    pub worse: u32,
 }
 
 /// How the agent's card was found (spec 040). Only in card play with two or
@@ -87,6 +91,8 @@ impl PlayView {
                 slot: c.action.slot() as u16,
                 loss: c.loss,
                 error: c.error,
+                better: c.better as u32,
+                worse: c.worse as u32,
             })
             .collect();
         cards.sort_by_key(|c| c.slot);
@@ -499,33 +505,7 @@ pub fn explain_record(
     k: usize,
     level: Option<Level>,
 ) -> Result<Explanation, ReviewError> {
-    let Replayed {
-        game,
-        deal,
-        entered,
-    } = replayed(record)?;
-    let full = game.full();
-    let Some(taken) = full.actions().nth(k) else {
-        return Err(ReviewError(format!("the deal has no decision {k}")));
-    };
-    let public = game.public();
-    let mut at = Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules());
-    for action in full.actions().take(k) {
-        at.apply(action).expect("the record replays");
-    }
-    // An entered deal that ended early: another seat's hand is not known, so
-    // nothing can be said about its choice (spec 029, reading 2).
-    let acting = at.to_act().expect("a decision of the deal");
-    if entered.is_some_and(|e| {
-        usize::from(e.seat) != acting.index()
-            && at
-                .full()
-                .hand(acting)
-                .iter()
-                .any(|c| e.unseen.contains(&c.index()))
-    }) {
-        return Err(ReviewError("the hand of that seat is not known".into()));
-    }
+    let (at, taken) = at_decision(record, k)?;
     let name = if at.to_act() == Some(USER) {
         Some(USER_LEVEL)
     } else {

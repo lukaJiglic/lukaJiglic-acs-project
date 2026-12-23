@@ -2,6 +2,8 @@
 //! (spec 011).
 //!
 //! - [`OneDecision`]: the network's answer at one decision (spec 025).
+//! - [`attribution`]: which cards of the hand a choice depends on, and the
+//!   counterfactual, from changed hands (spec 027).
 //! - [`play_choice`]: the agent's card: the network proposes, redrawn
 //!   hands decide (spec 040).
 //! - [`likely_hands`]: the draws that fit the network's guess (spec 044).
@@ -15,6 +17,7 @@
 //! A bot sees a [`BotView`] only: the public view, its own seat's private
 //! view and the legal set.
 
+pub mod attribution;
 pub mod bid_labels;
 pub mod labels;
 pub mod likely_hands;

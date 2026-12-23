@@ -272,7 +272,7 @@ The rules treat the four suits alike. Within a suit a higher card index is a str
 - Every card id and suit is mapped: tokens 28–31 (king call), 32–85, 92–145, 159–212 and 213–266 (cards); blocks A1–A8, F2–F5 by card; B5, F1 (the four suits of each seat; taroks stay) and F6 entries 1–8 by suit; the critic's hidden cards; the card-location targets; the mask's slots 13–16 (king call), 23–76 (discard) and 90–143 (play). Taroks, seats and everything else stay.
 - The chosen slot is mapped back to the real slot before the engine steps. The outputs of a version 2 network (logits, Q, card location) are mapped back to real slots and cards before anyone reads them. The bot chooses in the network's own order, so a deal and its suit-permuted twin get the same choices, draws and ties included, as long as no seat holds two suits the same way (then the hash may break the tie the other way).
 - The engine writes version 1 and gives each row's order as `suit_order`, an index of the 24 orders (`encode::suits::all_orders`, index 0 the identity). The training code maps the rows with the engine's tables (`tarok_env.suit_tables()`, `tarok_train/suits.py`). A test in the engine holds the tables equal to the mapping.
-- Version 1 networks (`tarok-c1`, `tarok-c2`) play as before, bit for bit. The app reads both versions (spec 025, criterion 12); it ships `tarok-c5`, version 1 (D341).
+- Version 1 networks (`tarok-c1`, `tarok-c2`) play as before, bit for bit. The app reads both versions (spec 025, criterion 12); it ships `tarok-c6`, version 1 (D350).
 
 ## 9b. Card rows of the belief network (spec 044, part 2)
 

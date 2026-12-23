@@ -1,7 +1,7 @@
 //! Spec 025, criteria 4 to 8 (native half): `explain` at the live session,
 //! `explainRecord` on a finished deal, the information rule, the refusals,
 //! and the decision indices of the review. The model is the release
-//! `models/tarok-c5`. The Node test is `tests/unit/explain-engine.test.ts`.
+//! `models/tarok-c6`. The Node test is `tests/unit/explain-engine.test.ts`.
 
 mod common;
 
@@ -24,7 +24,7 @@ fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../models/tarok-c5/model.safetensors");
+            .join("../../../models/tarok-c6/model.safetensors");
         let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         // As `NetModel` loads it in the module.
         Arc::new(Model::from_bytes(&bytes).unwrap().with_home_suits())
@@ -34,7 +34,7 @@ fn model() -> Arc<Model> {
 fn session(seed: u64, level: Level, rules: Rules) -> Session {
     let loaded = LoadedModel {
         model: model(),
-        name: "tarok-c5".into(),
+        name: "tarok-c6".into(),
         sha256: "test".into(),
     };
     Session::new_under(seed, level, Some(loaded), 0, rules).unwrap()

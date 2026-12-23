@@ -32,6 +32,52 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Next:** The user's answer to Batch 86, and the user's word for the graphics card. Then the end of the first stage and the long runs. Their plan stands in the spec.
 
+## 2026-12-22 — the merge of the app session; its numbers on `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The branch `claude/app-rest-3482d4` is merged into `main` (D372). Specs 027 and 030 (criteria 1 to 6) are now on `main`. The tests of the app session that loaded `tarok-c5` load `tarok-c6`. New demo seeds for `tarok-c6`: 92 for play, 18 for coached play (`docs/demo.md`, `src/app/tests/e2e/why.spec.ts`). `docs/goals.md` and the report's results and limitations name `tarok-c6`.
+
+**Measurements:** G11 on `tarok-c6`, 680 decisions, seed 270200: mean Spearman 0.076 ± 0.031 against random weights, deletion area lower by 0.111 ± 0.016; met (`docs/eval/attribution-tarok-c6.json`). G12: 82 counterfactuals on 200 decisions, all confirmed. G13: 500 decisions, 10,444 clauses of spec 025 and 2,000 of spec 027, 0 wrong. Precache 9.26 MB. Seed 92: the agent bids ena (74%); following the hints the user declares ena with a called king and wins 60. Seed 18: the agent bids solo tri, 44 points over passing; the counterfactual swaps škis for tarok XVI. Tests after the merge, on the PC at 100% load from the agent session: Rust (bots, engine, engine-wasm) and `tools/tests` (132) passed. Unit tests: 613 passed, 2 skipped, 11 failed on time limits; the 9 files passed alone except the coach p95 (576 ms against 500 ms), which passed in its own run (6 of 6). Browser tests, chromium and webkit: 134 passed, 2 skipped.
+
+**Next:** Publication on GitHub Pages with this push. Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, criterion 9 of spec 027 on a quiet PC (D371), and spec 044 in the agent session.
+
+## 2026-12-22 — spec 043: the release of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The user accepted Batch 79 (D350, D351). `tarok-c6` is exported into `models/tarok-c6` with the measured rules S14 b, S18 b and S40 b, and is the app's agent in place of `tarok-c5`. MODEL.md, `strength.json`, `signals.json` and `coach.json` are in its folder. The lessons now name `tarok-c6`. The coach keeps the Q gap of the bids (D351).
+
+**Measurements:** The export's golden check passed on 10,003 states. The tensors are the same bytes as the checked candidate; only the metadata of the measured rules differs, so the SHA-256 is now `983dde41…`. `lessons check --model tarok-c6`: every step of the six lessons is supported. The signals were measured again on the released file (the app's test ties `signals.json` to the shipped SHA-256), on the CPU because the GPU was busy: G8 66.9% and 84.5%, G10 mean absolute error 26.5. The first run on the GPU (67.9%, 85.0%, 26.1) lies inside these intervals. The deal for the pagat lesson test moved from 587 to 149: with `tarok-c6` the learner bids ena in deal 587 and holds 10 taroks.
+
+**Next:** The side sessions go on: specs 027 and 030 in the app session, spec 044 in the agent session. The user decides on merging their branches.
+
+## 2026-12-22 — spec 043: the release checks of `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
+
+**Done:** The checks of criterion 8 for the network of round 2, as `tarok-c6`, outside git in `src/train/runs/release-c6/`. Batch 79 (the release, and the old Q of the bids) is put to the user. On the user's order two side sessions started on 21 December: one for all work outside the agents, one for how to improve them (spec 044 drafted there).
+
+**Measurements:** Arena, 10,000 deals × 8 seatings each. Steps against `rule-v0`, seed 40100: Težko +8.59, Srednje +5.83, Lažje +3.62 points per deal (`tarok-c5` +8.60, +5.86, +3.51). Against `tarok-c5` under six rule sets, seeds 4343211 to 4343219: +0.07 to +0.44, none below 0. The coach: every phase cost above its limit; card limits 13, 9 and 6 hold. Details and intervals in spec 043.
+
+**Broken:** The computer restarted at 15:42 on 21 December and killed three background tasks; they were started again and finished.
+
+**Next:** The user's answer to Batch 79. If (a): the release into `models/tarok-c6` and the app switch.
+
+## 2026-12-22 — specs 027 and 030, the goals table, the demo script (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
+
+**Done:** Batch 80 and Batch 69 B answered (D360 to D365); Claude goes on with the work outside the agents (D366 to D370). Built: no points per move in card play in "Zakaj?" (D365); the levels screen and `?seme=N` (spec 030, criteria 1 to 4); the cards a choice depends on and the counterfactual in the panel (spec 027); `docs/goals.md` and its check (criterion 6); `docs/demo.md` with seeds 98 and 48 (criterion 5). Report sections drafted: introduction, goals, stack, method, results, limitations, AI-use.
+
+**Measurements:** On the PC at 100% load from other work, after the fixes of the review pass. Unit tests: 623 passed, 2 skipped, 1 timing test failed (coach p95 630 ms against 500 ms) and passed alone. Browser tests, chromium and webkit: 134 passed, 2 skipped. `tools/tests`: 132, one failed (the report build test hung its fault on a `TODO` that the written section no longer has); fixed, the 5 tests of the file pass. Spec 027: 83 counterfactuals on 200 decisions, each confirmed on a new seat; audit 500 decisions, 1,975 clauses, 0 wrong. Time of the numbers in WASM (42 decisions): p95 1.4 s, 3.8 s with the counterfactual, worst 15 s; criterion 9 is not met. CI on `14cc4a7`: app, engine, bots and forward green; the app job took 27 minutes (22 before).
+
+**Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge. G14 is not measured yet: the PC was busy. G2, G5 and G19 are recorded as not met (D369).
+
+**Next:** The main session merges the branch into `main` and publishes (D372; criterion 9 stays as built until measured, D371). Then the phone checks (`docs/manual-tests/phone-checks.md`), the lesson texts, and after the final agent the numbers of the report.
+
+## 2026-12-22 — the work outside training: two spec drafts, counted nouns, documents (parallel session of session 3, Claude Code 2.1.306, claude-sonnet-5-6; ai-log row 12o)
+
+**Done:** Specs 027 and 030 drafted, not approved (Batch 80). One list of the open phone checks: `docs/manual-tests/phone-checks.md`. README, `docs/architecture.md` and stale lines of the planning README updated. App fix: a counted noun now follows the Slovenian number (tricks taken, cards left, discard, number of moves in Nastavitve). Before, the app could write "1 štihov". `check:style` now reads `tn()` as a text call.
+
+**Measurements:** On the PC while another session's matches used about 10 of 12 threads. Unit tests: 566 passed, 2 skipped, 1 timed out; that file passed alone (9 of 9). Browser tests (chromium and webkit): 121 passed, 2 skipped, 5 webkit tests hit their time limit. Four of the five passed on a rerun. The fifth (spec 023, review) passed alone in 44 s with a limit of 240 s instead of 60 s. Lint, types and `check:style` passed.
+
+**Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge (new model tag in the AI log). This session ran on Sonnet 5.6; D152 names Opus 5.5.
+
+**Next:** The user decides Batch 80 and Batch 69 B and corrects the lesson texts. Then specs 030 and 027.
+
 ## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** Research note [08](planning/research/08-card-inputs-and-inference.md), the draft of [spec 044](specs/044-likely-hands.md) and Batch 85. The measuring program `src/bots/examples/inference_probe.rs`; its analysis and outputs are in `src/bots/results/note08/`. No training, no change of the product.

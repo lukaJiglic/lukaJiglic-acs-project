@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import CardFace from '../CardFace.vue'
 import { lastSay } from '../../game/bubbles'
-import { t, type Key } from '../../i18n'
+import { t, tn, type Key } from '../../i18n'
 import type { UserView } from '../../engine/types'
 
 const props = defineProps<{ view: UserView; /** The seat to act, or null. */ turn: number | null }>()
@@ -36,7 +36,7 @@ const name = (seat: number) => t(`seat.${seat}` as Key)
     <li v-for="s in [0, 1, 2, 3]" :key="s" class="seat" :class="{ turn: turn === s, won: last?.winner === s }" :data-test="`seat-${s}`" :aria-current="turn === s ? 'true' : undefined">
       <span class="who">{{ name(s) }}</span>
       <span v-for="m in marks(s)" :key="m.id" class="mark" :class="{ strong: m.strong }" :data-test="`mark-${m.id}`">{{ m.text }}</span>
-      <span v-if="started" class="line" data-test="tricks-taken">{{ t('table.tricksTaken', { n: view.tricksTaken[s] }) }}</span>
+      <span v-if="started" class="line" data-test="tricks-taken">{{ tn('table.tricksTaken', view.tricksTaken[s]) }}</span>
       <span v-if="cardOf(s) !== null" class="card" :class="{ past: last }" data-test="seat-card"><CardFace :card="cardOf(s)!" /></span>
       <span v-else-if="say(s)" class="say" data-test="bubble">{{ say(s) }}</span>
       <span v-else-if="started" class="slot"></span>

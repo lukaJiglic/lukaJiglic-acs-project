@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import CardFace from '../CardFace.vue'
 import { KINGS } from '../../game/cards'
 import { SLOT, slotLabel } from '../../game/slots'
-import { t } from '../../i18n'
+import { t, tn } from '../../i18n'
 import type { UserView } from '../../engine/types'
 
 const props = defineProps<{
@@ -85,7 +85,7 @@ const roundSlots = computed(() => props.legal.filter((s) => (s >= 77 && s <= 87)
 
     <template v-else-if="phase === 'discard' && view.declarer === 0">
       <div class="tray" data-test="tray">
-        <span class="tray-label">{{ t('table.discard', { n: need }) }}</span>
+        <span class="tray-label">{{ tn('table.discard', need) }}</span>
         <button
           v-for="c in tray"
           :key="c"

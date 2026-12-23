@@ -39,6 +39,16 @@ export type RequestBody =
    * counted. Refused like `explain`, and for an illegal action or set.
    */
   | { kind: 'judge'; slots: number[] }
+  /**
+   * What the choice depends on, and the counterfactual for `wanted` (spec
+   * 027): a `Why`. `choice` is the agent's slot as `explain` or `judge` gave
+   * it. Refused like `explain`. No hint is counted.
+   */
+  | { kind: 'why'; choice: number; wanted?: number }
+  /** The same for decision `decision` of a finished deal. */
+  | { kind: 'whyRecord'; record: string; decision: number; choice: number; wanted?: number }
+  /** The same at the learner's decision at a real table (spec 029). */
+  | { kind: 'adviserWhy'; choice: number; wanted?: number }
   /** The same for every decision of `seat` in a finished deal: a list of `Judgement`. */
   | { kind: 'judgeRecord'; record: string; seat: number }
   /** The coach stopped the user here, or the user took the move back (spec 026, criterion 18). */

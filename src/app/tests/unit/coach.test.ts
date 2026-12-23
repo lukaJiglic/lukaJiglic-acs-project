@@ -249,7 +249,7 @@ describe('criterion 12: the banner with a number', () => {
     const j = JSON.parse(JSON.stringify(game.held!.judgement)) as Judgement
     const step = { ...j.steps[0], pi: 0.2, q: 1.2, choiceQ: 14 }
     // The network's card stayed, and the user's lost 12.8 on the redrawn hands.
-    j.explanation.play = { decider: 'network', network: j.explanation.choice, draws: 32, better: 0, worse: 0, cards: [{ slot: step.slot, loss: 12.8, error: 2 }] }
+    j.explanation.play = { decider: 'network', network: j.explanation.choice, draws: 32, better: 0, worse: 0, cards: [{ slot: step.slot, loss: 12.8, error: 2, better: 4, worse: 20 }] }
     const says = `Agent bi igral: ${label(j.explanation, j.explanation.choice)}.`
     const own = `${says} Tvoja poteza: ${ownMove(j)}`
     const v = verdict({ ...j, steps: [step] })

@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import CardFace from '../CardFace.vue'
 import { lastSay } from '../../game/bubbles'
-import { t, type Key } from '../../i18n'
+import { t, tn, type Key } from '../../i18n'
 import type { UserView } from '../../engine/types'
 
 const props = defineProps<{ seat: number; view: UserView; level: 'random' | 'rules' | 'net' }>()
@@ -33,8 +33,8 @@ const initial = computed(() => t(`seat.${props.seat}` as Key).charAt(0))
       </span>
     </div>
     <div class="counts">
-      <span data-test="cards-left">{{ t('table.cardsLeft', { n: view.handSizes[seat] }) }}</span>
-      <span data-test="tricks-taken">{{ t('table.tricksTaken', { n: view.tricksTaken[seat] }) }}</span>
+      <span data-test="cards-left">{{ tn('table.cardsLeft', view.handSizes[seat]) }}</span>
+      <span data-test="tricks-taken">{{ tn('table.tricksTaken', view.tricksTaken[seat]) }}</span>
     </div>
     <div class="marks">
       <span v-if="declarer" class="mark declarer" data-test="mark-declarer">{{ t('table.declarer') }}</span>

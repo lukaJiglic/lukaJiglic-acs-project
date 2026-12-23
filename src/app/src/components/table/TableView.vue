@@ -226,7 +226,7 @@ const currentCoached = computed(() => countsOf(info.value))
 const pastCoached = computed(() => countsOf(info.value.rows.find((r) => r.deal === past.value?.deal)))
 
 // "Zakaj?" in the review (criterion 22): one panel over the sheet.
-const { why, own: whyOwn, ask: explainDecision, close: closeWhy } = useWhy(() => (past.value ? pastGrades.value : grades.value))
+const { why, own: whyOwn, ask: explainDecision, close: closeWhy, numbers: pastNumbers } = useWhy(() => (past.value ? pastGrades.value : grades.value))
 
 // A new deal or phase clears the lifted card and the tray.
 watch([() => view.value.phase, () => info.value.deal], () => ui.reset())
@@ -236,6 +236,9 @@ watch(
     ui.sessionSheetOpen = false
   },
 )
+
+/** The numbers of spec 027 at the user's decision, for a hint and a stop. */
+const liveNumbers = (choice: number, wanted?: number) => game.why(choice, wanted)
 
 /** Closing the hint gives the focus back to "Namig". */
 async function closeHint() {
@@ -392,6 +395,7 @@ function home() {
             :status="hint.status"
             :explanation="hint.explanation"
             :signals="game.signals"
+            :why="liveNumbers"
             @close="closeHint"
           />
           <ExplainPanel
@@ -401,6 +405,7 @@ function home() {
             :explanation="heldExplanation"
             :signals="game.signals"
             :own="heldSlots"
+            :why="liveNumbers"
             @close="closeHeldWhy"
           />
         </div>
@@ -419,6 +424,8 @@ function home() {
           <p v-if="game.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
 
           <p v-if="coached && game.coachOff" class="line" data-test="coach-off">{{ t('coach.off') }}</p>
+          <!-- A panel closed while its numbers are computed: a move still waits for them. -->
+          <p v-if="game.computing && !hint?.open && !held?.why && !why" class="line" data-test="why-busy" role="status">{{ t('explain.computing') }}</p>
 
           <div class="user-marks">
             <span v-if="view.dealer === 0" class="mark" data-test="user-dealer">{{ t('table.dealer') }}</span>
@@ -544,6 +551,7 @@ function home() {
       :explanation="why.explanation"
       :signals="game.signals"
       :own="whyOwn"
+      :why="pastNumbers"
       @close="closeWhy"
     />
 

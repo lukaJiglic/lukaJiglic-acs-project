@@ -79,7 +79,7 @@ async function show(deal: StoredDeal) {
 }
 const review = computed(() => (open.value?.outcome?.kind === 'review' ? open.value.outcome.review : null))
 const { status: gradeStatus, grades } = useGrades(computed(() => (review.value ? open.value!.deal.record : null)))
-const { why, own, ask, close } = useWhy(() => grades.value)
+const { why, own, ask, close, numbers } = useWhy(() => grades.value)
 const statusText = computed(() => {
   const kind = open.value?.outcome?.kind
   return t(kind === 'unavailable' ? 'review.unavailable' : kind === 'failed' ? 'review.error' : 'review.loading')
@@ -142,6 +142,7 @@ function closeDeal() {
       :explanation="why.explanation"
       :signals="game.signals"
       :own="own"
+      :why="numbers"
       @close="close"
     />
   </div>

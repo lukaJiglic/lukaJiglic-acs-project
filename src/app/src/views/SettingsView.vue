@@ -5,7 +5,7 @@ import { useOnline } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import StrictnessChoice from '../components/StrictnessChoice.vue'
-import { t, type Key } from '../i18n'
+import { t, tn, type Key } from '../i18n'
 import { downloadRecords, recordsFile } from '../lib/records'
 import { useSettings } from '../lib/settings'
 import { SPEED_ORDER } from '../lib/speed'
@@ -50,11 +50,10 @@ const moveText = computed(() => {
   if (times.length === 0) return t('about.moveTimeNone')
   const sorted = [...times].sort((a, b) => a - b)
   const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)]
-  return t('about.moveTimeValue', {
+  return tn('about.moveTimeValue', times.length, {
     last: Math.round(times[times.length - 1]),
     median: Math.round(at(0.5)),
     p95: Math.round(at(0.95)),
-    n: times.length,
   })
 })
 </script>

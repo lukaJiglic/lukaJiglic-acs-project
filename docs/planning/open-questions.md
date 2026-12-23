@@ -113,6 +113,30 @@ From a side session on the user's idea. The measurements are in [research note 0
 | C | Does the app show the agent's guess about cards, for example where the called king and the škis probably are? | (a) yes, in "Zakaj?", once a guess is at least 10% better than chance (G9) also with other players at the table; own app spec; amends D284 (Batch 54 E), which left it out; (b) no, only the partner bar as now | (a) | Without it an inference shows only through the cards played. The limit of G9 stays: a bar that is often wrong would mislead. |
 | D | When is the playing network rebuilt with one row per card? | (a) after the course, and only if the test in B speaks for that input; (b) now, before 5 January | (a) | One run would take about 40 hours in place of 6 (calculated), and the two runs from scratch so far lost by about 5 points per deal. A failure would leave no time before the freeze. |
 
+## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, answered 2026-12-22: "Se strinjam z batchem"; see D350, D351)
+
+The release checks of [spec 043](../specs/043-bids-from-whole-deals.md) are done. `tarok-c6` is `tarok-c5` with new bids; everything else is the same weights.
+
+- Against `tarok-c5`: +0.56 points per deal (0.42 to 0.69), Default, 20,000 deals. Under the six other rule sets +0.07 to +0.44; never worse, twice the interval touches 0.
+- Against `rule-v0` the steps of the app are as strong as `tarok-c5`'s (Težko +8.59 against +8.60).
+- Golden check, speed, G8, the coach's phase costs and its card limits: all met. G9 is not met, as in every release.
+- The Q outputs of the bids were not trained. The coach judges a bid by the Q gap between the agent's bid and the learner's. In 12.8% of its bids the most likely bid of `tarok-c6` is not the one its Q rates best (`tarok-c5`: 9.6%); in 3.5% Q rates another bid at least 9 points higher (2.3%). There "Zakaj?" shows a higher estimate for a bid the agent does not play, and the coach lets that bid through, for example a weak ena where the agent passes.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Is `tarok-c6` released as the app's agent? | (a) yes: export into `models/tarok-c6`, MODEL.md, strength lines, the app's switch, the lesson and golden checks; `tarok-c5` stays in `models/` for the record; (b) no, `tarok-c5` stays | (a) | It beats `tarok-c5` head to head, is not worse under any rule set, and meets every check `tarok-c5` met. It bids about a third fewer weak enas (410 against 605 in 20,000 deals), the fault the user reported. |
+| B | What do the coach and "Zakaj?" do with the old Q of the bids? | (a) in the bidding they judge by the network's shares only: the coach stops a bid the agent gives under 1% (as now), shows no points there, and "Zakaj?" shows the shares of the bids, not their estimates; (b) keep the Q gap as now, with the gap to the old estimates; (c) train the Q outputs of the bids on the labels of spec 043 (a training run, asked first by D208) | (b) | The contradiction is only a little larger than with `tarok-c5` (12.8% against 9.6% of bids), and the coach already works this way. (a) would hide the points of all bids to fix a few. (c) costs a run and checks that the time before the freeze (5 Jan) may need for spec 044. |
+
+## Batch 80 — the work outside training: what is left (asked 2026-12-21, answered 2026-12-22: "Sprejmem", all a; see D360 to D364)
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | The T0 check of D243 falls today. What stays of T0? | (a) all of it: build specs 027 and 030; (b) drop the attribution rows, keep the counterfactual, the levels screen and the demo; (c) drop spec 027 | (a) | Twenty days are left and each part of 027 is shown only if its check passes. A failed check is a result for the report. (b) changes D80; (c) also changes D83. |
+| B | Approve spec 027: criteria 1 to 14, readings 1 to 7, the sentences as drafts? | (a) approve; (b) correct by number | (a) | They follow D16, D83, D318 and SC-04, and take spec 040's search into account. |
+| C | Approve spec 030: criteria 1 to 11, readings 1 to 3? | (a) approve; (b) correct by number | (a) | Reading 1 departs from SC-08: the levels are the three steps of one network, because more networks break the 15 MB of G14. |
+| D | G18: 30 deals against the agent by two people, over the winter break | (a) collect them: you and one more person; (b) skip, the report says so | (a) | It is the only measurement with people. The tool for the export exists (spec 033, E5). G18 is T1, so (b) is allowed. |
+| E | The probes of hidden concepts that specs 024 and 025 left to 027 (spec 027, open point B) | (a) not built; (b) built as a further part | (a) | A probe needs new training data and its own check. The partner head and the counted facts already say what SC-04 names. No goal asks for a probe. |
+
 ## Batch 78 — the network of round 2 (asked 2026-12-21, answered 2026-12-21: "Da, odigraj tekmo"; see D348)
 
 | # | Question | Options | Recommended | Reason |
@@ -197,7 +221,7 @@ The user again, the same day, after more play: the agent is very weak and plays 
 | C | Where does the search choose? | (a) everywhere: the bots, "Namig", the coach, the adviser and the review; (b) only the bots | (a) | The complaint names the cards chosen for the user. Under (b) the coach would praise cards that the bots no longer play. |
 | D | One network or several (asked by the user) | (a) plan one test: the networks learn card play from the search's cards; one network, one with a separate output for defence, and a separate network for defence, compared on the same deals; the best goes into the final agent; (b) build separate networks per role and contract now; (c) leave the training as it is | (a) | `tarok-c4`, one network, already defends 4 to 5 points better than `tarok-c1`, so the split is not shown to be needed. The weak signal is the likelier cause (inferred). The test decides it by measurement. It takes the place of the plan for the final fine-tune (D312). Klop and berač are measured first. Every run needs a separate yes (D208). |
 
-## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16, open)
+## Batch 69 — berač after the replay test, and points in "Zakaj?" (asked 2026-12-16; B answered 2026-12-22, a, see D365; A open)
 
 | # | Question | Options | Recommended | Reason |
 |---|---|---|---|---|

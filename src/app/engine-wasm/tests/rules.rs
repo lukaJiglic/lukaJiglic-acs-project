@@ -18,7 +18,7 @@ fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
     Arc::clone(MODEL.get_or_init(|| {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../models/tarok-c5/model.safetensors");
+            .join("../../../models/tarok-c6/model.safetensors");
         Arc::new(
             Model::from_bytes(&std::fs::read(path).unwrap())
                 .unwrap()
@@ -30,8 +30,8 @@ fn model() -> Arc<Model> {
 fn loaded() -> LoadedModel {
     LoadedModel {
         model: model(),
-        name: "tarok-c5".into(),
-        sha256: "5e518022c7b88b09ca28cf7ae8bee3b347891083b0a9565087d3966a75c7b3f1".into(),
+        name: "tarok-c6".into(),
+        sha256: "983dde41d28d2a8b6bff7f666c93d0dd0332d33a93f5a4a4f379cc26dfd31428".into(),
     }
 }
 
@@ -217,7 +217,7 @@ fn c21_the_doubled_mark_reads_the_deals_rules() {
 
 #[test]
 fn c21_the_level_net_never_takes_slots_10_and_89_and_plays_legally() {
-    // tarok-c5 was not trained with the switch (reading 16).
+    // tarok-c6 was not trained with the switch (reading 16).
     let switch = Rules::DEFAULT.with("S6", 'a').unwrap();
     let mut s = Session::new_under(36_216, Level::Net, Some(loaded()), 0, switch).unwrap();
     let mut pick = Picker::new(36_216);

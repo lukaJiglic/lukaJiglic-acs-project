@@ -67,7 +67,8 @@ class Build(unittest.TestCase):
 
     def test_c18_broken_build_exits_nonzero_with_first_error(self):
         p = self.dir / "sections" / "method.tex"
-        p.write_text(p.read_text(encoding="utf-8").replace("TODO", "\\nosuchcommand TODO"), encoding="utf-8")
+        # At the start of the file: a written section holds no TODO to hang it on.
+        p.write_text("\\nosuchcommand\n" + p.read_text(encoding="utf-8"), encoding="utf-8")
         code, out = self.run_build()
         self.assertNotEqual(code, 0)
         self.assertIn("Undefined control sequence", out)

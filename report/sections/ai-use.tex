@@ -13,4 +13,11 @@
 %   docs/planning/decisions.md ("Who" column), the Produced-by: trailers.
 
 \section{AI-use declaration}
-TODO
+Models, tool versions and dates of use are in Table~\ref{tab:models}; the full record is \texttt{docs/planning/ai-log.md}.
+
+\paragraph{Produced by agents.} All code and tests, the specs, the research notes, the planning text, the wireframe scripts, the lesson and app texts in draft, and this report in draft. Of \countCommits{} commits, \countCommitsWithTrailer{} name the tool and model, and \countCommitsByUser{} were written by the student alone.
+
+\paragraph{Produced by the student.} The brief, the rules of the table and \countDecisions{} decisions, \countDecisionsAgainstRec{} of them against Claude's recommendation. Corrections of rules and texts found by playing. The checks on the phone, the deals entered at a real table, and the choice of what to train and release.
+
+\paragraph{Defaults and what was not confirmed.} Subagents without a named model inherited the parent's; rows 1a and 2a of the log say this was not confirmed one by one. The \texttt{Co-Authored-By} line in commits, lock files and other tool output came from tool defaults. Settings not named here were left at their defaults. No local model was used.
+% TODO (user): check the lists above and the last sentence before submission.

@@ -6,7 +6,7 @@ import StrictnessChoice from '../components/StrictnessChoice.vue'
 import TableView from '../components/table/TableView.vue'
 import { shownTemperature, stepLine, stepName, stepOf, STEPS, type Step } from '../game/strength'
 import { t } from '../i18n'
-import { navigate, openedHere } from '../lib/router'
+import { dropSeed, navigate, openedHere, seed } from '../lib/router'
 import { useSettings } from '../lib/settings'
 import { useGameStore } from '../stores/game'
 import { useRulesStore } from '../stores/rules'
@@ -28,7 +28,7 @@ const levels: {
   { id: 'rules', title: 'level.rules', text: 'level.rules.text' },
   { id: 'net', title: 'level.net', text: 'level.net.text' },
 ]
-const { netTemperature, strictness } = useSettings()
+const { netTemperature, chosenLevel, strictness } = useSettings()
 
 /** The step of the level Agent, kept in local storage; the strongest by default (D219). */
 const chosen = computed(() => stepOf(netTemperature.value))
@@ -40,11 +40,12 @@ const available = (id: Level) => id !== 'net' || netReady.value
 const netState = computed(() => t(game.model.state === 'failed' ? 'model.failed' : 'model.loading'))
 
 // D188 B: the trained level is preselected once the model is loaded, unless
-// the user picked another; before that Pravila is.
+// the user picked another, here or on "Stopnje" (spec 030); before that
+// Pravila stands in for it.
 watch(
   netReady,
   (ready) => {
-    if (ready && !table.levelPicked) table.level = 'net'
+    if (!table.levelPicked) table.level = chosenLevel.value || 'net'
     if (!ready && table.level === 'net') table.level = 'rules'
   },
   { immediate: true },
@@ -70,8 +71,21 @@ const stepPressed = (step: Step) => table.level === 'net' && chosen.value === st
 // opens the setup sheet.
 const direct = openedHere()
 game.sit()
+/** The address asks for a new session with this seed (spec 030, criterion 4): the sheet shows. */
+const seeded = computed(() => seed.value)
+// The bots wait while the sheet shows. If the address is taken back (the back
+// button), the session goes on. Sync, so a "Začni" that drops the seed is
+// seen as still starting.
+watch(
+  seeded,
+  (now) => {
+    if (now) game.stop()
+    else if (mine.value && !starting.value) void game.resume()
+  },
+  { flush: 'sync' },
+)
 /** The live session belongs to this page: a coached one to "Vodena igra", another to "Igra". */
-const mine = computed(() => !!game.live && !!game.live.info.coach === !!props.coached)
+const mine = computed(() => !seeded.value && !!game.live && !!game.live.info.coach === !!props.coached)
 const storedIsMine = () => !!game.resumable && (game.resumable.mode === 'coached') === !!props.coached
 const title = computed(() => t(props.coached ? 'mode.coached' : 'setup.title'))
 const coachState = computed(() => t(game.model.state === 'failed' ? 'coach.noModel' : 'model.loading'))
@@ -81,7 +95,7 @@ watch(
   () => game.initialised,
   (ready) => {
     if (mine.value && !game.live!.info.ended) void game.resume()
-    else if (ready && !game.live && storedIsMine() && (direct || game.resumeRequested)) void game.resume()
+    else if (ready && !game.live && !seeded.value && storedIsMine() && (direct || game.resumeRequested)) void game.resume()
     game.resumeRequested = false
   },
   { immediate: true },
@@ -94,7 +108,9 @@ onBeforeUnmount(() => game.leaveTable())
 async function start() {
   starting.value = true
   try {
-    await game.start(table.level, chosen.value.temperature_hundredths, rules.text, props.coached ? strictness.value : undefined)
+    const coach = props.coached ? strictness.value : undefined
+    await game.start(table.level, chosen.value.temperature_hundredths, rules.text, coach, seeded.value ?? undefined)
+    if (seeded.value) dropSeed()
   } finally {
     starting.value = false
   }
@@ -115,6 +131,7 @@ async function start() {
           <h2>{{ t('coach.strictness') }}</h2>
           <StrictnessChoice />
         </template>
+        <p v-if="seeded" class="note" data-test="seed-line">{{ t('setup.seed', { seed: seeded }) }}</p>
         <h2>{{ t('setup.level') }}</h2>
         <div class="levels">
           <template v-for="level in levels" :key="level.id">
@@ -156,6 +173,9 @@ async function start() {
             </div>
           </template>
         </div>
+
+        <!-- Spec 030, criterion 3: SC-08. -->
+        <button type="button" class="link about" data-test="levels-open" @click="navigate('levels')">{{ t('setup.levelsLink') }}</button>
 
         <!-- Spec 036, criterion 24: the level lines are measured on the Default. -->
         <p v-if="!rules.isDefault" class="note" data-test="levels-default">{{ t('setup.levelsDefault') }}</p>
@@ -328,6 +348,10 @@ h2 {
 .rules-value {
   font-size: var(--t-m);
   font-weight: 700;
+}
+
+.about {
+  align-self: flex-start;
 }
 
 .note {

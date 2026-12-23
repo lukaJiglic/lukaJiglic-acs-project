@@ -43,7 +43,11 @@ function judgement(phase: Explanation['phase'], steps: Partial<JudgedStep>[], ov
 function loses(gap: number, phase: Explanation['phase'] = 'bidding', pi = 0.2, decision = 10, error = 0): Judgement {
   if (phase !== 'play') return judgement(phase, [{ pi, q: -gap }], {}, decision)
   const j = judgement(phase, [{ pi, q: gap }], {}, decision)
-  const cards = [{ slot: 100, loss: gap, error }, { slot: 140, loss: 0, error: 0 }, { slot: 141, loss: 1, error: 1 }]
+  const cards = [
+    { slot: 100, loss: gap, error, better: 4, worse: 20 },
+    { slot: 140, loss: 0, error: 0, better: 0, worse: 0 },
+    { slot: 141, loss: 1, error: 1, better: 8, worse: 9 },
+  ]
   j.explanation.play = { decider: 'network', network: 140, draws: 32, better: 0, worse: 0, cards }
   return j
 }

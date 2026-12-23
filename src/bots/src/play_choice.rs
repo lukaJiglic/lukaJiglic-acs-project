@@ -56,6 +56,10 @@ pub struct Against {
     pub loss: f64,
     /// The standard error of `loss`.
     pub error: f64,
+    /// The draws on which this card did better, and worse, than the chosen
+    /// one (spec 027, criterion 4).
+    pub better: usize,
+    pub worse: usize,
 }
 
 /// The choice of one card.
@@ -294,6 +298,8 @@ fn choose(
                     action,
                     loss,
                     error,
+                    better: values.iter().zip(chosen).filter(|(a, b)| a > b).count(),
+                    worse: values.iter().zip(chosen).filter(|(a, b)| a < b).count(),
                 }
             })
             .collect(),

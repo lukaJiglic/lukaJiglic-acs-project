@@ -110,6 +110,12 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 029: builds the adviser's stand-in deal, plays no seat.
         // Scanned by the next test.
         src.join("stand_in.rs"),
+        // Spec 027: the changed hands are games of its own, built from a
+        // seat's view. Scanned by the next test.
+        src.join("attribution.rs"),
+        // Spec 027, criteria 5 to 7: measures decisions; the network gets a
+        // seat's view only.
+        src.join("bin").join("attribution.rs"),
         // Spec 033, the evaluation suite.
         src.join("eval_tables.rs"),
         src.join("team_play.rs"),
@@ -199,6 +205,7 @@ fn c16_the_playout_bot_never_reads_the_full_view() {
         src.join("redraw.rs"),
         src.join("search.rs"),
         src.join("stand_in.rs"),
+        src.join("attribution.rs"),
     ] {
         let text = fs::read_to_string(&file).unwrap();
         assert!(text.len() > 1_000, "{}", file.display());

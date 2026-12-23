@@ -5,7 +5,7 @@
 import { defineStore } from 'pinia'
 import { EngineError } from '../engine/client'
 import type { RequestBody } from '../engine/protocol'
-import type { AdviserAnswer, AdviserEntry, AdviserRefusal, AdviserState, Judgement } from '../engine/types'
+import type { AdviserAnswer, AdviserEntry, AdviserRefusal, AdviserState, Judgement, Why } from '../engine/types'
 import { verdict, type Verdict } from '../explain/judge'
 import { groupAt, groupStart } from '../game/entries'
 import { SLOT, slotCard, slotGroup } from '../game/slots'
@@ -355,6 +355,11 @@ export const useAdviserStore = defineStore('adviser', {
     /** The move the learner really made. */
     real(slots: number[]): Promise<boolean> {
       return this.enter(slots.map((slot) => ({ kind: 'act', seat: 0, slot })))
+    },
+
+    /** Attribution and counterfactual at the asked decision (spec 027). */
+    why(choice: number, wanted?: number): Promise<Why> {
+      return useGameStore().counted(this.request<Why>({ kind: 'adviserWhy', choice, wanted }))
     },
 
     showWhy(open: boolean) {

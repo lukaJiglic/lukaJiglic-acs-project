@@ -6,7 +6,7 @@ import { markRaw } from 'vue'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
 import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
-import type { DealReview, Explanation, Judgement, TableState, TrickView } from '../engine/types'
+import type { DealReview, Explanation, Judgement, TableState, TrickView, Why } from '../engine/types'
 import { DEFAULT_STRICTNESS, stops, verdict, type Strictness, type Verdict } from '../explain/judge'
 import { triggered, type RuleCardId } from '../game/rule-cards'
 import type { Key } from '../i18n'
@@ -158,10 +158,14 @@ export const useGameStore = defineStore('game', {
     /** The live session at the table. */
     live: null as TableState | null,
     level: 'rules' as Level,
+    /** The stored id of the live session, where its seed is not enough (spec 030). */
+    sessionId: '',
     storage: 'unknown' as 'unknown' | 'ok' | 'off',
     /** A one-line notice for the user. */
     notice: null as Key | null,
     busy: false,
+    /** Numbers of the panel under way in the worker (spec 027). A move waits behind them. */
+    computing: 0,
     /** The table's page is open (`sit`, `leaveTable`); the bots start only then. */
     seated: true,
     pause: null as Pause | null,
@@ -262,10 +266,13 @@ export const useGameStore = defineStore('game', {
      * Default (spec 036, criterion 23). The session keeps them.
      * `coach`: the strictness of a coached session (spec 026), which needs
      * the model at every level of the bots.
+     * `seed`: the one of the address, so the demo repeats (spec 030); without
+     * it a fresh one.
      */
-    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string, coach?: Strictness) {
+    async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string, coach?: Strictness, seed?: string) {
       this.stop()
       this.cards = []
+      this.sessionId = seed === undefined ? '' : `${seed}-${Date.now()}`
       this.level = level
       this.notice = null
       this.agreed = false
@@ -279,7 +286,7 @@ export const useGameStore = defineStore('game', {
           this.storage = 'off'
         }
       }
-      const st = await this.request<TableState>({ kind: 'start', seed: randomSeed(), level, temperature, rules, coach })
+      const st = await this.request<TableState>({ kind: 'start', seed: seed ?? randomSeed(), level, temperature, rules, coach })
       // Settings' move times are those of this session (criterion 32).
       this.moveTimes = []
       this.setLive(st, false)
@@ -340,6 +347,7 @@ export const useGameStore = defineStore('game', {
         this.moveTimes = []
         this.cards = []
         this.level = st.info.level
+        this.sessionId = cur.id
         this.agreed = false
         // Said before the first move, not after it (spec 026, reading 8).
         this.coachOff = !!st.info.coach && this.model.state !== 'ready'
@@ -462,6 +470,29 @@ export const useGameStore = defineStore('game', {
     /** "Zakaj?" at the banner: the panel of spec 025. No hint is counted (criterion 14). */
     showHeldWhy(open: boolean) {
       if (this.held) this.held.why = open
+    },
+
+    /**
+     * What the choice at the user's decision depends on, and the
+     * counterfactual for `wanted` (spec 027). No hint is counted.
+     */
+    why(choice: number, wanted?: number): Promise<Why> {
+      return this.counted(this.request<Why>({ kind: 'why', choice, wanted }))
+    },
+
+    async counted<T>(answer: Promise<T>): Promise<T> {
+      this.computing++
+      try {
+        return await answer
+      } finally {
+        this.computing--
+      }
+    },
+
+    /** The same for a decision of a finished deal. */
+    async whyRecord(record: string, decision: number, choice: number, wanted?: number): Promise<Why> {
+      await this.modelSettled()
+      return this.counted(this.request<Why>({ kind: 'whyRecord', record, decision, choice, wanted }))
     },
 
     /** Every decision of the user in a finished deal, for the grades (criteria 20 to 24). */
@@ -714,7 +745,7 @@ export const useGameStore = defineStore('game', {
       const st = this.live
       if (!st) return
       const record: StoredSession = {
-        id: st.info.seed,
+        id: this.sessionId || st.info.seed,
         status: st.info.ended ? 'finished' : 'open',
         engineVersion: this.engineVersion || JSON.parse(st.snapshot).engine_version,
         level: st.info.level,

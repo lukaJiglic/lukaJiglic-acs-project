@@ -1,0 +1,1623 @@
+{
+ "settings": {
+  "deals": 5000,
+  "tables": 500,
+  "seed": 24000,
+  "decisions": 1000,
+  "playouts": 32,
+  "threads": 4,
+  "resamples": 2000
+ },
+ "data": {
+  "deals": 5000,
+  "decisions": 310308,
+  "decisions_with_choice": 242054,
+  "per_phase": {
+   "bidding": 23504,
+   "contract choice": 5000,
+   "king call": 4355,
+   "talon pick": 5000,
+   "discard": 6290,
+   "announcements": 26159,
+   "play": 240000
+  },
+  "chunks": [
+   {
+    "chunk": 0,
+    "seed": 24000,
+    "tables": 500,
+    "first_deal": 0
+   },
+   {
+    "chunk": 1,
+    "seed": 24001,
+    "tables": 500,
+    "first_deal": 500
+   },
+   {
+    "chunk": 2,
+    "seed": 24002,
+    "tables": 500,
+    "first_deal": 1000
+   },
+   {
+    "chunk": 3,
+    "seed": 24003,
+    "tables": 500,
+    "first_deal": 1500
+   },
+   {
+    "chunk": 4,
+    "seed": 24004,
+    "tables": 500,
+    "first_deal": 2000
+   },
+   {
+    "chunk": 5,
+    "seed": 24005,
+    "tables": 500,
+    "first_deal": 2500
+   },
+   {
+    "chunk": 6,
+    "seed": 24006,
+    "tables": 500,
+    "first_deal": 3000
+   },
+   {
+    "chunk": 7,
+    "seed": 24007,
+    "tables": 500,
+    "first_deal": 3500
+   },
+   {
+    "chunk": 8,
+    "seed": 24008,
+    "tables": 500,
+    "first_deal": 4000
+   },
+   {
+    "chunk": 9,
+    "seed": 24009,
+    "tables": 500,
+    "first_deal": 4500
+   }
+  ]
+ },
+ "g8": {
+  "declarer": {
+   "accuracy": {
+    "value": 0.669387,
+    "low": 0.65844,
+    "high": 0.680034,
+    "n": 29893
+   },
+   "decisions": 29893,
+   "deals": 3764,
+   "uniform_guess": 0.333333,
+   "majority_answer": {
+    "seat": 3,
+    "share": 0.35607
+   },
+   "met": true,
+   "aspiration_60": true
+  },
+  "opponent": {
+   "accuracy": {
+    "value": 0.845127,
+    "low": 0.837912,
+    "high": 0.851795,
+    "n": 43074
+   },
+   "decisions": 43074,
+   "deals": 3764,
+   "uniform_guess": 0.5,
+   "majority_answer": {
+    "seat": 2,
+    "share": 0.346125
+   },
+   "met": true,
+   "aspiration_60": true
+  },
+  "pooled": {
+   "accuracy": {
+    "value": 0.77313,
+    "low": 0.765117,
+    "high": 0.780825,
+    "n": 72967
+   },
+   "decisions": 72967,
+   "deals": 3764,
+   "uniform_guess": 0.43172,
+   "majority_answer": {
+    "seat": 2,
+    "share": 0.344855
+   }
+  },
+  "reading": "decisions after the king call with a called partner not yet public; the partner's own not counted"
+ },
+ "g9": {
+  "skill": {
+   "value": 0.0637172,
+   "low": 0.0629933,
+   "high": 0.0644234
+  },
+  "brier_head_per_card": 0.648816,
+  "brier_uniform_per_card": 0.69297,
+  "cards": 7157465,
+  "cards_outside_possible": 0,
+  "met": false,
+  "aspiration_20": false,
+  "ece": 0.0147301,
+  "reliability": [
+   {
+    "bin": [
+     0.0,
+     0.1
+    ],
+    "n": 0
+   },
+   {
+    "bin": [
+     0.1,
+     0.2
+    ],
+    "n": 0
+   },
+   {
+    "bin": [
+     0.2,
+     0.3
+    ],
+    "n": 372946,
+    "predicted": 0.29229,
+    "observed": 0.293938
+   },
+   {
+    "bin": [
+     0.3,
+     0.4
+    ],
+    "n": 3464430,
+    "predicted": 0.35736,
+    "observed": 0.348425
+   },
+   {
+    "bin": [
+     0.4,
+     0.5
+    ],
+    "n": 2117673,
+    "predicted": 0.438622,
+    "observed": 0.412617
+   },
+   {
+    "bin": [
+     0.5,
+     0.6
+    ],
+    "n": 649097,
+    "predicted": 0.541307,
+    "observed": 0.518579
+   },
+   {
+    "bin": [
+     0.6,
+     0.7
+    ],
+    "n": 256068,
+    "predicted": 0.643234,
+    "observed": 0.630969
+   },
+   {
+    "bin": [
+     0.7,
+     0.8
+    ],
+    "n": 119252,
+    "predicted": 0.744334,
+    "observed": 0.740507
+   },
+   {
+    "bin": [
+     0.8,
+     0.9
+    ],
+    "n": 65547,
+    "predicted": 0.846442,
+    "observed": 0.8464
+   },
+   {
+    "bin": [
+     0.9,
+     1.0
+    ],
+    "n": 112452,
+    "predicted": 0.973679,
+    "observed": 0.9698
+   }
+  ]
+ },
+ "g10": {
+  "q_taken": {
+   "overall": {
+    "n": 242054,
+    "bias": {
+     "value": 1.16224,
+     "low": 0.846963,
+     "high": 1.492,
+     "n": 242054
+    },
+    "mae": {
+     "value": 26.5137,
+     "low": 25.5623,
+     "high": 27.5137,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.584592,
+     "low": 0.539262,
+     "high": 0.626065
+    }
+   },
+   "per_phase": {
+    "bidding": {
+     "n": 23504,
+     "bias": {
+      "value": 1.28638,
+      "low": 0.991258,
+      "high": 1.57233,
+      "n": 23504
+     },
+     "mae": {
+      "value": 35.026,
+      "low": 34.0734,
+      "high": 36.0307,
+      "n": 23504
+     },
+     "correlation": {
+      "value": 0.367341,
+      "low": 0.338412,
+      "high": 0.395732
+     }
+    },
+    "contract choice": {
+     "n": 5000,
+     "bias": {
+      "value": 7.34264,
+      "low": 5.27447,
+      "high": 9.34977,
+      "n": 5000
+     },
+     "mae": {
+      "value": 44.0852,
+      "low": 42.522,
+      "high": 45.678,
+      "n": 5000
+     },
+     "correlation": {
+      "value": 0.338837,
+      "low": 0.296371,
+      "high": 0.380504
+     }
+    },
+    "king call": {
+     "n": 4355,
+     "bias": {
+      "value": 3.96233,
+      "low": 2.0632,
+      "high": 6.01307,
+      "n": 4355
+     },
+     "mae": {
+      "value": 42.0139,
+      "low": 40.5244,
+      "high": 43.6497,
+      "n": 4355
+     },
+     "correlation": {
+      "value": 0.289456,
+      "low": 0.248006,
+      "high": 0.332171
+     }
+    },
+    "talon pick": {
+     "n": 5000,
+     "bias": {
+      "value": 4.29876,
+      "low": 2.32079,
+      "high": 6.20892,
+      "n": 5000
+     },
+     "mae": {
+      "value": 38.2922,
+      "low": 36.7579,
+      "high": 39.8974,
+      "n": 5000
+     },
+     "correlation": {
+      "value": 0.450639,
+      "low": 0.404613,
+      "high": 0.496704
+     }
+    },
+    "discard": {
+     "n": 6290,
+     "bias": {
+      "value": 3.46593,
+      "low": 0.751783,
+      "high": 6.20222,
+      "n": 6290
+     },
+     "mae": {
+      "value": 41.7392,
+      "low": 39.6211,
+      "high": 43.9825,
+      "n": 6290
+     },
+     "correlation": {
+      "value": 0.452789,
+      "low": 0.400288,
+      "high": 0.507328
+     }
+    },
+    "announcements": {
+     "n": 26159,
+     "bias": {
+      "value": 3.32301,
+      "low": 2.65317,
+      "high": 4.07273,
+      "n": 26159
+     },
+     "mae": {
+      "value": 39.6423,
+      "low": 37.3492,
+      "high": 42.23,
+      "n": 26159
+     },
+     "correlation": {
+      "value": 0.354006,
+      "low": 0.271378,
+      "high": 0.435105
+     }
+    },
+    "play": {
+     "n": 171746,
+     "bias": {
+      "value": 0.389527,
+      "low": 0.150662,
+      "high": 0.61907,
+      "n": 171746
+     },
+     "mae": {
+      "value": 21.544,
+      "low": 20.7607,
+      "high": 22.3731,
+      "n": 171746
+     },
+     "correlation": {
+      "value": 0.681918,
+      "low": 0.63273,
+      "high": 0.723213
+     }
+    }
+   },
+   "calibration": [
+    {
+     "n": 24206,
+     "mean_x": -70.1101,
+     "mean_y": -56.9934
+    },
+    {
+     "n": 24206,
+     "mean_x": -34.6191,
+     "mean_y": -31.4252
+    },
+    {
+     "n": 24206,
+     "mean_x": -23.9366,
+     "mean_y": -22.0496
+    },
+    {
+     "n": 24206,
+     "mean_x": -13.9208,
+     "mean_y": -13.5233
+    },
+    {
+     "n": 24205,
+     "mean_x": -2.34563,
+     "mean_y": -3.75701
+    },
+    {
+     "n": 24205,
+     "mean_x": 9.62361,
+     "mean_y": 8.03725
+    },
+    {
+     "n": 24205,
+     "mean_x": 19.9576,
+     "mean_y": 17.763
+    },
+    {
+     "n": 24205,
+     "mean_x": 29.1086,
+     "mean_y": 26.7455
+    },
+    {
+     "n": 24205,
+     "mean_x": 40.2343,
+     "mean_y": 36.3992
+    },
+    {
+     "n": 24205,
+     "mean_x": 88.068,
+     "mean_y": 69.24
+    }
+   ]
+  },
+  "value_sum": {
+   "n": 242054,
+   "bias": {
+    "value": 1.08454,
+    "low": 0.772763,
+    "high": 1.41077,
+    "n": 242054
+   },
+   "mae": {
+    "value": 26.796,
+    "low": 25.8535,
+    "high": 27.7869,
+    "n": 242054
+   },
+   "correlation": {
+    "value": 0.5857,
+    "low": 0.541164,
+    "high": 0.625652
+   }
+  },
+  "value_parts": {
+   "game": {
+    "n": 242054,
+    "bias": {
+     "value": 0.67355,
+     "low": 0.462687,
+     "high": 0.906168,
+     "n": 242054
+    },
+    "mae": {
+     "value": 17.5499,
+     "low": 16.8721,
+     "high": 18.2989,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.499411,
+     "low": 0.439113,
+     "high": 0.554042
+    }
+   },
+   "difference": {
+    "n": 242054,
+    "bias": {
+     "value": 0.209664,
+     "low": 0.149053,
+     "high": 0.270089,
+     "n": 242054
+    },
+    "mae": {
+     "value": 5.76014,
+     "low": 5.5594,
+     "high": 5.98743,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.643098,
+     "low": 0.613133,
+     "high": 0.672326
+    }
+   },
+   "trula": {
+    "n": 242054,
+    "bias": {
+     "value": 0.139617,
+     "low": 0.0668071,
+     "high": 0.232642,
+     "n": 242054
+    },
+    "mae": {
+     "value": 3.40448,
+     "low": 3.16626,
+     "high": 3.69238,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.476122,
+     "low": 0.396982,
+     "high": 0.58793
+    }
+   },
+   "kralji": {
+    "n": 242054,
+    "bias": {
+     "value": -0.070514,
+     "low": -0.0840815,
+     "high": -0.0550776,
+     "n": 242054
+    },
+    "mae": {
+     "value": 1.77725,
+     "low": 1.72653,
+     "high": 1.82689,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.545219,
+     "low": 0.475463,
+     "high": 0.598969
+    }
+   },
+   "kralj ultimo": {
+    "n": 242054,
+    "bias": {
+     "value": 0.0487816,
+     "low": 0.041926,
+     "high": 0.0557146,
+     "n": 242054
+    },
+    "mae": {
+     "value": 0.979391,
+     "low": 0.935391,
+     "high": 1.02388,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.346791,
+     "low": 0.312492,
+     "high": 0.377948
+    }
+   },
+   "pagat ultimo": {
+    "n": 242054,
+    "bias": {
+     "value": 0.435045,
+     "low": 0.355619,
+     "high": 0.524597,
+     "n": 242054
+    },
+    "mae": {
+     "value": 4.17701,
+     "low": 3.90265,
+     "high": 4.50419,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.307006,
+     "low": 0.111492,
+     "high": 0.524073
+    }
+   },
+   "valat": {
+    "n": 242054,
+    "bias": {
+     "value": -0.273485,
+     "low": -0.350881,
+     "high": -0.196602,
+     "n": 242054
+    },
+    "mae": {
+     "value": 1.77929,
+     "low": 1.42803,
+     "high": 2.15107,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.413996,
+     "low": 0.307655,
+     "high": 0.503393
+    }
+   },
+   "mondfang": {
+    "n": 242054,
+    "bias": {
+     "value": 0.112643,
+     "low": 0.100983,
+     "high": 0.12414,
+     "n": 242054
+    },
+    "mae": {
+     "value": 1.04572,
+     "low": 0.996651,
+     "high": 1.09582,
+     "n": 242054
+    },
+    "correlation": {
+     "value": 0.382822,
+     "low": 0.358237,
+     "high": 0.404419
+    }
+   },
+   "klop": {
+    "n": 242054,
+    "bias": {
+     "value": 0.000201707,
+     "low": 0.000175582,
+     "high": 0.000228001,
+     "n": 242054
+    },
+    "mae": {
+     "value": 0.00185884,
+     "low": 0.00184332,
+     "high": 0.00187466,
+     "n": 242054
+    },
+    "correlation": {
+     "value": null,
+     "low": null,
+     "high": null
+    }
+   },
+   "radelc": {
+    "n": 242054,
+    "bias": {
+     "value": -0.190968,
+     "low": -0.198844,
+     "high": -0.183349,
+     "n": 242054
+    },
+    "mae": {
+     "value": 0.585026,
+     "low": 0.572589,
+     "high": 0.599934,
+     "n": 242054
+    },
+    "correlation": {
+     "value": null,
+     "low": null,
+     "high": null
+    }
+   }
+  },
+  "checks": {
+   "rewards_sum_to_zero": true
+  }
+ },
+ "playouts": {
+  "decisions": 1000,
+  "playouts_per_action": 32,
+  "per_phase": {
+   "bidding": 143,
+   "contract choice": 143,
+   "king call": 143,
+   "talon pick": 143,
+   "discard": 143,
+   "announcements": 143,
+   "play": 142
+  },
+  "rule": "'Q follows the playouts' if the 95% interval of the mean error (Q minus the playout mean, relative points) lies within -5 and +5 and the correlation is at least 0.5; else 'Q does not follow the playouts'. The correlation is that of Q with the playout mean for the best action, and that of the gap (Q of the best minus Q of this action) with the same gap in the playout means for the second, the other and the rule bot's action.",
+  "playout_standard_error_mean": {
+   "best": 5.07074,
+   "second": 8.0416,
+   "other": 19.5695,
+   "rule": 5.17355
+  },
+  "kinds": {
+   "best": {
+    "n": 1000,
+    "mean_policy_probability": 0.646053,
+    "bias": {
+     "value": 9.69582,
+     "low": 7.02858,
+     "high": 12.3975,
+     "n": 1000
+    },
+    "mae": {
+     "value": 28.239,
+     "low": 26.2419,
+     "high": 30.415,
+     "n": 1000
+    },
+    "squared_error_minus_noise": {
+     "value": 1844.19,
+     "low": 1446.35,
+     "high": 2455.07,
+     "n": 1000
+    },
+    "correlation": {
+     "of": "Q and the playout mean",
+     "value": 0.609296,
+     "low": 0.538971,
+     "high": 0.671476
+    },
+    "per_phase_bias": {
+     "bidding": {
+      "value": 10.4181,
+      "low": 1.69645,
+      "high": 20.4317,
+      "n": 143
+     },
+     "contract choice": {
+      "value": 11.6683,
+      "low": 4.90929,
+      "high": 18.7346,
+      "n": 143
+     },
+     "king call": {
+      "value": 3.67531,
+      "low": -2.52299,
+      "high": 9.97742,
+      "n": 143
+     },
+     "talon pick": {
+      "value": 6.63977,
+      "low": -0.335647,
+      "high": 12.948,
+      "n": 143
+     },
+     "discard": {
+      "value": 20.5326,
+      "low": 13.3002,
+      "high": 27.481,
+      "n": 143
+     },
+     "announcements": {
+      "value": 8.17358,
+      "low": 1.20438,
+      "high": 14.9383,
+      "n": 143
+     },
+     "play": {
+      "value": 6.74244,
+      "low": 1.41526,
+      "high": 12.2607,
+      "n": 142
+     }
+    },
+    "verdict": "Q does not follow the playouts"
+   },
+   "second": {
+    "n": 1000,
+    "mean_policy_probability": 0.202703,
+    "bias": {
+     "value": 18.26,
+     "low": 14.053,
+     "high": 22.4869,
+     "n": 1000
+    },
+    "mae": {
+     "value": 41.2549,
+     "low": 37.6771,
+     "high": 45.1434,
+     "n": 1000
+    },
+    "squared_error_minus_noise": {
+     "value": 4930.82,
+     "low": 3746.51,
+     "high": 6252.43,
+     "n": 1000
+    },
+    "correlation": {
+     "of": "the gap best minus second, Q against the playouts",
+     "value": 0.409927,
+     "low": 0.355856,
+     "high": 0.461611
+    },
+    "mae_minus_best": {
+     "value": 13.0159,
+     "low": 9.54734,
+     "high": 16.8152,
+     "n": 1000
+    },
+    "ranking": {
+     "of": "best against second, where they differ",
+     "separated": 554,
+     "agree": 394,
+     "share": {
+      "value": 0.711191,
+      "low": 0.673285,
+      "high": 0.749097,
+      "n": 554
+     }
+    },
+    "per_phase_bias": {
+     "bidding": {
+      "value": 67.4743,
+      "low": 46.3161,
+      "high": 89.0636,
+      "n": 143
+     },
+     "contract choice": {
+      "value": 1.22397,
+      "low": -6.93391,
+      "high": 9.4892,
+      "n": 143
+     },
+     "king call": {
+      "value": 8.87508,
+      "low": 1.72882,
+      "high": 16.5712,
+      "n": 143
+     },
+     "talon pick": {
+      "value": 9.94101,
+      "low": 3.38722,
+      "high": 16.6101,
+      "n": 143
+     },
+     "discard": {
+      "value": 12.2587,
+      "low": 4.69552,
+      "high": 19.486,
+      "n": 143
+     },
+     "announcements": {
+      "value": 24.589,
+      "low": 12.6726,
+      "high": 36.0986,
+      "n": 143
+     },
+     "play": {
+      "value": 3.35381,
+      "low": -1.35231,
+      "high": 8.23929,
+      "n": 142
+     }
+    },
+    "verdict": "Q does not follow the playouts"
+   },
+   "other": {
+    "n": 943,
+    "mean_policy_probability": 0.0406232,
+    "bias": {
+     "value": 73.6148,
+     "low": 51.6712,
+     "high": 99.1109,
+     "n": 943
+    },
+    "mae": {
+     "value": 114.294,
+     "low": 93.1601,
+     "high": 138.69,
+     "n": 943
+    },
+    "squared_error_minus_noise": {
+     "value": 138002.0,
+     "low": 61376.6,
+     "high": 235749.0,
+     "n": 943
+    },
+    "correlation": {
+     "of": "the gap best minus other, Q against the playouts",
+     "value": 0.686121,
+     "low": 0.618128,
+     "high": 0.790412
+    },
+    "mae_minus_best": {
+     "value": 85.736,
+     "low": 64.5631,
+     "high": 110.083,
+     "n": 943
+    },
+    "ranking": {
+     "of": "best against other, where they differ",
+     "separated": 645,
+     "agree": 570,
+     "share": {
+      "value": 0.883721,
+      "low": 0.860465,
+      "high": 0.908527,
+      "n": 645
+     }
+    },
+    "per_phase_bias": {
+     "bidding": {
+      "value": 213.677,
+      "low": 180.377,
+      "high": 248.773,
+      "n": 143
+     },
+     "contract choice": {
+      "value": -10.4176,
+      "low": -40.7673,
+      "high": 20.7449,
+      "n": 143
+     },
+     "king call": {
+      "value": -0.422223,
+      "low": -6.94825,
+      "high": 6.76018,
+      "n": 143
+     },
+     "talon pick": {
+      "value": 6.07886,
+      "low": -0.188642,
+      "high": 12.1915,
+      "n": 121
+     },
+     "discard": {
+      "value": -2.93867,
+      "low": -10.4196,
+      "high": 4.38221,
+      "n": 143
+     },
+     "announcements": {
+      "value": 278.35,
+      "low": 156.103,
+      "high": 430.821,
+      "n": 143
+     },
+     "play": {
+      "value": 2.74443,
+      "low": -2.91925,
+      "high": 8.52346,
+      "n": 107
+     }
+    },
+    "verdict": "Q does not follow the playouts"
+   },
+   "rule": {
+    "n": 1000,
+    "mean_policy_probability": 0.609096,
+    "bias": {
+     "value": 1.78304,
+     "low": -0.761586,
+     "high": 4.32049,
+     "n": 1000
+    },
+    "mae": {
+     "value": 26.7521,
+     "low": 24.873,
+     "high": 28.7391,
+     "n": 1000
+    },
+    "squared_error_minus_noise": {
+     "value": 1619.16,
+     "low": 1293.36,
+     "high": 2047.04,
+     "n": 1000
+    },
+    "correlation": {
+     "of": "the gap best minus rule, Q against the playouts",
+     "value": -0.181861,
+     "low": -0.321681,
+     "high": -0.0363598
+    },
+    "mae_minus_best": {
+     "value": -1.4869,
+     "low": -3.2205,
+     "high": 0.15167,
+     "n": 1000
+    },
+    "ranking": {
+     "of": "best against rule, where they differ",
+     "separated": 204,
+     "agree": 86,
+     "share": {
+      "value": 0.421569,
+      "low": 0.357843,
+      "high": 0.490196,
+      "n": 204
+     }
+    },
+    "per_phase_bias": {
+     "bidding": {
+      "value": -0.154125,
+      "low": -5.57823,
+      "high": 5.36567,
+      "n": 143
+     },
+     "contract choice": {
+      "value": 7.49415,
+      "low": -1.39143,
+      "high": 15.9337,
+      "n": 143
+     },
+     "king call": {
+      "value": -5.16794,
+      "low": -10.9586,
+      "high": 0.8956,
+      "n": 143
+     },
+     "talon pick": {
+      "value": 3.0686,
+      "low": -4.43537,
+      "high": 9.95327,
+      "n": 143
+     },
+     "discard": {
+      "value": 0.39894,
+      "low": -6.5008,
+      "high": 6.71919,
+      "n": 143
+     },
+     "announcements": {
+      "value": 4.00856,
+      "low": -3.44008,
+      "high": 10.523,
+      "n": 143
+     },
+     "play": {
+      "value": 2.84047,
+      "low": -2.27414,
+      "high": 8.14397,
+      "n": 142
+     }
+    },
+    "verdict": "Q does not follow the playouts"
+   }
+  },
+  "ranking": {
+   "of": "best against second, where they differ",
+   "separated": 554,
+   "agree": 394,
+   "share": {
+    "value": 0.711191,
+    "low": 0.673285,
+    "high": 0.749097,
+    "n": 554
+   }
+  },
+  "bias_by_probability": [
+   {
+    "from": 0.0,
+    "to": 0.01,
+    "n": 1672,
+    "mean_q": -68.9323,
+    "mean_playouts": -121.853,
+    "bias": {
+     "value": 52.921,
+     "low": 40.1376,
+     "high": 67.0197,
+     "n": 1672
+    }
+   },
+   {
+    "from": 0.01,
+    "to": 0.05,
+    "n": 253,
+    "mean_q": 7.75672,
+    "mean_playouts": 1.44598,
+    "bias": {
+     "value": 6.31073,
+     "low": 1.05658,
+     "high": 11.8116,
+     "n": 253
+    }
+   },
+   {
+    "from": 0.05,
+    "to": 0.2,
+    "n": 184,
+    "mean_q": 13.1006,
+    "mean_playouts": 11.7139,
+    "bias": {
+     "value": 1.38669,
+     "low": -4.26945,
+     "high": 6.4819,
+     "n": 184
+    }
+   },
+   {
+    "from": 0.2,
+    "to": 0.5,
+    "n": 116,
+    "mean_q": 12.0776,
+    "mean_playouts": 4.71579,
+    "bias": {
+     "value": 7.36177,
+     "low": 1.03681,
+     "high": 14.2202,
+     "n": 116
+    }
+   },
+   {
+    "from": 0.5,
+    "to": 1.0,
+    "n": 912,
+    "mean_q": 15.1588,
+    "mean_playouts": 9.50007,
+    "bias": {
+     "value": 5.65871,
+     "low": 2.93538,
+     "high": 8.56516,
+     "n": 912
+    }
+   }
+  ],
+  "loss_by_probability": [
+   {
+    "from": 0.0,
+    "to": 0.01,
+    "n": 1488,
+    "playout_loss": {
+     "value": 147.949,
+     "low": 129.036,
+     "high": 168.51,
+     "n": 1488
+    },
+    "q_gap": {
+     "value": 100.765,
+     "low": 90.949,
+     "high": 110.663,
+     "n": 1488
+    },
+    "q_gap_minus_playout_loss": {
+     "value": -47.184,
+     "low": -63.3076,
+     "high": -33.0903,
+     "n": 1488
+    },
+    "share_playout_loss_over_10": {
+     "value": 0.620296,
+     "low": 0.592016,
+     "high": 0.646622,
+     "n": 1488
+    },
+    "share_q_gap_at_least": {
+     "6": 0.839382,
+     "9": 0.768817,
+     "13": 0.693548
+    }
+   },
+   {
+    "from": 0.01,
+    "to": 0.05,
+    "n": 189,
+    "playout_loss": {
+     "value": 7.66121,
+     "low": 2.59723,
+     "high": 12.7336,
+     "n": 189
+    },
+    "q_gap": {
+     "value": 11.9661,
+     "low": 9.98481,
+     "high": 14.2027,
+     "n": 189
+    },
+    "q_gap_minus_playout_loss": {
+     "value": 4.30493,
+     "low": -0.347035,
+     "high": 8.87179,
+     "n": 189
+    },
+    "share_playout_loss_over_10": {
+     "value": 0.296296,
+     "low": 0.235586,
+     "high": 0.357912,
+     "n": 189
+    },
+    "share_q_gap_at_least": {
+     "6": 0.539683,
+     "9": 0.396825,
+     "13": 0.285714
+    }
+   },
+   {
+    "from": 0.05,
+    "to": 0.2,
+    "n": 123,
+    "playout_loss": {
+     "value": 1.47485,
+     "low": -1.86844,
+     "high": 5.02358,
+     "n": 123
+    },
+    "q_gap": {
+     "value": 8.23921,
+     "low": 6.7588,
+     "high": 9.75968,
+     "n": 123
+    },
+    "q_gap_minus_playout_loss": {
+     "value": 6.76436,
+     "low": 2.80786,
+     "high": 10.8405,
+     "n": 123
+    },
+    "share_playout_loss_over_10": {
+     "value": 0.219512,
+     "low": 0.153226,
+     "high": 0.292707,
+     "n": 123
+    },
+    "share_q_gap_at_least": {
+     "6": 0.495935,
+     "9": 0.317073,
+     "13": 0.211382
+    }
+   },
+   {
+    "from": 0.2,
+    "to": 0.5,
+    "n": 79,
+    "playout_loss": {
+     "value": -2.22706,
+     "low": -6.00953,
+     "high": 1.53011,
+     "n": 79
+    },
+    "q_gap": {
+     "value": 6.92277,
+     "low": 5.32887,
+     "high": 8.79582,
+     "n": 79
+    },
+    "q_gap_minus_playout_loss": {
+     "value": 9.14983,
+     "low": 4.69217,
+     "high": 13.9423,
+     "n": 79
+    },
+    "share_playout_loss_over_10": {
+     "value": 0.151899,
+     "low": 0.0759494,
+     "high": 0.236859,
+     "n": 79
+    },
+    "share_q_gap_at_least": {
+     "6": 0.43038,
+     "9": 0.21519,
+     "13": 0.126582
+    }
+   },
+   {
+    "from": 0.5,
+    "to": 1.0,
+    "n": 258,
+    "playout_loss": {
+     "value": -3.30043,
+     "low": -8.11065,
+     "high": 1.72977,
+     "n": 258
+    },
+    "q_gap": {
+     "value": 8.90681,
+     "low": 7.12208,
+     "high": 10.8599,
+     "n": 258
+    },
+    "q_gap_minus_playout_loss": {
+     "value": 12.2072,
+     "low": 6.83098,
+     "high": 17.6249,
+     "n": 258
+    },
+    "share_playout_loss_over_10": {
+     "value": 0.189922,
+     "low": 0.147287,
+     "high": 0.236531,
+     "n": 258
+    },
+    "share_q_gap_at_least": {
+     "6": 0.368217,
+     "9": 0.224806,
+     "13": 0.147287
+    }
+   }
+  ],
+  "rule_bot_loss": {
+   "decisions": 452,
+   "same_as_best": 548,
+   "q_gap": {
+    "value": 12.9842,
+    "low": 11.2038,
+    "high": 15.0391,
+    "n": 452
+   },
+   "playout_gap": {
+    "value": -4.43388,
+    "low": -8.08434,
+    "high": -0.909499,
+    "n": 452
+   },
+   "playout_gap_minus_q_gap": {
+    "value": -17.4181,
+    "low": -21.8429,
+    "high": -13.1469,
+    "n": 452
+   }
+  }
+ },
+ "proposal": {
+  "coach": [
+   {
+    "level": "blago",
+    "target_per_deal": 0.5,
+    "threshold": 14,
+    "per_deal": {
+     "learner": 0.4808,
+     "random": 2.6758,
+     "network": 0.1864
+    }
+   },
+   {
+    "level": "srednje",
+    "target_per_deal": 1.0,
+    "threshold": 10,
+    "per_deal": {
+     "learner": 0.9318,
+     "random": 3.1224,
+     "network": 0.373
+    }
+   },
+   {
+    "level": "strogo",
+    "target_per_deal": 2.0,
+    "threshold": 7,
+    "per_deal": {
+     "learner": 1.732,
+     "random": 3.9614,
+     "network": 0.8976
+    }
+   }
+  ],
+  "grades": {
+   "percentiles": [
+    50.0,
+    75.0,
+    90.0,
+    97.5
+   ],
+   "borders": [
+    {
+     "between": "best/good",
+     "border": 4.0
+    },
+    {
+     "between": "good/inaccuracy",
+     "border": 7.0
+    },
+    {
+     "between": "inaccuracy/mistake",
+     "border": 12.0
+    },
+    {
+     "between": "mistake/blunder",
+     "border": 25.0
+    }
+   ],
+   "per_deal": {
+    "learner": {
+     "best": 8.784,
+     "good": 1.6188,
+     "inaccuracy": 1.0872,
+     "mistake": 0.4804,
+     "blunder": 0.1644
+    },
+    "random": {
+     "best": 6.452,
+     "good": 1.7214,
+     "inaccuracy": 1.1174,
+     "mistake": 0.5568,
+     "blunder": 2.2872
+    },
+    "network": {
+     "best": 9.7962,
+     "good": 1.441,
+     "inaccuracy": 0.6474,
+     "mistake": 0.171,
+     "blunder": 0.0792
+    }
+   }
+  },
+  "rule": "Coach: the smallest whole threshold (relative points) at which the learner is stopped at most 0.5, 1 and 2 times per deal. Grades: the 50th, 75th, 90th and 97.5th percentiles of the learner's gaps where its action is not the best by Q, rounded to whole points. Claude's procedure, open to correction."
+ },
+ "learner": {
+  "seat": 0,
+  "decisions": 60674,
+  "rule": {
+   "overall": {
+    "n": 60674,
+    "same_share": 0.443732,
+    "p50": 0.780815,
+    "p75": 4.46586,
+    "p90": 8.74583,
+    "p95": 12.4213
+   },
+   "per_phase": {
+    "bidding": {
+     "n": 5906,
+     "same_share": 0.631561,
+     "p50": 0.0,
+     "p75": 5.08287,
+     "p90": 11.5544,
+     "p95": 16.4592
+    },
+    "contract choice": {
+     "n": 1260,
+     "same_share": 0.87381,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 3.9074,
+     "p95": 14.0933
+    },
+    "king call": {
+     "n": 1072,
+     "same_share": 0.278918,
+     "p50": 5.09452,
+     "p75": 17.8922,
+     "p90": 27.7678,
+     "p95": 33.5727
+    },
+    "talon pick": {
+     "n": 1260,
+     "same_share": 0.568254,
+     "p50": 0.0,
+     "p75": 5.61771,
+     "p90": 11.2979,
+     "p95": 14.8483
+    },
+    "discard": {
+     "n": 1636,
+     "same_share": 0.16687,
+     "p50": 7.86401,
+     "p75": 16.9829,
+     "p90": 28.9825,
+     "p95": 38.903
+    },
+    "announcements": {
+     "n": 6549,
+     "same_share": 0.892655,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 1.16553,
+     "p95": 12.4413
+    },
+    "play": {
+     "n": 42991,
+     "same_share": 0.347933,
+     "p50": 1.60955,
+     "p75": 4.52092,
+     "p90": 7.64375,
+     "p95": 9.9437
+    }
+   }
+  },
+  "random": {
+   "overall": {
+    "n": 60674,
+    "same_share": 0.258265,
+    "p50": 3.48781,
+    "p75": 10.5536,
+    "p90": 101.13,
+    "p95": 188.917
+   },
+   "per_phase": {
+    "bidding": {
+     "n": 5906,
+     "same_share": 0.127667,
+     "p50": 125.634,
+     "p75": 173.983,
+     "p90": 696.799,
+     "p95": 897.225
+    },
+    "contract choice": {
+     "n": 1260,
+     "same_share": 0.153968,
+     "p50": 153.123,
+     "p75": 215.595,
+     "p90": 877.525,
+     "p95": 940.157
+    },
+    "king call": {
+     "n": 1072,
+     "same_share": 0.248134,
+     "p50": 9.59153,
+     "p75": 22.0297,
+     "p90": 32.8,
+     "p95": 39.9126
+    },
+    "talon pick": {
+     "n": 1260,
+     "same_share": 0.216667,
+     "p50": 7.94236,
+     "p75": 14.2495,
+     "p90": 23.1938,
+     "p95": 30.4713
+    },
+    "discard": {
+     "n": 1636,
+     "same_share": 0.0776284,
+     "p50": 18.4271,
+     "p75": 37.0386,
+     "p90": 58.736,
+     "p95": 70.5441
+    },
+    "announcements": {
+     "n": 6549,
+     "same_share": 0.204306,
+     "p50": 62.9874,
+     "p75": 98.3704,
+     "p90": 539.734,
+     "p95": 664.942
+    },
+    "play": {
+     "n": 42991,
+     "same_share": 0.295829,
+     "p50": 2.16003,
+     "p75": 5.10331,
+     "p90": 8.2401,
+     "p95": 10.7402
+    }
+   }
+  },
+  "network": {
+   "overall": {
+    "n": 60674,
+    "same_share": 0.511982,
+    "p50": 0.0,
+    "p75": 3.05745,
+    "p90": 6.05567,
+    "p95": 8.29701
+   },
+   "per_phase": {
+    "bidding": {
+     "n": 5906,
+     "same_share": 0.867084,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 1.50696,
+     "p95": 5.85578
+    },
+    "contract choice": {
+     "n": 1260,
+     "same_share": 0.868254,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 4.55911,
+     "p95": 14.0933
+    },
+    "king call": {
+     "n": 1072,
+     "same_share": 0.554104,
+     "p50": 0.0,
+     "p75": 3.49618,
+     "p90": 7.40321,
+     "p95": 9.66707
+    },
+    "talon pick": {
+     "n": 1260,
+     "same_share": 0.696825,
+     "p50": 0.0,
+     "p75": 0.985713,
+     "p90": 5.18556,
+     "p95": 8.56886
+    },
+    "discard": {
+     "n": 1636,
+     "same_share": 0.231051,
+     "p50": 6.26738,
+     "p75": 15.075,
+     "p90": 27.23,
+     "p95": 36.5525
+    },
+    "announcements": {
+     "n": 6549,
+     "same_share": 0.938617,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p90": 0.0,
+     "p95": 2.47646
+    },
+    "play": {
+     "n": 42991,
+     "same_share": 0.391989,
+     "p50": 1.02455,
+     "p75": 3.59873,
+     "p90": 6.08101,
+     "p95": 7.73103
+    }
+   }
+  }
+ },
+ "weights": {
+  "file": "model.safetensors",
+  "sha256": "983dde41d28d2a8b6bff7f666c93d0dd0332d33a93f5a4a4f379cc26dfd31428",
+  "engine_version": "0.6.0",
+  "engine_version_measured": "0.7.0",
+  "encoding_version": "1",
+  "module_fingerprint_release": null,
+  "module_fingerprint_installed": "cdf6972584d7b163",
+  "device": "cpu"
+ }
+}

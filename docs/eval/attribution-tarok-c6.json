@@ -1,0 +1,84 @@
+{
+  "base_seed": 270200,
+  "by_phase": {
+    "Announcements": 77,
+    "Bidding": 96,
+    "ContractChoice": 1,
+    "Discard": 8,
+    "KingCall": 23,
+    "Play": 451,
+    "TalonPick": 24
+  },
+  "counterfactual": {
+    "Announcements": {
+      "decisions": 6,
+      "found": 6
+    },
+    "Bidding": {
+      "decisions": 56,
+      "found": 45
+    },
+    "Discard": {
+      "decisions": 4,
+      "found": 4
+    },
+    "KingCall": {
+      "decisions": 11,
+      "found": 11
+    },
+    "Play": {
+      "decisions": 319,
+      "found": 186
+    },
+    "TalonPick": {
+      "decisions": 7,
+      "found": 1
+    }
+  },
+  "deals": 48,
+  "decisions": 680,
+  "deletion": {
+    "area_difference": -0.11055588496577458,
+    "attribution_order": [
+      0.6167515758252232,
+      0.5496096865195917,
+      0.48794518702988726
+    ],
+    "decisions": 648,
+    "half_width": 0.01616296447801276,
+    "met": true,
+    "pi_before": 0.7989636276977414,
+    "random_order": [
+      0.7155945842691688,
+      0.6550869236348398,
+      0.6152925963680181
+    ],
+    "tries": 8
+  },
+  "g11_met": true,
+  "model": "../../models/tarok-c6/model.safetensors",
+  "randomisation": {
+    "decisions": 680,
+    "half_width": 0.031373292669009976,
+    "met": true,
+    "spearman_mean": 0.07623423145481967,
+    "threshold": 0.3
+  },
+  "seconds": {
+    "attribution_max_by_phase": {
+      "Announcements": 1.0428838,
+      "Bidding": 0.4717452,
+      "ContractChoice": 0.1130859,
+      "Discard": 0.4337036,
+      "KingCall": 11.1465557,
+      "Play": 0.7874962,
+      "TalonPick": 0.4374529
+    },
+    "attribution_median": 0.142634,
+    "attribution_p95": 0.4806852,
+    "counterfactual_median": 0.1523959,
+    "counterfactual_p95": 0.9633664,
+    "threads": 12
+  },
+  "spec": "027"
+}

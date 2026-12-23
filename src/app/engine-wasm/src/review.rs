@@ -158,6 +158,40 @@ pub(crate) fn replayed(record: &str) -> Result<Replayed, ReviewError> {
 }
 
 /// The decisions behind the rows, from the deal played again on `start`.
+/// The deal in `record` as it stood at decision `k`, and the action taken
+/// there. The record is replayed as the review replays it and refused as the
+/// review refuses it (D135).
+pub(crate) fn at_decision(record: &str, k: usize) -> Result<(Game, Action), ReviewError> {
+    let Replayed {
+        game,
+        deal,
+        entered,
+    } = replayed(record)?;
+    let full = game.full();
+    let Some(taken) = full.actions().nth(k) else {
+        return Err(ReviewError(format!("the deal has no decision {k}")));
+    };
+    let public = game.public();
+    let mut at = Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules());
+    for action in full.actions().take(k) {
+        at.apply(action).expect("the record replays");
+    }
+    // An entered deal that ended early: another seat's hand is not known, so
+    // nothing can be said about its choice (spec 029, reading 2).
+    let acting = at.to_act().expect("a decision of the deal");
+    if entered.is_some_and(|e| {
+        usize::from(e.seat) != acting.index()
+            && at
+                .full()
+                .hand(acting)
+                .iter()
+                .any(|c| e.unseen.contains(&c.index()))
+    }) {
+        return Err(ReviewError("the hand of that seat is not known".into()));
+    }
+    Ok((at, taken))
+}
+
 fn row_decisions(mut start: Game, game: &Game) -> RowDecisions {
     let mut rows = RowDecisions::default();
     let discards = game.full().discards();

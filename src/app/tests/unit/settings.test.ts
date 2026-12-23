@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import SettingsView from '../../src/views/SettingsView.vue'
-import { t } from '../../src/i18n'
+import { t, tn } from '../../src/i18n'
 import { SPEEDS } from '../../src/lib/speed'
 import { useSettings } from '../../src/lib/settings'
 import { useGameStore } from '../../src/stores/game'
@@ -59,12 +59,12 @@ describe('criterion 56: About', () => {
   it('shows versions, the model, the licences, the repository and the offline status', () => {
     const game = useGameStore()
     game.engineVersion = '0.4.0'
-    game.model = { state: 'ready', name: 'tarok-c5', rules: null }
+    game.model = { state: 'ready', name: 'tarok-c6', rules: null }
     const w = mount(SettingsView)
     const about = w.find('[data-test=about]').text()
     expect(about).toContain(APP_VERSION)
     expect(about).toContain('0.4.0')
-    expect(w.find('[data-test=about-model]').text()).toBe('model tarok-c5')
+    expect(w.find('[data-test=about-model]').text()).toBe('model tarok-c6')
     expect(about).toContain('MIT')
     expect(about).toContain('CC BY 4.0')
     expect(about).toContain('OFL')
@@ -82,7 +82,7 @@ describe('spec 022, criterion 32: the move time of the agent', () => {
     game.moveTimes = [...Array.from({ length: 100 }, (_, i) => i + 1).filter((x) => x !== 40), 40]
     await w.vm.$nextTick()
     expect(w.find('[data-test=about-move-time]').text()).toBe(
-      t('about.moveTimeValue', { last: 40, median: 50, p95: 95, n: 100 }),
+      tn('about.moveTimeValue', 100, { last: 40, median: 50, p95: 95 }),
     )
   })
 })

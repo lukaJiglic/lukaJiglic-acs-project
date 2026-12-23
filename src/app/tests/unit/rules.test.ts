@@ -135,7 +135,7 @@ describe('criterion 22: the D98 note, read from the model', () => {
     expect(untrained(PRESETS.pagat, DEFAULT_MODEL_RULES)).toEqual(['S6', 'S28', 'S40'])
   })
 
-  it('tarok-c5 was trained with the rule inputs of spec 036', () => {
+  it('tarok-c6 was trained with the rule inputs of spec 036', () => {
     const mod = loadModule()
     const net = new mod.NetModel(modelFile().bytes)
     const lists = JSON.parse(net.rules()) as ModelRules
