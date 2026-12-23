@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 
 use common::view_of;
 use tarok_bots::attribution::agent_action;
+#[cfg(feature = "arena")]
 use tarok_bots::lessons::choice_of;
 use tarok_bots::likely_hands::{Guess, Likely, POOL, SHARE_FLOOR, effective, resample};
 use tarok_bots::net::{ChoiceRule, NetBot};
@@ -374,6 +375,7 @@ fn the_agent_plays_the_likely_search_everywhere() {
             let old = choose_card(decision, &view).unwrap().action;
             if old != new.action {
                 assert_eq!(agent_action(&model(), &view), new.action);
+                #[cfg(feature = "arena")]
                 assert_eq!(choice_of(&model(), &view), new.action);
                 other += 1;
             }
