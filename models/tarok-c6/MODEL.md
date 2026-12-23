@@ -4,7 +4,7 @@ Written by `python -m tarok_train.export` on 2026-12-22 (spec 020, criterion 39)
 
 `tarok-c5` with new bids (spec 043). Released on 2026-12-22 and the app's agent since then (D350), in place of `tarok-c5`. Only the 13 bid rows of the policy head learned: pass and the 12 contracts. Nine of them changed (rows 0, 3 to 9 and 12); rows 1, 2, 10 and 11 are those of `tarok-c5`. The card play, the talon, the king call, the announcements, the Q outputs and the auxiliary heads are the numbers of `tarok-c5`.
 
-**How the app plays it** (spec 040): the suit of the called king is read as pik, and at the step "Težko" the cards are chosen with 128 redraws of the hidden hands, played out by `rule-v0` (D343).
+**How the app plays it** (spec 040): the suit of the called king is read as pik, and at the step "Težko" the cards are chosen with redraws of the hidden hands, played out by `rule-v0`. Since 2026-12-23 (D384, spec 044) 512 hands are dealt, each is weighted by this network's own card-location head (power 0.5), and 128 are taken by weight; one hand can be taken more than once. In klop and berač 128 even hands are used, as before (D343). The weights of the model did not change.
 
 **The coach keeps the old estimates of bids** (D351). The Q outputs of the bids did not learn, so in 12.8% of its bids with a choice the most likely bid is not the one Q rates best (`tarok-c5`: 9.6%).
 
@@ -43,13 +43,14 @@ Written by `python -m tarok_train.export` on 2026-12-22 (spec 020, criterion 39)
 
 ## The steps of the app
 
-The Rust arena on engine 0.7.0, 10,000 deals x 8 seatings, seed 40100, the same deals as `tarok-c5`'s files. Files in `src/bots/results/`; `strength.json` is written from them. The matches ran on `src/train/runs/tarok-c6/model.safetensors`, the same tensors as this release.
+The Rust arena on engine 0.7.0, 10,000 deals x 8 seatings, seed 40100, the same deals as `tarok-c5`'s files. Files in `src/bots/results/`; `strength.json` is written from them. The matches of spec 043 ran on `src/train/runs/tarok-c6/model.safetensors`, the same tensors as this release; the match of spec 044 ran on the released file.
 
-- Steps of the app (spec 032, D217 to D224; spec 040), against `rule-v0`, 10,000 deals, seed 40100. Each step takes the most likely action before the first card. "Težko" searches its cards with 128 draws; the other two draw them at temperature T. The called suit is read as pik. The app shows T divided by the weakest step's T.
-  - Težko, T = 0 (shown 0): h +0.172 (+0.167 to +0.177), a +0.192 (+0.186 to +0.198). File `s043-tarok-c6-search-vs-rule-v0-40100.json`.
+- Steps of the app (spec 032, D217 to D224; spec 040), against `rule-v0`, 10,000 deals, seed 40100. Each step takes the most likely action before the first card. "Težko" searches its cards with likely hands (`likely-512-0.5`); the other two draw them at temperature T. The called suit is read as pik. The app shows T divided by the weakest step's T.
+  - Težko, T = 0 (shown 0): h +0.174 (+0.169 to +0.179), a +0.194 (+0.188 to +0.200). File `s044-tarok-c6-likely-512-0.5-vs-rule-v0-40100.json`, played on the released file on 2026-12-23. With the even draws before D384: h +0.172 (+0.167 to +0.177), file `s043-tarok-c6-search-vs-rule-v0-40100.json`.
   - Srednje, T = 1.5 (shown 0.5): h +0.117 (+0.111 to +0.122), a +0.134 (+0.128 to +0.140). File `s043-tarok-c6-tempered-1.5-vs-rule-v0-40100.json`.
   - Lažje, T = 3 (shown 1): h +0.072 (+0.067 to +0.078), a +0.087 (+0.080 to +0.093). File `s043-tarok-c6-tempered-3-vs-rule-v0-40100.json`.
-- In points per deal: +8.59, +5.83 and +3.62; `tarok-c5` +8.60, +5.86 and +3.51. Against `rule-v0` the new bids show no gain; the gain shows against `tarok-c5` itself.
+- In points per deal: +8.71, +5.83 and +3.62. With the even draws Težko had +8.59, and `tarok-c5` +8.60, +5.86 and +3.51. Against `rule-v0` neither the new bids nor the likely hands show a gain; the gains show against the agent before.
+- The likely hands against the even draws, this model in every seat, 20,000 deals x 8 seatings, seed 4440001: +0.19 points per deal (+0.07 to +0.31). File `src/bots/results/spec-044/match-4440001.json`.
 
 ## Evaluation (spec 043; eight seatings of D25)
 
@@ -68,8 +69,8 @@ The other rules: the Rust arena on engine 0.7.0, 10,000 deals x 8 seatings per m
 
 - The three single values in the table are the ones measured for this model (D98, spec 036, criterion 31).
 - Under no rule set is it worse than `tarok-c5`. Under S14 b and Tarok.net the interval includes 0.
-- Speed, idle processor, 100 deals, 862 cards: median 16.8 ms, p95 37.4 ms; four times p95 is 149 ms, the limit is 300 ms.
-- The lessons (spec 028): the six lessons of the app replay, and this model plays the taught move at every step (`lessons check --model tarok-c6`).
+- Speed, idle processor, 100 deals, 862 cards: median 16.8 ms, p95 37.4 ms; four times p95 is 149 ms, the limit is 300 ms. This is with the even draws; the likely hands take about a tenth to a fifth longer (spec 044).
+- The lessons (spec 028): the six lessons of the app replay, and this model plays the taught move at every step, also with the likely hands (`lessons check --model tarok-c6`).
 
 ## Signals (spec 024)
 
@@ -83,10 +84,10 @@ Measured on 2026-12-22 by `python -m tarok_train.signals` on the released file, 
 
 ## The coach's numbers
 
-Measured on 2026-12-21 by `python -m tarok_train.coach_rates` (spec 026), 5,000 deals: what a move costs that the coach would stop, by playouts on the true cards. The phase costs are in `coach.json`; the card-play limits and the bid shares are in spec 043. They are of the network without the search and without reading the called suit as pik, which the app does.
+Measured on 2026-12-21 by `python -m tarok_train.coach_rates` (spec 026), 5,000 deals: what a move costs that the coach would stop, by playouts on the true cards. The phase costs are in `coach.json`; the bid shares are in spec 043, and the card-play limits, measured again on 2026-12-23, in spec 044 (`src/bots/results/spec-044/coach-89001.txt`). The phase costs and bid shares are of the network without the search and without reading the called suit as pik, which the app does.
 
 - Before the first card, a move the network plays under 1% of the time costs: bidding 283 points (249 to 318), contract choice 152 (121 to 184), king call 17 (8 to 25), talon 21 (12 to 30), discard 10 (5 to 14), announcements 366 (278 to 469). Each interval lies above 0, so the coach keeps stopping there.
-- In card play the coach judges by the redraws (spec 040). 600 deals, seed 89001, 128 draws, each card turned down by the search played out on 16 fresh draws: cards surely worse by 3 to 6 points cost 3.17 (2.39 to 3.94), 6 to 9 cost 5.39 (3.62 to 7.16), 9 to 13 cost 6.69 (4.19 to 9.20), 13 to 22 cost 11.74 (7.44 to 16.05), 22 and more 25.89 (19.01 to 32.78). The limits of 13, 9 and 6 points stay, and 6 stays the lowest (D345).
+- In card play the coach judges by the redraws (spec 040), since D384 by the likely hands. 600 deals, seed 89001, each card turned down by the search played out on 16 fresh draws: cards surely worse by 3 to 6 points cost 2.60 (1.80 to 3.41), 6 to 9 cost 4.01 (2.61 to 5.42), 9 to 13 cost 5.45 (3.04 to 7.86), 13 to 22 cost 9.25 (5.20 to 13.31), 22 and more 27.53 (18.84 to 36.22). The limits of 13, 9 and 6 points stay, and 6 stays the lowest (D345). With the even draws the same groups cost 3.17, 5.39, 6.69, 11.74 and 25.89; all intervals overlap.
 - In the bidding the coach judges by the Q gap to the old estimates (D351). The most likely bid is not the Q-best one in 12.8% of 23,515 bids with a choice, in the records of the first signals measurement (2026-12-21); Q rates another bid at least 9 points higher in 3.5% (`tarok-c5`: 9.6% and 2.3%). There "Zakaj?" can show a higher estimate for a bid the agent does not play.
 
 ## Licence

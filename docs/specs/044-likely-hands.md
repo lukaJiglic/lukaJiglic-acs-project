@@ -175,7 +175,7 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 - In the third set the guess as weights is worth about half, and the shares as they are less than a third. The declarer's side gets +0.017 there with weights, and the shares as they are show nothing (+0.001, −0.002 to +0.005).
 - In the third set weights with a = 1 cost bits: −0.025 (−0.029 to −0.021). a = 0.5 is the safer power with players the network does not know.
 
-**Criterion 16: passed** (counted once, 2026-12-23, `match-4440001`). `likely-512-0.5` against `search`, `tarok-c6` in every seat, 20,000 deals × 8 seatings: h = +0.0038 (+0.0013 to +0.0062). That is +0.19 points per deal (0.06 to 0.31). The criterion asked only for "not worse"; the match shows the new search ahead.
+**Criterion 16: passed** (counted once, 2026-12-23, `match-4440001`). `likely-512-0.5` against `search`, `tarok-c6` in every seat, 20,000 deals × 8 seatings: h = +0.0038 (+0.0013 to +0.0062). That is +0.19 points per deal (0.07 to 0.31). The criterion asked only for "not worse"; the match shows the new search ahead.
 
 **Criterion 17, the tables: passed** (counted once, 2026-12-23, `defence-rule-4440002` and `declarer-rule-4440003`). `rule-v0` plays the cards of the other side. `likely-512-0.5` minus `search`, in points of the declarer's entry per deal, 40,000 deals each:
 
@@ -229,6 +229,9 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 - "Zakaj?": on the 200 decisions of the test of spec 027, criterion 3, a changed card is found 80 times and confirmed each time (82 before). With the old search planted in that one place the test fails.
 - The files of whole deals for the module: 43 of the 200 deals at T = 0 changed, none of the 50 at T = 1.5.
 - The texts were read again and not changed. T10 and K2 say that the cards were dealt again 128 times. Now 512 hands are dealt and 128 are taken, and one hand can count more than once. The counts in the sentences are right as counts of the hands taken. The wording belongs to the app's spec for D382, which changes that panel.
+- The strength line of Težko comes from a match on the released file (`s044-tarok-c6-likely-512-0.5-vs-rule-v0-40100`). It gives the numbers of `steps-40100` again: +8.71 (8.45 to 8.96).
+- One card in the app's module under Node, 60 deals, twice each in turn, beside Blender: 4 × p95 is 263 and 273 ms, with the old search 221 and 240 ms. The limit is 300. On an idle computer it was 181 against 160.
+- The changed card of "Zakaj?" (three deals, 37 decisions, twice each in turn, the same load): p95 1.7 and 1.8 s, with the old search 1.7 and 1.5 s. No clear difference shows. The time limit of spec 027, criterion 9, was not met before and is not met now.
 - **A stored session** of Težko from before the switch can refuse to continue: the bots are asked again, and one that now plays another card stops it. The app says "Shranjene seje ni mogoče prebrati" and keeps the session. The version of the engine and the model did not change, so the better notices for those do not come. It affects a session that is open at the moment of the release.
 
 ### Part 2 (2026-12-22)

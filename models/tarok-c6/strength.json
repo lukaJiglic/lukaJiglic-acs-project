@@ -10,19 +10,19 @@
       "seatings": 8,
       "seed": 40100,
       "h": {
-        "mean": 0.17186333428700454,
-        "low": 0.16672280951329543,
-        "high": 0.17700385906071364
+        "mean": 0.1741454176048748,
+        "low": 0.16901242264924912,
+        "high": 0.1792784125605005
       },
       "points_per_deal": {
-        "mean": 8.593166714350227,
-        "low": 8.336140475664772,
-        "high": 8.850192953035682
+        "mean": 8.70727088024374,
+        "low": 8.450621132462457,
+        "high": 8.963920628025026
       },
       "unit": "points per deal above the mean of the other three seats, half the paired difference (D158) times 50",
-      "source": "src/bots/results/s043-tarok-c6-search-vs-rule-v0-40100.json",
-      "source_sha256": "4a6285b74df98f4720c8f09055a9b0325a5e273b7da7c603e98adee035edf0c4",
-      "choice": "search"
+      "source": "src/bots/results/s044-tarok-c6-likely-512-0.5-vs-rule-v0-40100.json",
+      "source_sha256": "3af788e5e39e1782c7c6ed6ed737ceecd3508561d3fa2a0895cdcfea5b779b53",
+      "choice": "likely-512-0.5"
     },
     {
       "temperature_hundredths": 150,
