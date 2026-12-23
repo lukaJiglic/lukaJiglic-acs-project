@@ -94,6 +94,14 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 86 — the search on likely hands in the app (asked 2026-12-23, open)
+
+Part 1 of [spec 044](../specs/044-likely-hands.md) has passed its checks. The search now draws hands that fit the network's own guess of the hidden cards. The network does not change.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Does the app play with the new search in place of the present one? | (a) yes, now; (b) wait for part 2, so the release work is done once; (c) no, the present search stays | (a) | Against the same agent with the present search it wins 0.19 points per deal (0.06 to 0.31). Its defence is better by 0.47 (0.25 to 0.70) and against `rule-v0` by 0.72 (0.37 to 1.07); in these two tables the other side plays without a search. A declarer who plays alone shows no gain. The price is the release work: the change in every place that picks a card, the lessons checked again, the strength numbers written again. The slow cards (p95) take about 45 ms in place of 40 on this computer, one measurement each; with the factor 4 for a phone 181 in place of 160 (limit 300). "Zakaj?" searches several times for one question, is already over its time limit and gets a little slower. Part 2 can fail or come late. If it succeeds, part of this work is done again, with a new weight file. |
+
 ## Batch 85 — the inference and the cards as inputs (asked 2026-12-21, answered 2026-12-22: "Sprejmem"; see D380 to D383)
 
 From a side session on the user's idea. The measurements are in [research note 08](research/08-card-inputs-and-inference.md), the draft in [spec 044](../specs/044-likely-hands.md). In short: the agent does guess the hidden cards, but the search that picks its card does not use the guess. The guess is good among players like the network. One other player at the table costs it a quarter; with three `rule-v0` it is worth about nothing.

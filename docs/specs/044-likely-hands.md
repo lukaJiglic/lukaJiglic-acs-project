@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4, 16 and 17 on 23 December; criterion 18 is being measured. Its release in the app is not decided. Part 2 is built; its trial of 50 steps is done and no long run has started.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. Its release in the app waits for the user (Batch 86); criterion 19 is checked again on the release commit. Part 2 is built; its trial of 50 steps is done and no long run has started.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -116,7 +116,7 @@ One per part and one per released weight file, with the trailers of D74.
 
 ## Open points for the user
 
-None. Batch 85 is answered (D380 to D383).
+Batch 86: the release of the search on likely hands. Batch 85 is answered (D380 to D383).
 
 ## Results
 
@@ -194,6 +194,32 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 - The steps: only Težko searches, so Srednje and Lažje stay as measured for `tarok-c6` (+5.83 and +3.62). Težko is played against `rule-v0`, 10,000 deals × 8 seatings, seed 40100, the same deals. The steps keep their order: its interval lies wholly above that of Srednje (6.09).
 
 Added after the review, when the run had started and before the result was read: a group of the coach that is not printed (under 20 cards) counts as not passed. The user is asked if any of the three fails. Težko is reported beside +8.59 (+8.34 to +8.85), its number with `search` on the same deals, because the bar of 6.09 is low.
+
+**Criterion 18: passed** (2026-12-23, `coach-89001`, `test-hands-search`, `test-hands-likely-512-0.5` and `steps-40100`).
+
+The coach's limits: the cost on fresh draws of a card that the search finds surely worse, in points, with 95% intervals. The columns for `search` are `tarok-c6` with the present search, from the results of spec 043 on `main`.
+
+| Surely worse by | `likely-512-0.5` | Cards | `search` | Cards |
+|---|---|---|---|---|
+| 3 to 6 points (no limit there) | +2.60 (1.80 to 3.41) | 173 | +3.17 (2.39 to 3.94) | 148 |
+| 6 to 9 | **+4.01 (2.61 to 5.42)** | 99 | +5.39 (3.62 to 7.16) | 77 |
+| 9 to 13 | **+5.45 (3.04 to 7.86)** | 56 | +6.69 (4.19 to 9.20) | 70 |
+| 13 to 22 | **+9.25 (5.20 to 13.31)** | 73 | +11.74 (7.44 to 16.05) | 60 |
+| 22 and more | +27.53 (18.84 to 36.22) | 67 | +25.89 (19.01 to 32.78) | 73 |
+
+- The limits of 6, 9 and 13 points stay. Each of their groups has a mean above 3 and an interval above 0.
+- The mean is lower than with `search` in the four groups from 3 to 22 points and higher at 22 and more. All intervals overlap, so no difference is shown.
+- The 20 test hands: 16 pass with `likely-512-0.5` and 16 with `search`, and the same four are missed. Only the 5 card plays could differ, and all 5 pass with both, so this check says little about the new search.
+- Težko against `rule-v0`: +8.71 points per deal (8.45 to 8.96), h = +0.1741 (+0.1690 to +0.1793). With `search` it was +8.59 (8.34 to 8.85) on the same deals. The two runs were not compared deal by deal, so this shows no gain. The gain is shown by criteria 4 and 16. The order of the steps holds: 8.45 is above 6.09.
+
+**What a release changes.** The weights of `tarok-c6` do not change. The table (Težko), the hint, the coach, the adviser, the review, "Zakaj?" and the lessons must all choose by the same search (reading 3). The app's present code is on `main`, which this branch does not have yet. After the merge:
+
+- The new search goes into `choose_card` in `explain.rs`, `full_choice` in `attribution.rs` (the changed card of spec 027), `choice_of` in `lessons.rs` and `ChoiceRule::Search` in `table.rs`. One shared function for "the app's card" would keep them together.
+- The check of the lessons runs again (spec 028, criterion 4). A position that no longer fits is replaced.
+- The changed card of "Zakaj?" is checked and timed again. It searches up to 8 times for one question, and its time limit is already missed (spec 027, criterion 9).
+- `strength.json` and `MODEL.md` are written again from `steps-40100.json`, and `docs/architecture.md` names the new search.
+- The texts that say how often the cards were dealt again are read once more, because a draw can now count more than once.
+- The speed is measured once more in the app's module.
 
 ### Part 2 (2026-12-22)
 

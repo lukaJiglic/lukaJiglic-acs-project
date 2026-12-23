@@ -1,0 +1,9 @@
+net:c6/model.safetensors:home-suits:likely-512-0.5 (A) against rule-v0 (B), 10000 deals x 8 seatings, seed 40100, 8 threads, 5135.059 s
+  rules: default (S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=b)
+  a: +0.1937 (+0.1879 to +0.1996)
+  b: -0.1546 (-0.1612 to -0.1479)
+  h: +0.1741 (+0.1690 to +0.1793)
+  s: +0.0196 (+0.0160 to +0.0232)
+  correlation of a and b -0.344; t +66.50; A is ahead of B
+  records: 80 exported, 80 replay to the same entries
+  files: steps-40100.json, steps-40100-deals.json

@@ -22,15 +22,15 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Part 2, the same day:** The deals, the three forms, their training and the judge are built. The trial of 50 steps took 0.81 s per step for "cards", 0.18 for "flat" and 0.13 for "rows". On 1,000 trial deals (seed 4430009) the released network's output saves 0.076 bits per unseen card among four agents (0.071 to 0.081) and 0.065 with other players at the table (0.057 to 0.072).
 
-**The table of criterion 4 (2026-12-23): passed.** With the likely draws the defence is better by 0.47 points per deal (0.25 to 0.70; 160,000 deals) and the declarer's side by 0.44 (0.04 to 0.83; 40,000 deals). The app still plays the old search until criteria 16 to 19 are met and the user has said yes.
+**The table of criterion 4 (2026-12-23): passed.** With the likely draws the defence is better by 0.47 points per deal (0.25 to 0.70; 160,000 deals) and the declarer's side by 0.44 (0.04 to 0.83; 40,000 deals). The app still plays the old search until the user has said yes (Batch 86).
 
 **Criteria 16 and 17 (2026-12-23): passed,** on `tarok-c6`. The match over all seats: +0.19 points per deal (0.06 to 0.31; 20,000 deals × 8 seatings). Against `rule-v0`, 40,000 deals each: the defence is better by 0.72 (0.37 to 1.07), the declarer's side +0.36 (−0.01 to +0.73). The guess with other players at the table saves 0.055 bits per unseen card (0.054 to 0.057), among four agents 0.059; with a player it does not know 0.030. All 200,000 training deals are played.
 
-**Running, on the processor only:** Criterion 18: the coach's limits, the 20 test hands and the strongest step with the new search. The rules that decide were written before the run.
+**Criterion 18 (2026-12-23): passed.** The coach's limits of 6, 9 and 13 points stay (cost on fresh draws 4.01, 5.45 and 9.25 points). 16 of the 20 test hands pass, as with the old search. Težko against `rule-v0`: +8.71 points per deal (8.45 to 8.96; 10,000 deals, seed 40100); the old search had +8.59 there. Part 1 is measured; the release is Batch 86.
 
 **Stopped:** The first stage, on the user's word that the graphics card must not be used. Three of four runs are done; "cards" must run again.
 
-**Next:** The user's word for the graphics card. Then the end of the first stage and the long runs. Their plan stands in the spec.
+**Next:** The user's answer to Batch 86, and the user's word for the graphics card. Then the end of the first stage and the long runs. Their plan stands in the spec.
 
 ## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 

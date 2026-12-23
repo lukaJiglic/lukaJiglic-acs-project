@@ -1,0 +1,9 @@
+tarok-c6: 20 hands, 0.2 s
+  kind                 hands  model  rule-v0  search:32  search:128  app
+  bids                     1      0        0          1           1    0
+  card plays               5      5        4          5           5    5
+  claims and kontras       4      2        1          4           4    2
+  discards                 3      3        3          3           3    3
+  king calls               2      1        2          2           2    2
+  talon picks              5      4        5          5           5    4
+  all                     20     15       15         20          20   16
