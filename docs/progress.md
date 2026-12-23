@@ -26,11 +26,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Criteria 16 and 17 (2026-12-23): passed,** on `tarok-c6`. The match over all seats: +0.19 points per deal (0.06 to 0.31; 20,000 deals × 8 seatings). Against `rule-v0`, 40,000 deals each: the defence is better by 0.72 (0.37 to 1.07), the declarer's side +0.36 (−0.01 to +0.73). The guess with other players at the table saves 0.055 bits per unseen card (0.054 to 0.057), among four agents 0.059; with a player it does not know 0.030. All 200,000 training deals are played.
 
-**Criterion 18 (2026-12-23): passed.** The coach's limits of 6, 9 and 13 points stay (cost on fresh draws 4.01, 5.45 and 9.25 points). 16 of the 20 test hands pass, as with the old search. Težko against `rule-v0`: +8.71 points per deal (8.45 to 8.96; 10,000 deals, seed 40100); the old search had +8.59 there. Part 1 is measured; the release is Batch 86.
+**Criterion 18 (2026-12-23): passed.** The coach's limits of 6, 9 and 13 points stay (cost on fresh draws 4.01, 5.45 and 9.25 points). 16 of the 20 test hands pass, as with the old search. Težko against `rule-v0`: +8.71 points per deal (8.45 to 8.96; 10,000 deals, seed 40100); the old search had +8.59 there. Part 1 is measured.
 
-**Stopped:** The first stage, on the user's word that the graphics card must not be used. Three of four runs are done; "cards" must run again.
+**The switch (2026-12-23, D384):** The app plays with the new search, on this branch. Bots of Težko, hint, coach, adviser, review, "Zakaj?" and the check of the lessons share one function. Strength of Težko: +8.71 points per deal against `rule-v0`. `tarok-c1` no longer plays one lesson step (Batch 87 B). A Težko session stored before the switch may not continue.
 
-**Next:** The user's answer to Batch 86, and the user's word for the graphics card. Then the end of the first stage and the long runs. Their plan stands in the spec.
+**The first stage of part 2 (2026-12-23):** Four short runs, 20,000 deals, 2,500 steps, seed 44; configs in `src/train/configs/belief/`. On 10,000 held-back deals "cards" saves 0.140 bits per unseen card (0.139 to 0.142), the better "flat" 0.115, "rows" 0.084, the released network 0.075. "cards" is ahead of "flat" by 0.025 (0.024 to 0.026), so its long runs may start by the rule written before. Points in play are not measured.
+
+**Next:** The user's answer to Batch 87 (the long runs, one lesson step), and their word for the merge into `main`.
 
 ## 2026-12-22 — the merge of the app session; its numbers on `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 

@@ -19,7 +19,7 @@ width = 108
 layers = 3
 heads = 4
 feed_forward = 432
-embedding_scale = 1.0    # as the playing network starts; the first stage also tries 0.02, the start of "cards"
+embedding_scale = 0.02   # the start of "cards"; the first stage ran with 1.0, the playing network's, and this start was better there
 
 [learn]
 deals_per_batch = 64      # about 3,000 card decisions per step

@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. Its release in the app waits for the user (Batch 86); criterion 19 is checked again on the release commit. Part 2 is built; its trial of 50 steps is done and no long run has started.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. The app plays with it since D384, on the branch of the side session; the merge into `main` waits for the user. Part 2 is built. Its first stage is done: "cards" guesses best. No long run has started.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -116,13 +116,13 @@ One per part and one per released weight file, with the trailers of D74.
 
 ## Open points for the user
 
-Batch 86: the release of the search on likely hands. Batch 85 is answered (D380 to D383).
+Batch 87: do the long runs of part 2 start, and does the lesson step that `tarok-c1` no longer plays stay? Batches 85 and 86 are answered (D380 to D384).
 
 ## Results
 
 ### Part 1 (2026-12-22)
 
-**Built.** `likely_hands.rs` holds the weight and the resampling, `choose_card_likely` the choice. The choice rule is called `likely-512-0.5`: the pool and the power a. The app still plays `search`. A draw that is taken more than once counts as often, and the standard error of the points rule goes by the number of different draws. No share counts as less than 0.001 in the weight, as in note 08, so one card cannot rule out a draw. Reading 2 did not say this.
+**Built.** `likely_hands.rs` holds the weight and the resampling, `choose_card_likely` the choice. The choice rule is called `likely-512-0.5`: the pool and the power a. The app played `search` until D384. A draw that is taken more than once counts as often, and the standard error of the points rule goes by the number of different draws. No share counts as less than 0.001 in the weight, as in note 08, so one card cannot rule out a draw. Reading 2 did not say this.
 
 | Criterion | Result |
 |---|---|
@@ -214,12 +214,22 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 
 **What a release changes.** The weights of `tarok-c6` do not change. The table (Težko), the hint, the coach, the adviser, the review, "Zakaj?" and the lessons must all choose by the same search (reading 3). The app's present code is on `main`, which this branch does not have yet. After the merge:
 
+**Done on this branch on 2026-12-23 (D384);** the results stand under "The switch" below. The list as it was planned:
+
 - The new search goes into `choose_card` in `explain.rs`, `full_choice` in `attribution.rs` (the changed card of spec 027), `choice_of` in `lessons.rs` and `ChoiceRule::Search` in `table.rs`. One shared function for "the app's card" would keep them together.
 - The check of the lessons runs again (spec 028, criterion 4). A position that no longer fits is replaced.
 - The changed card of "Zakaj?" is checked and timed again. It searches up to 8 times for one question, and its time limit is already missed (spec 027, criterion 9).
 - `strength.json` and `MODEL.md` are written again from `steps-40100.json`, and `docs/architecture.md` names the new search.
 - The texts that say how often the cards were dealt again are read once more, because a draw can now count more than once.
 - The speed is measured once more in the app's module.
+
+**The switch** (2026-12-23, D384). `agent_card` and `agent_choice` in `play_choice.rs` and `ChoiceRule::AGENT` in `net.rs` hold the app's choice. The bots of Težko, the hint, the coach, the adviser, the review, "Zakaj?" with its changed card and the check of the lessons go through them. Labels, the deals for the belief network and earlier measurements keep the even draws, so they can be repeated.
+
+- The lessons: `tarok-c6`, `tarok-c5` and `tarok-c3` play every taught step. `tarok-c1` plays another card at one step ("Kje je kralj?", deal 1, decision 26). That step breaks reading 8 of spec 028, not its criterion 4. It stays until the user answers Batch 87 B; the test names it as the one exception.
+- "Zakaj?": on the 200 decisions of the test of spec 027, criterion 3, a changed card is found 80 times and confirmed each time (82 before). With the old search planted in that one place the test fails.
+- The files of whole deals for the module: 43 of the 200 deals at T = 0 changed, none of the 50 at T = 1.5.
+- The texts were read again and not changed. T10 and K2 say that the cards were dealt again 128 times. Now 512 hands are dealt and 128 are taken, and one hand can count more than once. The counts in the sentences are right as counts of the hands taken. The wording belongs to the app's spec for D382, which changes that panel.
+- **A stored session** of Težko from before the switch can refuse to continue: the bots are asked again, and one that now plays another card stops it. The app says "Shranjene seje ni mogoče prebrati" and keeps the session. The version of the engine and the model did not change, so the better notices for those do not come. It affects a session that is open at the moment of the release.
 
 ### Part 2 (2026-12-22)
 
@@ -254,13 +264,29 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 
 **The separate review of part 2** found nothing that makes the comparison wrong. It checked 53,323 targets against the seat that really played the card, with no error. Worked in: the time stop counts the graphics card alone and not a busy processor; the even guess no longer allows places that are impossible, so the check at a quarter of the steps can fail; a run does not write over another one; the fixed positions name their deals.
 
-**First stage, not finished** (2026-12-22). The user asked that the graphics card not be used, so the run of "cards" was stopped. Bits per unseen card on 1,000 held-back deals, less is better; an even guess has 1.668:
+**First stage, the training** (2026-12-22 and 23). "cards" was stopped once, when the user asked that the graphics card not be used, and ran again from the start after their word of 23 December. Bits per unseen card on 1,000 held-back deals, less is better; an even guess has 1.668:
 
 | Form | Steps | Bits |
 |---|---|---|
 | flat, embeddings at 1 | 2,500 of 2,500 | 1.4818 |
 | flat, embeddings at 0.02 | 2,500 of 2,500 | 1.4777 |
 | rows | 2,500 of 2,500 | 1.5082 |
-| cards | 1,500 of 2,500, stopped | 1.4616 |
+| cards | 2,500 of 2,500 | 1.4507 |
 
-These are the numbers of the training log, without intervals. The decision waits for the finished run of "cards" and for `belief_judge` on all 10,000 held-back deals. The time check stopped five runs because Blender used the card at the same time; each was started again with the same seed.
+**First stage, the result** (2026-12-23, `stage1-4430002`): all 10,000 held-back deals, 5.26 million unseen cards at the decisions where the search would ask. Bits saved per unseen card against an even draw of the search, as shares, with 95% intervals by deal. One seed per form:
+
+| Guess | All | Four agents | With other players | Brier, all (G9 asks 10%) |
+|---|---|---|---|---|
+| the released network's output | 0.075 (0.074 to 0.076) | 0.078 | 0.069 | 7.8% |
+| rows, fitted again | 0.084 (0.083 to 0.086) | 0.088 | 0.077 | 8.3% |
+| flat, embeddings at 1 | 0.112 (0.110 to 0.113) | 0.118 | 0.098 | 9.9% |
+| flat, embeddings at 0.02 | 0.115 (0.114 to 0.117) | 0.123 | 0.101 | 10.2% |
+| **cards** | **0.140 (0.139 to 0.142)** | **0.148** | **0.125** | **11.7%** |
+
+- "cards" saves 0.0251 more than the better "flat" (0.0243 to 0.0259). So its long runs may start. It is ahead among four agents, with other players, on the declarer's side, in the defence and in all five groups of criterion 13 on the whole set. On the 500 fixed positions of a group two of the leads hold with the whole interval and three do not.
+- As weights in the search (a = 0.5) "cards" saves 0.092 and the released output 0.058. Whether that wins points is not measured.
+- This is not yet criterion 11: that asks for the long runs on two seeds.
+- By the rule written before, the start at 0.02 goes into `s044-flat.toml`.
+- The time: 0.81 s a step for "cards". By the steps of this stage the five long runs take about 7 hours on a card that is free for them, and the predictions a little more.
+
+ The time check stopped five runs because Blender used the card at the same time; each was started again with the same seed.

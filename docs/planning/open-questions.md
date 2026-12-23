@@ -94,7 +94,16 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 86 — the search on likely hands in the app (asked 2026-12-23, open)
+## Batch 87 — the long runs of part 2, and one lesson step (asked 2026-12-23, open)
+
+The first stage of [spec 044](../specs/044-likely-hands.md) is done. The network with one row per card guesses the hidden cards best: 0.140 bits saved per card, against 0.115 for today's input and 0.075 for the released network's output (one seed, 20,000 deals). Whether better guesses win points is not measured yet.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | May the five long runs use the graphics card? D381 allows the training itself; the word of 23 December does not say for how long the card is free. | (a) yes, now, about 7 hours in all; (b) only at times the user names, for example at night; (c) no, part 2 stops here | (a) | The rule written before the runs lets them start. They are needed by 27 or 28 December, or the tables and the match do not fit before 2 January. A run that shares the card with Blender gets slower and stops itself above twice the time of the trial. |
+| B | Lesson "Kje je kralj?", deal 1, decision 26: with the new search the old `tarok-c1` no longer plays the taught move (reading 8 of spec 028). `tarok-c3`, `tarok-c5` and the app's `tarok-c6` do. | (a) the step stays; (b) it is replaced by another position, with a new text for the user to correct | (a) | Reading 8 was to make a step last when the model changes, and it did. The learner sees only the app's agent, and it plays the move. |
+
+## Batch 86 — the search on likely hands in the app (asked 2026-12-23, answered 2026-12-23: "da lahko zdaj", read as (a); see D384)
 
 Part 1 of [spec 044](../specs/044-likely-hands.md) has passed its checks. The search now draws hands that fit the network's own guess of the hidden cards. The network does not change.
 

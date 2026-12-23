@@ -1,7 +1,7 @@
 # Run config: spec 044, part 2, form "flat" with the small start of its token embeddings.
 # First stage only: the better of the two starts goes into s044-flat.toml for the long runs.
 #
-# It is s044-flat.toml with embedding_scale 0.02.
+# It was s044-flat.toml with embedding_scale 0.02 in place of 1.0. It won, so the two are the same now.
 #
 # Run it (cmd, from src\train, venv active, the module tarok_env built):
 #   python -m tarok_train.belief train configs\belief\s044-flat-small.toml --out runs\s044-stage1\flat-small --steps 2500 --deals 20000
