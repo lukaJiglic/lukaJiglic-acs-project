@@ -26,7 +26,7 @@ use tarok_engine::{Action, ActionSet, Phase};
 use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{REDRAWS, choose_card_likely, choose_card_with};
+use crate::play_choice::{PlayChoice, REDRAWS, choose_card_likely, choose_card_with};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -519,6 +519,19 @@ impl ChoiceRule {
         }
     }
 
+    /// The card of a rule that searches, at the decision of `view`. `None`
+    /// under the other rules, outside the card play and with one legal card.
+    pub fn card(self, decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+        let draws = self.draws()?;
+        match self {
+            ChoiceRule::Likely(pool, hundredths) => {
+                let pool = usize::from(pool);
+                choose_card_likely(decision, view, draws, Likely { pool, hundredths })
+            }
+            _ => choose_card_with(decision, view, draws),
+        }
+    }
+
     /// A rule from its name. A temperature is `tempered:T` (the command
     /// line) or `tempered-T` (the files), T from 0 to 10 with at most two
     /// decimals. A fixed number of draws is `search:N` or `search-N`, draws
@@ -647,14 +660,7 @@ impl Bot for NetBot {
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
-        let searched = self.rule.draws().and_then(|draws| match self.rule {
-            ChoiceRule::Likely(pool, hundredths) => {
-                let pool = usize::from(pool);
-                choose_card_likely(&decision, view, draws, Likely { pool, hundredths })
-            }
-            _ => choose_card_with(&decision, view, draws),
-        });
-        if let Some(card) = searched {
+        if let Some(card) = self.rule.card(&decision, view) {
             return Choice {
                 action: card.action,
                 line: None,

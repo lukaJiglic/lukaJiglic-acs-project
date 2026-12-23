@@ -24,7 +24,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **The table of criterion 4 (2026-12-23): passed.** With the likely draws the defence is better by 0.47 points per deal (0.25 to 0.70; 160,000 deals) and the declarer's side by 0.44 (0.04 to 0.83; 40,000 deals). The app still plays the old search until criteria 16 to 19 are met and the user has said yes.
 
-**Running, on the processor only:** The match over all seats on `tarok-c6` and the tables against `rule-v0` (criteria 16 and 17). The deals for the training.
+**Criteria 16 and 17 (2026-12-23): passed,** on `tarok-c6`. The match over all seats: +0.19 points per deal (0.06 to 0.31; 20,000 deals × 8 seatings). Against `rule-v0`, 40,000 deals each: the defence is better by 0.72 (0.37 to 1.07), the declarer's side +0.36 (−0.01 to +0.73). The guess with other players at the table saves 0.055 bits per unseen card (0.054 to 0.057), among four agents 0.059; with a player it does not know 0.030. All 200,000 training deals are played.
+
+**Running, on the processor only:** Criterion 18: the coach's limits, the 20 test hands and the strongest step with the new search. The rules that decide were written before the run.
 
 **Stopped:** The first stage, on the user's word that the graphics card must not be used. Three of four runs are done; "cards" must run again.
 

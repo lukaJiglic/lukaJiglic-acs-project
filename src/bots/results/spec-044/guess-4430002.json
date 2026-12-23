@@ -1,0 +1,492 @@
+{
+  "count": 10000,
+  "deals": "runs/s044-deals/held",
+  "draws": 256,
+  "lines": [
+    {
+      "cards": 5261242.0,
+      "deals": 10000,
+      "line": "all",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.07640798474878327,
+            "low": 0.07377875317445803,
+            "mean": 0.07509336896162065
+          },
+          "brier_gain": 0.07788143007982462,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.04092107752030186,
+            "low": 0.04009326774235468,
+            "mean": 0.04050717263132827
+          },
+          "brier_gain": 0.05844349949097394,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.058859329172209325,
+            "low": 0.057433665037880104,
+            "mean": 0.058146497105044714
+          },
+          "brier_gain": 0.06866773856054642,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.012894973068298897,
+            "low": 0.010023519676023983,
+            "mean": 0.01145924637216144
+          },
+          "brier_gain": 0.041372764774654014,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 3512731.0,
+      "deals": 5000,
+      "line": "four agents",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.07991013542802791,
+            "low": 0.0765752288291468,
+            "mean": 0.07824268212858736
+          },
+          "brier_gain": 0.08018244773926364,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.04161985826916912,
+            "low": 0.0405777614898934,
+            "mean": 0.04109880987953126
+          },
+          "brier_gain": 0.059100609212091926,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.06038716108140182,
+            "low": 0.05859024906855293,
+            "mean": 0.059488705074977374
+          },
+          "brier_gain": 0.06984338276450774,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.016814299092903016,
+            "low": 0.013212090578720546,
+            "mean": 0.015013194835811781
+          },
+          "brier_gain": 0.04382923725633814,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 1748511.0,
+      "deals": 5000,
+      "line": "with other players",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.0708567623372052,
+            "low": 0.06667613470049136,
+            "mean": 0.06876644851884828
+          },
+          "brier_gain": 0.07325261115056847,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.03999179084584466,
+            "low": 0.03864537463067591,
+            "mean": 0.039318582738260284
+          },
+          "brier_gain": 0.057121631358747815,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.056604309530453485,
+            "low": 0.054295735428040205,
+            "mean": 0.055450022479246845
+          },
+          "brier_gain": 0.06630276577424221,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.0066668143171026,
+            "low": 0.0019720256933604954,
+            "mean": 0.004319420005231548
+          },
+          "brier_gain": 0.03643122672266297,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 2258980.0,
+      "deals": 8450,
+      "line": "declarer's side",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.04693933814325345,
+            "low": 0.04439276822293821,
+            "mean": 0.04566605318309583
+          },
+          "brier_gain": 0.052218229997533894,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.025986782570447214,
+            "low": 0.0251993598379578,
+            "mean": 0.025593071204202508
+          },
+          "brier_gain": 0.039597775543448566,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.039106548159573665,
+            "low": 0.03768741682837269,
+            "mean": 0.03839698249397318
+          },
+          "brier_gain": 0.047771126193436264,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.023955203753911677,
+            "low": 0.021367313835891043,
+            "mean": 0.02266125879490136
+          },
+          "brier_gain": 0.03754855321372741,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 3002262.0,
+      "deals": 9082,
+      "line": "defence",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.09899037175923835,
+            "low": 0.09548012141079575,
+            "mean": 0.09723524658501705
+          },
+          "brier_gain": 0.09636766291457366,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.05228974394977126,
+            "low": 0.05116811679677538,
+            "mean": 0.05172893037327332
+          },
+          "brier_gain": 0.07201883069349213,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.07395788023931205,
+            "low": 0.07205521069526,
+            "mean": 0.07300654546728602
+          },
+          "brier_gain": 0.08372040698994676,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.005051177240434973,
+            "low": 0.0010099446130587323,
+            "mean": 0.0030305609267468523
+          },
+          "brier_gain": 0.04412749782033698,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 972134.0,
+      "deals": 9994,
+      "line": "a suit another seat led",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.08421045318381107,
+            "low": 0.07845676277115315,
+            "mean": 0.08133360797748211
+          },
+          "brier_gain": 0.13408406322773492,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.050675460937850365,
+            "low": 0.04893110694418663,
+            "mean": 0.049803283941018496
+          },
+          "brier_gain": 0.11401801080747886,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.07737855975960427,
+            "low": 0.07411639552753556,
+            "mean": 0.07574747764356991
+          },
+          "brier_gain": 0.12994502455192147,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.057414208706848435,
+            "low": 0.0512240034802217,
+            "mean": 0.05431910609353507
+          },
+          "brier_gain": 0.11675818969636909,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 48533.0,
+      "deals": 4530,
+      "line": "a king that stayed out",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.19194379660904226,
+            "low": 0.16371016541418526,
+            "mean": 0.17782698101161376
+          },
+          "brier_gain": 0.2365210384937505,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.11100309145214517,
+            "low": 0.09930166785059259,
+            "mean": 0.10515237965136888
+          },
+          "brier_gain": 0.17332173339661516,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.16399265282165126,
+            "low": 0.14563174308688837,
+            "mean": 0.15481219795426981
+          },
+          "brier_gain": 0.22087881329023418,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.17465199645898702,
+            "low": 0.14712276459352477,
+            "mean": 0.1608873805262559
+          },
+          "brier_gain": 0.22068400569922886,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 289586.0,
+      "deals": 9912,
+      "line": "the XX, the mond and the škis",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.23654130421109548,
+            "low": 0.21908804284839722,
+            "mean": 0.22781467352974635
+          },
+          "brier_gain": 0.14595054129929674,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.11344322135074444,
+            "low": 0.10773342120201809,
+            "mean": 0.11058832127638127
+          },
+          "brier_gain": 0.06531402546747012,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.17959884078129712,
+            "low": 0.16951773895804584,
+            "mean": 0.17455828986967148
+          },
+          "brier_gain": 0.11132878998834994,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.1865357992595447,
+            "low": 0.17014481366480264,
+            "mean": 0.17834030646217366
+          },
+          "brier_gain": 0.11344329103187245,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 1151907.0,
+      "deals": 9082,
+      "line": "taroks, seen by the defence",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.11107217930447413,
+            "low": 0.10579249898453025,
+            "mean": 0.10843233914450219
+          },
+          "brier_gain": 0.07353370439866014,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.05345173611170295,
+            "low": 0.051569511582674574,
+            "mean": 0.05251062384718876
+          },
+          "brier_gain": 0.033598261079876734,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.07855814602223957,
+            "low": 0.07545425032368527,
+            "mean": 0.07700619817296242
+          },
+          "brier_gain": 0.05184771958084333,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.025339483295184286,
+            "low": 0.02052630862447408,
+            "mean": 0.022932895959829183
+          },
+          "brier_gain": 0.01841790421345757,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    },
+    {
+      "cards": 49209.0,
+      "deals": 5726,
+      "line": "the called king",
+      "pairs": [],
+      "results": [
+        {
+          "bits_saved": {
+            "high": 0.8643906322881941,
+            "low": 0.8238471149294014,
+            "mean": 0.8441188736087978
+          },
+          "brier_gain": 0.6535246987414856,
+          "kind": "shares",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.4797050043652207,
+            "low": 0.46216478021902097,
+            "mean": 0.4709348922921208
+          },
+          "brier_gain": 0.439336019295846,
+          "kind": "a = 0.25",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.7146564038262782,
+            "low": 0.6878197022121126,
+            "mean": 0.7012380530191954
+          },
+          "brier_gain": 0.5927382484793742,
+          "kind": "a = 0.5",
+          "network": "released"
+        },
+        {
+          "bits_saved": {
+            "high": 0.8437112391024705,
+            "low": 0.8066541149245955,
+            "mean": 0.825182677013533
+          },
+          "brier_gain": 0.6483090178295126,
+          "kind": "a = 1",
+          "network": "released"
+        }
+      ]
+    }
+  ],
+  "networks": [
+    "released=C:/Users/Bush/AppData/Local/Temp/s044/released-held.bin"
+  ],
+  "note": "bits saved per unseen card against the even draws; intervals by deal",
+  "seconds": 452.2536202
+}

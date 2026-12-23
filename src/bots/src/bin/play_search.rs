@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! cargo run --release --features arena --bin play_search -- gain  MODEL DEALS SEED THREADS
-//! cargo run --release --features arena --bin play_search -- coach MODEL DEALS SEED THREADS
+//! cargo run --release --features arena --bin play_search -- coach MODEL DEALS SEED THREADS [RULE]
 //! ```
 //!
 //! `gain`: every deal is played once by the network alone in all seats, and
@@ -16,7 +16,9 @@
 //! its most likely actions: another finisher and other draws than those the
 //! search chose by. The cards are grouped by the loss the search gave. It
 //! also counts the decisions, and those where no redraw was made and the
-//! base card was played (criterion 6).
+//! base card was played (criterion 6). `RULE` is the search that plays and
+//! turns down, `search` if not named, or `likely-512-0.5` (spec 044,
+//! criterion 18). The fresh redraws are even under both.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -25,7 +27,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use rayon::prelude::*;
 use tarok_bots::arena::{Interval, interval, play_seating};
 use tarok_bots::net::ChoiceRule;
-use tarok_bots::play_choice::choose_card;
 use tarok_bots::random::Letter;
 use tarok_bots::redraw::Redrawer;
 use tarok_bots::search::draw_stream;
@@ -33,7 +34,8 @@ use tarok_bots::{Bot, BotView, Key, Model, NetBot, NetMaker, OneDecision};
 use tarok_engine::encode::rewards;
 use tarok_engine::{Contract, Game, Phase, Seat};
 
-const USAGE: &str = "usage: play_search gain|coach MODEL DEALS SEED THREADS";
+const USAGE: &str =
+    "usage: play_search gain MODEL DEALS SEED THREADS | coach MODEL DEALS SEED THREADS [RULE]";
 const ROLES: [&str; 5] = [
     "declarer",
     "called partner",
@@ -151,7 +153,7 @@ fn finish(model: &Arc<Model>, game: &Game, key: Key, seat: Seat) -> f64 {
 /// Fresh draws per measured card, and measured decisions per deal.
 const DRAWS: u64 = 16;
 
-fn coach(model: &Arc<Model>, deals: u64, seed: u64) {
+fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule) {
     let (searched, drawless) = (AtomicU64::new(0), AtomicU64::new(0));
     // Per deal and group: the sum of the measured losses and their number.
     let rows: Vec<[(f64, f64); 7]> = (0..deals)
@@ -165,7 +167,7 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64) {
                 letter: Letter::A,
             };
             let mut game = Game::new(&deal, dealer);
-            let mut seats = bots(model, key, ChoiceRule::Search);
+            let mut seats = bots(model, key, rule);
             let mut sums = [(0.0, 0.0); 7];
             let mut step = 0u64;
             while let Some(seat) = game.to_act() {
@@ -175,7 +177,7 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64) {
                 if game.phase() == Phase::Play {
                     let v = view(&game);
                     let decision = OneDecision::whole(model, &v).expect("an answer");
-                    let choice = choose_card(&decision, &v);
+                    let choice = rule.card(&decision, &v);
                     if let Some(choice) = &choice {
                         searched.fetch_add(1, Ordering::Relaxed);
                         drawless.fetch_add(u64::from(choice.draws == 0), Ordering::Relaxed);
@@ -223,7 +225,8 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64) {
         drawless.into_inner()
     );
     println!(
-        "cards the search turned down, on {DRAWS} fresh redraws finished by the network, {deals} deals, seed {seed}"
+        "cards the search turned down, on {DRAWS} fresh redraws finished by the network, {deals} deals, seed {seed}, {}",
+        rule.name()
     );
     for (g, name) in GROUPS.iter().enumerate() {
         // The mean over cards; the interval by the ratio over the deals.
@@ -251,7 +254,15 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64) {
 
 fn main() -> ExitCode {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let [what, path, deals, seed, threads] = a.as_slice() else {
+    let (a, rule) = match a.as_slice() {
+        [first @ .., name] if first.len() == 5 && first[0] == "coach" => {
+            (first, ChoiceRule::from_name(name))
+        }
+        all => (all, Some(ChoiceRule::Search)),
+    };
+    let ([what, path, deals, seed, threads], Some(rule)) =
+        (a, rule.filter(|r| r.draws().is_some()))
+    else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
@@ -276,7 +287,7 @@ fn main() -> ExitCode {
         .expect("the threads");
     match what.as_str() {
         "gain" => gain(&model, deals, seed),
-        "coach" => coach(&model, deals, seed),
+        "coach" => coach(&model, deals, seed, rule),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

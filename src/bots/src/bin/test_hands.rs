@@ -5,7 +5,8 @@
 //! as the app's strongest step plays it (`app`: the search in card play and
 //! the called suit read as pik, spec 040). The hands are in
 //! `tests/test_hands/hands.txt`; their check by playouts is the test
-//! `tests/test_hands/main.rs`.
+//! `tests/test_hands/main.rs`. `--choice` names another search for `app`,
+//! such as `likely-512-0.5` (spec 044, criterion 18).
 //!
 //! Run (cmd, from `src\bots`, release build):
 //!
@@ -28,8 +29,7 @@ use tarok_bots::{Bot, BotView, Key, Letter, Model, NetBot, RuleBot};
 use tarok_engine::encode::N_ACTIONS;
 use tarok_engine::{Action, VERSION as ENGINE_VERSION};
 
-const USAGE: &str =
-    "usage: test_hands --model <file> --label <name> --out <file.json> [--hands <hands.txt>]";
+const USAGE: &str = "usage: test_hands --model <file> --label <name> --out <file.json> [--hands <hands.txt>] [--choice <rule>]";
 
 const BUDGETS: [Budget; 2] = [
     Budget {
@@ -62,6 +62,7 @@ fn key(i: usize, h: &TestHand) -> Key {
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut model, mut label, mut out) = (None, None, None);
+    let mut choice = ChoiceRule::Search;
     let mut hands_path = PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/test_hands/hands.txt"
@@ -72,6 +73,9 @@ fn main() -> ExitCode {
             ("--label", Some(v)) => label = Some(v),
             ("--out", Some(v)) => out = Some(PathBuf::from(v)),
             ("--hands", Some(v)) => hands_path = PathBuf::from(v),
+            ("--choice", Some(v)) if ChoiceRule::from_name(&v).is_some() => {
+                choice = ChoiceRule::from_name(&v).expect("just read");
+            }
             _ => {
                 eprintln!("{USAGE}");
                 return ExitCode::from(2);
@@ -122,7 +126,7 @@ fn main() -> ExitCode {
                 .find(|(slot, _)| *slot == h.best.slot())
                 .map_or(0.0, |x| x.1);
             let rule_choice = RuleBot::new().act(&v).action;
-            let app_choice = NetBot::with_rule(Arc::clone(&in_app), key(i, h), ChoiceRule::Search)
+            let app_choice = NetBot::with_rule(Arc::clone(&in_app), key(i, h), choice)
                 .act(&v)
                 .action;
             let search: Vec<Action> = BUDGETS
@@ -188,6 +192,7 @@ fn main() -> ExitCode {
         "bots_version": tarok_bots::VERSION,
         "hands_file": "src/bots/tests/test_hands/hands.txt",
         "seed": SEED,
+        "app_choice": choice.name(),
         "pass": "the bot's choice is the named action; the model by its most likely action",
         "seconds": seconds,
         "total": {"hands": total[0], "model": total[1], "rule_v0": total[2], "search_32_8": total[3], "search_128_8": total[4], "app": total[5]},

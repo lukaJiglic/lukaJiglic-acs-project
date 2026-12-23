@@ -1,0 +1,27 @@
+all: 1997 deals, 695390 unseen cards
+  released   shares    +0.0215 (+0.0179 to +0.0250), Brier against an even guess +4.1%
+  released   a = 0.5   +0.0304 (+0.0285 to +0.0323), Brier against an even guess +4.7%
+with other players: 1997 deals, 695390 unseen cards
+  released   shares    +0.0215 (+0.0179 to +0.0250), Brier against an even guess +4.1%
+  released   a = 0.5   +0.0304 (+0.0285 to +0.0323), Brier against an even guess +4.7%
+declarer's side: 1781 deals, 404698 unseen cards
+  released   shares    +0.0013 (-0.0022 to +0.0048), Brier against an even guess +2.0%
+  released   a = 0.5   +0.0166 (+0.0148 to +0.0184), Brier against an even guess +2.9%
+defence: 1328 deals, 290692 unseen cards
+  released   shares    +0.0496 (+0.0441 to +0.0551), Brier against an even guess +7.0%
+  released   a = 0.5   +0.0496 (+0.0466 to +0.0526), Brier against an even guess +7.1%
+a suit another seat led: 1996 deals, 158374 unseen cards
+  released   shares    +0.0369 (+0.0305 to +0.0432), Brier against an even guess +9.6%
+  released   a = 0.5   +0.0472 (+0.0436 to +0.0507), Brier against an even guess +10.3%
+a king that stayed out: 751 deals, 5714 unseen cards
+  released   shares    +0.1441 (+0.0982 to +0.1901), Brier against an even guess +19.1%
+  released   a = 0.5   +0.1440 (+0.1185 to +0.1694), Brier against an even guess +18.2%
+the XX, the mond and the škis: 1961 deals, 34651 unseen cards
+  released   shares    +0.0948 (+0.0711 to +0.1186), Brier against an even guess +6.2%
+  released   a = 0.5   +0.0990 (+0.0863 to +0.1117), Brier against an even guess +6.1%
+taroks, seen by the defence: 1328 deals, 121678 unseen cards
+  released   shares    +0.0338 (+0.0258 to +0.0418), Brier against an even guess +2.5%
+  released   a = 0.5   +0.0396 (+0.0353 to +0.0439), Brier against an even guess +2.7%
+the called king: 1259 deals, 6342 unseen cards
+  released   shares    +0.2258 (+0.1449 to +0.3066), Brier against an even guess +24.1%
+  released   a = 0.5   +0.3381 (+0.2961 to +0.3802), Brier against an even guess +28.0%

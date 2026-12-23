@@ -335,6 +335,24 @@ fn the_names_of_the_rule() {
     }
 }
 
+/// The coach and the bots ask the rule itself for the card (criterion 18).
+#[test]
+fn a_rule_gives_the_card_of_its_search() {
+    let new = ChoiceRule::from_name("likely-512-0.5").unwrap();
+    let mut seen = 0;
+    cards(4_409_300, 0, |game, decision| {
+        let view = view_of(game);
+        let card = |rule: ChoiceRule| rule.card(decision, &view);
+        assert_eq!(card(ChoiceRule::Search), choose_card(decision, &view));
+        let fits = choose_card_likely(decision, &view, REDRAWS, likely(512, 50));
+        assert!(fits.is_some());
+        assert_eq!(card(new), fits);
+        assert_eq!(card(ChoiceRule::LikelyEverywhere), None);
+        seen += 1;
+    });
+    assert!(seen > 20);
+}
+
 /// The search takes the draws the weights speak for. Its values and errors
 /// are counted a second time: the weight as a product of shares, the error
 /// from how often each draw was taken.

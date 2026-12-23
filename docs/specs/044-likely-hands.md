@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and its table passed criterion 4 on 23 December; the checks before a release (criteria 16 and 17) are being counted. Part 2 is built; its trial of 50 steps is done and no long run has started.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4, 16 and 17 on 23 December; criterion 18 is being measured. Its release in the app is not decided. Part 2 is built; its trial of 50 steps is done and no long run has started.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -163,6 +163,37 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 - Criterion 16: `arena`, `likely-512-0.5` against `search`, 20,000 deals × 8 seatings, seed 4440001. It passes if the interval of h is not wholly below 0.
 - Criterion 17, the tables: `side_table` with `other=rule`, so `rule-v0` plays the cards of the other side; the network bids for all. 40,000 deals for the defence, seed 4440002, and 40,000 for the declarer's side, seed 4440003. The line "all" decides. The defence fails if its interval is wholly above 0, the declarer's side if it is wholly below 0. Both must pass; if one fails, the new search is not released as it is and the user is asked.
 - Criterion 17, the guess: `belief_judge` on the held-back deals of seed 4430002, 256 draws, on the processor. The line that decides is the half with other players, the network's shares as weights with a = 0.5, because that is what the search plays. It fails if the bits saved are wholly below 0. The shares as they are and the third set (seed 4430003) are reported.
+
+**Criterion 17, the guess: passed** (2026-12-23, `src/bots/results/spec-044/guess-4430002` and `guess-4430003`). Bits saved per unseen card against the even draws, with 95% intervals. Above 0 is better. The bold number decides:
+
+| Deals | Weights, a = 0.5 | The shares as they are |
+|---|---|---|
+| four agents, 5,000 | +0.059 (0.059 to 0.060) | +0.078 (0.077 to 0.080) |
+| with other players, 5,000 | **+0.055 (0.054 to 0.057)** | +0.069 (0.067 to 0.071) |
+| the third set (`rule-v0` that plays one trick in four at random), 1,997 | +0.030 (0.029 to 0.032) | +0.021 (0.018 to 0.025) |
+
+- In the third set the guess as weights is worth about half, and the shares as they are less than a third. The declarer's side gets +0.017 there with weights, and the shares as they are show nothing (+0.001, −0.002 to +0.005).
+- In the third set weights with a = 1 cost bits: −0.025 (−0.029 to −0.021). a = 0.5 is the safer power with players the network does not know.
+
+**Criterion 16: passed** (counted once, 2026-12-23, `match-4440001`). `likely-512-0.5` against `search`, `tarok-c6` in every seat, 20,000 deals × 8 seatings: h = +0.0038 (+0.0013 to +0.0062). That is +0.19 points per deal (0.06 to 0.31). The criterion asked only for "not worse"; the match shows the new search ahead.
+
+**Criterion 17, the tables: passed** (counted once, 2026-12-23, `defence-rule-4440002` and `declarer-rule-4440003`). `rule-v0` plays the cards of the other side. `likely-512-0.5` minus `search`, in points of the declarer's entry per deal, 40,000 deals each:
+
+| Side with the search | Declarer with a partner | Declarer alone | **All** |
+|---|---|---|---|
+| defence; below 0 is better | −0.60 (−0.97 to −0.23) | −1.08 (−1.91 to −0.25) | **−0.72 (−1.07 to −0.37)** |
+| declarer's side; above 0 is better | +0.59 (+0.21 to +0.97) | −0.33 (−1.26 to +0.59) | **+0.36 (−0.01 to +0.73)** |
+
+- Against `rule-v0` the defence gains with its whole interval. For the declarer's side no loss is shown, and a gain is not certain.
+- A declarer who plays alone again shows no gain, as in the table of criterion 4.
+
+**Criterion 18, fixed before it runs** (2026-12-23). `tarok-c6`, home suits, on the processor. Each is run once.
+
+- The coach's limits: `play_search coach`, 600 deals, seed 89001, with `likely-512-0.5` as the search that plays and turns down. The fresh draws stay even and the network finishes, as for `tarok-c5` and `tarok-c6`. The limits of 6, 9 and 13 points stay if the groups "6 to 9", "9 to 13" and "13 to 22" each have a mean above 3 and an interval above 0 (the limit of spec 026). If a group fails, the user is asked.
+- The 20 test hands: `test_hands` with `--choice likely-512-0.5`. No fewer hands pass than with `search`.
+- The steps: only Težko searches, so Srednje and Lažje stay as measured for `tarok-c6` (+5.83 and +3.62). Težko is played against `rule-v0`, 10,000 deals × 8 seatings, seed 40100, the same deals. The steps keep their order: its interval lies wholly above that of Srednje (6.09).
+
+Added after the review, when the run had started and before the result was read: a group of the coach that is not printed (under 20 cards) counts as not passed. The user is asked if any of the three fails. Težko is reported beside +8.59 (+8.34 to +8.85), its number with `search` on the same deals, because the bar of 6.09 is low.
 
 ### Part 2 (2026-12-22)
 
