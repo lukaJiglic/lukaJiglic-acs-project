@@ -12,7 +12,9 @@ use tarok_bots::arena::{deal_of, play_seating};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::rule_v0::is_berac_hand;
 use tarok_bots::set_contract::SetContract;
-use tarok_bots::side_table::{Mode, Rows, Style, defends, klop_seat, measure, play, set_deal};
+use tarok_bots::side_table::{
+    Mode, Rows, Style, defends, klop_seat, measure, pairings, play, set_deal,
+};
 use tarok_bots::{Model, NetMaker};
 use tarok_engine::encode::{self, STATE_FEATURES};
 use tarok_engine::{Contract, Game, Phase, Rules};
@@ -162,4 +164,38 @@ fn the_rows_go_on_after_a_stop() {
         "and it is left alone"
     );
     std::fs::remove_file(&path).unwrap();
+}
+
+/// Criterion 17 of spec 044: another player on the other side. Declarer's
+/// side first, then the defence.
+#[test]
+fn the_other_side_is_the_one_no_line_names() {
+    let kind = |s: &Style| match s {
+        Style::Random => "random",
+        Style::Rule => "rule",
+        Style::Net { .. } => "net",
+    };
+    let kinds = |one_side: bool, other: &Style, lines: &[(&str, Style)]| {
+        pairings(&net(), other, one_side, lines).map(|p| {
+            p.iter()
+                .map(|(a, b)| (kind(a), kind(b)))
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(
+        kinds(true, &Style::Rule, &[("defence", Style::Random)]).unwrap(),
+        [("rule", "net"), ("rule", "random")]
+    );
+    assert_eq!(
+        kinds(true, &Style::Rule, &[("declarer", Style::Random)]).unwrap(),
+        [("net", "rule"), ("random", "rule")]
+    );
+    let both = [("defence", Style::Random), ("declarer", Style::Rule)];
+    assert_eq!(
+        kinds(false, &net(), &both).unwrap(),
+        [("net", "net"), ("net", "random"), ("rule", "net")]
+    );
+    assert!(kinds(true, &Style::Rule, &both).is_err());
+    assert!(kinds(false, &net(), &[("klop", Style::Rule)]).is_err());
+    assert!(kinds(false, &net(), &[]).is_err());
 }

@@ -87,6 +87,29 @@ impl Style {
     }
 }
 
+/// Who plays the declarer's side and who the defence, for each line of the
+/// table. First the reference: `net` against `other`, on the side of the
+/// first line. Then each line's style on its side against `other`. The
+/// reference fits one side only, so `one_side` refuses lines of both. It is
+/// needed when `other` is not `net`.
+pub fn pairings(
+    net: &Style,
+    other: &Style,
+    one_side: bool,
+    lines: &[(&str, Style)],
+) -> Result<Vec<(Style, Style)>, String> {
+    let first = lines.first().ok_or("no line")?.0;
+    std::iter::once(&(first, net.clone()))
+        .chain(lines)
+        .map(|(side, style)| match *side {
+            _ if one_side && *side != first => Err("with other= all lines are of one side".into()),
+            "defence" => Ok((other.clone(), style.clone())),
+            "declarer" => Ok((style.clone(), other.clone())),
+            _ => Err(format!("the side is defence or declarer, not {side}")),
+        })
+        .collect()
+}
+
 /// How the contract comes about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {

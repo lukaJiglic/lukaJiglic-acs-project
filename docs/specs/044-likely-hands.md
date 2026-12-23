@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and its table is being counted. Part 2 is built; its trial of 50 steps is done and no long run has started.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and its table passed criterion 4 on 23 December; the checks before a release (criteria 16 and 17) are being counted. Part 2 is built; its trial of 50 steps is done and no long run has started.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -129,7 +129,7 @@ None. Batch 85 is answered (D380 to D383).
 | 1, a = 0 and P = 128 | met: the same card, counts, losses and errors on 10,153 decisions |
 | 2, the seat's view only | met by test, with the bot's own card |
 | 3, the choice of a | **a = 0.5**, on 2,000 deals, seed 4410001 (`src/bots/results/spec-044/`) |
-| 4, the table | the plan is below; the result is not there yet |
+| 4, the table | **met**: the defence is better by 0.47 points per deal (0.25 to 0.70). The declarer's side is better by 0.44 (0.04 to 0.83), so the weights are used on both sides |
 | 5, speed in the module under Node | met with P = 512: 4 × p95 is 181 ms (limit 300). Today's search has 160 ms, P = 256 has 145 ms. One measurement each, 100 deals; that 256 comes out under today's search shows how much one measurement varies |
 
 Criterion 3, bits saved per unseen card against the even draws, 68,730 positions of four agents:
@@ -143,6 +143,26 @@ Criterion 3, bits saved per unseen card against the even draws, 68,730 positions
 | the network's own shares | 0.077 (0.074 to 0.080) | 0.048 | 0.099 | 84.8% |
 
 **The table of criterion 4, fixed before it runs.** Base and network `tarok-c5`. Defence: 160,000 deals, seed 4420001. Declarer's side: 40,000 deals, seed 4420002. Lines `search` and `likely-512-0.5`. Each is counted once, when its last deal is played. The deciding line is "all", the second line minus the first; the number is the declarer's mean entry, so below 0 is better for the defence. The program was tried on 2,500 other deals (seed 4409001) for its time; that number is not used.
+
+**The result** (counted once, 2026-12-23; files `defence-4420001` and `declarer-4420002` in `src/bots/results/spec-044/`). `likely-512-0.5` minus `search`, in points of the declarer's entry per deal:
+
+| Side with the search | Declarer with a partner | Declarer alone | **All** |
+|---|---|---|---|
+| defence, 160,000 deals; below 0 is better | −0.39 (−0.63 to −0.15) | −0.63 (−1.10 to −0.16) | **−0.47 (−0.70 to −0.25)** |
+| declarer's side, 40,000 deals; above 0 is better | +0.74 (+0.30 to +1.18) | −0.15 (−0.95 to +0.65) | **+0.44 (+0.04 to +0.83)** |
+
+- The other side plays the network's own cards without a search, as in the tables of spec 042.
+- Against that same side, the whole search was worth 5.34 points in defence and 4.56 for the declarer's side. The weighted draws make that 5.81 and 5.00.
+- The defence was expected to gain about 0.25 (0 to 0.4). It gained more. The lower end of the interval is at 0.25.
+- When a declarer who plays alone has the search, no gain is shown. The defence against such a declarer does gain.
+
+**`tarok-c6` was released while the table ran** (D350). Its card play is that of `tarok-c5`: of 68 tensors only nine bid rows of the policy differ, checked number by number. So the choice of a and the table hold for the same card outputs; only the deals that reach a contract differ. The checks below run on `tarok-c6`.
+
+**Criteria 16 and 17, fixed before they run** (2026-12-23). Network `tarok-c6` in every seat, home suits, Default rules. Each is counted once, at its last deal. The programs were tried on 200 and 40 other deals (seed 4409002) for their time; those numbers are not used.
+
+- Criterion 16: `arena`, `likely-512-0.5` against `search`, 20,000 deals × 8 seatings, seed 4440001. It passes if the interval of h is not wholly below 0.
+- Criterion 17, the tables: `side_table` with `other=rule`, so `rule-v0` plays the cards of the other side; the network bids for all. 40,000 deals for the defence, seed 4440002, and 40,000 for the declarer's side, seed 4440003. The line "all" decides. The defence fails if its interval is wholly above 0, the declarer's side if it is wholly below 0. Both must pass; if one fails, the new search is not released as it is and the user is asked.
+- Criterion 17, the guess: `belief_judge` on the held-back deals of seed 4430002, 256 draws, on the processor. The line that decides is the half with other players, the network's shares as weights with a = 0.5, because that is what the search plays. It fails if the bits saved are wholly below 0. The shares as they are and the third set (seed 4430003) are reported.
 
 ### Part 2 (2026-12-22)
 

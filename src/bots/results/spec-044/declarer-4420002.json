@@ -1,0 +1,147 @@
+{
+  "base": "../../models/tarok-c5/model.safetensors",
+  "comparisons": [
+    {
+      "deals": 26264,
+      "group": "with a partner",
+      "high": 1.1825068394123548,
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": 0.30127323978350284,
+      "mean": 0.7418900395979288,
+      "minus": "declarer=search:../../models/tarok-c5/model.safetensors"
+    },
+    {
+      "deals": 13736,
+      "group": "alone",
+      "high": 0.6468130960697986,
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": -0.9460268409737009,
+      "mean": -0.1496068724519511,
+      "minus": "declarer=search:../../models/tarok-c5/model.safetensors"
+    },
+    {
+      "deals": 40000,
+      "group": "all",
+      "high": 0.8338823283088268,
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": 0.03761767169117319,
+      "mean": 0.43575,
+      "minus": "declarer=search:../../models/tarok-c5/model.safetensors"
+    }
+  ],
+  "deals": 40000,
+  "lines": [
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 26264,
+      "group": "with a partner",
+      "line": "base on both sides",
+      "mean": 30.77787084983247,
+      "won_percent": 75.97471824550716
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 13736,
+      "group": "alone",
+      "line": "base on both sides",
+      "mean": 14.163147932440303,
+      "won_percent": 62.03407105416424
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "base on both sides",
+      "mean": 25.072375,
+      "won_percent": 71.1875
+    },
+    {
+      "against_base": {
+        "high": 6.008721645270408,
+        "low": 4.89517722771162,
+        "mean": 5.451949436491014
+      },
+      "deals": 26264,
+      "group": "with a partner",
+      "line": "declarer=search:../../models/tarok-c5/model.safetensors",
+      "mean": 36.22982028632349,
+      "won_percent": 80.10204081632654
+    },
+    {
+      "against_base": {
+        "high": 3.9156075270248687,
+        "low": 1.81968659062219,
+        "mean": 2.8676470588235294
+      },
+      "deals": 13736,
+      "group": "alone",
+      "line": "declarer=search:../../models/tarok-c5/model.safetensors",
+      "mean": 17.030794991263832,
+      "won_percent": 64.40011648223646
+    },
+    {
+      "against_base": {
+        "high": 5.077617053124584,
+        "low": 4.051382946875416,
+        "mean": 4.5645
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "declarer=search:../../models/tarok-c5/model.safetensors",
+      "mean": 29.636875,
+      "won_percent": 74.71
+    },
+    {
+      "against_base": {
+        "high": 6.752582817910082,
+        "low": 5.635096134267804,
+        "mean": 6.193839476088943
+      },
+      "deals": 26264,
+      "group": "with a partner",
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 36.971710325921414,
+      "won_percent": 80.45613767895217
+    },
+    {
+      "against_base": {
+        "high": 3.7312134435584294,
+        "low": 1.7048669291847274,
+        "mean": 2.7180401863715784
+      },
+      "deals": 13736,
+      "group": "alone",
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 16.88118811881188,
+      "won_percent": 64.34915550378567
+    },
+    {
+      "against_base": {
+        "high": 5.506114818972721,
+        "low": 4.49438518102728,
+        "mean": 5.00025
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "declarer=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 30.072625,
+      "won_percent": 74.925
+    }
+  ],
+  "mode": "natural",
+  "note": "the declarer's mean entry (in klop the style seat's); the other side plays as the base network",
+  "seconds": 10647.1979201,
+  "seed": 4420002
+}

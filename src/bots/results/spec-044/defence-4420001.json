@@ -1,0 +1,147 @@
+{
+  "base": "../../models/tarok-c5/model.safetensors",
+  "comparisons": [
+    {
+      "deals": 104217,
+      "group": "with a partner",
+      "high": -0.15086350655745415,
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": -0.6270326140370746,
+      "mean": -0.38894806029726436,
+      "minus": "defence=search:../../models/tarok-c5/model.safetensors"
+    },
+    {
+      "deals": 55783,
+      "group": "alone",
+      "high": -0.16384445400182623,
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": -1.1033874983851018,
+      "mean": -0.633615976193464,
+      "minus": "defence=search:../../models/tarok-c5/model.safetensors"
+    },
+    {
+      "deals": 160000,
+      "group": "all",
+      "high": -0.24869753148668447,
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "low": -0.6998024685133155,
+      "mean": -0.47425,
+      "minus": "defence=search:../../models/tarok-c5/model.safetensors"
+    }
+  ],
+  "deals": 160000,
+  "lines": [
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 104217,
+      "group": "with a partner",
+      "line": "base on both sides",
+      "mean": 30.01991037930472,
+      "won_percent": 75.56444725908442
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 55783,
+      "group": "alone",
+      "line": "base on both sides",
+      "mean": 14.300145205528565,
+      "won_percent": 61.64602118925121
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 160000,
+      "group": "all",
+      "line": "base on both sides",
+      "mean": 24.5393125,
+      "won_percent": 70.711875
+    },
+    {
+      "against_base": {
+        "high": -4.432014600634816,
+        "low": -4.962038193055272,
+        "mean": -4.697026396845044
+      },
+      "deals": 104217,
+      "group": "with a partner",
+      "line": "defence=search:../../models/tarok-c5/model.safetensors",
+      "mean": 25.322883982459675,
+      "won_percent": 72.36055537964056
+    },
+    {
+      "against_base": {
+        "high": -6.0342996539395815,
+        "low": -7.024338282349253,
+        "mean": -6.529318968144417
+      },
+      "deals": 55783,
+      "group": "alone",
+      "line": "defence=search:../../models/tarok-c5/model.safetensors",
+      "mean": 7.770826237384149,
+      "won_percent": 58.0284316010254
+    },
+    {
+      "against_base": {
+        "high": -5.0917121570016945,
+        "low": -5.579975342998306,
+        "mean": -5.33584375
+      },
+      "deals": 160000,
+      "group": "all",
+      "line": "defence=search:../../models/tarok-c5/model.safetensors",
+      "mean": 19.20346875,
+      "won_percent": 67.36375
+    },
+    {
+      "against_base": {
+        "high": -4.81758131006902,
+        "low": -5.354367604215598,
+        "mean": -5.085974457142309
+      },
+      "deals": 104217,
+      "group": "with a partner",
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 24.933935922162412,
+      "won_percent": 72.0103246111479
+    },
+    {
+      "against_base": {
+        "high": -6.638840866804343,
+        "low": -7.687029021871418,
+        "mean": -7.162934944337881
+      },
+      "deals": 55783,
+      "group": "alone",
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 7.137210261190686,
+      "won_percent": 57.512145277235
+    },
+    {
+      "against_base": {
+        "high": -5.557166329817785,
+        "low": -6.063021170182215,
+        "mean": -5.81009375
+      },
+      "deals": 160000,
+      "group": "all",
+      "line": "defence=likely-512-0.5:../../models/tarok-c5/model.safetensors",
+      "mean": 18.72921875,
+      "won_percent": 66.955625
+    }
+  ],
+  "mode": "natural",
+  "note": "the declarer's mean entry (in klop the style seat's); the other side plays as the base network",
+  "seconds": 58725.334141,
+  "seed": 4420001
+}

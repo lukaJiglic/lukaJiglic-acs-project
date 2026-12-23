@@ -2,14 +2,15 @@
 //! From `src\bots`:
 //!
 //! ```text
-//! cargo run --release --features arena --bin side_table -- BASE MODE DEALS SEED THREADS OUT LINE...
+//! cargo run --release --features arena --bin side_table -- BASE MODE DEALS SEED THREADS OUT [other=STYLE] LINE...
 //! ```
 //!
 //! `BASE` is the base network's file, `MODE` natural, klop or berac, and
 //! each `LINE` is `defence=STYLE` or `declarer=STYLE`, a style being
 //! `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE` (spec
 //! 044: a pool of P draws, weighted to the power A). The other side plays as
-//! `net:BASE`. In klop `defence=STYLE` is one seat. See
+//! `net:BASE`, or as `other=STYLE` says (criterion 17 of spec 044: against
+//! `rule-v0`); all lines are then of one side. In klop `defence=STYLE` is one seat. See
 //! `tarok_bots::side_table`.
 //!
 //! The file also compares every two lines of the same side on the same
@@ -26,9 +27,9 @@ use rayon::prelude::*;
 use serde_json::json;
 use tarok_bots::Model;
 use tarok_bots::arena::interval;
-use tarok_bots::side_table::{Counted, Mode, Rows, Style, measure, play};
+use tarok_bots::side_table::{Counted, Mode, Rows, Style, measure, pairings, play};
 
-const USAGE: &str = "usage: side_table BASE MODE DEALS SEED THREADS OUT LINE...";
+const USAGE: &str = "usage: side_table BASE MODE DEALS SEED THREADS OUT [other=STYLE] LINE...";
 const GROUPS: [&str; 5] = ["with a partner", "alone", "berac", "klop", "all"];
 
 /// Is a deal of group `x`, against one of group `y`, counted in line `g`?
@@ -68,6 +69,22 @@ fn main() -> ExitCode {
         .build_global()
         .expect("the thread pool");
     let net = Style::parse(&format!("net:{base_path}")).expect("the base style");
+    // Who plays the side that no line is about.
+    let other_name = args[6].strip_prefix("other=");
+    let other = match other_name {
+        Some(style) => Style::parse(style).expect("a style"),
+        None => net.clone(),
+    };
+    let named = &args[6 + usize::from(other_name.is_some())..];
+    let lines: Vec<(&str, Style)> = named
+        .iter()
+        .map(|line| {
+            let (side, style) = line.split_once('=').expect("LINE is side=STYLE");
+            (side, Style::parse(style).expect("a style"))
+        })
+        .collect();
+    let first_side = lines.first().expect(USAGE).0;
+    let styles = pairings(&net, &other, other_name.is_some(), &lines).expect(USAGE);
     let run = |deals: std::ops::Range<u64>, declarer: &Style, defence: &Style| -> Vec<Counted> {
         deals
             .into_par_iter()
@@ -75,17 +92,6 @@ fn main() -> ExitCode {
             .collect()
     };
     let started = std::time::Instant::now();
-    // The base on both sides, then the lines: the declarer's side, the defence.
-    let mut styles = vec![(net.clone(), net.clone())];
-    for line in &args[6..] {
-        let (side, style) = line.split_once('=').expect("LINE is side=STYLE");
-        let s = Style::parse(style).expect("a style");
-        styles.push(match side {
-            "defence" => (net.clone(), s),
-            "declarer" => (s, net.clone()),
-            _ => panic!("the side is defence or declarer, not {side}"),
-        });
-    }
     // The program itself is part of the name: a new build starts anew.
     let program = std::fs::read(std::env::current_exe().expect("this program")).expect("its file");
     let build = fnv(&program);
@@ -154,9 +160,14 @@ fn main() -> ExitCode {
             }));
         }
     };
-    emit("base on both sides", &reference);
+    emit(
+        &other_name.map_or("base on both sides".into(), |o| {
+            format!("{first_side}=base against {o}")
+        }),
+        &reference,
+    );
     let mut played: Vec<(&str, &String, Vec<Counted>)> = Vec::new();
-    for line in &args[6..] {
+    for line in named {
         let (side, _) = line.split_once('=').expect("LINE is side=STYLE");
         let rows = all.next().expect("a line's rows");
         emit(line, &rows);
@@ -194,9 +205,10 @@ fn main() -> ExitCode {
     }
     let file = json!({
         "base": base_path, "mode": args[1], "deals": deals, "seed": seed,
+        "other_side": other_name.unwrap_or("the base network"),
         "seconds": started.elapsed().as_secs_f64(), "lines": lines,
         "comparisons": comparisons,
-        "note": "the declarer's mean entry (in klop the style seat's); the other side plays as the base network",
+        "note": "the declarer's mean entry (in klop the style seat's); the other side plays as other_side says",
     });
     std::fs::write(&out, serde_json::to_string_pretty(&file).expect("json")).expect("the out file");
     ExitCode::SUCCESS

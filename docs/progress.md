@@ -22,7 +22,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Part 2, the same day:** The deals, the three forms, their training and the judge are built. The trial of 50 steps took 0.81 s per step for "cards", 0.18 for "flat" and 0.13 for "rows". On 1,000 trial deals (seed 4430009) the released network's output saves 0.076 bits per unseen card among four agents (0.071 to 0.081) and 0.065 with other players at the table (0.057 to 0.072).
 
-**Running:** The table of criterion 4, 160,000 deals for the defence and 40,000 for the declarer's side. The deals for the training.
+**The table of criterion 4 (2026-12-23): passed.** With the likely draws the defence is better by 0.47 points per deal (0.25 to 0.70; 160,000 deals) and the declarer's side by 0.44 (0.04 to 0.83; 40,000 deals). The app still plays the old search until criteria 16 to 19 are met and the user has said yes.
+
+**Running, on the processor only:** The match over all seats on `tarok-c6` and the tables against `rule-v0` (criteria 16 and 17). The deals for the training.
 
 **Stopped:** The first stage, on the user's word that the graphics card must not be used. Three of four runs are done; "cards" must run again.
 
