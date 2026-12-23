@@ -34,7 +34,7 @@ Address: `#/igra?seme=92`. Step "Težko", then "Začni".
 2. Tap "Več". Say: these are the cards the choice depends on. The app removes one card and asks the network again.
 3. Show the list of the other moves with their shares.
 4. Follow the hint through the king call, the talon and the discard.
-5. At the first card, tap "Namig" again. Say: here the app deals the hidden cards again 128 times and plays each card to the end.
+5. At the first card, tap "Namig" again. Say: here the app deals the hidden cards again many times, takes 128 deals that fit what the network guesses, and plays each card to the end.
 6. Play one or two tricks.
 
 A scan on the PC found this deal: following every hint declares "Ena" with a called partner and wins. The browser test checks only the first hint. Rehearse the whole deal.

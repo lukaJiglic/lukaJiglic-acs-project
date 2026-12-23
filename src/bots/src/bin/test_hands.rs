@@ -2,11 +2,11 @@
 //! test hands, per kind of position. A hand is passed if the model's most
 //! likely action is the named one. The same for `rule-v0` and for the
 //! playout bot at the two budgets of G6 (criterion 16), and for the model
-//! as the app's strongest step plays it (`app`: the search in card play and
-//! the called suit read as pik, spec 040). The hands are in
+//! as the app's strongest step plays it (`app`: the search on likely hands in
+//! card play and the called suit read as pik, specs 040 and 044). The hands are in
 //! `tests/test_hands/hands.txt`; their check by playouts is the test
 //! `tests/test_hands/main.rs`. `--choice` names another search for `app`,
-//! such as `likely-512-0.5` (spec 044, criterion 18).
+//! such as `search`, the one before D384.
 //!
 //! Run (cmd, from `src\bots`, release build):
 //!
@@ -62,7 +62,7 @@ fn key(i: usize, h: &TestHand) -> Key {
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut model, mut label, mut out) = (None, None, None);
-    let mut choice = ChoiceRule::Search;
+    let mut choice = ChoiceRule::AGENT;
     let mut hands_path = PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/test_hands/hands.txt"

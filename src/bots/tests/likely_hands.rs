@@ -8,9 +8,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use common::view_of;
+use tarok_bots::attribution::agent_action;
+use tarok_bots::lessons::choice_of;
 use tarok_bots::likely_hands::{Guess, Likely, POOL, SHARE_FLOOR, effective, resample};
 use tarok_bots::net::{ChoiceRule, NetBot};
-use tarok_bots::play_choice::{REDRAWS, choose_card, choose_card_likely, view_stream};
+use tarok_bots::play_choice::{
+    REDRAWS, agent_card, agent_choice, choose_card, choose_card_likely, view_stream,
+};
 use tarok_bots::redraw::{Redrawer, hidden_from_view};
 use tarok_bots::search::{draw_stream, evaluate_likely, rule_playout};
 use tarok_bots::{Bot, Key, Letter, Model, OneDecision};
@@ -351,6 +355,32 @@ fn a_rule_gives_the_card_of_its_search() {
         seen += 1;
     });
     assert!(seen > 20);
+}
+
+/// D384: the functions that say what the agent does take the new search. The
+/// positions hold cards where the old one chooses another card. The changed
+/// hands of "Zakaj?" are checked in `attribution.rs`.
+#[test]
+fn the_agent_plays_the_likely_search_everywhere() {
+    assert_eq!(ChoiceRule::AGENT.name(), "likely-512-0.5");
+    let (mut seen, mut other) = (0, 0);
+    for n in 0..4 {
+        cards(4_409_400, n, |game, decision| {
+            let view = view_of(game);
+            let new = choose_card_likely(decision, &view, REDRAWS, likely(512, 50)).unwrap();
+            assert_eq!(agent_card(decision, &view), Some(new.clone()));
+            assert_eq!(agent_choice(decision, &view), new.action);
+            assert_eq!(ChoiceRule::AGENT.card(decision, &view), Some(new.clone()));
+            let old = choose_card(decision, &view).unwrap().action;
+            if old != new.action {
+                assert_eq!(agent_action(&model(), &view), new.action);
+                assert_eq!(choice_of(&model(), &view), new.action);
+                other += 1;
+            }
+            seen += 1;
+        });
+    }
+    assert!(seen > 80 && other >= 3, "{seen} cards, {other} others");
 }
 
 /// The search takes the draws the weights speak for. Its values and errors

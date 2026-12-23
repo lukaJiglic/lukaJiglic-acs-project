@@ -1,6 +1,7 @@
 //! Spec 040, criteria 2, 7 and 9 (native half): the bots, the hint, the
 //! coach, the adviser, the grades and the review choose the same card for
-//! the same view, and the panel says how it was found.
+//! the same view, and the panel says how it was found. Since D384 that card
+//! comes from draws that fit the network's guess (spec 044).
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
@@ -42,7 +43,7 @@ fn c07_only_the_strongest_step_searches() {
         }
         .rule()
     };
-    assert_eq!(rule(0), ChoiceRule::Search);
+    assert_eq!(rule(0).name(), "likely-512-0.5");
     assert_eq!(rule(150), ChoiceRule::Tempered(150));
     assert_eq!(rule(300), ChoiceRule::Tempered(300));
 }
@@ -98,7 +99,7 @@ fn one_view_one_card(deals: u64) {
                         seat: 3,
                         letter: Letter::B,
                     },
-                    ChoiceRule::Search,
+                    ChoiceRule::AGENT,
                 );
                 let view = BotView::new(game.public(), game.private(seat), game.legal_actions());
                 // Another key: the draws come from the view alone.

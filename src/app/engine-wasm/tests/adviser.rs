@@ -201,7 +201,7 @@ fn c02_the_advice_is_that_of_the_true_deal() {
                 seat: 0,
                 letter: Letter::B,
             };
-            let mut bot = NetBot::with_rule(Arc::clone(&model), key, ChoiceRule::Search);
+            let mut bot = NetBot::with_rule(Arc::clone(&model), key, ChoiceRule::AGENT);
             let view = BotView::new(game.public(), game.private(USER), game.legal_actions());
             let card = bot.act(&view).action.slot() as u16;
             assert_eq!(said.explanation.choice, card, "seed {seed}, decision {k}");

@@ -329,7 +329,7 @@ fn shadows(seed: u64, deal: u64, t: u16) -> Vec<NetBot> {
                 },
                 // Spec 040: the strongest step searches in card play.
                 if t == 0 {
-                    ChoiceRule::Search
+                    ChoiceRule::AGENT
                 } else {
                     ChoiceRule::Tempered(t)
                 },
@@ -339,7 +339,7 @@ fn shadows(seed: u64, deal: u64, t: u16) -> Vec<NetBot> {
 }
 
 /// Spec 032, criterion 31, first item: a session at T plays the moves of
-/// the bots crate's `Tempered(T)`, at T = 0 of `Search`, in deal 1 and, after "next deal", in
+/// the bots crate's `Tempered(T)`, at T = 0 of `AGENT`, in deal 1 and, after "next deal", in
 /// deal 2 with the same T. T = 0 and T = 1.5 play differently. A planted
 /// fault where the table ignores the session's T fails here.
 #[test]

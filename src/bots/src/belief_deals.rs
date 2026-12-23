@@ -1,6 +1,7 @@
 //! The deals the belief network learns from (spec 044, criterion 7).
 //!
-//! Half of the deals are played by the agent of the app in all four seats.
+//! Half of the deals are played by the agent, with the search on even draws
+//! that the app used before D384, in all four seats.
 //! In the other half one to three seats are played by others: older
 //! networks, the present one that draws its actions, and `rule-v0`. The
 //! third set has only `rule-v0` that plays a random legal card in one trick
@@ -38,7 +39,7 @@ pub const OUT: u8 = 4;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum Who {
-    /// The agent of the app, with its search.
+    /// The agent with the search on even draws, as in the app before D384.
     Agent = 0,
     /// The agent's network, every action drawn at T = 1.
     Drawn = 1,

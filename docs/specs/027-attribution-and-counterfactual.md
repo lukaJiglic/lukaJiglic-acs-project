@@ -115,4 +115,6 @@ Slovenian texts are drafts for the user to correct (D35).
 
 **Known limit.** The numbers are computed in the one engine worker. A move tapped while they run waits for them. The table then says "računam".
 
+**Since D384 (2026-12-23)** the changed hands are judged by the search on likely hands (spec 044). On the 200 decisions of the test of criterion 3 it finds 80 counterfactuals, all confirmed on a new seat. The cards of criteria 5 and 6 are read from the network alone and do not change. The shares of criterion 7 and the block `counterfactual` in `docs/eval/attribution-tarok-c6.json` were counted with the search before D384 and were not counted again.
+
 **After the report (D371):** criterion 9 stays as built. Measure on a quiet PC and the phone, then decide.

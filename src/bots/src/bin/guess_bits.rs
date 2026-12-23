@@ -5,7 +5,8 @@
 //! cargo run --release --bin guess_bits -- MODEL DEALS SEED THREADS TABLE POOL OUT
 //! ```
 //!
-//! `TABLE` is `agents` (the agent of the app in all four seats), `guest`
+//! `TABLE` is `agents` (the agent with the search on even draws, the app's
+//! before D384, in all four seats), `guest`
 //! (one seat is `rule-v0`) or `strangers` (three are). At every card decision
 //! of an agent's seat with two or more legal cards, outside klop and berač,
 //! `POOL` even draws are made. For each power a they are weighted, and the

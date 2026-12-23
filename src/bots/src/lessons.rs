@@ -3,8 +3,8 @@
 //!
 //! **Finding (criterion 1).** Deal `d` of a run with seed `S` is
 //! `arena::deal_of(S, d)` under the Default rules. The shipped model plays
-//! all four seats as in the app, but in klop the rule bot makes the auction
-//! (reading 2). A decision of the learner's seat is a candidate of a topic
+//! all four seats with the search on even draws, as the app did before D384,
+//! but in klop the rule bot makes the auction (reading 2). A decision of the learner's seat is a candidate of a topic
 //! if [`spot`] says so and the move is clear (reading 3):
 //!
 //! 1. the network gives the played move at least [`MIN_SHARE`];
@@ -37,7 +37,7 @@ use crate::arena::{deal_of, interval};
 use crate::bid_labels::finish;
 use crate::net::{ChoiceRule, Model, NetBot, exp_neg};
 use crate::one_decision::{OneDecision, possible_partners};
-use crate::play_choice::{choose_card, view_stream};
+use crate::play_choice::{agent_choice, view_stream};
 use crate::random::{Key, Letter, mix};
 use crate::redraw::{Redrawer, hidden_from_view};
 use crate::rule_v0::{RuleBot, trick_winner};
@@ -114,7 +114,7 @@ fn played(action: Action) -> Option<Card> {
 /// the search in card play, else the network's most likely action.
 pub fn choice_of(model: &Model, view: &BotView<'_>) -> Action {
     let decision = OneDecision::whole(model, view).expect("the network answers");
-    choose_card(&decision, view).map_or(decision.most_likely(), |c| c.action)
+    agent_choice(&decision, view)
 }
 
 /// A decision that fits a topic: what kind of step it could be, and the
@@ -397,8 +397,9 @@ pub struct Finder {
     pub also: Vec<Arc<Model>>,
     pub topics: Vec<Topic>,
     pub seed: u64,
-    /// Draws per card in the self-play; the app's number is `REDRAWS`. The
-    /// move of a candidate is always asked again with the app's number.
+    /// Even draws per card in the self-play. The move of a candidate is
+    /// always asked again as the app's agent chooses ([`choice_of`]), so a run
+    /// from before D384 can give other candidates.
     pub play_draws: usize,
     /// Fresh draws for the check against the wrong move.
     pub check_draws: usize,
@@ -694,6 +695,8 @@ impl Found {
             "play_draws": self.play_draws,
             "check_draws": self.check_draws,
             "agent_draws": self.agent_draws,
+            // Who was asked for the taught move (D384).
+            "agent": ChoiceRule::AGENT.name(),
             "candidates": candidates,
             "records": records,
         })

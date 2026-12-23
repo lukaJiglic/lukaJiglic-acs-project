@@ -16,8 +16,9 @@ summary (`a`, `b`; spec 032, criterion 8). From the arena the trained
 model must be bot A, and the choice rule in A's name is written out.
 
 The steps come from the Rust arena's summaries. A file's choice rule must
-give the step's T: `likely-everywhere` and `search` (the most likely
-action with the search in card play, spec 040) are T = 0,
+give the step's T: `likely-everywhere`, `search` (the most likely action
+with the search in card play, spec 040) and `likely-P-A` (that search on
+draws that fit the network's guess, spec 044) are T = 0,
 `likely-before-play` is T = 1, `tempered-X` is T = X.
 
 Usage (cmd, from the repo root), one --step T NAME FILE per step:
@@ -46,6 +47,12 @@ REWARD_SCALE = 50
 # rule is `tempered-T` (spec 032, criterion 23).
 CHOICE_RULES = ("draw", "likely-before-play", "likely-everywhere", "drop-under-10", "search")
 TEMPERED = re.compile(r"tempered-(.*)")
+# The search on draws that fit the network's guess: the pool and the power
+# (spec 044, D384).
+LIKELY = re.compile(r"likely-([1-9][0-9]*)-([0-9.]+)")
+
+# The fewest hands in a pool, as REDRAWS in play_choice.rs.
+MIN_POOL = 128
 
 # The largest T in hundredths, as MAX_TEMPERATURE_HUNDREDTHS in net.rs.
 MAX_HUNDREDTHS = 1000
@@ -71,10 +78,17 @@ def format_hundredths(hundredths: int) -> str:
     return f"{whole}.{frac:02d}"
 
 
+def is_likely(choice: str | None) -> bool:
+    """A `likely-P-A` in the form the bots crate writes."""
+    m = LIKELY.fullmatch(choice or "")
+    power = parse_hundredths(m.group(2)) if m else None
+    return power is not None and int(m.group(1)) >= MIN_POOL and format_hundredths(power) == m.group(2)
+
+
 def hundredths_of_choice(choice: str | None) -> int | None:
     """The temperature a choice rule plays in card play, in hundredths;
     None for a rule without one (draw, drop-under-10, the Python file)."""
-    if choice in ("likely-everywhere", "search"):
+    if choice in ("likely-everywhere", "search") or is_likely(choice):
         return 0
     if choice == "likely-before-play":
         return 100
@@ -104,7 +118,7 @@ def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[
         raise SystemExit(f"{match_path}: bot B is a net too; the strength line is against a rule bot")
     weights, choice = a[len("net:") :], "draw"
     head, _, last = weights.rpartition(":")
-    if last in CHOICE_RULES or TEMPERED.fullmatch(last):
+    if last in CHOICE_RULES or TEMPERED.fullmatch(last) or is_likely(last):
         weights, choice = head, last
         hundredths_of_choice(choice)
     weights = weights.removesuffix(":home-suits")

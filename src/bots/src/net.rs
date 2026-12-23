@@ -26,7 +26,7 @@ use tarok_engine::{Action, ActionSet, Phase};
 use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{PlayChoice, REDRAWS, choose_card_likely, choose_card_with};
+use crate::play_choice::{LIKELY, PlayChoice, REDRAWS, choose_card_likely, choose_card_with};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -478,7 +478,7 @@ pub enum ChoiceRule {
     /// network proposes and redrawn hands decide ([`crate::play_choice`],
     /// spec 040). Not in [`ChoiceRule::ALL`].
     Search,
-    /// `Search` with this number of draws in place of the app's (D343). Not
+    /// `Search` with this number of draws in place of [`REDRAWS`] (D343). Not
     /// in [`ChoiceRule::ALL`].
     SearchWith(u16),
     /// `Search` on draws that fit the network's guess (spec 044): the pool,
@@ -488,6 +488,10 @@ pub enum ChoiceRule {
 }
 
 impl ChoiceRule {
+    /// The rule of the app's strongest step, `likely-512-0.5` (D384): the
+    /// card of [`crate::play_choice::agent_card`].
+    pub const AGENT: ChoiceRule = ChoiceRule::Likely(LIKELY.pool as u16, LIKELY.hundredths);
+
     pub const ALL: [ChoiceRule; 4] = [
         ChoiceRule::Draw,
         ChoiceRule::LikelyBeforePlay,

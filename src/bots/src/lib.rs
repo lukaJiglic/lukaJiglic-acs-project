@@ -65,7 +65,7 @@ pub mod user_games;
 pub use model_rules::{ModelRules, RuleValues};
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use one_decision::{OneDecision, possible_partners};
-pub use play_choice::{Decider, PlayChoice, choose_card};
+pub use play_choice::{Decider, PlayChoice, agent_card, agent_choice, choose_card};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;
 pub use search::{Budget, SearchBot, SearchMaker};

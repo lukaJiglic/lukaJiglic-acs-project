@@ -12,7 +12,7 @@
 //! The true deal is written too. It is used only to judge.
 //!
 //! inference_probe MODEL DEALS SEED THREADS DRAWS PER_DEAL STYLE [fast] > stream
-//! STYLE: `search` (the bot of the app), `draw` (the policy at T = 1),
+//! STYLE: `search` (the bot of the app before D384, here "the app"), `draw` (the policy at T = 1),
 //! `strangers` (one seat plays as in the app, the other three are `rule-v0`)
 //! or `guest` (one seat is `rule-v0`, the other three play as in the app).
 //! Only the decisions of the seats that play as in the app are taken.

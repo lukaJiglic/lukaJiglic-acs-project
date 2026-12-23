@@ -13,9 +13,10 @@
 //! draw, likely-before-play, likely-everywhere, drop-under-10, or
 //! tempered:T (most likely before the first card, temperature T in card
 //! play; T from 0 to 10 with at most two decimals; spec 032 part 1b), or
-//! search (the app's strongest step, spec 040). `--home-suits`: the nets
-//! read the called suit as pik, as in the app (spec 040, part 2);
-//! `--b-plain-suits` leaves B's net without it, to measure it.
+//! search (spec 040), or likely:512:0.5 (the app's strongest step, spec
+//! 044, D384). `--home-suits`: the nets read the called suit as pik, as in
+//! the app (spec 040, part 2); `--b-plain-suits` leaves B's net without it,
+//! to measure it.
 //! `--rules PRESET|SPEC` plays every game under a preset (`default`,
 //! `pagat`, `majority`, `taroknet`) or the text form `S14=b,S25=b,...`;
 //! the default is the Default (spec 036, criterion 19). The summary names
@@ -32,7 +33,7 @@ use tarok_engine::Rules;
 
 const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--home-suits [--b-plain-suits]] [--threads N] [--rules PRESET|SPEC] [--overwrite]\n\
 bots: random, silent-random, rule-v0, net (needs --model; --b-model gives B its own)\n\
-rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals), search";
+rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals), search, likely:POOL:POWER";
 
 struct Args {
     a: String,

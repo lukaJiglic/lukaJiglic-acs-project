@@ -17,11 +17,14 @@
 //! adviser and the review choose the same card for the same view (reading 2).
 //!
 //! [`choose_card_likely`] is the same choice on draws that fit the network's
-//! guess about the hidden cards ([`crate::likely_hands`], spec 044).
+//! guess about the hidden cards ([`crate::likely_hands`], spec 044). The app
+//! plays it since D384: [`agent_card`] is the one function that every place
+//! asks. [`choose_card`] keeps the even draws for the labels, the deals and
+//! the measurements that were made with them.
 
 use tarok_engine::{Action, Card, Contract, Phase};
 
-use crate::likely_hands::Likely;
+use crate::likely_hands::{Likely, POOL};
 use crate::net::observe_views;
 use crate::one_decision::OneDecision;
 use crate::random::mix;
@@ -31,6 +34,12 @@ use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
 pub const REDRAWS: usize = 128;
+/// The draws of the app's agent: 128 out of 512 even ones, by the square
+/// root of the network's shares (spec 044, criterion 3; D384).
+pub const LIKELY: Likely = Likely {
+    pool: POOL,
+    hundredths: 50,
+};
 /// The weight of ln(the network's probability), in relative points.
 pub const LAMBDA: f64 = 2.0;
 /// Standard errors by which a card must beat the card of the points rule.
@@ -69,7 +78,8 @@ pub struct PlayChoice {
     pub decider: Decider,
     /// The network's most likely card.
     pub network: Action,
-    /// The draws that were made; 0 if none was, and then the base plays.
+    /// The draws the choice rests on, each counted as often as it was taken;
+    /// 0 if none was made, and then the base plays.
     pub draws: usize,
     /// The draws on which `action` did better, and worse, than `network`.
     pub better: usize,
@@ -168,8 +178,21 @@ fn difference(a: &[f64], b: &[f64], effective: f64) -> (f64, f64) {
     (mean, (spread / n * repeats).sqrt())
 }
 
-/// The agent's card at the decision of `view`, where the network answered
-/// `decision`. `None` outside the card play and with one legal card.
+/// The card of the app's agent: the bots of the strongest step, the hint,
+/// the coach, the adviser, the review, "Zakaj?" and the lessons all ask
+/// here. `None` outside the card play and with one legal card.
+pub fn agent_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    choose_card_likely(decision, view, REDRAWS, LIKELY)
+}
+
+/// The action of the app's agent: [`agent_card`] in card play, else the
+/// network's most likely one.
+pub fn agent_choice(decision: &OneDecision, view: &BotView<'_>) -> Action {
+    agent_card(decision, view).map_or_else(|| decision.most_likely(), |c| c.action)
+}
+
+/// The same choice on even draws, as the app played it before D384. `None`
+/// outside the card play and with one legal card.
 pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
     choose_card_with(decision, view, REDRAWS)
 }
