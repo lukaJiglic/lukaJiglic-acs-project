@@ -51,6 +51,7 @@ const searched = (cards: [number, number, number][]): PlayView => ({
   decider: 'search',
   network: 134,
   draws: 128,
+  pool: 512,
   better: 40,
   worse: 10,
   cards: cards.map(([slot, better, worse]) => ({ slot, loss: 1, error: 0.5, better, worse })),
@@ -110,7 +111,12 @@ describe('K1 to C1: the learner’s move against the agent’s', () => {
 
   it('K2 counts the redrawn hands where the search ran', () => {
     const e = play({ play: searched([[95, 1, 2], [134, 10, 40], [135, 0, 0]]) })
-    expect(said(e, why(), [134]).contrast[1]).toBe('Na 128 razdelitvah skritih kart je bila tvoja karta boljša 10-krat, agentova 40-krat.')
+    expect(said(e, why(), [134]).contrast[1]).toBe(
+      'Na 128 verjetnejših razdelitvah skritih kart, izbranih med 512, je bila tvoja karta boljša 10-krat, agentova 40-krat.',
+    )
+    // Klop and berač use the even draws themselves.
+    const even = play({ play: { ...e.play!, pool: 0 } })
+    expect(said(even, why(), [134]).contrast[1]).toBe('Na 128 razdelitvah skritih kart je bila tvoja karta boljša 10-krat, agentova 40-krat.')
     const none = play({ play: { ...searched([]), draws: 0, decider: 'network' } })
     expect(ids(none, why(), [134])).toEqual(['K1'])
   })

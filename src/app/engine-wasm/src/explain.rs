@@ -75,6 +75,9 @@ pub struct PlayView {
     /// The redrawn hands the choice rests on, each counted as often as it was
     /// taken (spec 044); 0 if none could be made.
     pub draws: u32,
+    /// The even draws that `draws` were taken from by weight; 0 where the even
+    /// draws themselves are used (klop and berač).
+    pub pool: u32,
     /// On how many of them the choice did better, and worse, than the
     /// network's card.
     pub better: u32,
@@ -105,6 +108,7 @@ impl PlayView {
             },
             network: choice.network.slot() as u16,
             draws: choice.draws as u32,
+            pool: choice.pool as u32,
             better: choice.better as u32,
             worse: choice.worse as u32,
             cards,

@@ -41,7 +41,7 @@ The explanation panel answers two more questions. Which cards of the hand does t
 | A1 | layer 2, up to 3 rows | attribution ≥ 5 points of probability | "Brez karte {h} bi mreža to izbrala redkeje: {p} % namesto {q} %." |
 | A2 | layer 2, up to 3 rows | attribution ≤ −5 | "Brez karte {h} bi mreža to izbrala pogosteje: {p} % namesto {q} %." |
 | K1 | layer 3 | m ≠ agent's choice | "Tvoja poteza: {m}, mreža ji da {p} %. Agentova: {c}, {q} %." |
-| K2 | layer 3, card play | the search ran | "Na {n} razdelitvah skritih kart je bila tvoja karta boljša {b}-krat, agentova {w}-krat." |
+| K2 | layer 3, card play | the search ran | "Na {n} razdelitvah skritih kart je bila tvoja karta boljša {b}-krat, agentova {w}-krat." Since spec 044, outside klop and berač: "Na {n} verjetnejših razdelitvah skritih kart, izbranih med {pool}, je bila tvoja karta boljša {b}-krat, agentova {w}-krat." |
 | K3 | layer 3, before the first card | — | "Po oceni je agentova poteza boljša za {točke}." The count takes the Slovenian form (1 točko, 2 točki, 3 točke, 5 točk), as `explain.points.acc` does. Only if it is above 0; D318 keeps points before the first card |
 | C1 | layer 3 | a counterfactual was found | "Če bi namesto karte {h} imel {u}, bi tudi agent izbral tvojo potezo." |
 
