@@ -12,6 +12,20 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — specs 044 and 045: the long runs, and the end of a drawn deal (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** The user gave the yes for the whole chain of runs (D385). The five long runs of [spec 044](specs/044-likely-hands.md) started at 11:43. The belief network runs in Rust and can weight the draws of the search. `one_step` compares candidates of the search on single changed cards. [Spec 045](specs/045-the-end-of-a-drawn-deal.md) is written and its code is built: labels, network, training, the search with it. The forward pass answers many seats at once and multiplies four rows at once, with the same bits.
+
+**Measurements:** The ending of `rule-v0`, by which the search judges, and the ending of the network itself agree about which card is better with a correlation of 0.38 (0.27 to 0.48; 2,000 deals): 0.25 in tricks 1 to 4, 0.25 in tricks 5 to 8, 0.73 after that. A first measurement on 60 deals had said 0.20; it was noise and is withdrawn. The first long run ("cards", seed 44) ends at 1.409 bits per hidden card on the held-back deals; even guessing needs 1.668. In the app's module a deal takes 11 to 20% less time (8 deals, two runs). The critic of `tarok-c4` in that place lost 6.2 points per seat and deal (40 deals, -11.8 to -0.7).
+
+**The merge:** The user said yes to the merge into `main` (D388). It publishes the search on likely hands (D384). "Zakaj?" and the comparison with the learner's card now name the 512 hands dealt and the 128 likelier ones taken (D387). The library `wide` is new in the engine (D386). Speed is no limit any more where it makes the models stronger (D389). The step of the lesson "Kje je kralj?" stays (D390). The app does not load the new networks: on 409 searched cards it plays, number for number, as before.
+
+**Review:** A separate review found eight faults in the first version of spec 045, all fixed before the labels were made: the labels held only two contracts, the baseline came from too few deals, a radelc doubled a lost mond, the quick comparison favoured the new network, the epoch was picked on the test deals, and three programs accepted wrong inputs in silence.
+
+**Broken:** Two of our jobs on the graphics card at once filled its memory and slowed both by a factor of 4 to 10. From now on one job at a time; the labels run on the processor.
+
+**Next:** Train the first network of spec 045 on its labels, measure it with `one_step`, judge the five long runs.
+
 ## 2026-12-22 — spec 044, part 1: the search draws likely hands (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** Batch 85 is answered, all as recommended (D380 to D383). Part 1 of [spec 044](specs/044-likely-hands.md) is built: draws weighted by the network's own guess of the hidden cards. The app still plays the old search. Nothing was trained.
