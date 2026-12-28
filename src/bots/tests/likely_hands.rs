@@ -322,6 +322,49 @@ fn klop_and_berac_stay_as_they_are() {
     assert!(seen.iter().all(|&s| s > 20), "{seen:?}");
 }
 
+/// Spec 046, criterion 1: the free numbers set to today's give today's
+/// choice, and the names go both ways.
+#[test]
+fn the_tuned_rule_with_todays_numbers_is_todays_rule() {
+    let rule = |name: &str| ChoiceRule::from_name(name).unwrap();
+    for name in ["tuned-512-0.5-128-2", "tuned-2048-1-512-0.25"] {
+        assert_eq!(rule(name).name(), name);
+    }
+    for name in [
+        "tuned-512-0.5-128",
+        "tuned-512-0.5-0-2",
+        "tuned-512-0.5-128-2-1",
+        "tuned-128-0.5-512-2",
+        "tuned-0-0.5-128-2",
+    ] {
+        assert_eq!(ChoiceRule::from_name(name), None, "{name}");
+    }
+    tuned_as_today(0..3, 50);
+}
+
+#[test]
+#[ignore = "1,000 decisions; run by hand for spec 046"]
+fn the_tuned_rule_with_todays_numbers_on_a_thousand_decisions() {
+    tuned_as_today(0..34, 1000);
+}
+
+fn tuned_as_today(deals: std::ops::Range<u64>, want: usize) {
+    let rule = |name: &str| ChoiceRule::from_name(name).unwrap();
+    let (mut seen, mut other) = (0, 0);
+    for n in deals {
+        cards(46_100, n, |game, decision| {
+            let view = view_of(game);
+            let today = rule("likely-512-0.5").card(decision, &view);
+            assert_eq!(rule("tuned-512-0.5-128-2").card(decision, &view), today);
+            let more = rule("tuned-512-0.5-256-1").card(decision, &view).unwrap();
+            other += usize::from(more.action != today.unwrap().action);
+            seen += 1;
+        });
+    }
+    println!("{seen} decisions, {other} other cards with other numbers");
+    assert!(seen >= want && other > 0, "{seen} {other}");
+}
+
 #[test]
 fn the_names_of_the_rule() {
     assert_eq!(POOL, 512);

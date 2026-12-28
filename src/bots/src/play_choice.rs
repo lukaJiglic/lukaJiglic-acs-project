@@ -218,7 +218,7 @@ pub fn choose_card_with_means(
     view: &BotView<'_>,
     redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
-    choose(decision, view, redraws, None)
+    choose(decision, view, redraws, None, LAMBDA)
 }
 
 /// [`choose_card_with`] on draws that fit the network's guess (spec 044). In
@@ -229,7 +229,32 @@ pub fn choose_card_likely(
     redraws: usize,
     likely: Likely,
 ) -> Option<PlayChoice> {
-    choose(decision, view, redraws, guesses(view).then_some(likely)).map(|(choice, _)| choice)
+    choose(
+        decision,
+        view,
+        redraws,
+        guesses(view).then_some(likely),
+        LAMBDA,
+    )
+    .map(|(choice, _)| choice)
+}
+
+/// [`choose_card_likely`] with `lambda` in place of [`LAMBDA`]: how much the
+/// network's own opinion weighs against the draws. In klop and berač the
+/// numbers of [`agent_card`] stay: other ones were not measured there.
+pub fn choose_card_tuned(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Likely,
+    lambda: f64,
+) -> Option<PlayChoice> {
+    let choice = if guesses(view) {
+        choose(decision, view, redraws, Some(likely), lambda)
+    } else {
+        choose(decision, view, REDRAWS, None, LAMBDA)
+    };
+    choice.map(|(choice, _)| choice)
 }
 
 fn choose(
@@ -237,6 +262,7 @@ fn choose(
     view: &BotView<'_>,
     redraws: usize,
     likely: Option<Likely>,
+    lambda: f64,
 ) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
@@ -295,7 +321,7 @@ fn choose(
         };
         (best, decider)
     } else {
-        let score = |i: usize| means[i] + LAMBDA * policy[i].1.max(1e-6).ln();
+        let score = |i: usize| means[i] + lambda * policy[i].1.max(1e-6).ln();
         let mut best = 0;
         for i in 1..actions.len() {
             if score(i) > score(best) {
