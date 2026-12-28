@@ -210,13 +210,15 @@ describe('criterion 23: "Pregledi"', () => {
   })
 
   it(
-    'shows the mistakes of a stored deal and opens its review; nothing is stored',
+    'shows the mistakes of a stored deal and opens its review; the session stays as it is',
     async () => {
       const store = idbStore(`grades-${++db}`)
       setSessionStore(store)
       const game = await page()
       await badDeal(game)
       await game.nextDeal()
+      // As when the table's page closes: a deal on it holds the grading back (spec 051).
+      game.leaveTable()
       const before = JSON.stringify(await store.loadCurrent())
       const w = mount(ReviewsView, { attachTo: document.body })
       await until(() => w.findAll('[data-test=review-row]').length === 1)

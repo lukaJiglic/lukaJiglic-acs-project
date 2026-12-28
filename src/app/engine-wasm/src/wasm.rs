@@ -5,16 +5,18 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tarok_engine::record::Record;
 use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
 use wasm_bindgen::prelude::*;
 
 use crate::adviser::{Adviser, AdviserError, EntryJson, RefusalView};
 use crate::agent::{self, OUTPUT_LEN};
+use crate::calculator;
 use crate::lesson::LessonDeal;
-use crate::session::{LoadedModel, Session, Snapshot, Strictness};
-use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table};
+use crate::session::{LoadedModel, Session, SingleDeal, Snapshot, Strictness};
+use crate::single::{AgentDeal, daily_deal};
+use crate::table::{DEFAULT_TEMPERATURE, Level, Net, Table, USER};
 
 fn err(e: impl std::fmt::Display) -> JsError {
     JsError::new(&e.to_string())
@@ -180,6 +182,29 @@ pub fn judge_record(model: &WasmModel, record: &str, seat_in: f64) -> Result<Str
         .map_err(err)
 }
 
+/// [`judge_record`] one decision at a time (spec 051, criterion 12).
+#[wasm_bindgen(js_name = RecordJudge)]
+pub struct WasmRecordJudge {
+    inner: crate::judge::RecordJudge,
+}
+
+#[wasm_bindgen(js_class = RecordJudge)]
+impl WasmRecordJudge {
+    /// The decisions of the user's seat.
+    pub fn start(model: &WasmModel, record: &str) -> Result<WasmRecordJudge, JsError> {
+        Ok(WasmRecordJudge {
+            inner: crate::judge::RecordJudge::new(Arc::clone(&model.inner), record, USER)
+                .map_err(err)?,
+        })
+    }
+
+    /// A `Judgement` as JSON; undefined after the last.
+    pub fn step(&mut self) -> Result<Option<String>, JsError> {
+        let judged = self.inner.next().transpose().map_err(err)?;
+        Ok(judged.map(|j| j.to_json()))
+    }
+}
+
 /// What the choice at decision `decision` of a finished deal depends on, and
 /// the counterfactual for `wanted`, as JSON (spec 027). `choice` is the
 /// agent's action there, as `explainRecord` gave it.
@@ -207,6 +232,98 @@ pub fn why_record(
 #[wasm_bindgen(js_name = bindingVersion)]
 pub fn binding_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
+}
+
+/// A single deal as the page names it (spec 050).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SingleJson {
+    /// The seed of the cards, a decimal string as in a record.
+    cards: String,
+    dealer: u8,
+    radelci: [u8; 4],
+    level: String,
+    #[serde(default)]
+    temperature: u16,
+    /// As in `Session`: missing or empty is the Default.
+    #[serde(default)]
+    rules: Option<String>,
+    #[serde(default)]
+    moves: Vec<u16>,
+}
+
+fn single_deal(text: &str) -> Result<SingleDeal, JsError> {
+    let d: SingleJson =
+        serde_json::from_str(text).map_err(|e| err(format!("a single deal: {e}")))?;
+    Ok(SingleDeal {
+        cards: d
+            .cards
+            .parse()
+            .map_err(|_| err("a single deal: no such cards"))?,
+        dealer: Seat::new(d.dealer).ok_or_else(|| err("a single deal: no such dealer"))?,
+        radelci: d.radelci,
+        level: level(&d.level)?,
+        temperature: d.temperature,
+        rules: rules(d.rules)?,
+        moves: d.moves,
+    })
+}
+
+/// "Računalo" (spec 052): what each player writes for a deal told as a
+/// `Sheet`. Gives `{"result": …}`, or `{"refused": …}` with what cannot be.
+#[wasm_bindgen(js_name = calculateDeal)]
+pub fn calculate_deal(sheet: &str) -> Result<String, JsError> {
+    let sheet = serde_json::from_str(sheet).map_err(|e| err(format!("sheet: {e}")))?;
+    Ok(match calculator::calculate(&sheet) {
+        Ok(result) => json(&BTreeMap::from([("result", result)])),
+        Err(why) => json(&BTreeMap::from([("refused", why)])),
+    })
+}
+
+/// The deal of a date YYYYMMDD ("Igra dneva"): `{"cards": "…", "dealer": n}`.
+#[wasm_bindgen(js_name = dailyDeal)]
+pub fn daily_deal_js(date: f64) -> Result<String, JsError> {
+    #[derive(Serialize)]
+    struct Daily {
+        cards: String,
+        dealer: u8,
+    }
+    let (cards, dealer) = daily_deal(whole(date, 99_991_231, "date")?);
+    Ok(json(&Daily {
+        cards: cards.to_string(),
+        dealer: dealer.index() as u8,
+    }))
+}
+
+/// The agent in the user's seat of a single deal (spec 050, criterion 8).
+#[wasm_bindgen(js_name = AgentDeal)]
+pub struct WasmAgentDeal {
+    inner: AgentDeal,
+}
+
+#[wasm_bindgen(js_class = AgentDeal)]
+impl WasmAgentDeal {
+    /// The deal from its first bid; `deal` is JSON, see [`SingleJson`].
+    pub fn start(
+        deal: &str,
+        model: &WasmModel,
+        name: &str,
+        sha256: &str,
+    ) -> Result<WasmAgentDeal, JsError> {
+        Ok(WasmAgentDeal {
+            inner: AgentDeal::new(&single_deal(deal)?, loaded(model, name, sha256)).map_err(err)?,
+        })
+    }
+
+    /// The next action. True once the deal is over.
+    pub fn step(&mut self) -> Result<bool, JsError> {
+        self.inner.step().map_err(err)
+    }
+
+    /// What each seat writes; undefined before the end.
+    pub fn entries(&self) -> Option<Vec<i32>> {
+        self.inner.entries().map(|e| e.to_vec())
+    }
 }
 
 /// A session with one table (criteria 2 and 10).
@@ -239,6 +356,8 @@ struct SessionInfo<'a> {
     coach: Option<Strictness>,
     stops: usize,
     taken_back: usize,
+    /// A single deal, not a session of deals (spec 050).
+    single: bool,
 }
 
 #[derive(Serialize)]
@@ -311,6 +430,28 @@ impl WasmSession {
                 rules(rules_text)?,
             )
             .map_err(err)?,
+        })
+    }
+
+    /// A single deal of the levels "random" and "rules" (spec 050): `deal`
+    /// is JSON, see [`SingleJson`]. An illegal move in its list throws.
+    pub fn single(deal: &str) -> Result<WasmSession, JsError> {
+        Ok(WasmSession {
+            inner: Session::single(single_deal(deal)?, None).map_err(err)?,
+        })
+    }
+
+    /// The same with the loaded model, for the level "net" too.
+    #[wasm_bindgen(js_name = singleWithModel)]
+    pub fn single_with_model(
+        deal: &str,
+        model: &WasmModel,
+        name: &str,
+        sha256: &str,
+    ) -> Result<WasmSession, JsError> {
+        Ok(WasmSession {
+            inner: Session::single(single_deal(deal)?, Some(loaded(model, name, sha256)))
+                .map_err(err)?,
         })
     }
 
@@ -462,6 +603,7 @@ impl WasmSession {
             coach: s.coach(),
             stops: s.stops().len(),
             taken_back: s.taken_back().len(),
+            single: s.is_single(),
         })
     }
 
@@ -606,6 +748,33 @@ impl WasmLessonDeal {
         Ok(WasmLessonDeal {
             inner: LessonDeal::new(record).map_err(err)?,
         })
+    }
+
+    /// Hand `n` of a round of bidding practice (spec 051).
+    pub fn bidding(
+        seed: u64,
+        n: f64,
+        model: &WasmModel,
+        name: &str,
+        sha256: &str,
+    ) -> Result<WasmLessonDeal, JsError> {
+        let n = whole(n, u32::MAX, "hand")?;
+        Ok(WasmLessonDeal {
+            inner: LessonDeal::bidding(seed, n, loaded(model, name, sha256)).map_err(err)?,
+        })
+    }
+
+    /// As `Session.why`, at the learner's decision.
+    pub fn why(
+        &mut self,
+        model: &WasmModel,
+        choice: f64,
+        wanted: Option<f64>,
+    ) -> Result<String, JsError> {
+        self.inner
+            .why(&model.inner, slot(choice)?, wanted.map(slot).transpose()?)
+            .map(|w| w.to_json())
+            .map_err(err)
     }
 
     /// What the learner sees and knows, as JSON.

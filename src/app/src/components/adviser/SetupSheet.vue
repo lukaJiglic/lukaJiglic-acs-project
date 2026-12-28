@@ -71,6 +71,8 @@ const step = (s: number, by: number) => (setup.value.radelci[s] = Math.min(MOST,
     <button type="button" class="btn btn-primary" data-test="adviser-begin" :disabled="setup.dealer === null || adviser.busy" @click="adviser.begin(rules.text)">
       {{ t('adviser.begin') }}
     </button>
+    <!-- Spec 052, criterion 1. -->
+    <button type="button" class="link" data-test="open-calculator" @click="navigate('calculator')">{{ t('calc.fromAdviser') }}</button>
   </section>
 </template>
 
@@ -149,7 +151,7 @@ h2 {
 
 .radelci li {
   display: grid;
-  grid-template-columns: 1fr var(--target) 32px var(--target);
+  grid-template-columns: 1fr var(--button) 32px var(--button);
   align-items: center;
   gap: 8px;
   padding: 4px 0;
@@ -168,7 +170,6 @@ h2 {
 }
 
 .btn.round {
-  min-height: var(--target);
   padding: 0;
 }
 

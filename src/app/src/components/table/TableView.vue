@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { DealReview } from '../../engine/types'
 import { explainPanel } from '../../explain/clauses'
 import { banner } from '../../explain/banner'
-import { useGrades, useWhy } from '../../explain/useReview'
+import { useGrades, useWhatIf, useWhy } from '../../explain/useReview'
 import ActionBar from './ActionBar.vue'
 import CoachBanner from './CoachBanner.vue'
 import ExplainPanel from './ExplainPanel.vue'
@@ -16,16 +16,21 @@ import ResultView from './ResultView.vue'
 import RuleCard from './RuleCard.vue'
 import SeatBox from './SeatBox.vue'
 import SessionTable from './SessionTable.vue'
+import SingleEnd from './SingleEnd.vue'
 import TrickArea from './TrickArea.vue'
 import CardFace from '../CardFace.vue'
 import { ruleCard, rulesOf } from '../../game/rule-cards'
 import { SLOT } from '../../game/slots'
 import { signed, t, type Key } from '../../i18n'
 import { navigate } from '../../lib/router'
-import { PRESET_LABELS } from '../../lib/rules'
+import { presetLabel } from '../../i18n/rules'
+import { PRESET_NAMES } from '../../lib/rules'
 import { useSettings } from '../../lib/settings'
 import { useGameStore, type ReviewOutcome } from '../../stores/game'
 import { useTableStore } from '../../stores/table'
+
+/** At the end of a single deal (spec 050): play it again, or leave it. */
+const emit = defineEmits<{ again: []; done: [] }>()
 
 const game = useGameStore()
 const ui = useTableStore()
@@ -88,7 +93,9 @@ const held = computed(() => game.held)
 const bannerText = computed(() => (held.value ? banner(held.value.judgement, held.value.verdict) : ''))
 const heldSlots = computed(() => held.value?.judgement.steps.map((s) => s.slot) ?? [])
 const coached = computed(() => !!info.value.coach)
-const modeName = computed(() => t(coached.value ? 'mode.coached.short' : 'mode.play'))
+/** A deal beside the session (spec 050): no totals, no next deal. */
+const single = computed(() => game.single)
+const modeName = computed(() => t(single.value ? `mode.${single.value.kind}` : coached.value ? 'mode.coached.short' : 'mode.play'))
 const tick = computed(() => `· ✓ ${t('coach.same')}`)
 /** The banner is gone and took the focus with it: to the lifted card, or to the strip. */
 async function focusTable() {
@@ -207,11 +214,12 @@ const pastStatus = computed(() => {
 })
 const PAST_KEY: Record<string, Key> = { unavailable: 'review.unavailable', none: 'review.none', failed: 'review.error' }
 const pastText = computed(() => t(PAST_KEY[pastStatus.value] ?? 'review.loading'))
-const pastHints = computed(() => info.value.rows.find((r) => r.deal === past.value?.deal)?.hints)
+const pastRow = computed(() => info.value.rows.find((r) => r.deal === past.value?.deal))
+const pastHints = computed(() => pastRow.value?.hints)
 const pastRecord = computed(() => (past.value?.outcome?.kind === 'review' ? past.value.outcome.review.result.record : ''))
 /** Without a review the past sheet still shows the deal's entries (criterion 13). */
 const pastEntries = computed(() => {
-  const row = past.value ? info.value.rows.find((r) => r.deal === past.value!.deal) : undefined
+  const row = pastRow.value
   return row ? row.entries.map((e, s) => `${t(`seat.${s}` as Key)} ${signed(e)}`).join(' · ') : ''
 })
 
@@ -223,10 +231,22 @@ const { status: pastGradeStatus, grades: pastGrades } = useGrades(computed(() =>
 const countsOf = (row: { stops?: number; takenBack?: number } | undefined) =>
   coached.value ? { stops: row?.stops ?? 0, takenBack: row?.takenBack ?? 0 } : null
 const currentCoached = computed(() => countsOf(info.value))
-const pastCoached = computed(() => countsOf(info.value.rows.find((r) => r.deal === past.value?.deal)))
+const pastCoached = computed(() => countsOf(pastRow.value))
 
 // "Zakaj?" in the review (criterion 22): one panel over the sheet.
 const { why, own: whyOwn, ask: explainDecision, close: closeWhy, numbers: pastNumbers } = useWhy(() => (past.value ? pastGrades.value : grades.value))
+
+// "Igraj od tu" (spec 050, criterion 10), with the bots of this table.
+const { playable, refused, playFrom } = useWhatIf(why, () => {
+  const entry = past.value ? pastRow.value?.entries[0] : live.value.result?.entries[0]
+  return entry === undefined ? null : { level: info.value.level, temperature: info.value.temperature ?? 0, entry }
+})
+/** Nothing of this table stays over the one that comes. */
+async function playOn() {
+  if (!(await playFrom())) return
+  ui.reset()
+  ui.sessionSheetOpen = false
+}
 
 // A new deal or phase clears the lifted card and the tray.
 watch([() => view.value.phase, () => info.value.deal], () => ui.reset())
@@ -322,13 +342,20 @@ function leave() {
   // Leaving keeps the session for "Nadaljuj" (criterion 35).
   game.stop()
   ui.reset()
-  navigate('home')
+  // A what-if deal goes back to its review (spec 050).
+  if (single.value?.kind === 'whatIf') emit('done')
+  else navigate('home')
+}
+
+function leaveSingle() {
+  ui.reset()
+  emit('done')
 }
 
 /** The session's rules (spec 036, criterion 23); a session of before spec 036 is the Default. */
 const sessionRulesLabel = computed(() => {
   const name = game.live?.info.rules?.preset ?? 'default'
-  return PRESET_LABELS[(name in PRESET_LABELS ? name : 'custom') as keyof typeof PRESET_LABELS]
+  return presetLabel(PRESET_NAMES.find((p) => p === name) ?? 'custom')
 })
 
 /** SC-07, read-only, with the session's rules. */
@@ -362,7 +389,7 @@ function home() {
       <button type="button" class="icon" data-test="back" :aria-label="t('nav.back')" @click="leave">←</button>
       <span class="chip" data-test="contract-chip">{{ chip }}</span>
       <span class="badge" data-test="mode-badge">{{ modeName }}</span>
-      <button type="button" class="score" data-test="score" @click="ui.sessionSheetOpen = true">
+      <button v-if="!single" type="button" class="score" data-test="score" @click="ui.sessionSheetOpen = true">
         {{ t('table.score', { score: signed(info.totals[0]) }) }}
       </button>
       <button type="button" class="icon" data-test="menu" :aria-label="t('table.menu')" @click="ui.menuOpen = !ui.menuOpen">⋮</button>
@@ -489,7 +516,7 @@ function home() {
       <button type="button" class="btn btn-secondary">{{ t('table.close') }}</button>
     </div>
 
-    <div v-if="showResult || ui.sessionSheetOpen" class="sheet" data-test="sheet">
+    <div v-if="showResult || (ui.sessionSheetOpen && !single)" class="sheet" data-test="sheet">
       <ResultView
         v-if="showResult && live.result"
         :result="live.result"
@@ -503,9 +530,12 @@ function home() {
         :explainable="explainable"
         @why="(k) => explainDecision(live.result!.record, k)"
       />
-      <h2>{{ t('session.title') }}</h2>
-      <SessionTable :info="info" @open="openDeal" />
-      <div v-if="!info.ended" class="sheet-actions">
+      <SingleEnd v-if="single && live.result" :single="single" :entry="live.result.entries[0]" @again="emit('again')" @done="leaveSingle" />
+      <template v-if="!single">
+        <h2>{{ t('session.title') }}</h2>
+        <SessionTable :info="info" @open="openDeal" />
+      </template>
+      <div v-if="!single && !info.ended" class="sheet-actions">
         <button v-if="live.isOver" type="button" class="btn btn-primary" data-test="next-deal" @click="game.nextDeal()">
           {{ t('session.next') }}
         </button>
@@ -514,7 +544,7 @@ function home() {
           {{ t('table.close') }}
         </button>
       </div>
-      <div v-else class="sheet-actions">
+      <div v-else-if="!single" class="sheet-actions">
         <button type="button" class="btn btn-primary" data-test="go-home" @click="home">{{ t('session.home') }}</button>
       </div>
     </div>
@@ -552,6 +582,9 @@ function home() {
       :signals="game.signals"
       :own="whyOwn"
       :why="pastNumbers"
+      :playable="playable"
+      :refused="refused"
+      @play="playOn"
       @close="closeWhy"
     />
 
@@ -624,12 +657,11 @@ function home() {
   background: var(--navy-up);
 }
 
+/* A long name, as "Solo dve · king of diamonds", takes two lines. */
 .chip {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   font-weight: 700;
 }
 

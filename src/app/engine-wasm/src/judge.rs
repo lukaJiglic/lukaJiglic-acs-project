@@ -6,6 +6,8 @@
 //! The information rule (D94): everything is read through [`explain_game`]
 //! and [`answer`], so from the view of the seat that decides.
 
+use std::sync::Arc;
+
 use serde::Serialize;
 use tarok_bots::{Model, SeatAgent};
 use tarok_engine::{Action, Game, Phase, Seat};
@@ -181,43 +183,77 @@ pub fn judge_game(
 }
 
 /// The judgements of every decision that `seat` took in the finished deal
-/// in `record`, in order (criterion 6). A discard set is one entry, at its
-/// first card. The record is refused as the review refuses it.
+/// in a record, one at a time, so a worker can answer in between (spec 051,
+/// criterion 12). A discard set is one judgement, at its first card.
+pub struct RecordJudge {
+    model: Arc<Model>,
+    at: Game,
+    actions: Vec<Action>,
+    /// How many of `actions` are made.
+    made: usize,
+    seat: Seat,
+    agent: SeatAgent,
+}
+
+impl RecordJudge {
+    /// The record is refused as the review refuses it.
+    pub fn new(model: Arc<Model>, record: &str, seat: Seat) -> Result<RecordJudge, ReviewError> {
+        let Replayed { game, deal, .. } = replayed(record)?;
+        let public = game.public();
+        Ok(RecordJudge {
+            at: Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules()),
+            actions: game.full().actions().collect(),
+            made: 0,
+            seat,
+            agent: model.new_seat(),
+            model,
+        })
+    }
+}
+
+/// `None` after the last judgement and after an error.
+impl Iterator for RecordJudge {
+    type Item = Result<Judgement, ReviewError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let level = (self.seat == USER).then_some(USER_LEVEL);
+        while self.made < self.actions.len() {
+            let left = &self.actions[self.made..];
+            let mine = self.at.to_act() == Some(self.seat);
+            let taken = if mine && self.at.phase() == Phase::Discard {
+                left.iter()
+                    .take_while(|a| matches!(a, Action::Discard(_)))
+                    .count()
+            } else {
+                1
+            };
+            let slots: Vec<u16> = left[..taken].iter().map(|a| a.slot() as u16).collect();
+            let judged = mine.then(|| {
+                let agent = &mut self.agent;
+                judge_game(&self.model, agent, &self.at, self.made, level, &slots)
+            });
+            if let Some(Err(e)) = judged {
+                // The agent may have read half of it.
+                self.made = self.actions.len();
+                return Some(Err(ReviewError(e.to_string())));
+            }
+            for &action in &self.actions[self.made..self.made + taken] {
+                self.at.apply(action).expect("the record replays");
+            }
+            self.made += taken;
+            if let Some(Ok(judged)) = judged {
+                return Some(Ok(judged));
+            }
+        }
+        None
+    }
+}
+
+/// All of [`RecordJudge`] at once, in order (criterion 6).
 pub fn judge_record(
-    model: &Model,
+    model: &Arc<Model>,
     record: &str,
     seat: Seat,
 ) -> Result<Vec<Judgement>, ReviewError> {
-    let Replayed { game, deal, .. } = replayed(record)?;
-    let public = game.public();
-    let mut at = Game::with_rules(&deal, public.dealer(), public.radelci(), public.rules());
-    let actions: Vec<Action> = game.full().actions().collect();
-    let mut agent = model.new_seat();
-    let level = (seat == USER).then_some(USER_LEVEL);
-    let mut out = Vec::new();
-    let mut k = 0;
-    while k < actions.len() {
-        let mut taken = 1;
-        if at.to_act() == Some(seat) {
-            if at.phase() == Phase::Discard {
-                taken = actions[k..]
-                    .iter()
-                    .take_while(|a| matches!(a, Action::Discard(_)))
-                    .count();
-            }
-            let slots: Vec<u16> = actions[k..k + taken]
-                .iter()
-                .map(|a| a.slot() as u16)
-                .collect();
-            out.push(
-                judge_game(model, &mut agent, &at, k, level, &slots)
-                    .map_err(|e| ReviewError(e.to_string()))?,
-            );
-        }
-        for &action in &actions[k..k + taken] {
-            at.apply(action).expect("the record replays");
-        }
-        k += taken;
-    }
-    Ok(out)
+    RecordJudge::new(Arc::clone(model), record, seat)?.collect()
 }

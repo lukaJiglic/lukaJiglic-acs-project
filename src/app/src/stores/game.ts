@@ -5,15 +5,15 @@ import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
 import type { EngineClient } from '../engine/client'
 import { EngineError } from '../engine/client'
-import { DEFAULT_TEMPERATURE, type Hello, type ModelInfo } from '../engine/protocol'
-import type { DealReview, Explanation, Judgement, TableState, TrickView, Why } from '../engine/types'
+import { DEFAULT_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo } from '../engine/protocol'
+import type { DealReview, Explanation, Judgement, SingleDeal, TableState, TrickView, Why } from '../engine/types'
 import { DEFAULT_STRICTNESS, stops, verdict, type Strictness, type Verdict } from '../explain/judge'
 import { triggered, type RuleCardId } from '../game/rule-cards'
 import type { Key } from '../i18n'
 import type { ModelRules } from '../lib/rules'
 import { useSettings } from '../lib/settings'
 import { SPEEDS } from '../lib/speed'
-import { idbStore, type SessionStore, type StoredSession } from '../lib/storage'
+import { idbSingles, idbStore, type SessionStore, type SingleStore, type StoredSession, type StoredSingle } from '../lib/storage'
 import type { ModelSignals } from '../model/signals'
 import type { Level } from './table'
 
@@ -73,14 +73,46 @@ export interface Held {
   why: boolean
 }
 
-// Things outside the reactive state: the store of sessions, the clock and
-// the driver's generation. Tests replace the first two.
+/**
+ * The single deal on the table (spec 050): one from a link, the one of a
+ * day, or a what-if deal, which is stored nowhere (reading 4).
+ */
+export type Single =
+  | StoredSingle
+  | {
+      kind: 'whatIf'
+      key: 'whatIf'
+      /** "Še enkrat" deals this again (criterion 11). */
+      again: SingleDeal
+      /** The user's entry when the deal was played. */
+      before: number
+    }
+
+// Things outside the reactive state: the stores of sessions and of single
+// deals, the clock and the driver's generation. Tests replace the first three.
 let sessions: SessionStore = idbStore()
+let singles: SingleStore = idbSingles()
 let sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 let generation = 0
 let pauseCount = 0
 let pauseWaiters: (() => void)[] = []
 let modelWaiters: (() => void)[] = []
+/** The session's page state while a single deal lies over it. */
+let parked: { live: TableState | null; level: Level; sessionId: string; coachOff: boolean; moveTimes: number[] } | null = null
+/** The stored id of the single deal on the table. */
+let singleId = ''
+/** Counts what is put on the table, so a late answer knows that its table is gone. */
+let laid = 0
+let turn: Promise<unknown> = Promise.resolve()
+/**
+ * What puts another session or deal on the table runs one after another:
+ * two at once would leave the page and the worker with different tables.
+ */
+function inTurn<T>(run: () => Promise<T>): Promise<T> {
+  const next = turn.then(run)
+  turn = next.catch(() => {})
+  return next
+}
 
 /** What the review of a deal gives (spec 023): the review, none kept, not for this engine, or an error. */
 export type ReviewOutcome = { kind: 'review'; review: DealReview } | { kind: 'none' } | { kind: 'unavailable' } | { kind: 'failed' }
@@ -109,6 +141,22 @@ function levelOf(snapshot: string): string | null {
 
 export function setSessionStore(s: SessionStore): void {
   sessions = s
+}
+
+export function setSingleStore(s: SingleStore): void {
+  singles = s
+}
+
+/** The single deals that can be gone on with, by key. Without IndexedDB there are none. */
+export async function storedSingles(): Promise<StoredSession[]> {
+  return Promise.resolve()
+    .then(() => singles.all())
+    .catch(() => [])
+}
+
+/** Keeps the sessions of "Uvozi zapise" (spec 050, criterion 15). */
+export async function keepSessions(list: readonly StoredSession[]): Promise<void> {
+  for (const s of list) await sessions.keep(s)
 }
 
 /**
@@ -157,6 +205,8 @@ export const useGameStore = defineStore('game', {
     resumable: null as ResumeInfo | null,
     /** The live session at the table. */
     live: null as TableState | null,
+    /** The live table is this single deal; the session waits beside it (spec 050). */
+    single: null as Single | null,
     level: 'rules' as Level,
     /** The stored id of the live session, where its seed is not enough (spec 030). */
     sessionId: '',
@@ -164,6 +214,8 @@ export const useGameStore = defineStore('game', {
     /** A one-line notice for the user. */
     notice: null as Key | null,
     busy: false,
+    /** A single deal comes or goes: the worker's table is not the one on the page (spec 050). */
+    switching: false,
     /** Numbers of the panel under way in the worker (spec 027). A move waits behind them. */
     computing: 0,
     /** The table's page is open (`sit`, `leaveTable`); the bots start only then. */
@@ -180,6 +232,8 @@ export const useGameStore = defineStore('game', {
       /** The loaded model's rule lists (spec 036, reading 14), for the D98 note. */
       rules: null as ModelRules | null,
     },
+    /** The SHA-256 of the loaded model's file: stored grades belong to it (spec 051). */
+    modelSha: null as string | null,
     /** The loaded model's measured signals (spec 025), for the explanation panel. */
     signals: null as ModelSignals | null,
     hint: null as Hint | null,
@@ -198,7 +252,7 @@ export const useGameStore = defineStore('game', {
   }),
   getters: {
     /** The user may act now: the user's turn, nothing pending. */
-    canAct: (s) => !!s.live && !s.live.isOver && s.live.toAct === 0 && !s.busy && !s.pause && !s.held,
+    canAct: (s) => !!s.live && !s.live.isOver && s.live.toAct === 0 && !s.busy && !s.switching && !s.pause && !s.held,
     ended: (s) => !!s.live?.info.ended,
     /** The open rule card. The coach's banner comes first: the card waits. */
     card: (s): RuleCardId | null => (s.held ? null : (s.cards[0] ?? null)),
@@ -227,6 +281,7 @@ export const useGameStore = defineStore('game', {
         const info = await this.request<ModelInfo>({ kind: 'loadModel' })
         this.model = { state: 'ready', name: info.name, rules: info.rules ?? null }
         this.signals = info.signals ?? null
+        this.modelSha = info.sha256
       } catch (err) {
         console.error(err)
         this.model = { state: 'failed', name: null, rules: null }
@@ -271,6 +326,11 @@ export const useGameStore = defineStore('game', {
      */
     async start(level: Level, temperature: number = DEFAULT_TEMPERATURE, rules?: string, coach?: Strictness, seed?: string) {
       this.stop()
+      return inTurn(() => this.startNow(level, temperature, rules, coach, seed))
+    },
+
+    async startNow(level: Level, temperature: number, rules?: string, coach?: Strictness, seed?: string) {
+      await this.liftSingle()
       this.cards = []
       this.sessionId = seed === undefined ? '' : `${seed}-${Date.now()}`
       this.level = level
@@ -289,6 +349,7 @@ export const useGameStore = defineStore('game', {
       const st = await this.request<TableState>({ kind: 'start', seed: seed ?? randomSeed(), level, temperature, rules, coach })
       // Settings' move times are those of this session (criterion 32).
       this.moveTimes = []
+      laid++
       this.setLive(st, false)
       useSettings().everStarted.value = true
       await this.save()
@@ -297,6 +358,47 @@ export const useGameStore = defineStore('game', {
 
     /** "Nadaljuj": restore the stored session; an unreadable one is closed and kept (D135). */
     async resume(): Promise<boolean> {
+      const first = await inTurn(() => this.resumeNow())
+      if (first !== 'model') return first
+      // The wait ends with the page that asked: leaving it (stop()) or a
+      // second "Nadaljuj" cancels this one (review of spec 022).
+      const wanted = await this.waitForModel()
+      if (!wanted()) return false
+      return inTurn(async () => {
+        if (!wanted()) return false
+        // Read again: the stored session may have changed during the wait.
+        const cur = await sessions.loadCurrent().catch(() => undefined)
+        if (!cur || cur.status !== 'open') {
+          this.resumable = null
+          return false
+        }
+        if (levelOf(cur.snapshot) === 'net' && this.model.state !== 'ready') {
+          this.notice = 'model.unavailable'
+          return false
+        }
+        return this.restore(cur)
+      })
+    },
+
+    /**
+     * Waits for the model, and tries a failed load once more (spec 022,
+     * criterion 13). The answer says whether the page still wants it.
+     */
+    async waitForModel(): Promise<() => boolean> {
+      const g = ++generation
+      this.waitingModel = true
+      try {
+        if (this.model.state === 'failed') await this.loadModel()
+        await this.modelSettled()
+      } finally {
+        if (g === generation) this.waitingModel = false
+      }
+      return () => g === generation
+    },
+
+    /** "Nadaljuj" as far as it goes without the model; 'model' when the stored session needs it. */
+    async resumeNow(): Promise<boolean | 'model'> {
+      await this.liftSingle()
       if (this.live && !this.live.info.ended) {
         // The worker may be a step ahead of the page: read its state first.
         this.setLive(await this.request<TableState>({ kind: 'state' }), false)
@@ -317,31 +419,12 @@ export const useGameStore = defineStore('game', {
       // waits for the load; if the load fails, the session stays open. A
       // coached session waits too (spec 026, criterion 19); with other bots
       // it then goes on without the coach (reading 8).
-      const net = levelOf(cur.snapshot) === 'net'
-      if (net || coachedSnapshot(cur.snapshot)) {
-        // The wait ends with the page that asked: leaving it (stop()) or a
-        // second "Nadaljuj" cancels this one (review of spec 022).
-        const g = ++generation
-        this.waitingModel = true
-        try {
-          // A failed load is tried once more: the session resumes later (criterion 13).
-          if (this.model.state === 'failed') await this.loadModel()
-          await this.modelSettled()
-        } finally {
-          if (g === generation) this.waitingModel = false
-        }
-        if (g !== generation) return false
-        if (net && this.model.state !== 'ready') {
-          this.notice = 'model.unavailable'
-          return false
-        }
-        // Read again: the stored session may have changed during the wait.
-        cur = await sessions.loadCurrent().catch(() => undefined)
-        if (!cur || cur.status !== 'open') {
-          this.resumable = null
-          return false
-        }
-      }
+      if (levelOf(cur.snapshot) === 'net' || coachedSnapshot(cur.snapshot)) return 'model'
+      return this.restore(cur)
+    },
+
+    /** Puts a stored session on the table; an unreadable one is closed and kept (D135). */
+    async restore(cur: StoredSession): Promise<boolean> {
       try {
         const st = await this.request<TableState>({ kind: 'restore', snapshot: cur.snapshot })
         this.moveTimes = []
@@ -351,6 +434,7 @@ export const useGameStore = defineStore('game', {
         this.agreed = false
         // Said before the first move, not after it (spec 026, reading 8).
         this.coachOff = !!st.info.coach && this.model.state !== 'ready'
+        laid++
         this.setLive(st, false)
         this.driveIfSeated()
         return true
@@ -373,6 +457,132 @@ export const useGameStore = defineStore('game', {
         }
         return false
       }
+    },
+
+    /**
+     * Puts a single deal on the table (spec 050). The session waits beside
+     * it as it is, in the worker, on the page and in the storage. False when
+     * the deal was refused; then nothing changed.
+     */
+    async openSingle(single: Single, deal: SingleDeal): Promise<boolean> {
+      this.notice = null
+      // A copy: "Še enkrat" hands over reactive state, which a message cannot carry.
+      const plain: SingleDeal = { ...deal, radelci: [...deal.radelci], ...(deal.moves ? { moves: [...deal.moves] } : {}) }
+      return inTurn(async () => {
+        const refused = await this.lay(single, `${single.key}-${Date.now()}`, { kind: 'single', deal: plain })
+        if (refused) {
+          this.notice = refused === 'noModel' ? 'single.noModel' : 'single.refused'
+          return false
+        }
+        await this.save()
+        this.driveIfSeated()
+        return true
+      })
+    },
+
+    /** Goes on with a stored single deal (criterion 3); false when there is none that can. */
+    async resumeSingle(key: string): Promise<boolean> {
+      this.notice = null
+      const read = () =>
+        Promise.resolve()
+          .then(() => singles.load(key))
+          .catch(() => undefined)
+      const g = generation
+      const stored = await read()
+      // Leaving the page ends the wait, for the storage and for the model.
+      if (!stored?.single || g !== generation) return false
+      const wanted = stored.level === 'net' ? await this.waitForModel() : () => g === generation
+      return inTurn(async () => {
+        if (!wanted()) return false
+        const refused = await this.lay(stored.single!, stored.id, { kind: 'singleRestore', snapshot: stored.snapshot })
+        if (refused === 'noModel') {
+          this.notice = 'single.noModel'
+          return false
+        }
+        if (refused) {
+          // It cannot be gone on with on this version: it would stand in the way of dealing it again.
+          this.notice = 'single.unreadable'
+          await singles.drop(key).catch(() => {})
+          return false
+        }
+        this.driveIfSeated()
+        return true
+      })
+    },
+
+    /** The worker's answer first: a refused deal changes nothing here. Null when the deal lies on the table. */
+    async lay(single: Single, id: string, body: { kind: 'single'; deal: SingleDeal } | { kind: 'singleRestore'; snapshot: string }): Promise<ErrorCode | null> {
+      let st: TableState | null = null
+      let refused: ErrorCode = 'other'
+      this.switching = true
+      try {
+        st = await this.request<TableState>(body)
+      } catch (err) {
+        if (!(err instanceof EngineError)) throw err
+        refused = err.code
+      } finally {
+        this.switching = false
+      }
+      if (!st) {
+        // The bots stopped before their next step.
+        this.driveIfSeated()
+        return refused
+      }
+      this.stop()
+      this.dropCards()
+      // The page's session as the worker left it: a step under way was taken in before this answer.
+      if (!this.single) parked = { live: this.live, level: this.level, sessionId: this.sessionId, coachOff: this.coachOff, moveTimes: this.moveTimes }
+      laid++
+      this.live = null
+      this.single = single
+      singleId = id
+      this.level = st.info.level
+      this.coachOff = false
+      this.moveTimes = []
+      this.setLive(st, false)
+      useSettings().everStarted.value = true
+      return null
+    },
+
+    /** The single deal leaves the table; the session that waited is there again. */
+    closeSingle(): Promise<void> {
+      return inTurn(() => this.liftSingle())
+    },
+
+    async liftSingle() {
+      if (!this.single) return
+      this.stop()
+      this.dropCards()
+      this.switching = true
+      const st = await this.request<TableState | null>({ kind: 'singleClose' }).finally(() => (this.switching = false))
+      const page = parked
+      parked = null
+      laid++
+      this.single = null
+      this.live = null
+      if (!page) return
+      this.level = page.level
+      this.sessionId = page.sessionId
+      this.coachOff = page.coachOff
+      this.moveTimes = page.moveTimes
+      // An ended session that the page had left stays left.
+      if (st && page.live) this.setLive(st, false)
+    },
+
+    /** "Izbriši vse podatke" (criterion 16): nothing on the table is written again. */
+    forget(): Promise<void> {
+      this.leaveTable()
+      return inTurn(async () => {
+        laid++
+        parked = null
+        this.live = null
+        this.single = null
+      })
+    },
+
+    /** Another try at the same deal, or an address dealt anew. */
+    async dropSingle(key: string) {
+      if (this.storage !== 'off') await singles.drop(key).catch(() => {})
     },
 
     /** The user's action: one slot, or the discards one after another. */
@@ -514,11 +724,16 @@ export const useGameStore = defineStore('game', {
       }
       this.hint = { status: 'loading', explanation: null, open: true }
       const mine = this.hint
+      const table = laid
       try {
         const explanation = await this.request<Explanation>({ kind: 'explain' })
         // The user may have acted meanwhile: the answer is then for a past decision.
         if (this.hint === mine) this.hint = { status: 'ready', explanation, open: mine.open }
-        this.setLive(await this.request<TableState>({ kind: 'state' }), false)
+        // Another table meanwhile: the count went with the one that was asked.
+        if (table !== laid) return
+        const st = await this.request<TableState>({ kind: 'state' })
+        if (table !== laid) return
+        this.setLive(st, false)
         await this.save()
       } catch (err) {
         console.error(err)
@@ -564,12 +779,13 @@ export const useGameStore = defineStore('game', {
     /** The bots act one at a time, each after the delay of the speed setting. */
     async drive() {
       const g = ++generation
+      const table = laid
       try {
         while (this.live && !this.live.isOver && this.live.toAct !== 0 && g === generation) {
           await this.waitPause()
           await sleep(SPEEDS[useSettings().speed.value].botDelayMs)
           await this.waitPause()
-          if (g !== generation || !this.live || this.live.isOver || this.live.toAct === 0) return
+          if (g !== generation || this.switching || !this.live || this.live.isOver || this.live.toAct === 0) return
           this.busy = true
           try {
             // A reply is always taken in, even when the driver was stopped
@@ -590,7 +806,8 @@ export const useGameStore = defineStore('game', {
         // The page and the worker disagree: take the worker's state.
         console.error(err)
         try {
-          this.setLive(await this.request<TableState>({ kind: 'state' }), false)
+          const st = await this.request<TableState>({ kind: 'state' })
+          if (table === laid) this.setLive(st, false)
         } catch {
           // The worker is gone; nothing more to do here.
         }
@@ -744,6 +961,9 @@ export const useGameStore = defineStore('game', {
     async save() {
       const st = this.live
       if (!st) return
+      if (this.single) return this.saveSingle(this.single, st)
+      // Never a single deal in the session's place.
+      if (st.info.single) return
       const record: StoredSession = {
         id: this.sessionId || st.info.seed,
         status: st.info.ended ? 'finished' : 'open',
@@ -768,6 +988,33 @@ export const useGameStore = defineStore('game', {
         this.storage = 'ok'
       } catch {
         this.storage = 'off'
+      }
+    },
+
+    /**
+     * A single deal is stored under its own key, never as the session
+     * (criteria 2 and 3). Finished it is kept too, like a session of one deal.
+     */
+    async saveSingle(single: Single, st: TableState) {
+      if (single.kind === 'whatIf' || this.storage === 'off') return
+      const record: StoredSession = {
+        id: singleId,
+        status: st.isOver ? 'finished' : 'open',
+        engineVersion: this.engineVersion || JSON.parse(st.snapshot).engine_version,
+        level: st.info.level,
+        snapshot: st.snapshot,
+        deal: st.info.deal,
+        score: st.info.totals[0],
+        savedAt: Date.now(),
+        // Plain objects: a reactive one cannot be stored.
+        single: { ...single },
+      }
+      try {
+        await singles.save(record)
+        if (st.isOver) await sessions.keep(record)
+      } catch {
+        // The session's own saving stops only when the storage is gone.
+        await sessions.probe().catch(() => (this.storage = 'off'))
       }
     },
   },

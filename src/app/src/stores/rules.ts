@@ -4,10 +4,10 @@
 import { useStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
+import { presetLabel } from '../i18n/rules'
 import {
   DEFAULT_RULES,
   greyedBy,
-  PRESET_LABELS,
   PRESETS,
   presetOf,
   ROWS,
@@ -24,12 +24,17 @@ export const useRulesStore = defineStore('rules', () => {
   const stored = useStorage<RuleValues>(RULES_KEY, { ...DEFAULT_RULES }, localStorage, { flush: 'sync' })
   const values = computed<RuleValues>(() => storedChoice(stored.value))
   const preset = computed(() => presetOf(values.value))
-  const label = computed(() => PRESET_LABELS[preset.value])
+  const label = computed(() => presetLabel(preset.value))
   const text = computed(() => rulesText(values.value))
   const isDefault = computed(() => preset.value === 'default')
 
   function setPreset(name: PresetName) {
     stored.value = { ...PRESETS[name] }
+  }
+
+  /** The rules of a code (spec 050, criterion 14). */
+  function setValues(next: RuleValues) {
+    stored.value = { ...next }
   }
 
   /** Why a toggle cannot be changed now, or null. */
@@ -45,5 +50,5 @@ export const useRulesStore = defineStore('rules', () => {
     stored.value = { ...values.value, [id as EngineToggle]: letter }
   }
 
-  return { values, preset, label, text, isDefault, setPreset, greyed, set }
+  return { values, preset, label, text, isDefault, setPreset, setValues, greyed, set }
 })

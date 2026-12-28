@@ -2,11 +2,14 @@
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
 import { computed, onMounted, ref } from 'vue'
+import { shownDate } from '../game/strength'
 import { signed, t, type Key } from '../i18n'
 import { useInstallPrompt } from '../lib/install'
 import { enterStagger } from '../lib/motion'
 import { navigate, type RouteName } from '../lib/router'
 import { useSettings } from '../lib/settings'
+import { dayKey } from '../lib/single'
+import { useToday } from '../lib/today'
 import { useGameStore } from '../stores/game'
 import { APP_VERSION } from '../version'
 
@@ -25,12 +28,15 @@ const tiles: Tile[] = [
   { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: 'adviser' },
 ]
 const links: { id: string; label: Key; to: RouteName }[] = [
+  { id: 'calculator', label: 'calc.title', to: 'calculator' },
   { id: 'rules', label: 'link.rules', to: 'rules' },
   { id: 'levels', label: 'link.levels', to: 'levels' },
   { id: 'settings', label: 'link.settings', to: 'settings' },
 ]
 
 const game = useGameStore()
+const now = useToday()
+const today = computed(() => shownDate(dayKey(now.value)))
 
 // Criterion 21 (spec 022): the footer names the model once it is loaded.
 const modelText = computed(() => {
@@ -99,6 +105,15 @@ onMounted(() => enterStagger(tileEls.value))
           </span>
         </button>
       </nav>
+
+      <!-- Spec 050, criterion 7. -->
+      <button type="button" class="tile daily" data-test="daily" @click="navigate('daily')">
+        <span class="swatch"></span>
+        <span class="tile-text">
+          <span class="tile-title">{{ t('mode.daily') }}</span>
+          <span class="tile-line num">{{ today }}</span>
+        </span>
+      </button>
 
       <nav class="links">
         <button

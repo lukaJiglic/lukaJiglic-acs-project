@@ -2,7 +2,9 @@
 // files hold the deals and the steps, found by `src/bots/src/bin/lessons.rs`;
 // the words are in docs/lessons/028-texts.md (criterion 13).
 import { useStorage } from '@vueuse/core'
+import { english } from '../i18n'
 import { LESSON_TEXTS } from '../i18n/lesson-texts'
+import { LESSON_TEXTS as LESSON_TEXTS_EN } from '../i18n/lesson-texts-en'
 import counting from '../lessons/stetje-tarokov.json'
 import king from '../lessons/kje-je-kralj.json'
 import calledSuit from '../lessons/klicana-barva.json'
@@ -44,7 +46,7 @@ export function stepsOf(lesson: Lesson): Step[] {
 
 /** A text of a lesson; `lesson-texts.mjs` checks that each one is there. */
 export function lessonText(id: string, key: string): string {
-  return LESSON_TEXTS.Lekcije?.[id]?.[key] ?? ''
+  return (english() ? LESSON_TEXTS_EN : LESSON_TEXTS).Lekcije?.[id]?.[key] ?? ''
 }
 
 export const LESSONS_KEY = 'tarok.lessons'

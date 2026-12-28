@@ -1,6 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
-import type { AdviserEntry } from './types'
+import type { CalculatorSheet, AdviserEntry, SingleDeal } from './types'
 import type { Strictness } from '../explain/judge'
 import type { ModelRules } from '../lib/rules'
 import type { ModelSignals } from '../model/signals'
@@ -88,14 +88,43 @@ export type RequestBody =
   | { kind: 'adviserRecord'; deal: number }
   // "Lekcije" (spec 028). The lesson's deal lives beside the session and the
   // adviser and never touches them (reading 7). Each answers a `LessonState`.
-  /** Opens a deal of a lesson, before its first move. */
-  | { kind: 'lessonOpen'; record: string }
+  /** Opens a deal of a lesson: before its first move, or at the decision `to`. */
+  | { kind: 'lessonOpen'; record: string; to?: number }
   /** Makes the stored moves up to the decision `to`. */
   | { kind: 'lessonStep'; to: number }
   /** The learner's answer, as `judge`: a `LessonAnswer`. The deal does not move. */
   | { kind: 'lessonJudge'; slots: number[] }
+  /** As `why`, at the learner's decision of the deal. */
+  | { kind: 'lessonWhy'; choice: number; wanted?: number }
+  /**
+   * Hand `n` of a round of bidding practice (spec 051), in the lesson's
+   * place: the agents before the learner have bid. Needs the model.
+   */
+  | { kind: 'bidHand'; seed: string; n: number }
   /** Forgets the deal; answers null. */
   | { kind: 'lessonClose' }
+  // The grades of a stored deal, one decision at a time, so other requests
+  // are answered in between (spec 051, criterion 12).
+  /** Begins with a record, instead of the one before; answers null. */
+  | { kind: 'gradeOpen'; record: string }
+  /** The next `Judgement` of the user's decisions, or null after the last. */
+  | { kind: 'gradeStep' }
+  // Single deals (spec 050). While one is open the requests of the table
+  // (`state`, `apply`, `botStep`, …) mean it; the session waits beside it.
+  /** Opens a single deal: a `TableState`. If it is refused, nothing changes. */
+  | { kind: 'single'; deal: SingleDeal }
+  /** Opens a stored single deal. */
+  | { kind: 'singleRestore'; snapshot: string }
+  /** Leaves the single deal: the `TableState` of the session that waited, or null. */
+  | { kind: 'singleClose' }
+  /** What each player writes for a deal at a real table (spec 052): a `CalculatorAnswer`. */
+  | { kind: 'calculate'; sheet: CalculatorSheet }
+  /** The deal of a date YYYYMMDD: a `DailyDeal`. */
+  | { kind: 'dailyDeal'; date: number }
+  /** The agent in the user's seat of `deal`, before its first move: an `AgentDealState`. */
+  | { kind: 'agentDeal'; deal: SingleDeal }
+  /** One more move of that deal. */
+  | { kind: 'agentDealStep' }
 
 export type Request = RequestBody & { id: number }
 
@@ -104,6 +133,11 @@ export const DEFAULT_TEMPERATURE = 0
 
 /** The largest temperature in hundredths, T = 10, as MAX_TEMPERATURE_HUNDREDTHS in the bots crate. */
 export const MAX_TEMPERATURE = 1000
+
+export interface DailyDeal {
+  cards: string
+  dealer: number
+}
 
 export interface Hello {
   engineVersion: string

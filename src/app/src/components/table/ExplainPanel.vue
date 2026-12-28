@@ -21,8 +21,12 @@ const props = defineProps<{
   own?: readonly number[]
   /** The numbers of spec 027 for this decision; without it neither is shown. */
   why?: (choice: number, wanted?: number) => Promise<Why>
+  /** "Igraj od tu" at this decision (spec 050, criterion 10). */
+  playable?: boolean
+  /** The deal could not be opened there. */
+  refused?: boolean
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; play: [] }>()
 
 const more = ref(props.mode === 'review')
 const panel = computed(() => (props.explanation && props.signals ? explainPanel(props.explanation, props.signals) : null))
@@ -131,6 +135,11 @@ watch(
         <p v-for="c in spec027.contrast" :key="c.id" class="clause" data-test="clause" :data-id="c.id">{{ t(c.key, c.params) }}</p>
         <p v-if="computing" class="quiet" data-test="why-wait" role="status">{{ t('explain.computing') }}</p>
       </div>
+      <div v-if="playable" class="from">
+        <button type="button" class="btn btn-secondary" data-test="play-from" @click="emit('play')">{{ t('whatIf.from') }}</button>
+        <p class="quiet">{{ t('whatIf.fromHint') }}</p>
+        <p v-if="refused" data-test="play-refused" role="status">{{ t('single.refused') }}</p>
+      </div>
       <button v-if="mode === 'hint'" type="button" class="btn btn-secondary more" data-test="explain-more" :aria-expanded="more" @click="more = !more">
         {{ more ? t('explain.less') : t('explain.more') }}
       </button>
@@ -195,6 +204,13 @@ watch(
   color: var(--text);
   box-shadow: var(--shadow-float);
   font-size: var(--t-s);
+}
+
+.from {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 .explain:focus {

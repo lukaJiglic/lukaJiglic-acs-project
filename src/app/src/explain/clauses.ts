@@ -6,7 +6,7 @@
 import type { ExplainedAction, Explanation, Judgement, TrulaPlace, Why } from '../engine/types'
 import { SLOT, slotGroup, slotLabel } from '../game/slots'
 import { thousands } from '../game/strength'
-import { countForm, signed, t, type Key } from '../i18n'
+import { countForm, english, signed, t, type Key } from '../i18n'
 import type { ModelSignals } from '../model/signals'
 
 /** From this policy on the agent is sure (T3). */
@@ -91,18 +91,22 @@ export interface Panel {
   marks: number[]
 }
 
+/** The sign after its number: "72 %", in English "72%". */
+const percentSign = (): string => (english() ? '%' : ' %')
+const underOne = (): string => `< 1${percentSign()}`
+
 /** 0.72 → "72 %"; what is not whole never reads 0 % or 100 %. */
 export function percent(x: number): string {
   const n = Math.round(x * 100)
-  if (n >= 100 && x < 1) return '> 99 %'
-  if (n <= 0 && x > 0) return '< 1 %'
-  return `${n} %`
+  if (n >= 100 && x < 1) return `> 99${percentSign()}`
+  if (n <= 0 && x > 0) return underOne()
+  return `${n}${percentSign()}`
 }
 
 /** A whole number of points; −0 is 0. */
 const whole = (x: number): number => Math.round(x) + 0
 
-/** The Slovenian number: 1 točka, 2 točki, 3 and 4 točke, then točk. */
+/** 1 točka, 2 točki, 3 and 4 točke, then točk; 1 point, then points. */
 function points(n: number, form: 'nom' | 'acc', text: string): string {
   return t(`explain.points.${form}.${countForm(n)}`, { n: text })
 }
@@ -359,7 +363,7 @@ export function whyClauses(e: Explanation, why: Why | null, own?: readonly numbe
   contrast.push({
     id: 'K1',
     key: 'explain.K1',
-    params: { move: label(e, slot), p: move.pi < RARE ? '< 1 %' : percent(move.pi), choice: label(e, e.choice), q: percent(choice.pi) },
+    params: { move: label(e, slot), p: move.pi < RARE ? underOne() : percent(move.pi), choice: label(e, e.choice), q: percent(choice.pi) },
     used: { slot, pi: move.pi, choice: e.choice, choicePi: choice.pi },
   })
   const draws = e.play?.draws ?? 0

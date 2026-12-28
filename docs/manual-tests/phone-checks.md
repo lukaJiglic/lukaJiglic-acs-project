@@ -1,6 +1,6 @@
 # Phone checks still open
 
-One list for the open checks on the reference phone (Honor 200, D66): spec 025 criterion 21, spec 026 criterion 26, spec 040 criterion 13, spec 029 criterion 17. About 25 minutes for part A and one real deal for part B.
+One list for the open checks on the reference phone (Honor 200, D66): spec 025 criterion 21, spec 026 criterion 26, spec 040 criterion 13, spec 029 criterion 17. About 25 minutes for part A and one real deal for part B. Parts C and D take about 10 minutes each.
 
 Address: `https://lukajiglic.github.io/lukaJiglic-acs-project/`. Open it once online first, so that the new version is stored.
 
@@ -43,3 +43,15 @@ Specs 027 and 030. About 10 minutes.
 | 17 | Turn on mobile data only, clear the site data, open the address. | The app is ready within 5 seconds. Write the seconds (G14). |
 | 18 | Play a few cards against "Agent", "Težko". | No move takes half a second or more. Write "mediana / p95" from Nastavitve (G14). |
 | 19 | Rehearse `docs/demo.md` once with a clock. | At most 10 minutes. |
+
+## D. The features of 28 December (after they are on Pages)
+
+Specs 050 to 053. About 10 minutes.
+
+| # | Do | Good if |
+|---|---|---|
+| 20 | After a deal: "Deli igro", send the link to yourself, open it. | The same cards. "Nadaljuj" on Home still opens your own session. |
+| 21 | Home, "Igra dneva": play it. | The result stands beside the agent's on the same cards. |
+| 22 | Učenje, "Uganke": solve one of your mistakes. Then "Vadba licitiranja", one round. | The questions are clear, and nothing gives the answer away. |
+| 23 | "Računalo": enter one real deal from the table. | The four entries are what you would write. Note each label that is not clear. |
+| 24 | Nastavitve, English. Go through a few screens and one lesson. | Note wrong or odd sentences: screen, sentence, better sentence. |

@@ -156,6 +156,8 @@ pub enum SessionError {
     },
     /// A temperature above 10 (spec 032, criterion 23).
     Temperature(u16),
+    /// A single deal has no next deal (spec 050, criterion 1).
+    Single,
     /// The session is not coached, or the coach did not stop here (spec 026).
     NoStop,
 }
@@ -184,6 +186,7 @@ impl fmt::Display for SessionError {
                 "a session of model {} ({}) does not resume with model {} ({})",
                 found.name, found.sha256, loaded.name, loaded.sha256
             ),
+            SessionError::Single => write!(f, "a single deal has no next deal"),
             SessionError::NoStop => write!(f, "the coach did not stop at this decision"),
             SessionError::Temperature(t) => write!(
                 f,
@@ -210,6 +213,31 @@ pub struct CurrentDeal {
     pub stops: Vec<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taken_back: Vec<u32>,
+}
+
+/// What a single deal starts from (spec 050, reading 1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SingleDeal {
+    /// The seed of the cards, as a record names it.
+    pub cards: u64,
+    pub dealer: Seat,
+    pub radelci: [u8; 4],
+    /// The level of the three bots, and the level "net"'s temperature.
+    pub level: Level,
+    pub temperature: u16,
+    pub rules: Rules,
+    /// Moves already made, from the first bid on. They are not asked of the
+    /// bots (reading 3).
+    pub moves: Vec<u16>,
+}
+
+/// The mark of a single deal in a snapshot. The snapshot's seed is then
+/// that of the cards.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SingleMark {
+    /// How many of the actions were already made at the start.
+    pub forced: u32,
 }
 
 /// What is stored after every action (criterion 52). It holds the seed
@@ -242,6 +270,9 @@ pub struct Snapshot {
     /// criterion 18). Left out in the other sessions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coach: Option<Strictness>,
+    /// A single deal (spec 050). Left out in the sessions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub single: Option<SingleMark>,
 }
 
 impl Snapshot {
@@ -274,14 +305,32 @@ pub struct Session {
     stops: Vec<u32>,
     taken_back: Vec<u32>,
     ended: Option<Settlement>,
+    /// A single deal, not a session of deals (spec 050).
+    single: Option<SingleMark>,
 }
 
-fn levels(level: Level) -> [Option<Level>; 4] {
+/// The model and the temperature a level keeps: the level "net" needs both,
+/// the others keep neither.
+pub(crate) fn net_choice(
+    level: Level,
+    model: Option<LoadedModel>,
+    temperature: u16,
+) -> Result<(Option<LoadedModel>, Option<u16>), SessionError> {
+    if level != Level::Net {
+        return Ok((None, None));
+    }
+    if temperature > MAX_TEMPERATURE_HUNDREDTHS {
+        return Err(SessionError::Temperature(temperature));
+    }
+    Ok((Some(model.ok_or(SessionError::NoModel)?), Some(temperature)))
+}
+
+pub(crate) fn levels(level: Level) -> [Option<Level>; 4] {
     [None, Some(level), Some(level), Some(level)]
 }
 
 /// The table's net from the session's model and temperature.
-fn net_of(model: Option<&LoadedModel>, temperature: Option<u16>) -> Option<Net> {
+pub(crate) fn net_of(model: Option<&LoadedModel>, temperature: Option<u16>) -> Option<Net> {
     model.map(|m| Net {
         model: Arc::clone(&m.model),
         temperature: temperature.expect("a session of the level net has a temperature"),
@@ -316,14 +365,7 @@ impl Session {
         temperature: u16,
         rules: Rules,
     ) -> Result<Session, SessionError> {
-        let (model, temperature) = if level == Level::Net {
-            if temperature > MAX_TEMPERATURE_HUNDREDTHS {
-                return Err(SessionError::Temperature(temperature));
-            }
-            (Some(model.ok_or(SessionError::NoModel)?), Some(temperature))
-        } else {
-            (None, None)
-        };
+        let (model, temperature) = net_choice(level, model, temperature)?;
         let table = Table::try_new_under(
             seed,
             1,
@@ -347,7 +389,45 @@ impl Session {
             stops: Vec::new(),
             taken_back: Vec::new(),
             ended: None,
+            single: None,
         })
+    }
+
+    /// A single deal (spec 050): one table, no next deal, no radelc
+    /// settled. An illegal move in the list is refused.
+    pub fn single(deal: SingleDeal, model: Option<LoadedModel>) -> Result<Session, SessionError> {
+        let (model, temperature) = net_choice(deal.level, model, deal.temperature)?;
+        let table = Table::single(
+            deal.cards,
+            deal.dealer,
+            deal.radelci,
+            levels(deal.level),
+            net_of(model.as_ref(), temperature),
+            deal.rules,
+            &deal.moves,
+        )
+        .map_err(SessionError::Table)?;
+        Ok(Session {
+            seed: deal.cards,
+            level: deal.level,
+            model,
+            temperature,
+            rules: deal.rules,
+            rows: Vec::new(),
+            table,
+            hints: Vec::new(),
+            coach: None,
+            stops: Vec::new(),
+            taken_back: Vec::new(),
+            ended: None,
+            single: Some(SingleMark {
+                forced: deal.moves.len() as u32,
+            }),
+        })
+    }
+
+    pub fn is_single(&self) -> bool {
+        self.single.is_some()
     }
 
     /// The level "net"'s temperature in hundredths; `None` for the other
@@ -432,7 +512,11 @@ impl Session {
 
     /// Each seat's radelci after the booked deals.
     pub fn radelci(&self) -> [u8; 4] {
-        self.rows.last().map_or([0; 4], |r| r.radelci_after)
+        let start = match self.single {
+            Some(_) => self.table.radelci(),
+            None => [0; 4],
+        };
+        self.rows.last().map_or(start, |r| r.radelci_after)
     }
 
     pub fn is_ended(&self) -> bool {
@@ -578,6 +662,9 @@ impl Session {
         if self.ended.is_some() {
             return Err(SessionError::Ended);
         }
+        if self.is_single() {
+            return Err(SessionError::Single);
+        }
         if !self.table.is_over() {
             return Err(SessionError::DealNotOver);
         }
@@ -601,14 +688,16 @@ impl Session {
     }
 
     /// "Končaj sejo": books a finished deal, drops an unfinished one, and
-    /// settles each leftover radelc at −70 (D88).
+    /// settles each leftover radelc at −70 (D88). A single deal settles
+    /// none (spec 050, reading 1).
     pub fn end(&mut self) -> Result<Settlement, SessionError> {
         if self.ended.is_some() {
             return Err(SessionError::Ended);
         }
         self.book();
         let radelci = self.radelci();
-        let penalty = radelci.map(|r| RADELC_LEFT * i32::from(r));
+        let each = if self.is_single() { 0 } else { RADELC_LEFT };
+        let penalty = radelci.map(|r| each * i32::from(r));
         let mut totals = self.totals();
         for (t, p) in totals.iter_mut().zip(penalty) {
             *t += p;
@@ -652,6 +741,7 @@ impl Session {
             temperature: self.temperature,
             rules: (!default).then(|| self.rules.to_string()),
             coach: self.coach,
+            single: self.single,
         }
     }
 
@@ -738,23 +828,41 @@ impl Session {
         {
             return Err(SessionError::Snapshot("deal numbers".into()));
         }
-        if dealer != first_dealer(seed).plus((deal - 1) as usize) {
+        if let Some(mark) = s.single {
+            // Its dealer and radelci are its own.
+            if deal != 1 || mark.forced as usize > s.current.actions.len() {
+                return Err(SessionError::Snapshot("single deal".into()));
+            }
+        } else if dealer != first_dealer(seed).plus((deal - 1) as usize) {
             return Err(SessionError::Snapshot("dealer".into()));
         }
-        if s.current.radelci != before.last().map_or([0; 4], |r| r.radelci_after) {
+        if s.single.is_none()
+            && s.current.radelci != before.last().map_or([0; 4], |r| r.radelci_after)
+        {
             return Err(SessionError::Snapshot("radelci".into()));
         }
-        let table = Table::replay_under(
-            seed,
-            s.current.deal,
-            dealer,
-            s.current.radelci,
-            levels(level),
-            net_of(model.as_ref(), temperature),
-            rules,
-            &s.current.actions,
-        )
-        .map_err(|e| {
+        let net = net_of(model.as_ref(), temperature);
+        let (radelci, actions) = (s.current.radelci, &s.current.actions);
+        let replayed = match s.single {
+            // The moves already made as they were, then the rest as in a
+            // session.
+            Some(mark) => {
+                let (made, rest) = actions.split_at(mark.forced as usize);
+                Table::single(seed, dealer, radelci, levels(level), net, rules, made)
+                    .and_then(|mut table| table.replay_on(rest).map(|()| table))
+            }
+            None => Table::replay_under(
+                seed,
+                deal,
+                dealer,
+                radelci,
+                levels(level),
+                net,
+                rules,
+                actions,
+            ),
+        };
+        let table = replayed.map_err(|e| {
             if s.engine_version == tarok_engine::VERSION {
                 SessionError::Replay(e)
             } else {
@@ -778,6 +886,7 @@ impl Session {
             stops: s.current.stops.clone(),
             taken_back: s.current.taken_back.clone(),
             ended: s.ended,
+            single: s.single,
         })
     }
 }

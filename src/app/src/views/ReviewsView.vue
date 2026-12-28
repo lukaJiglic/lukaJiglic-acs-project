@@ -2,16 +2,18 @@
      stored sessions, newest first, with the contract, the entry and the
      mistakes. A tap opens the review. -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import ExplainPanel from '../components/table/ExplainPanel.vue'
 import ResultView from '../components/table/ResultView.vue'
-import type { DealGrades } from '../explain/judge'
-import { gradesOf, useGrades, useWhy } from '../explain/useReview'
+import { countOf } from '../explain/stored-grades'
+import { useGrades, useWhatIf, useWhy } from '../explain/useReview'
+import { shownDate } from '../game/strength'
 import { signed, t, type Key } from '../i18n'
 import { eveningDeals, storedDeals, type StoredDeal } from '../lib/deals'
 import { keptEvenings } from '../stores/adviser'
 import { keptRecords, useGameStore, type ReviewOutcome } from '../stores/game'
+import { useGradesStore } from '../stores/grades'
 
 /** Deals shown at first and with each "Pokaži starejše". */
 const PAGE = 20
@@ -22,46 +24,28 @@ const shown = ref(PAGE)
 const visible = computed(() => deals.value?.slice(0, shown.value) ?? [])
 const explainable = computed(() => game.model.state !== 'failed')
 
-/** The mistakes in the list, by the deal's id; null where they could not be computed. */
-const graded = ref<Record<string, DealGrades | null>>({})
-let left = false
-let grading = false
-
-/** One deal at a time, the newest first (criterion 24: nothing is stored). */
-async function gradeVisible() {
-  if (grading) return
-  grading = true
-  try {
-    await game.modelSettled()
-    for (;;) {
-      const next = visible.value.find((d) => !(d.id in graded.value))
-      if (!next || left || !explainable.value) return
-      const found = await gradesOf(next.record).catch(() => null)
-      graded.value = { ...graded.value, [next.id]: found }
-    }
-  } finally {
-    grading = false
-  }
-}
-watch(visible, gradeVisible)
-onBeforeUnmount(() => (left = true))
+/** The mistakes in the list, the newest first; stored since spec 051. */
+const stored = useGradesStore()
+watch(visible, (deals) => void stored.want(deals))
 onMounted(async () => {
   const { kept, current } = await keptRecords()
   // Sessions of play and evenings at a real table (spec 029), newest first.
   deals.value = [...storedDeals(kept, current), ...eveningDeals(await keptEvenings())].sort((a, b) => b.savedAt - a.savedAt)
 })
 
-const title = (d: StoredDeal) => t('reviews.deal', { contract: t(`contract.${d.contract ?? 0}` as Key), n: d.deal })
+const title = (d: StoredDeal) =>
+  d.single ? t(`contract.${d.contract ?? 0}` as Key) : t('reviews.deal', { contract: t(`contract.${d.contract ?? 0}` as Key), n: d.deal })
 const sessionName = (d: StoredDeal) => {
   if (d.entered) return t('adviser.evening', { n: d.session })
+  if (d.single) return d.single.day ? `${t('mode.daily')} · ${shownDate(d.single.day)}` : t('mode.shared')
   const name = d.session === 0 ? t('reviews.current') : t('reviews.session', { n: d.session })
   return d.coached ? `${name} · ${t('mode.coached')}` : name
 }
 function mistakes(d: StoredDeal): string {
   if (!explainable.value) return ''
-  if (!(d.id in graded.value)) return t('reviews.grading')
-  const g = graded.value[d.id]
-  return g ? t('grade.mistakes', { n: g.mistakes, m: g.blunders }) : t('grade.failed')
+  if (!(d.id in stored.byId)) return t('reviews.grading')
+  const g = stored.byId[d.id]
+  return g ? t('grade.mistakes', { n: countOf(g.list, 'mistake'), m: countOf(g.list, 'blunder') }) : t('grade.failed')
 }
 
 // The review of one deal.
@@ -80,6 +64,7 @@ async function show(deal: StoredDeal) {
 const review = computed(() => (open.value?.outcome?.kind === 'review' ? open.value.outcome.review : null))
 const { status: gradeStatus, grades } = useGrades(computed(() => (review.value ? open.value!.deal.record : null)))
 const { why, own, ask, close, numbers } = useWhy(() => grades.value)
+const { playable, refused, playFrom } = useWhatIf(why, () => open.value?.deal ?? null)
 const statusText = computed(() => {
   const kind = open.value?.outcome?.kind
   return t(kind === 'unavailable' ? 'review.unavailable' : kind === 'failed' ? 'review.error' : 'review.loading')
@@ -143,6 +128,9 @@ function closeDeal() {
       :signals="game.signals"
       :own="own"
       :why="numbers"
+      :playable="playable"
+      :refused="refused"
+      @play="playFrom"
       @close="close"
     />
   </div>
