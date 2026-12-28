@@ -305,3 +305,12 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 - Does a better guess win points at all? Hypothesis: with the first-stage network the gain is 0.1 to 0.3 points per seat and deal at a = 0.5. If it is not above 0, the draws are no longer the limit, and the next step is the finisher.
 
 The pilot was stopped after about two fifths, without a look at its numbers: the processor was shared with other work, and the labels of spec 045 came first. Its two questions move to the comparison of the long runs' networks.
+
+**The judging of the long runs, fixed before it runs** (2026-12-28).
+
+- Criteria 10 to 13: `belief_judge` on the 10,000 held-back deals (seed 4430002), 256 draws, with the released network, the five long runs and the positions file of the first stage. The strangers' deals (seed 4430003) the same way, reported.
+- Criterion 11 is met if "cards" minus "flat", as shares, over all deals, lies wholly above 0 for seed 44 and for seed 45.
+- The network for the search is "cards" of seed 44, the first one, whichever of the two seeds guesses better. If criterion 11 fails, it is the long run with the most bits saved.
+- The power a: 2,000 new mixed deals, seed 4430004. The a with the most bits saved over all deals.
+- Then `one_step`: 8,000 new deals, seed 4450003, every deal finished by `likely-512-0.5` in all seats. The first way is `likely-512-0.5`; the others are `search` (the check of the tool, see the pilot) and `likely-512-a` with the belief network. The table of criterion 14 runs only if the whole interval of the belief network lies above 0.
+- Hypothesis: "cards" saves at least 0.02 bits more than "flat" on both seeds, and the search gains 0.1 to 0.3 points per seat and deal.
