@@ -23,7 +23,8 @@ import { ruleCard, rulesOf } from '../../game/rule-cards'
 import { SLOT } from '../../game/slots'
 import { signed, t, type Key } from '../../i18n'
 import { navigate } from '../../lib/router'
-import { PRESET_LABELS } from '../../lib/rules'
+import { presetLabel } from '../../i18n/rules'
+import { PRESET_NAMES } from '../../lib/rules'
 import { useSettings } from '../../lib/settings'
 import { useGameStore, type ReviewOutcome } from '../../stores/game'
 import { useTableStore } from '../../stores/table'
@@ -354,7 +355,7 @@ function leaveSingle() {
 /** The session's rules (spec 036, criterion 23); a session of before spec 036 is the Default. */
 const sessionRulesLabel = computed(() => {
   const name = game.live?.info.rules?.preset ?? 'default'
-  return PRESET_LABELS[(name in PRESET_LABELS ? name : 'custom') as keyof typeof PRESET_LABELS]
+  return presetLabel(PRESET_NAMES.find((p) => p === name) ?? 'custom')
 })
 
 /** SC-07, read-only, with the session's rules. */
@@ -656,12 +657,11 @@ function home() {
   background: var(--navy-up);
 }
 
+/* A long name, as "Solo dve · king of diamonds", takes two lines. */
 .chip {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   font-weight: 700;
 }
 

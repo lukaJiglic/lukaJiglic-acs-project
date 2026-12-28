@@ -2,12 +2,13 @@
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
 import { computed, onMounted, ref } from 'vue'
+import { shownDate } from '../game/strength'
 import { signed, t, type Key } from '../i18n'
 import { useInstallPrompt } from '../lib/install'
 import { enterStagger } from '../lib/motion'
 import { navigate, type RouteName } from '../lib/router'
 import { useSettings } from '../lib/settings'
-import { dayKey, dayText } from '../lib/single'
+import { dayKey } from '../lib/single'
 import { useToday } from '../lib/today'
 import { useGameStore } from '../stores/game'
 import { APP_VERSION } from '../version'
@@ -35,7 +36,7 @@ const links: { id: string; label: Key; to: RouteName }[] = [
 
 const game = useGameStore()
 const now = useToday()
-const today = computed(() => dayText(dayKey(now.value)))
+const today = computed(() => shownDate(dayKey(now.value)))
 
 // Criterion 21 (spec 022): the footer names the model once it is loaded.
 const modelText = computed(() => {

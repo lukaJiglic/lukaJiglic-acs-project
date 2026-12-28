@@ -8,9 +8,9 @@ import ExplainPanel from '../components/table/ExplainPanel.vue'
 import ResultView from '../components/table/ResultView.vue'
 import { countOf } from '../explain/stored-grades'
 import { useGrades, useWhatIf, useWhy } from '../explain/useReview'
+import { shownDate } from '../game/strength'
 import { signed, t, type Key } from '../i18n'
 import { eveningDeals, storedDeals, type StoredDeal } from '../lib/deals'
-import { dayText } from '../lib/single'
 import { keptEvenings } from '../stores/adviser'
 import { keptRecords, useGameStore, type ReviewOutcome } from '../stores/game'
 import { useGradesStore } from '../stores/grades'
@@ -37,7 +37,7 @@ const title = (d: StoredDeal) =>
   d.single ? t(`contract.${d.contract ?? 0}` as Key) : t('reviews.deal', { contract: t(`contract.${d.contract ?? 0}` as Key), n: d.deal })
 const sessionName = (d: StoredDeal) => {
   if (d.entered) return t('adviser.evening', { n: d.session })
-  if (d.single) return d.single.day ? `${t('mode.daily')} · ${dayText(d.single.day)}` : t('mode.shared')
+  if (d.single) return d.single.day ? `${t('mode.daily')} · ${shownDate(d.single.day)}` : t('mode.shared')
   const name = d.session === 0 ? t('reviews.current') : t('reviews.session', { n: d.session })
   return d.coached ? `${name} · ${t('mode.coached')}` : name
 }

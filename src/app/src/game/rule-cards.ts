@@ -4,7 +4,9 @@
 // page's state only: the view of seat 0, and the result sheet at the end.
 // The texts are the user's file docs/lessons/028-texts.md.
 import type { TableState } from '../engine/types'
+import { english } from '../i18n'
 import { LESSON_TEXTS } from '../i18n/lesson-texts'
+import { LESSON_TEXTS as LESSON_TEXTS_EN } from '../i18n/lesson-texts-en'
 import { cleanValues, type RuleValues } from '../lib/rules'
 import { isTarok } from './cards'
 
@@ -94,7 +96,7 @@ function holds(key: string, rules: RuleValues): boolean {
 
 /** A card's text under a set of rules. scripts/lesson-texts.mjs checks that exactly one variant holds. */
 export function ruleCard(id: RuleCardId, rules: RuleValues): RuleCardText {
-  const { naslov, ...rest } = LESSON_TEXTS.Kartice[id]
+  const { naslov, ...rest } = (english() ? LESSON_TEXTS_EN : LESSON_TEXTS).Kartice[id]
   const sentences = [1, 2, 3].flatMap((n) => Object.entries(rest).filter(([key]) => key.startsWith(`stavek ${n}`) && holds(key, rules)))
   return { title: naslov, sentences: sentences.map(([, text]) => text).filter((text) => text !== '—') }
 }

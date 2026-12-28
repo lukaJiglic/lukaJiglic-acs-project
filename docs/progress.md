@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — spec 053: the app in English (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The app speaks English beside Slovenian: every text, the rules, the explanations, the lessons and the rule cards. The language is chosen in the settings or with `?jezik=en`. "Slovar" explains 24 terms, which stay Slovenian. The English texts are drafts for the user to correct.
+
+**Measurements:** On the PC, with other work running beside. G13 in both languages: 500 decisions, 10,444 clauses, 0 wrong. Unit tests of the app, the whole suite: 769 passed, 2 skipped, 2 failed on time limits; both passed alone. Browser tests in chromium, all: 82 passed. Precache 9.24 MB.
+
+**Broken:** Nothing known. The review pass found a wrong sentence in the explanations of card play and two in a lesson, among others; all are fixed.
+
+**Next:** The push, CI, and the merge request to the main session.
+
 ## 2026-12-28 — spec 052: the scoring calculator (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** "Računalo": at a real table the players enter how a deal ended and see what each of them writes, with a table of the evening. No card is entered, no model is needed. The user's new way of working is recorded (D379: no batches), and G3 is read on the full-length runs (D400: not met).

@@ -3,7 +3,7 @@
 // from models/<model>/strength.json, which tools/write_strength.py writes
 // from the match files; none is typed here.
 import { DEFAULT_TEMPERATURE } from '../engine/protocol'
-import { t, type Key } from '../i18n'
+import { english, t, type Key } from '../i18n'
 import { SHIPPED_STRENGTH as strength } from '../model/shipped'
 
 export interface Step {
@@ -37,38 +37,43 @@ export function stepOf(hundredths: number, steps: readonly Step[] = STEPS): Step
   )
 }
 
-/** The step's name, in Slovenian. */
+/** The step's name. */
 export function stepName(step: Step): string {
   return t(step.name as Key)
 }
 
+/** The decimal sign: 0,5 and 0.5. */
+const comma = (text: string): string => (english() ? text : text.replace('.', ','))
+
 /**
  * The shown temperature (D222): T divided by the weakest step's T, so the
- * steps read 0, 0,5 and 1. At most two decimals, a decimal comma.
+ * steps read 0, 0,5 and 1. At most two decimals.
  */
 export function shownTemperature(step: Step, steps: readonly Step[] = STEPS): string {
   const weakest = Math.max(...steps.map((s) => s.temperature_hundredths))
   const shown = weakest === 0 ? 0 : Math.round((step.temperature_hundredths / weakest) * 100) / 100
-  return String(shown).replace('.', ',')
+  return comma(String(shown))
 }
 
-/** One decimal with a decimal comma: 3,5; a sign when asked: +3,5, −0,2. */
+/** One decimal: 3,5; a sign when asked: +3,5, −0,2. */
 export function decimal(x: number, sign = false): string {
   const r = Math.round(x * 10) / 10
-  const text = Math.abs(r).toFixed(1).replace('.', ',')
+  const text = comma(Math.abs(r).toFixed(1))
   if (r < 0) return `−${text}`
   return sign && r > 0 ? `+${text}` : text
 }
 
-/** 10000 → "10.000". */
+/** 10000 → "10.000", in English "10,000". */
 export function thousands(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, english() ? ',' : '.')
 }
 
-/** 2026-12-05 → "5. 12. 2026". */
-export function slovenianDate(iso: string): string {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** 2026-12-05 → "5. 12. 2026", in English "5 Dec 2026". */
+export function shownDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
-  return `${d}. ${m}. ${y}`
+  return english() ? `${d} ${MONTHS[m - 1]} ${y}` : `${d}. ${m}. ${y}`
 }
 
 /** "+5,3 točke na igro proti Pravilom (5,0 do 5,6), 10.000 iger · <model>, 5. 12. 2026". */
@@ -80,6 +85,6 @@ export function stepLine(step: Step, s: Strength = STRENGTH): string {
     high: decimal(p.high),
     deals: thousands(step.deals),
     model: s.model,
-    date: slovenianDate(s.date),
+    date: shownDate(s.date),
   })
 }

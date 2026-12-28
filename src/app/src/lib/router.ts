@@ -2,7 +2,7 @@
 // links, and a hash route reloads offline without a 404 trick.
 import { ref } from 'vue'
 
-export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'adviser' | 'settings' | 'rules' | 'sessionRules' | 'lesson' | 'levels' | 'shared' | 'daily' | 'whatIf' | 'puzzles' | 'bidding' | 'progress' | 'calculator'
+export type RouteName = 'home' | 'learn' | 'coached' | 'reviews' | 'play' | 'adviser' | 'settings' | 'rules' | 'sessionRules' | 'lesson' | 'levels' | 'shared' | 'daily' | 'whatIf' | 'puzzles' | 'bidding' | 'progress' | 'calculator' | 'glossary'
 
 // SC-07 (spec 036, criterion 23): the rules for the next session, and the
 // live session's rules, read-only, from the table menu.
@@ -30,6 +30,8 @@ const HASHES: Record<RouteName, string> = {
   progress: '#/napredek',
   // The scoring calculator (spec 052).
   calculator: '#/racunalo',
+  // "Slovar" (spec 053).
+  glossary: '#/slovar',
   // A lesson (spec 028); its name follows the slash.
   lesson: '#/lekcija/',
 }

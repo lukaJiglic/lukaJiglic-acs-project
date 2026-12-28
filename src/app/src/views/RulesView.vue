@@ -8,12 +8,10 @@ import PageBar from '../components/PageBar.vue'
 import RulesCode from '../components/RulesCode.vue'
 import { RULE_CARDS, ruleCard } from '../game/rule-cards'
 import { t } from '../i18n'
+import { greyedText, groupTitle, optionText, presetLabel, rowLine, rowName } from '../i18n/rules'
 import {
   GROUPS,
-  greyedBy,
-  optionLabel,
   playedValue,
-  PRESET_LABELS,
   PRESET_NAMES,
   PRESET_WARNINGS,
   presetOf,
@@ -52,10 +50,10 @@ const hasWarning = computed(
   () => !!warning.value && (warning.value.unknown.length > 0 || warning.value.notInApp.length > 0),
 )
 /** A toggle's name for a warning; S7 is the S6/S7 row. */
-const nameOf = (id: string) => (ROWS[id === 'S7' ? 'S6' : id]?.name ?? id).toLowerCase()
+const nameOf = (id: string) => rowName(ROWS[id === 'S7' ? 'S6' : id]).toLowerCase()
 const names = (ids: string[]) => [...new Set(ids.map(nameOf))].join(', ')
 
-const greyed = (row: ToggleRow) => (row.kind === 't0' ? greyedBy(row.id, values.value) : null)
+const greyed = (row: ToggleRow) => (row.kind === 't0' ? greyedText(row.id, values.value) : null)
 const disabled = (row: ToggleRow) => readOnly.value || row.kind !== 't0' || !!greyed(row)
 const chosen = (row: ToggleRow): string =>
   row.kind === 't0' ? values.value[row.id as keyof RuleValues] : playedValue(row, values.value)
@@ -85,7 +83,7 @@ function pick(row: ToggleRow, letter: string) {
       <section class="head">
         <div class="current">
           <span class="current-label">{{ t('rules.current') }}</span>
-          <span class="current-value" data-test="rules-preset">{{ PRESET_LABELS[preset] }}</span>
+          <span class="current-value" data-test="rules-preset">{{ presetLabel(preset) }}</span>
         </div>
         <div v-if="!readOnly" class="presets" role="group" :aria-label="t('rules.presets')">
           <button
@@ -97,7 +95,7 @@ function pick(row: ToggleRow, letter: string) {
             :aria-pressed="preset === name ? 'true' : 'false'"
             @click="rules.setPreset(name)"
           >
-            {{ PRESET_LABELS[name] }}
+            {{ presetLabel(name) }}
           </button>
         </div>
         <p v-if="!readOnly" class="hint">{{ t('rules.nextSession') }}</p>
@@ -111,17 +109,17 @@ function pick(row: ToggleRow, letter: string) {
       <RulesCode class="group" :values="values" :read-only="readOnly" />
 
       <section v-for="group in GROUPS" :key="group.id" class="group" :data-test="`group-${group.id}`">
-        <h2>{{ group.title }}</h2>
+        <h2>{{ groupTitle(group) }}</h2>
         <div v-for="row in group.rows" :key="row.id" class="row" :class="{ later: row.kind !== 't0' }" :data-test="`row-${row.id}`">
           <div class="row-head">
-            <span class="row-name">{{ row.name }}</span>
+            <span class="row-name">{{ rowName(row) }}</span>
             <span v-if="row.kind === 'later'" class="tag">{{ t('rules.later') }}</span>
           </div>
-          <p class="row-line">{{ row.line }}</p>
+          <p class="row-line">{{ rowLine(row) }}</p>
           <p v-if="row.kind === 'later'" class="plays">
-            {{ t('rules.plays', { value: optionLabel(row.id, chosen(row)) }) }}
+            {{ t('rules.plays', { value: optionText(row.id, chosen(row)) }) }}
           </p>
-          <div v-else class="options" role="group" :aria-label="row.name">
+          <div v-else class="options" role="group" :aria-label="rowName(row)">
             <button
               v-for="opt in row.options"
               :key="opt.letter"
@@ -132,7 +130,7 @@ function pick(row: ToggleRow, letter: string) {
               :disabled="disabled(row)"
               @click="pick(row, opt.letter)"
             >
-              {{ opt.label }}
+              {{ optionText(row.id, opt.letter) }}
             </button>
           </div>
           <p v-if="greyed(row)" class="reason" data-test="greyed">{{ greyed(row) }}</p>

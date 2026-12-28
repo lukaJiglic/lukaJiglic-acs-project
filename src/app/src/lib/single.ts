@@ -96,9 +96,6 @@ export function dayKey(at: Date): string {
 /** The day as the engine's number YYYYMMDD. */
 export const dayNumber = (day: string): number => Number(day.replaceAll('-', ''))
 
-/** "11. 1. 2027". */
-export const dayText = (day: string): string => day.split('-').reverse().map(Number).join('. ')
-
 /** `n` days up to `now`, the latest first. By the calendar, not by 24 hours. */
 export function lastDays(now: Date, n: number): string[] {
   return Array.from({ length: n }, (_, k) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - k)))

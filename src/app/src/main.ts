@@ -1,3 +1,5 @@
+// First: the router reads the address when it is loaded.
+import './lib/language-start'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'

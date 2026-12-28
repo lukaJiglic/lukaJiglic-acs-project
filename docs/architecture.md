@@ -154,6 +154,14 @@ A single deal is played outside a session: `Session::single` in `engine-wasm/src
 
 `engine-wasm/src/calculator.rs` computes what each player writes from what players count at a table: the contract, the points of a side, the bonuses, the kontras. It is apart from the engine's scorer, which needs every trick, and is held to it by 50,000 random deals, 10,000 of each preset and 10,000 under random rules (`tests/calculator.rs`). The worker's request is `calculate`; it needs no model and no session. `src/lib/calculator.ts` holds the form, `src/stores/calculator.ts` the evening (`tarok.calculator` on the device), `views/CalculatorView.vue` the screen (`#/racunalo`).
 
+### Two languages — built (spec 053)
+
+- `src/i18n/sl.ts` is the source of the keys. `en.ts` is typed `Record<keyof typeof sl, string>`, so a missing text does not compile; `tests/unit/english.test.ts` compares the parameters. `t()` and `tn()` read the ref `language`, so every text changes at once. Number forms, decimals, percent and dates follow it too.
+- `src/lib/language.ts` keeps the choice in the settings, takes `?jezik=en` out of the address at the start (`lib/language-start.ts`, the first import of `main.ts`) and sets `<html lang>`.
+- The rules screen has its English in `src/i18n/rules-en.ts`, read through `src/i18n/rules.ts`. The lessons and rule cards are generated from `docs/lessons/028-texts.md` and `docs/lessons/053-texts-en.md` by `scripts/lesson-texts.mjs`.
+- `src/lib/glossary.ts` and `views/GlossaryView.vue` (`#/slovar`) explain the terms, which stay Slovenian in both languages (D40).
+- `tests/e2e/english.spec.ts` walks every screen in English and looks for Slovenian words and cut-off texts. `tests/unit/explain-audit.test.ts` audits the explanations in both languages (G13).
+
 ## Shared formats — built (specs 004, 006, 009)
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).

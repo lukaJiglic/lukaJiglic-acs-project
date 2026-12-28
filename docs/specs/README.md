@@ -78,4 +78,4 @@ Tool and model: ...
 | 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
 | 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
 | 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |
-| 053 | [The app in English](053-english.md) | approved 2026-12-28 (D374) |
+| 053 | [The app in English](053-english.md) | done 2026-12-28; the user corrects the texts |

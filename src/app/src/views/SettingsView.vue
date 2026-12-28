@@ -1,11 +1,11 @@
-<!-- SC-09 Settings (criteria 55, 56). No language row in this slice (D176 G).
+<!-- SC-09 Settings (criteria 55, 56), with the language of spec 053.
      "Izvozi zapise iger": spec 033, criterion 10 (D258). -->
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import StrictnessChoice from '../components/StrictnessChoice.vue'
-import { t, tn, type Key } from '../i18n'
+import { LANGUAGES, t, tn, type Key, type Language } from '../i18n'
 import { eraseAll } from '../lib/erase'
 import { downloadRecords, newSessions, readRecords, recordsFile } from '../lib/records'
 import { useSettings } from '../lib/settings'
@@ -14,9 +14,10 @@ import { keepSessions, keptRecords, useGameStore } from '../stores/game'
 import { useGradesStore } from '../stores/grades'
 import { APP_VERSION, REPO_URL } from '../version'
 
-const { speed, confirmPlay, ruleCards } = useSettings()
+const { speed, confirmPlay, ruleCards, language } = useSettings()
 const game = useGameStore()
 const online = useOnline()
+const languageKey = (l: Language) => `language.${l}` as Key
 const speedKey = (s: string) => `speed.${s}` as Key
 const repoLabel = REPO_URL.replace(/^https:\/\//, '')
 
@@ -74,6 +75,12 @@ async function importRecords(e: Event) {
   }
 }
 
+// What was said is in the old language.
+watch(language, () => {
+  exportStatus.value = ''
+  importStatus.value = ''
+})
+
 /** Spec 050, criterion 16: asked first, then everything goes. */
 const asking = ref(false)
 const eraseFailed = ref(false)
@@ -125,6 +132,23 @@ const moveText = computed(() => {
     <PageBar :title="t('settings.title')" />
     <main class="column page" data-test="page">
       <section class="group" data-test="settings">
+        <h2>{{ t('settings.language') }}</h2>
+        <!-- Each language by its own name, for who cannot read the other. -->
+        <div class="segments two">
+          <button
+            v-for="l in LANGUAGES"
+            :key="l"
+            type="button"
+            class="segment"
+            :lang="l"
+            :data-test="`language-${l}`"
+            :aria-pressed="language === l ? 'true' : 'false'"
+            @click="language = l"
+          >
+            {{ t(languageKey(l)) }}
+          </button>
+        </div>
+
         <h2>{{ t('settings.speed') }}</h2>
         <div class="segments">
           <button

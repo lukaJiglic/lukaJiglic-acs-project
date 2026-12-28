@@ -25,6 +25,7 @@ const entries: { id: string; title: Key; text?: Key; to: RouteName; at?: string 
   { id: 'bidding', title: 'bidding.title', text: 'learn.bidding.text', to: 'bidding' },
   { id: 'progress', title: 'progress.title', text: 'learn.progress.text', to: 'progress' },
   { id: 'rule-cards', title: 'ruleCards.title', text: 'learn.ruleCards.text', to: 'rules', at: 'pravila-na-karticah' },
+  { id: 'terms', title: 'terms.title', text: 'learn.terms.text', to: 'glossary' },
 ]
 const { isDone } = useDoneLessons()
 const lessons = computed(() => LESSONS.map(({ id }) => ({ id, title: lessonText(id, 'naslov'), line: lessonText(id, 'opis'), done: isDone(id) })))

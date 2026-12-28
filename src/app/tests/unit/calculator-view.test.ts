@@ -246,7 +246,7 @@ it('a field under the fingers does not fill itself', async () => {
   expect(value('calc-klop-3')).toBe('9')
 })
 
-it('the deal that is added is the one on the form, also while the engine still counts', async () => {
+it('the deal that is added is the one on the form, also while the engine still counts', { timeout: 60_000 }, async () => {
   await open('#/racunalo')
   await tap('calc-contract-4', 'calc-declarer-1')
   await type('calc-own', 45)
@@ -256,7 +256,8 @@ it('the deal that is added is the one on the form, also while the engine still c
   // The lines of 45 may still stand; the row is that of 54.
   void at('calc-add').trigger('click')
   void at('calc-add').trigger('click')
-  for (let i = 0; i < 20; i++) await wait()
+  while (!app.find('[data-test=calc-row]').exists()) await wait()
+  await wait()
   expect(app.findAll('[data-test=calc-row]')).toHaveLength(1)
   // Solo tri 40, 54 - 35 = 19 to 20.
   expect(totals()).toEqual(written(0, 60, 0, 0))

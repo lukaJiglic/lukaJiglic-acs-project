@@ -2,12 +2,14 @@
 // of the shipped model's own play, its planted faults, and the time of
 // `explain`. The checker below is written apart from src/explain: it reads
 // the raw explain JSON and recomputes every clause, number and key.
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { EngineHost } from '../../src/engine/host'
 import type { RequestBody } from '../../src/engine/protocol'
 import type { DealReview, Explanation, Phase, TableState, Why } from '../../src/engine/types'
 import { explainPanel, whyClauses, type Panel, type WhyPanel } from '../../src/explain/clauses'
 import { slotLabel } from '../../src/game/slots'
+import { language } from '../../src/i18n'
+import { en } from '../../src/i18n/en'
 import { sl } from '../../src/i18n/sl'
 import { SHIPPED_SIGNALS as S } from '../../src/model/shipped'
 import { loadModule, modelFile } from './engine-helper'
@@ -31,25 +33,63 @@ function tock(n: number, forms: [string, string, string, string]): string {
   const m = Math.abs(n) % 100
   return forms[m === 1 ? 0 : m === 2 ? 1 : m === 3 || m === 4 ? 2 : 3]
 }
-const result = (x: number) => `${sign(round(x))} ${tock(round(x), ['točka', 'točki', 'točke', 'točk'])}`
-const by = (x: number) => `${round(x)} ${tock(round(x), ['točko', 'točki', 'točke', 'točk'])}`
-const pct = (x: number) => (x < 1 && x >= 0.995 ? '> 99 %' : x > 0 && x < 0.005 ? '< 1 %' : `${Math.round(100 * x)} %`)
+
+/** The checker's own words, in both languages (spec 053, criterion 6). */
+const WORDS = {
+  sl: {
+    texts: sl as Record<string, string>,
+    result: (n: number) => tock(n, ['točka', 'točki', 'točke', 'točk']),
+    by: (n: number) => tock(n, ['točko', 'točki', 'točke', 'točk']),
+    percent: ' %',
+    thousand: '.',
+    silent: 'brez nove napovedi',
+    pass: 'rekel: naprej',
+    done: 'rekel: brez nove napovedi',
+    barvni: 'zvišal v barvni valat',
+    did: { bid: 'licitiral: ', choose: 'izbral igro: ', king: 'klical: ', packet: 'vzel: ', discard: 'založil: ', announce: 'napovedal: ', kontra: 'rekel: ', play: 'igral: ' },
+    seats: ['ti', 'Levi', 'Zgornji', 'Desni'],
+    at: { own: 'v tvoji roki', hand: 'v roki', played: 'odigran', laidAway: 'založen', talon: 'v talonu', out: 'še zunaj' },
+    parts: ['igra', 'razlika', 'trula', 'kralji', 'kralj ultimo', 'pagat ultimo', 'valat', 'izgubljeni mond', 'klop'],
+  },
+  en: {
+    texts: en as Record<string, string>,
+    result: (n: number) => (n === 1 || n === -1 ? 'point' : 'points'),
+    by: (n: number) => (n === 1 || n === -1 ? 'point' : 'points'),
+    percent: '%',
+    thousand: ',',
+    silent: 'no new announcement',
+    pass: 'pass',
+    done: 'announce nothing more',
+    barvni: 'raise to barvni valat',
+    did: { bid: 'bid ', choose: 'choose ', king: 'call the ', packet: 'take ', discard: 'discard ', announce: 'announce ', kontra: 'say ', play: 'play ' },
+    seats: ['you', 'Left', 'Top', 'Right'],
+    at: { own: 'in your hand', hand: 'in the hand', played: 'played', laidAway: 'discarded', talon: 'in the talon', out: 'still out' },
+    parts: ['game', 'difference', 'trula', 'kralji', 'kralj ultimo', 'pagat ultimo', 'valat', 'lost mond', 'klop'],
+  },
+}
+const W = () => WORDS[language.value]
+afterEach(() => (language.value = 'sl'))
+
+const result = (x: number) => `${sign(round(x))} ${W().result(round(x))}`
+const by = (x: number) => `${round(x)} ${W().by(round(x))}`
+const pct = (x: number) => (x < 1 && x >= 0.995 ? '> 99' : x > 0 && x < 0.005 ? '< 1' : `${Math.round(100 * x)}`) + W().percent
 const small = (s: string) => s[0].toLowerCase() + s.substring(1)
 const name = (e: Explanation, slot: number) =>
-  slot === 88 ? 'brez nove napovedi' : small(slotLabel(slot, slot >= 82 && slot <= 87 ? e.kontra[slot - 82] : 0))
+  slot === 88 ? W().silent : small(slotLabel(slot, slot >= 82 && slot <= 87 ? e.kontra[slot - 82] : 0))
 
 function sentence(e: Explanation): string {
   const x = name(e, e.choice)
-  if (e.choice === 0) return 'rekel: naprej'
-  if (e.choice <= 12) return e.phase === 'bidding' ? `licitiral: ${x}` : `izbral igro: ${x}`
-  if (e.choice <= 16) return `klical: ${x}`
-  if (e.choice <= 22) return `vzel: ${x}`
-  if (e.choice <= 76) return `založil: ${e.discardChain!.map((l) => small(slotLabel(23 + l.card))).join(', ')}`
-  if (e.choice <= 81) return `napovedal: ${x}`
-  if (e.choice <= 87) return `rekel: ${x}`
-  if (e.choice === 88) return 'rekel: brez nove napovedi'
-  if (e.choice === 89) return 'zvišal v barvni valat'
-  return `igral: ${x}`
+  const { pass, done, barvni, did } = W()
+  if (e.choice === 0) return pass
+  if (e.choice <= 12) return e.phase === 'bidding' ? did.bid + x : did.choose + x
+  if (e.choice <= 16) return did.king + x
+  if (e.choice <= 22) return did.packet + x
+  if (e.choice <= 76) return did.discard + e.discardChain!.map((l) => small(slotLabel(23 + l.card))).join(', ')
+  if (e.choice <= 81) return did.announce + x
+  if (e.choice <= 87) return did.kontra + x
+  if (e.choice === 88) return done
+  if (e.choice === 89) return barvni
+  return did.play + x
 }
 
 /** The seats P1 weighs, with their shares. */
@@ -101,9 +141,9 @@ function wanted(e: Explanation): Said[] {
     const top = [...seats].sort((a, b) => b[1] - a[1])[0]
     if (top[1] < 0.5) say('P1', `explain.P1.${role}.unsure`)
     else if (top[0] === 0) say('P1', `explain.P1.${role}.you`)
-    else say('P1', `explain.P1.${role}`, { seat: ['', 'Levi', 'Zgornji', 'Desni'][top[0]] })
+    else say('P1', `explain.P1.${role}`, { seat: W().seats[top[0]] })
   }
-  const who = (s: number) => ['ti', 'Levi', 'Zgornji', 'Desni'][s]
+  const who = (s: number) => W().seats[s]
   if (e.teammate.kind === 'alone') say('F1', 'explain.F1.alone')
   if (e.teammate.kind === 'seat') {
     if (e.role === 'declarer') say('F1', 'explain.F1.partner', { seat: who(e.teammate.seat) })
@@ -112,19 +152,17 @@ function wanted(e: Explanation): Said[] {
   }
   if (e.contract !== null) {
     say('F2', 'explain.F2', { n: e.facts.taroksOut })
-    const at = { hand: e.seat === 0 ? 'v tvoji roki' : 'v roki', played: 'odigran', laidAway: 'založen', talon: 'v talonu', out: 'še zunaj' }
+    const at = { ...W().at, hand: e.seat === 0 ? W().at.own : W().at.hand }
     for (const c of ['pagat', 'mond', 'skis'] as const) say('F3', `explain.F3.${c}`, { place: at[e.facts[c]] })
   }
   const g8 = S.partner[role]
   if (seats.length && g8) {
-    const deals = g8.deals >= 1000 ? `${Math.floor(g8.deals / 1000)}.${String(g8.deals % 1000).padStart(3, '0')}` : String(g8.deals)
+    const deals = g8.deals >= 1000 ? `${Math.floor(g8.deals / 1000)}${W().thousand}${String(g8.deals % 1000).padStart(3, '0')}` : String(g8.deals)
     say('M1', `explain.M1.${role}`, { acc: pct(g8.accuracy), n: deals })
   }
   say('M2', 'explain.M2', { mae: by(S.qError[e.phase]) })
   return out
 }
-
-const PARTS = ['igra', 'razlika', 'trula', 'kralji', 'kralj ultimo', 'pagat ultimo', 'valat', 'izgubljeni mond', 'klop']
 
 /** What is wrong with a panel of `e`; empty when every clause is backed. Also counts the clauses. */
 function audit(e: Explanation, p: Panel): { wrong: string[]; clauses: number } {
@@ -139,8 +177,8 @@ function audit(e: Explanation, p: Panel): { wrong: string[]; clauses: number } {
   for (const [i, c] of said.entries()) {
     if (!want[i]) break
     same(c.id, [c.key, order(c.params)], [want[i].key, order(want[i].params)])
-    if (!(c.key in sl)) wrong.push(`${c.id}: no text ${c.key}`)
-    const holes = [...(sl[c.key] as string).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
+    if (!(c.key in W().texts)) wrong.push(`${c.id}: no text ${c.key}`)
+    const holes = [...W().texts[c.key].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
     same(`${c.id} parameters`, Object.keys(c.params).sort(), holes)
   }
   same('P1 bars', p.partner.map((b) => [b.seat, b.share]), mates(e))
@@ -156,7 +194,7 @@ function audit(e: Explanation, p: Panel): { wrong: string[]; clauses: number } {
     seen.filter((a) => !(a.pi >= 0.01)).map((a) => [a.slot, name(e, a.slot), !a.choosable]),
   )
   const parts = e.value.map((v, i) => [i, v]).filter(([i, v]) => i < 9 && (v >= 1 || v <= -1))
-  same('B3', p.parts.map((r) => [r.part, sl[r.key], r.value]), parts.map(([i, v]) => [i, PARTS[i], sign(round(v))]))
+  same('B3', p.parts.map((r) => [r.part, W().texts[r.key], r.value]), parts.map(([i, v]) => [i, W().parts[i], sign(round(v))]))
   same('B3 sum', p.total, parts.length ? sign(parts.reduce((a, [, v]) => a + round(v), 0)) : null)
   same('marks', p.marks, e.discardChain ? e.discardChain.map((l) => 23 + l.card) : [e.choice])
   return { wrong, clauses: said.length + p.partner.length + p.actions.length + p.rare.length + p.parts.length }
@@ -244,7 +282,8 @@ function pointsRuleCard(): Explanation {
 }
 
 describe('criterion 24: G13, every clause backed by its signal', () => {
-  it('500 decisions, at least 30 of each phase, 100 % of the clauses pass', () => {
+  it.each(['sl', 'en'] as const)('500 decisions, at least 30 of each phase, 100 %% of the clauses pass (%s)', (l) => {
+    language.value = l
     const all = decisions()
     expect(all).toHaveLength(500)
     const count: Record<string, number> = {}
@@ -259,7 +298,7 @@ describe('criterion 24: G13, every clause backed by its signal', () => {
       wrong.push(...r.wrong.map((w) => `${e.phase} ${e.decision}: ${w}`))
       for (const c of [...p.layer1, ...p.notes]) ids[c.id] = (ids[c.id] ?? 0) + 1
     }
-    process.stderr.write(`G13: ${all.length} decisions, ${clauses} clauses, ${wrong.length} wrong; ${JSON.stringify(count)}; ${JSON.stringify(ids)}\n`)
+    process.stderr.write(`G13 (${l}): ${all.length} decisions, ${clauses} clauses, ${wrong.length} wrong; ${JSON.stringify(count)}; ${JSON.stringify(ids)}\n`)
     expect(wrong).toEqual([])
     for (const n of Object.values(QUOTA)) expect(n).toBeGreaterThanOrEqual(30)
     expect(count).toEqual(QUOTA)
@@ -374,7 +413,7 @@ function wantedWhy(e: Explanation, why: Why, own: number | undefined): { weights
   const move = e.actions.find((a) => a.slot === own)!
   const choice = e.actions.find((a) => a.slot === e.choice)!
   const say = (id: string, params: Said['params']) => contrast.push({ id, key: `explain.${id}`, params })
-  say('K1', { move: name(e, own), p: move.pi < 0.01 ? '< 1 %' : pct(move.pi), choice: name(e, e.choice), q: pct(choice.pi) })
+  say('K1', { move: name(e, own), p: move.pi < 0.01 ? `< 1${W().percent}` : pct(move.pi), choice: name(e, e.choice), q: pct(choice.pi) })
   const drawn = e.play?.cards.find((c) => c.slot === own)
   if (e.play && e.play.draws > 0 && drawn) say('K2', { n: e.play.draws, better: drawn.better, worse: drawn.worse })
   const gap = choice.q - move.q
@@ -394,7 +433,7 @@ function auditWhy(e: Explanation, why: Why, own: number | undefined, p: WhyPanel
     if (!same(p[part], want[part])) wrong.push(`${part}: ${JSON.stringify(p[part])} != ${JSON.stringify(want[part])}`)
   // Every sentence exists and takes all its values.
   for (const c of [...p.weights, ...p.contrast]) {
-    const text: string | undefined = (sl as Record<string, string>)[c.key]
+    const text: string | undefined = W().texts[c.key]
     if (text === undefined) wrong.push(`${c.id}: no text`)
     else for (const m of text.matchAll(/\{(\w+)\}/g)) if (!(m[1] in c.params)) wrong.push(`${c.id}: no ${m[1]}`)
     // Criterion 11: no points in card play.
@@ -415,7 +454,8 @@ function computed(): [Explanation, Why, number | undefined][] {
 }
 
 describe('spec 027, criterion 12: G13 for the attribution and the learner’s move', () => {
-  it('500 decisions, 100 % of the clauses pass', () => {
+  it.each(['sl', 'en'] as const)('500 decisions, 100 %% of the clauses pass (%s)', (l) => {
+    language.value = l
     const started = Date.now()
     let clauses = 0
     const ids: Record<string, number> = {}

@@ -13,8 +13,9 @@ for (const [path, svg] of Object.entries(raw)) {
 }
 
 const props = defineProps<{ card: number }>()
-const svg = computed(() => byIndex[props.card] ?? '')
 const label = computed(() => cardLabel(props.card))
+/** The picture's own title is the card's name in the app's language (spec 053). */
+const svg = computed(() => (byIndex[props.card] ?? '').replace(/<title>[^<]*<\/title>/, `<title>${label.value}</title>`))
 </script>
 
 <template>

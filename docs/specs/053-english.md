@@ -1,6 +1,6 @@
 # 053 — The app in English
 
-Status: **approved** (2026-12-28, D374).
+Status: **done** (2026-12-28; approved the same day, D374). The English texts are drafts for the user to correct (reading 3).
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -34,3 +34,23 @@ D40: Slovenian first, English as a translation pass, tarok terms stay Slovenian 
 ## Order
 
 After specs 050 to 052, so their texts are translated once.
+
+## Results (2026-12-28, parallel session, claude-opus-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1, 2 | `src/i18n/en.ts`, typed by the keys of `sl.ts`; `tests/unit/english.test.ts`. |
+| 3 | `src/i18n/rules-en.ts`, `docs/lessons/053-texts-en.md`; `tests/e2e/english.spec.ts` opens every page, plays a whole deal, and goes through a lesson's answer, the bidding practice, the coach's banner, a rule card, the menus, the delete dialog and the start of an evening. Not walked in English: the later steps of an evening at a real table and the end of a lesson; their texts are only in the unit test. |
+| 4 | `src/lib/language.ts`, `views/SettingsView.vue`, `?jezik=en`; the same browser test changes the language in the middle of a deal. |
+| 5 | The same browser test, at 360 x 800. Screenshots in `docs/design/app-053/`. |
+| 6 | `tests/unit/explain-audit.test.ts` runs in both languages; the numbers are in `docs/progress.md`. |
+| 7 | `src/lib/glossary.ts`, `views/GlossaryView.vue` (`#/slovar`), from "Učenje". 24 terms. |
+| 8 | Precache 9.24 MB of 15. |
+| 9 | A separate review pass, its findings fixed. Suites: in `docs/progress.md`. |
+
+As built, where the text left it open:
+
+- The lessons and rule cards are translated now, not after the user's corrections of the Slovenian drafts (reading 4, D401). A correction there has to be made in both files; `scripts/lesson-texts.mjs` refuses a file that lacks a part.
+- The installed app's name and description (the web manifest) and the name of the export file stay Slovenian. They are fixed files or are made once.
+- Overlap is not measured by a test. The tests find cut-off texts, sideways scroll and small controls; the rest was looked at in the screenshots, which are 390 px wide.
+- The letters on the cards (K, D, C, F, Š) stay as they are drawn. A screen reader and the tooltip read the card's name in the chosen language.

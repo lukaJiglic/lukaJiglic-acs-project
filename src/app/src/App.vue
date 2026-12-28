@@ -5,6 +5,7 @@ import AdviserView from './views/AdviserView.vue'
 import BiddingView from './views/BiddingView.vue'
 import CalculatorView from './views/CalculatorView.vue'
 import DailyView from './views/DailyView.vue'
+import GlossaryView from './views/GlossaryView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
 import LessonView from './views/LessonView.vue'
@@ -55,6 +56,7 @@ const sessionNet = computed(() =>
   <AdviserView v-else-if="route === 'adviser'" />
   <!-- Spec 052. -->
   <CalculatorView v-else-if="route === 'calculator'" />
+  <GlossaryView v-else-if="route === 'glossary'" />
   <LevelsView v-else-if="route === 'levels'" />
   <RulesView v-else-if="route === 'rules'" />
   <!-- Without a session (an ended one, a direct link) the screen shows the next session's rules. -->

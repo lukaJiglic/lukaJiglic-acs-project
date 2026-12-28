@@ -1,6 +1,7 @@
 // The code of a rule set (spec 050, criteria 13 and 14; D39, D48): a version,
 // one letter for each toggle in the engine's order, and a check sign.
-import { DEFAULT_RULES, ENGINE_TOGGLES, GROUPS, optionLabel, ROWS, type EngineToggle, type RuleValues } from './rules'
+import { optionText, rowName } from '../i18n/rules'
+import { DEFAULT_RULES, ENGINE_TOGGLES, GROUPS, ROWS, type EngineToggle, type RuleValues } from './rules'
 
 /** A new toggle or another order needs the next digit. */
 export const CODE_VERSION = '1'
@@ -51,6 +52,6 @@ export function ruleChanges(from: RuleValues, to: RuleValues): RuleChange[] {
     .filter((row) => row.kind === 't0' && from[row.id as EngineToggle] !== to[row.id as EngineToggle])
     .map((row) => {
       const id = row.id as EngineToggle
-      return { id, name: row.name, from: optionLabel(id, from[id]), to: optionLabel(id, to[id]) }
+      return { id, name: rowName(row), from: optionText(id, from[id]), to: optionText(id, to[id]) }
     })
 }

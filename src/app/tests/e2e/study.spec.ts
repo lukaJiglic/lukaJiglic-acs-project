@@ -6,11 +6,10 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import { looksRight } from './look'
-import { BASE, play, prepare, press } from './play'
+import { answer, BASE, play, prepare, press, SLOW, until } from './play'
 
 const SHOTS = process.env.SHOTS === '1'
 const SHOT_DIR = new URL('../../../../docs/design/app-051/', import.meta.url)
-const SLOW = { timeout: 300_000 }
 
 async function check(page: Page, name: string): Promise<void> {
   if (SHOTS && test.info().project.name === 'chromium') {
@@ -27,14 +26,6 @@ async function begin(page: Page): Promise<void> {
   await prepare(page, { seed: '35001' })
 }
 
-/** The page's own time goes on while the engine works in real time. */
-async function until(page: Page, selector: string): Promise<void> {
-  await expect(async () => {
-    await page.clock.runFor(700)
-    expect(await page.locator(selector).count()).toBeGreaterThan(0)
-  }).toPass(SLOW)
-}
-
 /** A deal against the bots, played by the helper's fixed rule: it makes mistakes. */
 async function deal(page: Page): Promise<void> {
   await page.goto(BASE + '#/igra')
@@ -42,21 +33,6 @@ async function deal(page: Page): Promise<void> {
   await page.locator('[data-test=start]').click()
   await page.locator('[data-test=hand] [data-card]').first().waitFor()
   await play(page)
-}
-
-/** One answer at the table of a puzzle or a hand: the first legal action, or the cards of a discard. */
-async function answer(page: Page): Promise<void> {
-  for (let i = 0; i < 40; i++) {
-    if (await page.locator('[data-test=lesson-answer]').count()) return
-    await page.evaluate(() => {
-      const confirm = document.querySelector<HTMLButtonElement>('[data-test=discard-confirm]')
-      if (confirm && !confirm.disabled) return confirm.click()
-      const within = confirm ? '[data-test=hand] ' : ''
-      document.querySelector<HTMLButtonElement>(`${within}button[data-slot]:not([disabled])`)?.click()
-    })
-    await page.clock.runFor(700)
-  }
-  await until(page, '[data-test=lesson-answer]')
 }
 
 test('"Uganke" and "Napredek": the mistakes of a deal, asked again', async ({ page }) => {

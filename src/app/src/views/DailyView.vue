@@ -4,9 +4,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import TableView from '../components/table/TableView.vue'
+import { shownDate } from '../game/strength'
 import { signed, t } from '../i18n'
 import { navigate, query } from '../lib/router'
-import { DAYS, dayIn, dayText, lastDays } from '../lib/single'
+import { DAYS, dayIn, lastDays } from '../lib/single'
 import { useToday } from '../lib/today'
 import { useDailyStore, type DayResult } from '../stores/daily'
 import { storedSingles, useGameStore } from '../stores/game'
@@ -69,7 +70,7 @@ watch(
 )
 
 const modelText = computed(() => (game.model.state === 'ready' ? '' : t(game.model.state === 'failed' ? 'model.failed' : 'model.loading')))
-const dayName = (d: string) => (d === days.value[0] ? `${dayText(d)} · ${t('daily.today')}` : dayText(d))
+const dayName = (d: string) => (d === days.value[0] ? `${shownDate(d)} · ${t('daily.today')}` : shownDate(d))
 /** What the big line says while the agent's deal is not there yet. */
 const agentText = (r: DayResult) => {
   if (r.agent !== null) return signed(r.agent)

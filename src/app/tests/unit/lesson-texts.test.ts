@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import * as texts from '../../scripts/lesson-texts.mjs'
 import { RULE_CARDS } from '../../src/game/rule-cards'
 import { LESSON_TEXTS } from '../../src/i18n/lesson-texts'
+import { LESSON_TEXTS as LESSON_TEXTS_EN } from '../../src/i18n/lesson-texts-en'
 
 const source = readFileSync(texts.SOURCE, 'utf8')
 
@@ -14,6 +15,16 @@ describe('criterion 13: one file for the corrections', () => {
   it('the generated file is that of the text file', () => {
     expect(texts.isFresh(source, readFileSync(texts.TARGET, 'utf8')), 'run: node scripts/lesson-texts.mjs').toBe(true)
     expect(texts.readTexts(source)).toEqual(LESSON_TEXTS)
+  })
+
+  it('so is the English one, with the same cards and lessons (spec 053)', () => {
+    const { source, target } = texts.FILES[1]
+    const english = readFileSync(source, 'utf8')
+    expect(texts.isFresh(english, readFileSync(target, 'utf8'), '053-texts-en.md'), 'run: node scripts/lesson-texts.mjs').toBe(true)
+    expect(texts.readTexts(english)).toEqual(LESSON_TEXTS_EN)
+    expect(english.slice(0, english.indexOf('\n## '))).toContain('drafts')
+    const names = (parts: typeof LESSON_TEXTS) => Object.values(parts).map((part) => Object.keys(part))
+    expect(names(LESSON_TEXTS_EN)).toEqual(names(LESSON_TEXTS))
   })
 
   it('a corrected text makes it stale (planted change); line ends do not', () => {

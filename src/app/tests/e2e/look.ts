@@ -11,9 +11,10 @@ export async function controls(page: Page) {
     }
     const all = [...document.querySelectorAll('button, a[href], [role=button], select, input:not([type=hidden])')].filter(visible)
     return {
-      // Cards in the hand are pictures of cards, sized by the table.
+      // Cards in the hand are pictures of cards, sized by the table; the grid of
+      // 54 cards has its own limit, 40 px (spec 029, criterion 8).
       short: all
-        .filter((el) => !el.matches('[data-slot]') && el.getBoundingClientRect().height < 43.5)
+        .filter((el) => !el.matches('[data-slot], [data-test=card-grid] .cell') && el.getBoundingClientRect().height < 43.5)
         .map((el) => `${el.tagName} ${el.getAttribute('data-test') ?? el.className} ${el.getBoundingClientRect().height.toFixed(1)}`),
       lowBtn: all
         .filter((el) => el.matches('.btn') && el.getBoundingClientRect().height < 47.5)

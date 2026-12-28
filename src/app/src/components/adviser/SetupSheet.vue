@@ -151,7 +151,7 @@ h2 {
 
 .radelci li {
   display: grid;
-  grid-template-columns: 1fr var(--target) 32px var(--target);
+  grid-template-columns: 1fr var(--button) 32px var(--button);
   align-items: center;
   gap: 8px;
   padding: 4px 0;
@@ -170,7 +170,6 @@ h2 {
 }
 
 .btn.round {
-  min-height: var(--target);
   padding: 0;
 }
 

@@ -9,7 +9,8 @@ import TableView from '../components/table/TableView.vue'
 import { t } from '../i18n'
 import { useLevelChoice } from '../lib/level-choice'
 import { navigate, query } from '../lib/router'
-import { DEFAULT_RULES, PRESET_LABELS, presetOf } from '../lib/rules'
+import { presetLabel } from '../i18n/rules'
+import { DEFAULT_RULES, presetOf } from '../lib/rules'
 import { dealOf, readShare, shareQuery } from '../lib/single'
 import { useGameStore } from '../stores/game'
 import { useTableStore } from '../stores/table'
@@ -80,7 +81,7 @@ async function home() {
         <p v-if="game.notice" class="notice" data-test="notice">{{ t(game.notice) }}</p>
         <p>{{ t('shared.text') }}</p>
         <section class="rules">
-          <p class="rules-name" data-test="shared-rules">{{ t('shared.rules', { name: PRESET_LABELS[preset] }) }}</p>
+          <p class="rules-name" data-test="shared-rules">{{ t('shared.rules', { name: presetLabel(preset) }) }}</p>
           <template v-if="preset !== 'default'">
             <p class="soft">{{ t('shared.changes') }}</p>
             <RuleChanges :from="DEFAULT_RULES" :to="deal.rules" />

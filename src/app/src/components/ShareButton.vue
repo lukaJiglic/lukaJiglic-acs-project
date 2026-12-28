@@ -2,7 +2,7 @@
      neither shared nor copied, it stands there to be copied by hand. -->
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { t, type Key } from '../i18n'
+import { language, t, type Key } from '../i18n'
 import { shareAddress } from '../lib/share'
 
 const props = defineProps<{ text: Key; subject: Key; url: string; name: string }>()
@@ -23,8 +23,9 @@ async function share() {
   field.value?.select()
 }
 // Another deal or other rules: what was said is about the old address.
+// Another language: it was said in the old one.
 watch(
-  () => props.url,
+  () => [props.url, language.value],
   () => {
     status.value = ''
     byHand.value = false

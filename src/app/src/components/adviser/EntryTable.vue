@@ -507,7 +507,7 @@ function home() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-top: 1px solid var(--line);
   background: var(--ground);
 }
@@ -526,7 +526,6 @@ function home() {
 
 .foot .btn {
   flex: none;
-  min-height: var(--target);
 }
 
 .menu {
