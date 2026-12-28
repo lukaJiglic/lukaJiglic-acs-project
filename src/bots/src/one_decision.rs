@@ -112,8 +112,34 @@ impl OneDecision {
         view: &BotView<'_>,
     ) -> Result<OneDecision, NetError> {
         match reading_order(model, view) {
-            None => OneDecision::king_call(model, seat, view),
+            None => {
+                OneDecision::king_call(view, |order| OneDecision::read(model, seat, view, order))
+            }
             Some(order) => OneDecision::read(model, seat, view, order),
+        }
+    }
+
+    /// As [`OneDecision::cached`], with a seat for every suit order, for many
+    /// views of one decision: a seat that changes the order reads the whole
+    /// public play anew, and the king call changes it for every king.
+    pub(crate) fn cached_by_order(
+        model: &Model,
+        seats: &mut Vec<(SuitOrder, SeatAgent)>,
+        view: &BotView<'_>,
+    ) -> Result<OneDecision, NetError> {
+        let mut read = |order: SuitOrder| {
+            let at = seats
+                .iter()
+                .position(|(o, _)| *o == order)
+                .unwrap_or_else(|| {
+                    seats.push((order, model.new_seat()));
+                    seats.len() - 1
+                });
+            OneDecision::read(model, &mut seats[at].1, view, order)
+        };
+        match reading_order(model, view) {
+            None => OneDecision::king_call(view, read),
+            Some(order) => read(order),
         }
     }
 
@@ -156,11 +182,11 @@ impl OneDecision {
     /// suit in the place of pik and the others by the hand, how likely it
     /// calls it there. These numbers, scaled to a sum of 1, are the policy;
     /// so no suit is preferred for its name. The estimate of each king is the one of its
-    /// own question. The other outputs are those of the chosen king.
+    /// own question. The other outputs are those of the chosen king. `read`
+    /// is the network's answer to `view` in a suit order.
     fn king_call(
-        model: &Model,
-        seat: &mut SeatAgent,
         view: &BotView<'_>,
+        mut read: impl FnMut(SuitOrder) -> Result<OneDecision, NetError>,
     ) -> Result<OneDecision, NetError> {
         // The talon is taken after the call: the hand is the dealt one.
         let dealt = view.own().hand();
@@ -171,7 +197,7 @@ impl OneDecision {
             let Action::CallKing(suit) = action else {
                 unreachable!("only kings are called in the king call");
             };
-            let asked = OneDecision::read(model, seat, view, home_by_hand(suit, dealt))?;
+            let asked = read(home_by_hand(suit, dealt))?;
             let p = asked
                 .probabilities()
                 .into_iter()

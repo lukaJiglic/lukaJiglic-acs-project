@@ -657,13 +657,14 @@ function home() {
   background: var(--navy-up);
 }
 
-/* A long name, as "Solo dve · king of diamonds", takes two lines. */
+/* A long name, as "Solo dve · king of diamonds", takes more lines, within the bar. */
 .chip {
   flex: 1;
   min-width: 0;
   line-height: 1.2;
   font-weight: 700;
 }
+
 
 .badge {
   padding: 2px 8px;
@@ -929,5 +930,17 @@ function home() {
   background: var(--ground);
   color: var(--text);
   box-shadow: var(--shadow-float);
+}
+
+/* The longest title beside a long score still stands in the bar. */
+@media (max-width: 389px) {
+  .chip {
+    font-size: var(--t-s);
+  }
+
+  .badge,
+  .score {
+    padding-inline: 4px;
+  }
 }
 </style>

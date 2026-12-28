@@ -50,6 +50,9 @@ DECISIONS = """# Decision log
 | D2 | 2026-11-09 | Two. | a, b | User (rec) | |
 | D3 | 2026-11-10 | Three. | a, b | User (a). Claude had recommended (b). | |
 | D10 | 2026-11-10 | Ten. | a, b | User (a) | |
+| D11 | 2026-11-11 | Eleven. | a, b | Claude (D366) | |
+| D12 | 2026-11-11 | Twelve. | — | Decided by the agent session, open to correction | Claude's own note |
+| D13 | 2026-11-11 | Thirteen. | a, b | User (a) | Claude wrote it down. |
 
 | ID | Statement | By | Status |
 |----|-----------|----|--------|
@@ -262,7 +265,12 @@ class Counts(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_c8_decisions(self):
-        self.assertEqual(self.counts["Decisions"], 4)
+        self.assertEqual(self.counts["Decisions"], 7)
+
+    def test_c8_decisions_by_who_made_them(self):
+        # Only the column "Decided by" counts: D13 is the user's.
+        self.assertEqual(self.counts["DecisionsByAgent"], 2)
+        self.assertEqual(self.counts["DecisionsByUser"], 5)
 
     def test_c8_decisions_against_recommendation(self):
         self.assertEqual(self.counts["DecisionsAgainstRec"], 2)
@@ -298,7 +306,7 @@ class Counts(unittest.TestCase):
                          c["CommitsWithTrailer"])
 
     def test_c8_macros_rendered(self):
-        self.assertIn(r"\newcommand{\countDecisions}{4}", self.tex)
+        self.assertIn(r"\newcommand{\countDecisions}{7}", self.tex)
         self.assertIn(r"\newcommand{\countDecisionsAgainstRec}{2}", self.tex)
         self.assertIn(r"\newcommand{\countCommits}{8}", self.tex)
         self.assertIn(UNTIL, self.tex)

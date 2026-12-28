@@ -17,7 +17,7 @@ The explanation panel answers two more questions. Which cards of the hand does t
 
 ## What exists (checked in the code, 2026-12-21)
 
-- `OneDecision` (spec 025) gives the network's outputs for one seat's view. With a network of encoding version 1 (`tarok-c5`) a changed hand changes only the state token, so the cached history is reused (inferred from the encoding; to be tested). With version 2, or at the king call of a network with home suits, the order of the suits depends on the hand and more is computed again.
+- `OneDecision` (spec 025) gives the network's outputs for one seat's view. With a network of encoding version 1 (`tarok-c5`) a changed hand changes only the state token, so the cached history is reused (inferred from the encoding; to be tested). With version 2, or at the king call of a network with home suits, the order of the suits depends on the hand and more is computed again. (Since 2026-12-28 the changed hands of a king call share a cache per order; the numbers are the same.)
 - `redraw.rs` draws the hidden cards again from the seat's view and replays the game.
 - `play_choice.rs` (spec 040): in card play a search over 128 draws can overrule the network's card. It keeps the loss and its error per legal card.
 - D318: no points in card play.
@@ -118,3 +118,15 @@ Slovenian texts are drafts for the user to correct (D35).
 **Since D384 (2026-12-23)** the changed hands are judged by the search on likely hands (spec 044). On the 200 decisions of the test of criterion 3 it finds 80 counterfactuals, all confirmed on a new seat. The cards of criteria 5 and 6 are read from the network alone and do not change. The shares of criterion 7 and the block `counterfactual` in `docs/eval/attribution-tarok-c6.json` were counted with the search before D384 and were not counted again.
 
 **After the report (D371):** criterion 9 stays as built. Measure on a quiet PC and the phone, then decide.
+
+**On a quiet PC (2026-12-28, claude-opus-5-6):** `node scripts/time-why.mjs tarok-c6 98 48 3 101 … 110`, 184 decisions of 13 deals, processor load 7 to 9%. The faster forward pass of spec 044 is in it.
+
+| What | Median | p95 | Most | p95 × 4 |
+|---|---|---|---|---|
+| The cards | 44 ms | 79 ms | 1.2 s | 0.3 s |
+| With the counterfactual, the likeliest other move | 83 ms | 736 ms | 1.8 s | 2.9 s |
+| With the counterfactual, the least likely other move | 118 ms | 635 ms | 4.2 s | 2.5 s |
+
+So the criterion is met for the cards and not for the counterfactual. The king call takes longest: median 0.9 s for the cards and 1.1 to 2.0 s with the counterfactual (8 decisions). In card play p95 is 61 ms for the cards and 145 to 236 ms with the counterfactual, well inside the limit. The phone is still open.
+
+**The king call after that (the same evening):** the changed hands now share one cache per suit order, with the same bits (a test in `src/bots/src/attribution.rs`). With other work on the PC, 4 king calls before and after: the cards 1.7 s and 0.4 s (median), with the likeliest other move 2.0 s and 0.4 s, with the least likely 2.5 s and 0.6 s. To be measured again on a quiet PC; the table above is from before.

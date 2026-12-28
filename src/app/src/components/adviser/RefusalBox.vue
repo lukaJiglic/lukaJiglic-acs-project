@@ -145,7 +145,6 @@ li {
 }
 
 .btn {
-  min-height: var(--target);
   padding: 0 12px;
   font-size: var(--t-s);
 }

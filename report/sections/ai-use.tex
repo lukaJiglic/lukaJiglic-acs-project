@@ -2,7 +2,7 @@
 % holds: per model: exact tag, tool version, dates, roles (Table~\ref{tab:models});
 %   what the agents produced (all code, specs, research notes, planning text, the
 %   wireframe scripts) against what the user produced (the brief, every decision,
-%   \countDecisionsAgainstRec{} of \countDecisions{} against Claude's
+%   \countDecisionsAgainstRec{} of \countDecisionsByUser{} against Claude's
 %   recommendation, the corrections in the log, the user-only actions);
 %   subagents whose model was inherited and not confirmed (rows 1a, 2a); what ran
 %   on defaults the user did not set (R17 reading, open point E (a), D175:
@@ -17,7 +17,7 @@ Models, tool versions and dates of use are in Table~\ref{tab:models}; the full r
 
 \paragraph{Produced by agents.} All code and tests, the specs, the research notes, the planning text, the wireframe scripts, the lesson and app texts in draft, and this report in draft. Of \countCommits{} commits, \countCommitsWithTrailer{} name the tool and model, and \countCommitsByUser{} were written by the student alone.
 
-\paragraph{Produced by the student.} The brief, the rules of the table and \countDecisions{} decisions, \countDecisionsAgainstRec{} of them against Claude's recommendation. Corrections of rules and texts found by playing. The checks on the phone, the deals entered at a real table, and the choice of what to train and release.
+\paragraph{Produced by the student.} The brief, the rules of the table and \countDecisionsByUser{} of the \countDecisions{} decisions, \countDecisionsAgainstRec{} of them against Claude's recommendation. The other \countDecisionsByAgent{} were made by an agent within an order of the student and are open to correction. Corrections of rules and texts found by playing. The phone checks of the play screen, the network level and the review; the later ones are open. The choice of what to train and release.
 
 \paragraph{Defaults and what was not confirmed.} Subagents without a named model inherited the parent's; rows 1a and 2a of the log say this was not confirmed one by one. The \texttt{Co-Authored-By} line in commits, lock files and other tool output came from tool defaults. Settings not named here were left at their defaults. No local model was used.
 % TODO (user): check the lists above and the last sentence before submission.
