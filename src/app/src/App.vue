@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { lessonId, route } from './lib/router'
 import AdviserView from './views/AdviserView.vue'
+import DailyView from './views/DailyView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
 import LessonView from './views/LessonView.vue'
@@ -10,6 +11,8 @@ import PlayView from './views/PlayView.vue'
 import ReviewsView from './views/ReviewsView.vue'
 import RulesView from './views/RulesView.vue'
 import SettingsView from './views/SettingsView.vue'
+import SharedView from './views/SharedView.vue'
+import WhatIfView from './views/WhatIfView.vue'
 import { useGameStore } from './stores/game'
 import { cleanValues, valuesOfText } from './lib/rules'
 import { computed } from 'vue'
@@ -37,6 +40,10 @@ const sessionNet = computed(() =>
   <PlayView v-else-if="route === 'coached'" key="coached" coached />
   <ReviewsView v-else-if="route === 'reviews'" />
   <PlayView v-else-if="route === 'play'" key="play" />
+  <!-- Single deals (spec 050). -->
+  <SharedView v-else-if="route === 'shared'" />
+  <DailyView v-else-if="route === 'daily'" />
+  <WhatIfView v-else-if="route === 'whatIf'" />
   <AdviserView v-else-if="route === 'adviser'" />
   <LevelsView v-else-if="route === 'levels'" />
   <RulesView v-else-if="route === 'rules'" />

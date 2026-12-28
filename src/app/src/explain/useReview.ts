@@ -4,6 +4,9 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import type { Explanation } from '../engine/types'
 import { useGameStore } from '../stores/game'
+import { navigate } from '../lib/router'
+import { whatIfDeal } from '../lib/single'
+import type { Level } from '../stores/table'
 import { dealGrades, type DealGrades } from './judge'
 
 /** The grades already computed in this page, by record. */
@@ -45,9 +48,7 @@ export function useGrades(record: Ref<string | null>) {
 
 export function useWhy(grades: () => DealGrades | null) {
   const game = useGameStore()
-  const why = ref<{ decision: number; status: 'loading' | 'ready' | 'failed'; explanation: Explanation | null } | null>(null)
-  /** The record the panel was opened on. */
-  let of = ''
+  const why = ref<{ record: string; decision: number; status: 'loading' | 'ready' | 'failed'; explanation: Explanation | null } | null>(null)
   let from: HTMLElement | null = null
   /** The user's own move there, to mark next to the agent's. */
   const own = computed(() => {
@@ -59,15 +60,14 @@ export function useWhy(grades: () => DealGrades | null) {
   })
   async function ask(record: string, decision: number) {
     from = document.activeElement as HTMLElement | null
-    of = record
-    why.value = { decision, status: 'loading', explanation: null }
+    why.value = { record, decision, status: 'loading', explanation: null }
     const mine = why.value
     let next: typeof why.value
     try {
-      next = { decision, status: 'ready', explanation: await game.explainRecord(record, decision) }
+      next = { record, decision, status: 'ready', explanation: await game.explainRecord(record, decision) }
     } catch (err) {
       console.warn(err)
-      next = { decision, status: 'failed', explanation: null }
+      next = { record, decision, status: 'failed', explanation: null }
     }
     if (why.value === mine) why.value = next
   }
@@ -76,6 +76,43 @@ export function useWhy(grades: () => DealGrades | null) {
     from?.focus()
   }
   /** The numbers of spec 027 for the decision the panel shows. */
-  const numbers = (choice: number, wanted?: number) => game.whyRecord(of, why.value!.decision, choice, wanted)
+  const numbers = (choice: number, wanted?: number) => game.whyRecord(why.value!.record, why.value!.decision, choice, wanted)
   return { why, own, ask, close, numbers }
+}
+
+/** What "Igraj od tu" needs of the deal under review: its bots and the user's entry. */
+export interface PlayedDeal {
+  level: Level
+  temperature: number
+  entry: number
+}
+
+/**
+ * "Igraj od tu" beside "Zakaj?" (spec 050, criteria 10 and 12): there at the
+ * user's own decisions of a dealt game.
+ */
+export function useWhatIf(why: Ref<{ record: string; decision: number } | null>, played: () => PlayedDeal | null) {
+  const game = useGameStore()
+  const deal = computed(() => {
+    const at = why.value
+    const of = played()
+    return at && of ? whatIfDeal(at.record, at.decision, of.level, of.temperature) : null
+  })
+  /** Said when the engine cannot replay the deal up to there. */
+  const refused = ref(false)
+  watch(why, () => (refused.value = false))
+  /** True when the deal lies on the table and its page is open. */
+  async function playFrom(): Promise<boolean> {
+    const again = deal.value
+    if (!again) return false
+    if (await game.openSingle({ kind: 'whatIf', key: 'whatIf', again, before: played()!.entry }, again)) {
+      navigate('whatIf')
+      return true
+    }
+    // Said beside the button, and on no other page.
+    game.notice = null
+    refused.value = true
+    return false
+  }
+  return { playable: computed(() => deal.value !== null), refused, playFrom }
 }

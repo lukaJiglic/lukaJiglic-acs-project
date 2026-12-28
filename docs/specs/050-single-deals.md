@@ -1,6 +1,6 @@
 # 050 — Single deals: share, daily deal, what if, import and delete
 
-Status: **draft** (2026-12-28).
+Status: **done** (2026-12-28; approved the same day, D374).
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -77,3 +77,23 @@ Deals that stand beside the session: one from a link, one per day, and one that 
 ## Order
 
 1 to 3, then 10 to 12, 4 to 6, 7 to 9, 13 and 14, 15 and 16.
+
+## Results (2026-12-28, parallel session, claude-opus-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1 | `Session::single` and its snapshot, `engine-wasm/tests/single.rs` (12 tests). |
+| 2, 3 | `stores/game.ts` keeps single deals under their own keys in IndexedDB; `tests/unit/single-store.test.ts`, `tests/e2e/single.spec.ts`. |
+| 4 to 6 | `lib/single.ts`, `components/ShareButton.vue`, `views/SharedView.vue` (`#/deljena-igra?…`). |
+| 7 to 9 | `daily_deal` in `engine-wasm/src/single.rs`, `stores/daily.ts`, `views/DailyView.vue` (`#/igra-dneva`). |
+| 10 to 12 | `whatIfDeal` in `lib/single.ts`, `views/WhatIfView.vue`, `components/table/SingleEnd.vue`. |
+| 13, 14 | `lib/rules-code.ts`, `components/RulesCode.vue`, on "Pravila igre". |
+| 15, 16 | `lib/records.ts`, `lib/erase.ts`, `views/SettingsView.vue`. |
+| 17 | Two review passes, their findings fixed. Suites: in `docs/progress.md`. |
+
+As built, where the text left it open:
+
+- The daily deal is a function of the date alone. A change of `daily_deal` or of the engine's shuffle would give two versions of the app two deals on one day.
+- The agent plays its copy of the daily deal in the background, one move at a time, once the user has finished. Without the model the row says so.
+- The code of the rules has one letter per toggle in the engine's order. A toggle that is added later raises the version.
+- An imported session keeps its id. One that is already here is not replaced. An unfinished one comes in as closed, so the session under way on this device stays the only one to go on with.

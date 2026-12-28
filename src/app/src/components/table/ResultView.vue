@@ -3,6 +3,7 @@
      engine's review of the deal's record. -->
 <script setup lang="ts">
 import { computed, provide, ref } from 'vue'
+import ShareButton from '../ShareButton.vue'
 import DealReviewSections from './DealReviewSections.vue'
 import GradesHead from './GradesHead.vue'
 import { GRADES_KEY } from '../../explain/grades'
@@ -10,6 +11,8 @@ import type { DealGrades } from '../../explain/judge'
 import { kontraFactor, resultLines } from '../../game/result'
 import { difference, klopRules } from '../../game/review'
 import { signed, t, type Key } from '../../i18n'
+import { addressOf } from '../../lib/router'
+import { sharedOfRecord, shareQuery } from '../../lib/single'
 import type { DealResult, DealReview } from '../../engine/types'
 
 const props = defineProps<{
@@ -43,6 +46,12 @@ async function moment(decision: number) {
   emit('why', decision)
 }
 const coachedText = computed(() => (props.coached ? t('coach.deal', { n: props.coached.stops, m: props.coached.takenBack }) : ''))
+
+/** "Deli igro" (spec 050, criteria 4 and 6); null for a deal entered at a real table. */
+const address = computed(() => {
+  const deal = props.result.record ? sharedOfRecord(props.result.record) : null
+  return deal && addressOf('shared', shareQuery(deal))
+})
 
 const contractName = computed(() => (props.result.contract === null ? '' : t(`contract.${props.result.contract}` as Key)))
 const kontras = computed(() =>
@@ -159,6 +168,8 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
     <ul v-if="kontras.length" class="kontras" data-test="kontras">
       <li v-for="k in kontras" :key="k">{{ k }}</li>
     </ul>
+
+    <ShareButton v-if="address" name="share-deal" text="share.deal" subject="share.dealTitle" :url="address" />
 
     <details open class="score" data-test="sec-score">
       <summary>{{ t('review.score') }}</summary>

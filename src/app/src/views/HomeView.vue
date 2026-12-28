@@ -7,6 +7,8 @@ import { useInstallPrompt } from '../lib/install'
 import { enterStagger } from '../lib/motion'
 import { navigate, type RouteName } from '../lib/router'
 import { useSettings } from '../lib/settings'
+import { dayKey, dayText } from '../lib/single'
+import { useToday } from '../lib/today'
 import { useGameStore } from '../stores/game'
 import { APP_VERSION } from '../version'
 
@@ -31,6 +33,8 @@ const links: { id: string; label: Key; to: RouteName }[] = [
 ]
 
 const game = useGameStore()
+const now = useToday()
+const today = computed(() => dayText(dayKey(now.value)))
 
 // Criterion 21 (spec 022): the footer names the model once it is loaded.
 const modelText = computed(() => {
@@ -99,6 +103,15 @@ onMounted(() => enterStagger(tileEls.value))
           </span>
         </button>
       </nav>
+
+      <!-- Spec 050, criterion 7. -->
+      <button type="button" class="tile daily" data-test="daily" @click="navigate('daily')">
+        <span class="swatch"></span>
+        <span class="tile-text">
+          <span class="tile-title">{{ t('mode.daily') }}</span>
+          <span class="tile-line num">{{ today }}</span>
+        </span>
+      </button>
 
       <nav class="links">
         <button

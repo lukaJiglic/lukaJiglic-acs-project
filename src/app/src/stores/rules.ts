@@ -32,6 +32,11 @@ export const useRulesStore = defineStore('rules', () => {
     stored.value = { ...PRESETS[name] }
   }
 
+  /** The rules of a code (spec 050, criterion 14). */
+  function setValues(next: RuleValues) {
+    stored.value = { ...next }
+  }
+
   /** Why a toggle cannot be changed now, or null. */
   function greyed(id: string): string | null {
     return greyedBy(id, values.value)
@@ -45,5 +50,5 @@ export const useRulesStore = defineStore('rules', () => {
     stored.value = { ...values.value, [id as EngineToggle]: letter }
   }
 
-  return { values, preset, label, text, isDefault, setPreset, greyed, set }
+  return { values, preset, label, text, isDefault, setPreset, setValues, greyed, set }
 })

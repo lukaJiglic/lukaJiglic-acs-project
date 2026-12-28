@@ -2,7 +2,7 @@
 // unfinished session is written after every action; finished and closed
 // sessions are kept. When IndexedDB is not there (a private window, a full
 // quota), every call throws and the app plays without saving.
-import { createStore, del, get, set, update, type UseStore } from 'idb-keyval'
+import { clear, createStore, del, get, set, update, type UseStore } from 'idb-keyval'
 import type { AdviserEntry } from '../engine/types'
 import type { Level } from '../stores/table'
 
@@ -24,6 +24,17 @@ export interface StoredSession {
   /** The user's running total. */
   score: number
   savedAt: number
+  /** A single deal, not a session of deals (spec 050). */
+  single?: StoredSingle
+}
+
+/** Which single deal it is: one from a link, or the one of a day. */
+export interface StoredSingle {
+  kind: 'shared' | 'daily'
+  /** The deal it is: the same link and the same day have the same key. */
+  key: string
+  /** Of "Igra dneva": YYYY-MM-DD. */
+  day?: string
 }
 
 /**
@@ -77,8 +88,20 @@ export interface SessionStore {
   kept(): Promise<StoredSession[]>
 }
 
+/** The single deals under way and the last ones played, by key (spec 050, criterion 3). */
+export interface SingleStore {
+  load(key: string): Promise<StoredSession | undefined>
+  save(s: StoredSession): Promise<void>
+  drop(key: string): Promise<void>
+  all(): Promise<StoredSession[]>
+}
+
 const CURRENT = 'session.current'
 const KEPT = 'sessions.kept'
+
+const SINGLES = 'singles.open'
+/** How many single deals wait to be gone on with; the oldest goes. */
+const MOST_SINGLES = 20
 
 const EVENING = 'evening.current'
 const EVENINGS = 'evenings.kept'
@@ -104,6 +127,23 @@ export function idbEvenings(db = DB): EveningStore {
     },
     kept: async () => (await get<StoredEvening[]>(EVENINGS, kv())) ?? [],
   }
+}
+
+export function idbSingles(db = DB): SingleStore {
+  const kv = keyValues(db)
+  const all = async () => (await get<StoredSession[]>(SINGLES, kv())) ?? []
+  const without = (old: StoredSession[] | undefined, key: string) => (old ?? []).filter((x) => x.single?.key !== key)
+  return {
+    all,
+    load: async (key) => (await all()).find((x) => x.single?.key === key),
+    save: (s) => update<StoredSession[]>(SINGLES, (old) => [...without(old, s.single?.key ?? ''), s].slice(-MOST_SINGLES), kv()),
+    drop: (key) => update<StoredSession[]>(SINGLES, (old) => without(old, key), kv()),
+  }
+}
+
+/** "Izbriši vse podatke" (spec 050, criterion 16): everything this file keeps. */
+export async function eraseStored(db = DB): Promise<void> {
+  await clear(keyValues(db)())
 }
 
 export function idbStore(db = DB): SessionStore {

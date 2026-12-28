@@ -2,14 +2,15 @@
      "Izvozi zapise iger": spec 033, criterion 10 (D258). -->
 <script setup lang="ts">
 import { useOnline } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import StrictnessChoice from '../components/StrictnessChoice.vue'
 import { t, tn, type Key } from '../i18n'
-import { downloadRecords, recordsFile } from '../lib/records'
+import { eraseAll } from '../lib/erase'
+import { downloadRecords, newSessions, readRecords, recordsFile } from '../lib/records'
 import { useSettings } from '../lib/settings'
 import { SPEED_ORDER } from '../lib/speed'
-import { keptRecords, useGameStore } from '../stores/game'
+import { keepSessions, keptRecords, useGameStore } from '../stores/game'
 import { APP_VERSION, REPO_URL } from '../version'
 
 const { speed, confirmPlay, ruleCards } = useSettings()
@@ -41,6 +42,64 @@ async function exportRecords() {
     exportStatus.value = t('settings.exportFailed')
   } finally {
     exporting.value = false
+  }
+}
+
+/** Spec 050, criterion 15: the sessions of such a file that are not here yet. */
+const importStatus = ref('')
+const importing = ref(false)
+async function importRecords(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file || importing.value) return
+  importing.value = true
+  importStatus.value = ''
+  try {
+    const read = readRecords(await file.text())
+    if (!read) {
+      importStatus.value = t('settings.importFailed')
+      return
+    }
+    const { kept, current } = await keptRecords()
+    const fresh = newSessions(read, [...kept, ...(current ? [current] : [])].map((s) => s.id))
+    await keepSessions(fresh)
+    importStatus.value = t('settings.importDone', { n: fresh.length, all: read.length })
+  } catch {
+    importStatus.value = t('settings.importNotKept')
+  } finally {
+    importing.value = false
+    // The same file may be chosen again.
+    input.value = ''
+  }
+}
+
+/** Spec 050, criterion 16: asked first, then everything goes. */
+const asking = ref(false)
+const eraseFailed = ref(false)
+const dialog = ref<HTMLElement | null>(null)
+const eraseButton = ref<HTMLButtonElement | null>(null)
+async function askErase() {
+  asking.value = true
+  await nextTick()
+  dialog.value?.querySelector<HTMLButtonElement>('[data-test=erase-no]')?.focus()
+}
+async function keepAll() {
+  asking.value = false
+  await nextTick()
+  eraseButton.value?.focus()
+}
+async function erase() {
+  eraseFailed.value = false
+  try {
+    await game.forget()
+    await eraseAll(game.storage !== 'off')
+    // The stores of this page still hold the old values: the app starts anew.
+    window.location.reload()
+  } catch (err) {
+    console.error(err)
+    eraseFailed.value = true
+  } finally {
+    asking.value = false
   }
 }
 
@@ -119,6 +178,17 @@ const moveText = computed(() => {
         <small class="hint">{{ t('settings.exportHint') }}</small>
         <!-- Always in the page, so a screen reader announces each new text. -->
         <small class="hint" data-test="export-status" role="status">{{ exportStatus }}</small>
+
+        <label class="btn btn-secondary file" :class="{ off: importing }">
+          {{ t('settings.import') }}
+          <input type="file" accept=".json,application/json" data-test="import-file" :disabled="importing" @change="importRecords" />
+        </label>
+        <small class="hint">{{ t('settings.importHint') }}</small>
+        <small class="hint" data-test="import-status" role="status">{{ importStatus }}</small>
+
+        <button ref="eraseButton" type="button" class="btn btn-secondary" data-test="erase" @click="askErase">{{ t('settings.erase') }}</button>
+        <small class="hint">{{ t('settings.eraseHint') }}</small>
+        <small class="hint" data-test="erase-status" role="status">{{ eraseFailed ? t('settings.eraseFailed') : '' }}</small>
       </section>
 
       <section class="group" data-test="about">
@@ -145,6 +215,14 @@ const moveText = computed(() => {
         </dl>
       </section>
     </main>
+
+    <div v-if="asking" ref="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="erase-text" data-test="erase-confirm" @keydown.esc="keepAll">
+      <p id="erase-text">{{ t('settings.eraseConfirm') }}</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-test="erase-no" @click="keepAll">{{ t('settings.eraseNo') }}</button>
+        <button type="button" class="btn btn-secondary" data-test="erase-yes" @click="erase">{{ t('settings.eraseYes') }}</button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -204,6 +282,58 @@ h2 {
   background: var(--navy);
   color: var(--on-navy);
   font-weight: 700;
+}
+
+/* The file input lies invisible over its button, so the keyboard and a
+   screen reader have the real control. */
+.file {
+  position: relative;
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file:focus-within {
+  outline: 3px solid var(--gold-dark);
+  outline-offset: 2px;
+}
+
+.file.off {
+  color: var(--text-soft);
+}
+
+.dialog {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: 30%;
+  z-index: 40;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-radius: var(--r-m);
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dialog-actions .btn {
+  flex: 1;
 }
 
 /* The export's hint and status, small and soft. */

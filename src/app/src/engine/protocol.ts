@@ -1,6 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
-import type { AdviserEntry } from './types'
+import type { AdviserEntry, SingleDeal } from './types'
 import type { Strictness } from '../explain/judge'
 import type { ModelRules } from '../lib/rules'
 import type { ModelSignals } from '../model/signals'
@@ -96,6 +96,20 @@ export type RequestBody =
   | { kind: 'lessonJudge'; slots: number[] }
   /** Forgets the deal; answers null. */
   | { kind: 'lessonClose' }
+  // Single deals (spec 050). While one is open the requests of the table
+  // (`state`, `apply`, `botStep`, …) mean it; the session waits beside it.
+  /** Opens a single deal: a `TableState`. If it is refused, nothing changes. */
+  | { kind: 'single'; deal: SingleDeal }
+  /** Opens a stored single deal. */
+  | { kind: 'singleRestore'; snapshot: string }
+  /** Leaves the single deal: the `TableState` of the session that waited, or null. */
+  | { kind: 'singleClose' }
+  /** The deal of a date YYYYMMDD: a `DailyDeal`. */
+  | { kind: 'dailyDeal'; date: number }
+  /** The agent in the user's seat of `deal`, before its first move: an `AgentDealState`. */
+  | { kind: 'agentDeal'; deal: SingleDeal }
+  /** One more move of that deal. */
+  | { kind: 'agentDealStep' }
 
 export type Request = RequestBody & { id: number }
 
@@ -104,6 +118,11 @@ export const DEFAULT_TEMPERATURE = 0
 
 /** The largest temperature in hundredths, T = 10, as MAX_TEMPERATURE_HUNDREDTHS in the bots crate. */
 export const MAX_TEMPERATURE = 1000
+
+export interface DailyDeal {
+  cards: string
+  dealer: number
+}
 
 export interface Hello {
   engineVersion: string

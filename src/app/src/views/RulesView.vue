@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import RulesCode from '../components/RulesCode.vue'
 import { RULE_CARDS, ruleCard } from '../game/rule-cards'
 import { t } from '../i18n'
 import {
@@ -105,6 +106,9 @@ function pick(row: ToggleRow, letter: string) {
           <p v-if="warning.notInApp.length">{{ t('rules.warnNotInApp', { names: names(warning.notInApp) }) }}</p>
         </div>
       </section>
+
+      <!-- Spec 050, criteria 13 and 14. -->
+      <RulesCode class="group" :values="values" :read-only="readOnly" />
 
       <section v-for="group in GROUPS" :key="group.id" class="group" :data-test="`group-${group.id}`">
         <h2>{{ group.title }}</h2>

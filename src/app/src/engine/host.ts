@@ -1,8 +1,8 @@
 // The engine side of the protocol, apart from the worker so the tests can
 // run it in Node. It holds the one live session.
-import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
+import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type DailyDeal, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { AdviserAnswer, AdviserRefusal, AdviserState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, TableState, Why } from './types'
+import type { AdviserAnswer, AdviserRefusal, AdviserState, AgentDealState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, SingleDeal, TableState, Why } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -28,7 +28,15 @@ export interface EngineModule {
       rules?: string,
     ): SessionHandle
     restoreWithModel(snapshot: string, model: ModelHandle, name: string, sha256: string): SessionHandle
+    /** A single deal (spec 050), as JSON. */
+    single(deal: string): SessionHandle
+    singleWithModel(deal: string, model: ModelHandle, name: string, sha256: string): SessionHandle
   }
+  AgentDeal: {
+    start(deal: string, model: ModelHandle, name: string, sha256: string): AgentDealHandle
+  }
+  /** The deal of a date YYYYMMDD, as JSON. */
+  dailyDeal(date: number): string
   NetModel: new (bytes: Uint8Array) => ModelHandle
   Adviser: {
     new (dealer: number, radelci: Uint8Array, rules?: string): AdviserHandle
@@ -43,6 +51,14 @@ export interface LessonHandle {
   /** Makes the next stored move. */
   step(): void
   judge(model: ModelHandle, slots: Uint16Array): string
+  free(): void
+}
+
+/** The agent in the user's seat of a single deal (spec 050). */
+export interface AgentDealHandle {
+  /** The next move; true once the deal is over. */
+  step(): boolean
+  entries(): Int32Array | undefined
   free(): void
 }
 
@@ -133,7 +149,11 @@ function codeOf(message: string): ErrorCode {
 }
 
 export class EngineHost {
+  /** The live table: the session, or a single deal over it (spec 050). */
   private session: SessionHandle | null = null
+  /** While a single deal is open: the session that waits, if there is one. */
+  private waiting: { session: SessionHandle | null } | null = null
+  private agentDeal: AgentDealHandle | null = null
   private adviser: AdviserHandle | null = null
   private lesson: LessonHandle | null = null
   private model: { handle: ModelHandle; info: ModelInfo } | null = null
@@ -164,6 +184,10 @@ export class EngineHost {
   dispose(): void {
     this.session?.free()
     this.session = null
+    this.waiting?.session?.free()
+    this.waiting = null
+    this.agentDeal?.free()
+    this.agentDeal = null
     this.adviser?.free()
     this.adviser = null
     this.lesson?.free()
@@ -219,9 +243,38 @@ export class EngineHost {
     }
   }
 
+  /** A new session. It ends a single deal and the session that waits. */
   private replace(s: SessionHandle): void {
     this.session?.free()
+    this.waiting?.session?.free()
+    this.waiting = null
     this.session = s
+  }
+
+  /** A stored table must be of the kind it was asked for as (spec 050). */
+  private kind(s: SessionHandle, single: boolean): SessionHandle {
+    if (!!(JSON.parse(s.info()) as { single?: boolean }).single === single) return s
+    s.free()
+    throw new HostError(single ? 'not a single deal' : 'not a session', 'other')
+  }
+
+  /** Puts a single deal on the table; the session waits beside it. */
+  private lay(s: SessionHandle): TableState {
+    if (this.waiting) this.session?.free()
+    else this.waiting = { session: this.session }
+    this.session = s
+    return this.state(s)
+  }
+
+  private agentState(a: AgentDealHandle): AgentDealState {
+    const entries = a.entries()
+    return { over: !!entries, entries: entries ? (Array.from(entries) as AgentDealState['entries']) : null }
+  }
+
+  private singleJson(deal: SingleDeal): string {
+    const t = deal.temperature ?? DEFAULT_TEMPERATURE
+    if (t > MAX_TEMPERATURE) throw new HostError(`temperature ${t} is above ${MAX_TEMPERATURE}`, 'other')
+    return JSON.stringify(deal)
   }
 
   handle(req: Request): unknown {
@@ -255,11 +308,10 @@ export class EngineHost {
         }
         case 'restore': {
           const m = this.model
-          this.replace(
-            m
-              ? this.mod.Session.restoreWithModel(req.snapshot, m.handle, m.info.name, m.info.sha256)
-              : this.mod.Session.restore(req.snapshot),
-          )
+          const restored = m
+            ? this.mod.Session.restoreWithModel(req.snapshot, m.handle, m.info.name, m.info.sha256)
+            : this.mod.Session.restore(req.snapshot)
+          this.replace(this.kind(restored, false))
           return this.state(this.live())
         }
         case 'loadModel':
@@ -321,6 +373,47 @@ export class EngineHost {
           const s = this.live()
           s.end()
           return this.state(s)
+        }
+        case 'single': {
+          const m = this.model
+          const deal = this.singleJson(req.deal)
+          return this.lay(m ? this.mod.Session.singleWithModel(deal, m.handle, m.info.name, m.info.sha256) : this.mod.Session.single(deal))
+        }
+        case 'singleRestore': {
+          const m = this.model
+          const s = m
+            ? this.mod.Session.restoreWithModel(req.snapshot, m.handle, m.info.name, m.info.sha256)
+            : this.mod.Session.restore(req.snapshot)
+          return this.lay(this.kind(s, true))
+        }
+        case 'singleClose': {
+          if (this.waiting) {
+            this.session?.free()
+            this.session = this.waiting.session
+            this.waiting = null
+          }
+          return this.session ? this.state(this.session) : null
+        }
+        case 'dailyDeal':
+          return JSON.parse(this.mod.dailyDeal(req.date)) as DailyDeal
+        case 'agentDeal': {
+          const net = this.net()
+          const { name, sha256 } = this.model!.info
+          const next = this.mod.AgentDeal.start(this.singleJson(req.deal), net, name, sha256)
+          this.agentDeal?.free()
+          this.agentDeal = next
+          return this.agentState(next)
+        }
+        case 'agentDealStep': {
+          const a = this.agentDeal
+          if (!a) throw new HostError('no deal of the agent', 'noSession')
+          a.step()
+          const st = this.agentState(a)
+          if (st.over) {
+            a.free()
+            this.agentDeal = null
+          }
+          return st
         }
         case 'adviserStart':
           return this.seatUp(new this.mod.Adviser(req.dealer, bytes(req.radelci, 255, 'radelci'), req.rules))

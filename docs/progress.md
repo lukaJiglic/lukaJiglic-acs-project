@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — spec 050: single deals (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** On the user's order the planned app work goes on without a stop (D373); Batch 81 is accepted (D374 to D378). Spec 050 is built: a deal passed on as a link, "Igra dneva" with the agent on the same cards, "Igraj od tu" from the review, the rules as a code, the import of the records and "Izbriši vse podatke". The size and the first load of the published app are measured (spec 030, criterion 7, and G14).
+
+**Measurements:** On the PC with other work running. The engine crate of the app: 112 tests passed, 1 ignored. Unit tests of the app: 703 passed, 2 skipped, 1 failed on its time limit under load (the coach's p95) and passed alone. Browser tests of spec 050 and the look tests, chromium and webkit: 14 passed. The first load and the size are in the results of spec 030.
+
+**Broken:** Nothing known. Two review passes found faults, all fixed before the commit.
+
+**Next:** Specs 051 (puzzles, bidding practice, progress), 052 (the calculator) and 053 (English), then a merge request to the main session.
+
 ## 2026-12-22 — the merge of the app session; its numbers on `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:** The branch `claude/app-rest-3482d4` is merged into `main` (D372). Specs 027 and 030 (criteria 1 to 6) are now on `main`. The tests of the app session that loaded `tarok-c5` load `tarok-c6`. New demo seeds for `tarok-c6`: 92 for play, 18 for coached play (`docs/demo.md`, `src/app/tests/e2e/why.spec.ts`). `docs/goals.md` and the report's results and limitations name `tarok-c6`.

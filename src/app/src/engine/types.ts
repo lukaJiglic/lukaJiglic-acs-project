@@ -373,6 +373,30 @@ export interface SessionInfo {
   temperature?: number | null
   /** The rules of the session (spec 036, criterion 21): the preset's name or "custom", the text form, each toggle's letter. */
   rules?: { preset: string; text: string; values: Record<string, string> }
+  /** A single deal, not a session of deals (spec 050). */
+  single?: boolean
+}
+
+/** What a single deal starts from (spec 050, reading 1). */
+export interface SingleDeal {
+  /** The seed of the cards, a decimal string of 64 bits, as a record names it. */
+  cards: string
+  dealer: number
+  radelci: number[]
+  level: 'random' | 'rules' | 'net'
+  /** The level net's temperature in hundredths; 0 without it. */
+  temperature?: number
+  /** The text form; without it the Default. */
+  rules?: string
+  /** Moves already made, from the first bid on. */
+  moves?: number[]
+}
+
+/** The agent in the user's seat of a single deal (spec 050, criterion 8). */
+export interface AgentDealState {
+  over: boolean
+  /** What each seat writes, once it is over. */
+  entries: Seats<number> | null
 }
 
 // ---- The adviser (spec 029), from engine-wasm/src/adviser.rs. The learner
