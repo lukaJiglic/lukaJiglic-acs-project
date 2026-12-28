@@ -90,11 +90,11 @@ Answered 2026-12-10: C14 (D248: S40's other value, "in any order", selectable wi
 
 Open:
 
-- **C13. The new figure of G3** (D128). Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
+- **C13. The new figure of G3** (D128). *Closed 2026-12-28 with (a), D378.* Measured in spec 008, end to end on this PC with 512 tables and two epochs: transformer 6,506 decisions played per second and 3,194 trained; MLP 34,743 and 17,050. (a) at least 5,000 decisions played per second with the transformer; (b) at least 6,000 played; (c) at least 3,000 trained. Recommended: (a); it is met with a margin of 30%, which flow B's longer sequences will use up in part. Asked 2026-11-12.
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
-## Batch 81 — the planned app features that are not built (asked 2026-12-28)
+## Batch 81 — the planned app features that are not built (asked 2026-12-28, answered the same day: "Accept all (a)"; see D374 to D378)
 
 The user, 2026-12-28 (passed on by the main session): "kar se tice aplikacije, pejsi po vrsti in koncaj vse kar imamo v planu". All of T0 is built except two data actions of SC-09 (import, delete) and the English pass (D40). What is planned next is T1 (D42).
 
@@ -104,7 +104,7 @@ The user, 2026-12-28 (passed on by the main session): "kar se tice aplikacije, p
 | B | The ten T1 rule toggles that are left (S1, S3, S8, S11, S12, S16, S20, S30, S34, S35) | (a) after the course; (b) now | (a) | They change the engine. The training module would have to be rebuilt while the agent session trains, and the agent has not learned these rules. |
 | C | The T2 features (beat the bot, card-counting trainer, spaced repetition, score sheet, rules arbiter, playing styles) | (a) after the course; (b) those that fit before the stop of D | (a) | T2 is a stretch (D42). A small part comes with 050 and 052: the agent's result on the same cards, and a running table. |
 | D | When do new features stop before Demo Day (11 Jan)? | (a) 7 Jan, in the evening: after that only fixes, the final agent and the report; (b) no stop | (a) | The phone checks and the rehearsal need a version that does not move. |
-| E | C13, open since 12 Nov: the new figure of G3 (D128) | (a) at least 5,000 decisions played per second with the transformer; (b) 6,000; (c) 3,000 trained | (a) | 6,506 were measured, so G3 is then met as lowered. The table keeps saying that the first figure, 10,000, was missed. |
+| E | C13, open since 12 Nov: the new figure of G3 (D128) | (a) at least 5,000 decisions played per second with the transformer; (b) 6,000; (c) 3,000 trained | (a) | 6,506 were measured, so G3 is then met as lowered (**corrected after the answer:** the full-length runs reached only 4,798 to 4,972; see D378). The table keeps saying that the first figure, 10,000, was missed. |
 
 ## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, answered 2026-12-22: "Se strinjam z batchem"; see D350, D351)
 

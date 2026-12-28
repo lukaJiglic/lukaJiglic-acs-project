@@ -1,6 +1,6 @@
 # 052 — Scoring calculator
 
-Status: **draft** (2026-12-28).
+Status: **approved** (2026-12-28, D374).
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
