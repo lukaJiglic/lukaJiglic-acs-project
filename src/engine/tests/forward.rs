@@ -297,7 +297,7 @@ fn c06_f16_weights_are_the_f32_of_their_halves() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn c07_the_engine_adds_only_libm_and_nothing_with_threads_or_bindings() {
+fn c07_the_engine_adds_only_two_libraries_and_nothing_with_threads_or_bindings() {
     let manifest =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
     let deps = manifest
@@ -315,10 +315,22 @@ fn c07_the_engine_adds_only_libm_and_nothing_with_threads_or_bindings() {
         .collect();
     assert_eq!(
         names,
-        ["rand_chacha", "serde", "serde_json", "rayon", "libm"],
+        [
+            "rand_chacha",
+            "serde",
+            "serde_json",
+            "rayon",
+            "libm",
+            "wide"
+        ],
         "{names:?}"
     );
     assert!(deps.contains("libm = \"=0.2.16\""), "{deps}");
+    // D386: the second library of the criterion is `wide`.
+    assert!(
+        deps.contains("wide = { version = \"=1.8.0\", default-features = false }"),
+        "{deps}"
+    );
     for forbidden in ["pyo3", "wasm-bindgen", "safetensors", "half"] {
         assert!(!manifest.contains(forbidden), "{forbidden}");
     }

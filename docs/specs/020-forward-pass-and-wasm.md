@@ -101,7 +101,7 @@ G14 allows 15 MB for the app shell and the weights together. The f16 transformer
 
 **The forward pass in Rust**
 
-7. A module `net` in `tarok-engine`. Its sizes come from the engine's encoding constants (288, 5, 13, 5, 128 token fields; 1,382; 160; 128; 10). It adds at most two dependencies, each pinned exactly: a reader for the weight format and the pure-Rust `libm`. It has no `pyo3`, no `wasm-bindgen` and no thread pool, and builds with `--no-default-features`.
+7. A module `net` in `tarok-engine`. Its sizes come from the engine's encoding constants (288, 5, 13, 5, 128 token fields; 1,382; 160; 128; 10). It adds at most two dependencies, each pinned exactly: a reader for the weight format and the pure-Rust `libm`. (D386, 2026-12-28: the reader was written in the project, so the second one is now `wide`, for the matrix product.) It has no `pyo3`, no `wasm-bindgen` and no thread pool, and builds with `--no-default-features`.
 8. MLP: state features through the ReLU layers, then the heads. The same function as `MLPNet.forward`.
 9. Transformer, prefix path: one decision from its tokens, its token count and its state token. The same function as `TransformerNet.forward_prefix`: embeddings summed over the five fields, the state projection plus the state-type vector, pre-norm blocks, GELU in its erf form, LayerNorm epsilon 1e-5, attention scale 1/√64, the final LayerNorm, the heads.
 10. Transformer, cached path: one cache per seat holds the keys and values of the tokens seen so far. A step appends the new tokens, then computes the state token. The state token's keys and values are not kept. `truncate(n)` drops every token after the first n (for review and undo). A step past 128 tokens returns an error, not a panic.
