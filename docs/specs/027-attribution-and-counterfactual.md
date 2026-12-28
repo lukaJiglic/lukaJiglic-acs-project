@@ -17,7 +17,7 @@ The explanation panel answers two more questions. Which cards of the hand does t
 
 ## What exists (checked in the code, 2026-12-21)
 
-- `OneDecision` (spec 025) gives the network's outputs for one seat's view. With a network of encoding version 1 (`tarok-c5`) a changed hand changes only the state token, so the cached history is reused (inferred from the encoding; to be tested). With version 2, or at the king call of a network with home suits, the order of the suits depends on the hand and more is computed again.
+- `OneDecision` (spec 025) gives the network's outputs for one seat's view. With a network of encoding version 1 (`tarok-c5`) a changed hand changes only the state token, so the cached history is reused (inferred from the encoding; to be tested). With version 2, or at the king call of a network with home suits, the order of the suits depends on the hand and more is computed again. (Since 2026-12-28 the changed hands of a king call share a cache per order; the numbers are the same.)
 - `redraw.rs` draws the hidden cards again from the seat's view and replays the game.
 - `play_choice.rs` (spec 040): in card play a search over 128 draws can overrule the network's card. It keeps the loss and its error per legal card.
 - D318: no points in card play.
@@ -128,3 +128,5 @@ Slovenian texts are drafts for the user to correct (D35).
 | With the counterfactual, the least likely other move | 118 ms | 635 ms | 4.2 s | 2.5 s |
 
 So the criterion is met for the cards and not for the counterfactual. The king call takes longest: median 0.9 s for the cards and 1.1 to 2.0 s with the counterfactual (8 decisions). In card play p95 is 61 ms for the cards and 145 to 236 ms with the counterfactual, well inside the limit. The phone is still open.
+
+**The king call after that (the same evening):** the changed hands now share one cache per suit order, with the same bits (a test in `src/bots/src/attribution.rs`). With other work on the PC, 4 king calls before and after: the cards 1.7 s and 0.4 s (median), with the likeliest other move 2.0 s and 0.4 s, with the least likely 2.5 s and 0.6 s. To be measured again on a quiet PC; the table above is from before.
