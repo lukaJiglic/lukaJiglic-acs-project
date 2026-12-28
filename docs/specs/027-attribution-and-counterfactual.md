@@ -41,7 +41,7 @@ The explanation panel answers two more questions. Which cards of the hand does t
 | A1 | layer 2, up to 3 rows | attribution ≥ 5 points of probability | "Brez karte {h} bi mreža to izbrala redkeje: {p} % namesto {q} %." |
 | A2 | layer 2, up to 3 rows | attribution ≤ −5 | "Brez karte {h} bi mreža to izbrala pogosteje: {p} % namesto {q} %." |
 | K1 | layer 3 | m ≠ agent's choice | "Tvoja poteza: {m}, mreža ji da {p} %. Agentova: {c}, {q} %." |
-| K2 | layer 3, card play | the search ran | "Na {n} razdelitvah skritih kart je bila tvoja karta boljša {b}-krat, agentova {w}-krat." |
+| K2 | layer 3, card play | the search ran | "Na {n} razdelitvah skritih kart je bila tvoja karta boljša {b}-krat, agentova {w}-krat." Since spec 044, outside klop and berač: "Na {n} verjetnejših razdelitvah skritih kart, izbranih med {pool}, je bila tvoja karta boljša {b}-krat, agentova {w}-krat." |
 | K3 | layer 3, before the first card | — | "Po oceni je agentova poteza boljša za {točke}." The count takes the Slovenian form (1 točko, 2 točki, 3 točke, 5 točk), as `explain.points.acc` does. Only if it is above 0; D318 keeps points before the first card |
 | C1 | layer 3 | a counterfactual was found | "Če bi namesto karte {h} imel {u}, bi tudi agent izbral tvojo potezo." |
 
@@ -114,5 +114,7 @@ Slovenian texts are drafts for the user to correct (D35).
 **Readings used:** the rows are the three largest changes from 5 points on; none where one action is legal or where the search changed the card; a discard of more than one card gets no comparison; the panel sends the agent's choice it already has (D368).
 
 **Known limit.** The numbers are computed in the one engine worker. A move tapped while they run waits for them. The table then says "računam".
+
+**Since D384 (2026-12-23)** the changed hands are judged by the search on likely hands (spec 044). On the 200 decisions of the test of criterion 3 it finds 80 counterfactuals, all confirmed on a new seat. The cards of criteria 5 and 6 are read from the network alone and do not change. The shares of criterion 7 and the block `counterfactual` in `docs/eval/attribution-tarok-c6.json` were counted with the search before D384 and were not counted again.
 
 **After the report (D371):** criterion 9 stays as built. Measure on a quiet PC and the phone, then decide.

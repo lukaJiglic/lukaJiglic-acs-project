@@ -1,0 +1,200 @@
+{
+  "deals": 2000,
+  "groups": [
+    {
+      "cards": 1403094.0,
+      "group": "all",
+      "hidden_kings": 12786.0,
+      "kinds": [
+        {
+          "bits_saved": {
+            "high": 0.0,
+            "low": 0.0,
+            "mean": 0.0
+          },
+          "brier_gain": 0.03562866192824676,
+          "called_king_right": 0.4664476771468794,
+          "draws": "a = 0",
+          "worth_draws": 512.0
+        },
+        {
+          "bits_saved": {
+            "high": 0.04350417931492694,
+            "low": 0.041803282080872146,
+            "mean": 0.042653730697899545
+          },
+          "brier_gain": 0.061836240556911504,
+          "called_king_right": 0.8467073361489129,
+          "draws": "a = 0.25",
+          "worth_draws": 413.29974228717424
+        },
+        {
+          "bits_saved": {
+            "high": 0.06707560229992347,
+            "low": 0.06409227209151035,
+            "mean": 0.06558393719571691
+          },
+          "brier_gain": 0.0752870485809729,
+          "called_king_right": 0.8516346003441264,
+          "draws": "a = 0.5",
+          "worth_draws": 273.2533547801108
+        },
+        {
+          "bits_saved": {
+            "high": 0.04636635402612386,
+            "low": 0.041100233141701435,
+            "mean": 0.04373329358391265
+          },
+          "brier_gain": 0.06140840527622604,
+          "called_king_right": 0.850070389488503,
+          "draws": "a = 1",
+          "worth_draws": 125.25747819950021
+        },
+        {
+          "bits_saved": {
+            "high": 0.0795678043127264,
+            "low": 0.07428255616608535,
+            "mean": 0.07692518023940588
+          },
+          "brier_gain": 0.08112504601316728,
+          "called_king_right": 0.8482715470045362,
+          "draws": "the network's shares",
+          "worth_draws": null
+        }
+      ],
+      "positions": 68730.0
+    },
+    {
+      "cards": 600424.0,
+      "group": "declarer's side",
+      "hidden_kings": 4726.0,
+      "kinds": [
+        {
+          "bits_saved": {
+            "high": 0.0,
+            "low": 0.0,
+            "mean": 0.0
+          },
+          "brier_gain": 0.024658210661683944,
+          "called_king_right": 0.4259415996614473,
+          "draws": "a = 0",
+          "worth_draws": 512.0
+        },
+        {
+          "bits_saved": {
+            "high": 0.028200599164613795,
+            "low": 0.026662951406540625,
+            "mean": 0.02743177528557721
+          },
+          "brier_gain": 0.04290792952186551,
+          "called_king_right": 0.7881929750317394,
+          "draws": "a = 0.25",
+          "worth_draws": 445.56661526647184
+        },
+        {
+          "bits_saved": {
+            "high": 0.04465655459815202,
+            "low": 0.04188954885883139,
+            "mean": 0.043273051728491704
+          },
+          "brier_gain": 0.05313628728312336,
+          "called_king_right": 0.7886161658908167,
+          "draws": "a = 0.5",
+          "worth_draws": 330.98108063093724
+        },
+        {
+          "bits_saved": {
+            "high": 0.04284517862835006,
+            "low": 0.03805453768202934,
+            "mean": 0.0404498581551897
+          },
+          "brier_gain": 0.05097474387717893,
+          "called_king_right": 0.7877697841726619,
+          "draws": "a = 1",
+          "worth_draws": 171.39456517696578
+        },
+        {
+          "bits_saved": {
+            "high": 0.05022577111438936,
+            "low": 0.045386736103833494,
+            "mean": 0.04780625360911143
+          },
+          "brier_gain": 0.05590375368571887,
+          "called_king_right": 0.781633516716039,
+          "draws": "the network's shares",
+          "worth_draws": null
+        }
+      ],
+      "positions": 29687.0
+    },
+    {
+      "cards": 802670.0,
+      "group": "defence",
+      "hidden_kings": 8060.0,
+      "kinds": [
+        {
+          "bits_saved": {
+            "high": 0.0,
+            "low": 0.0,
+            "mean": 0.0
+          },
+          "brier_gain": 0.04349109819482666,
+          "called_king_right": 0.4901985111662531,
+          "draws": "a = 0",
+          "worth_draws": 512.0
+        },
+        {
+          "bits_saved": {
+            "high": 0.05520245278651296,
+            "low": 0.05287807190176825,
+            "mean": 0.054040262344140604
+          },
+          "brier_gain": 0.07540201242270661,
+          "called_king_right": 0.8810173697270471,
+          "draws": "a = 0.25",
+          "worth_draws": 388.76508413753373
+        },
+        {
+          "bits_saved": {
+            "high": 0.08428631493391701,
+            "low": 0.08026013619708079,
+            "mean": 0.0822732255654989
+          },
+          "brier_gain": 0.09116232524269074,
+          "called_king_right": 0.8885856079404466,
+          "draws": "a = 0.5",
+          "worth_draws": 229.3591100414003
+        },
+        {
+          "bits_saved": {
+            "high": 0.049777825922492,
+            "low": 0.04260100023235326,
+            "mean": 0.04618941307742263
+          },
+          "brier_gain": 0.06888612846042408,
+          "called_king_right": 0.8866004962779156,
+          "draws": "a = 1",
+          "worth_draws": 90.1763701622076
+        },
+        {
+          "bits_saved": {
+            "high": 0.10226300117564704,
+            "low": 0.09515122092267941,
+            "mean": 0.09870711104916323
+          },
+          "brier_gain": 0.0992009481494559,
+          "called_king_right": 0.8873449131513648,
+          "draws": "the network's shares",
+          "worth_draws": null
+        }
+      ],
+      "positions": 39043.0
+    }
+  ],
+  "model": "../../models/tarok-c5/model.safetensors",
+  "note": "bits saved per unseen card against the even draws of the same pool; intervals by deal",
+  "pool": 512,
+  "seconds": 336.6220299,
+  "seed": 4410001,
+  "table": "agents"
+}

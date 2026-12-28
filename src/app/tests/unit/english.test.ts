@@ -56,8 +56,8 @@ describe('the English texts (criterion 1)', () => {
 
   it('the clauses of the search and of the points rule are sentences', () => {
     language.value = 'en'
-    for (const k of ['explain.T10', 'explain.T11.mate', 'explain.T11.opponent'] as const) {
-      expect(t(k, { action: cardLabel(29), n: 100, better: 60, worse: 20 })).toMatch(/^The network alone would play king of hearts\. /)
+    for (const k of ['explain.T10', 'explain.T10.likely', 'explain.T11.mate', 'explain.T11.opponent'] as const) {
+      expect(t(k, { action: cardLabel(29), n: 100, pool: 400, better: 60, worse: 20 })).toMatch(/^The network alone would play king of hearts\. /)
     }
   })
 

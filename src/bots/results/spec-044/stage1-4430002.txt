@@ -1,0 +1,465 @@
+all: 10000 deals, 5261242 unseen cards
+  released   shares    +0.0751 (+0.0738 to +0.0764), Brier against an even guess +7.8%
+  released   a = 0.5   +0.0581 (+0.0574 to +0.0589), Brier against an even guess +6.9%
+  flat       shares    +0.1115 (+0.1100 to +0.1129), Brier against an even guess +9.9%
+  flat       a = 0.5   +0.0796 (+0.0788 to +0.0804), Brier against an even guess +8.2%
+  flat-small shares    +0.1153 (+0.1138 to +0.1168), Brier against an even guess +10.2%
+  flat-small a = 0.5   +0.0820 (+0.0811 to +0.0828), Brier against an even guess +8.4%
+  rows       shares    +0.0842 (+0.0829 to +0.0855), Brier against an even guess +8.3%
+  rows       a = 0.5   +0.0618 (+0.0611 to +0.0625), Brier against an even guess +7.1%
+  cards      shares    +0.1404 (+0.1389 to +0.1420), Brier against an even guess +11.7%
+  cards      a = 0.5   +0.0922 (+0.0913 to +0.0931), Brier against an even guess +9.0%
+  released minus flat, shares: -0.0364 (-0.0374 to -0.0353)
+  released minus flat-small, shares: -0.0403 (-0.0413 to -0.0392)
+  released minus rows, shares: -0.0091 (-0.0095 to -0.0087)
+  released minus cards, shares: -0.0653 (-0.0665 to -0.0642)
+  released minus flat, a = 0.5: -0.0215 (-0.0220 to -0.0209)
+  released minus flat-small, a = 0.5: -0.0238 (-0.0244 to -0.0232)
+  released minus rows, a = 0.5: -0.0037 (-0.0039 to -0.0034)
+  released minus cards, a = 0.5: -0.0340 (-0.0347 to -0.0334)
+  flat minus flat-small, shares: -0.0039 (-0.0044 to -0.0034)
+  flat minus rows, shares: +0.0273 (+0.0264 to +0.0281)
+  flat minus cards, shares: -0.0290 (-0.0298 to -0.0281)
+  flat minus flat-small, a = 0.5: -0.0023 (-0.0026 to -0.0021)
+  flat minus rows, a = 0.5: +0.0178 (+0.0173 to +0.0183)
+  flat minus cards, a = 0.5: -0.0126 (-0.0131 to -0.0121)
+  flat-small minus rows, shares: +0.0311 (+0.0302 to +0.0321)
+  flat-small minus cards, shares: -0.0251 (-0.0259 to -0.0243)
+  flat-small minus rows, a = 0.5: +0.0201 (+0.0196 to +0.0206)
+  flat-small minus cards, a = 0.5: -0.0102 (-0.0107 to -0.0098)
+  rows minus cards, shares: -0.0562 (-0.0573 to -0.0552)
+  rows minus cards, a = 0.5: -0.0304 (-0.0310 to -0.0298)
+four agents: 5000 deals, 3512731 unseen cards
+  released   shares    +0.0782 (+0.0766 to +0.0799), Brier against an even guess +8.0%
+  released   a = 0.5   +0.0595 (+0.0586 to +0.0604), Brier against an even guess +7.0%
+  flat       shares    +0.1183 (+0.1165 to +0.1202), Brier against an even guess +10.3%
+  flat       a = 0.5   +0.0828 (+0.0818 to +0.0838), Brier against an even guess +8.4%
+  flat-small shares    +0.1226 (+0.1207 to +0.1245), Brier against an even guess +10.6%
+  flat-small a = 0.5   +0.0854 (+0.0844 to +0.0864), Brier against an even guess +8.6%
+  rows       shares    +0.0880 (+0.0863 to +0.0896), Brier against an even guess +8.6%
+  rows       a = 0.5   +0.0635 (+0.0626 to +0.0644), Brier against an even guess +7.2%
+  cards      shares    +0.1479 (+0.1460 to +0.1499), Brier against an even guess +12.1%
+  cards      a = 0.5   +0.0958 (+0.0947 to +0.0969), Brier against an even guess +9.3%
+  released minus flat, shares: -0.0401 (-0.0414 to -0.0388)
+  released minus flat-small, shares: -0.0443 (-0.0456 to -0.0430)
+  released minus rows, shares: -0.0097 (-0.0103 to -0.0091)
+  released minus cards, shares: -0.0697 (-0.0711 to -0.0683)
+  released minus flat, a = 0.5: -0.0233 (-0.0240 to -0.0226)
+  released minus flat-small, a = 0.5: -0.0259 (-0.0266 to -0.0252)
+  released minus rows, a = 0.5: -0.0040 (-0.0043 to -0.0037)
+  released minus cards, a = 0.5: -0.0363 (-0.0371 to -0.0355)
+  flat minus flat-small, shares: -0.0042 (-0.0048 to -0.0037)
+  flat minus rows, shares: +0.0304 (+0.0293 to +0.0315)
+  flat minus cards, shares: -0.0296 (-0.0307 to -0.0285)
+  flat minus flat-small, a = 0.5: -0.0026 (-0.0029 to -0.0023)
+  flat minus rows, a = 0.5: +0.0193 (+0.0187 to +0.0199)
+  flat minus cards, a = 0.5: -0.0130 (-0.0136 to -0.0124)
+  flat-small minus rows, shares: +0.0346 (+0.0335 to +0.0357)
+  flat-small minus cards, shares: -0.0254 (-0.0264 to -0.0243)
+  flat-small minus rows, a = 0.5: +0.0219 (+0.0213 to +0.0226)
+  flat-small minus cards, a = 0.5: -0.0104 (-0.0110 to -0.0098)
+  rows minus cards, shares: -0.0600 (-0.0612 to -0.0587)
+  rows minus cards, a = 0.5: -0.0323 (-0.0331 to -0.0316)
+with other players: 5000 deals, 1748511 unseen cards
+  released   shares    +0.0688 (+0.0667 to +0.0709), Brier against an even guess +7.3%
+  released   a = 0.5   +0.0555 (+0.0543 to +0.0566), Brier against an even guess +6.6%
+  flat       shares    +0.0976 (+0.0953 to +0.1000), Brier against an even guess +9.0%
+  flat       a = 0.5   +0.0732 (+0.0719 to +0.0745), Brier against an even guess +7.7%
+  flat-small shares    +0.1008 (+0.0984 to +0.1032), Brier against an even guess +9.2%
+  flat-small a = 0.5   +0.0750 (+0.0737 to +0.0763), Brier against an even guess +7.9%
+  rows       shares    +0.0767 (+0.0746 to +0.0787), Brier against an even guess +7.8%
+  rows       a = 0.5   +0.0585 (+0.0574 to +0.0596), Brier against an even guess +6.8%
+  cards      shares    +0.1254 (+0.1228 to +0.1280), Brier against an even guess +10.8%
+  cards      a = 0.5   +0.0849 (+0.0835 to +0.0864), Brier against an even guess +8.5%
+  released minus flat, shares: -0.0289 (-0.0305 to -0.0272)
+  released minus flat-small, shares: -0.0321 (-0.0338 to -0.0303)
+  released minus rows, shares: -0.0079 (-0.0086 to -0.0072)
+  released minus cards, shares: -0.0566 (-0.0585 to -0.0548)
+  released minus flat, a = 0.5: -0.0177 (-0.0187 to -0.0168)
+  released minus flat-small, a = 0.5: -0.0195 (-0.0205 to -0.0186)
+  released minus rows, a = 0.5: -0.0031 (-0.0034 to -0.0027)
+  released minus cards, a = 0.5: -0.0295 (-0.0305 to -0.0284)
+  flat minus flat-small, shares: -0.0032 (-0.0040 to -0.0024)
+  flat minus rows, shares: +0.0210 (+0.0195 to +0.0225)
+  flat minus cards, shares: -0.0278 (-0.0292 to -0.0263)
+  flat minus flat-small, a = 0.5: -0.0018 (-0.0023 to -0.0013)
+  flat minus rows, a = 0.5: +0.0147 (+0.0138 to +0.0155)
+  flat minus cards, a = 0.5: -0.0117 (-0.0126 to -0.0109)
+  flat-small minus rows, shares: +0.0242 (+0.0226 to +0.0257)
+  flat-small minus cards, shares: -0.0246 (-0.0260 to -0.0232)
+  flat-small minus rows, a = 0.5: +0.0165 (+0.0156 to +0.0173)
+  flat-small minus cards, a = 0.5: -0.0099 (-0.0107 to -0.0091)
+  rows minus cards, shares: -0.0487 (-0.0505 to -0.0470)
+  rows minus cards, a = 0.5: -0.0264 (-0.0274 to -0.0254)
+declarer's side: 8450 deals, 2258980 unseen cards
+  released   shares    +0.0457 (+0.0444 to +0.0469), Brier against an even guess +5.2%
+  released   a = 0.5   +0.0384 (+0.0377 to +0.0391), Brier against an even guess +4.8%
+  flat       shares    +0.0790 (+0.0775 to +0.0806), Brier against an even guess +7.3%
+  flat       a = 0.5   +0.0608 (+0.0599 to +0.0616), Brier against an even guess +6.3%
+  flat-small shares    +0.0837 (+0.0821 to +0.0853), Brier against an even guess +7.7%
+  flat-small a = 0.5   +0.0638 (+0.0629 to +0.0647), Brier against an even guess +6.5%
+  rows       shares    +0.0525 (+0.0513 to +0.0537), Brier against an even guess +5.6%
+  rows       a = 0.5   +0.0408 (+0.0401 to +0.0415), Brier against an even guess +4.9%
+  cards      shares    +0.1064 (+0.1047 to +0.1080), Brier against an even guess +9.1%
+  cards      a = 0.5   +0.0743 (+0.0734 to +0.0753), Brier against an even guess +7.2%
+  released minus flat, shares: -0.0334 (-0.0346 to -0.0321)
+  released minus flat-small, shares: -0.0380 (-0.0393 to -0.0367)
+  released minus rows, shares: -0.0069 (-0.0073 to -0.0064)
+  released minus cards, shares: -0.0607 (-0.0620 to -0.0594)
+  released minus flat, a = 0.5: -0.0224 (-0.0230 to -0.0217)
+  released minus flat-small, a = 0.5: -0.0254 (-0.0261 to -0.0247)
+  released minus rows, a = 0.5: -0.0024 (-0.0027 to -0.0022)
+  released minus cards, a = 0.5: -0.0359 (-0.0367 to -0.0352)
+  flat minus flat-small, shares: -0.0046 (-0.0053 to -0.0040)
+  flat minus rows, shares: +0.0265 (+0.0254 to +0.0277)
+  flat minus cards, shares: -0.0273 (-0.0283 to -0.0263)
+  flat minus flat-small, a = 0.5: -0.0030 (-0.0034 to -0.0026)
+  flat minus rows, a = 0.5: +0.0199 (+0.0193 to +0.0206)
+  flat minus cards, a = 0.5: -0.0136 (-0.0141 to -0.0130)
+  flat-small minus rows, shares: +0.0312 (+0.0300 to +0.0323)
+  flat-small minus cards, shares: -0.0227 (-0.0237 to -0.0217)
+  flat-small minus rows, a = 0.5: +0.0229 (+0.0223 to +0.0236)
+  flat-small minus cards, a = 0.5: -0.0106 (-0.0111 to -0.0100)
+  rows minus cards, shares: -0.0539 (-0.0551 to -0.0526)
+  rows minus cards, a = 0.5: -0.0335 (-0.0342 to -0.0328)
+defence: 9082 deals, 3002262 unseen cards
+  released   shares    +0.0972 (+0.0955 to +0.0990), Brier against an even guess +9.6%
+  released   a = 0.5   +0.0730 (+0.0721 to +0.0740), Brier against an even guess +8.4%
+  flat       shares    +0.1358 (+0.1339 to +0.1377), Brier against an even guess +11.7%
+  flat       a = 0.5   +0.0938 (+0.0928 to +0.0948), Brier against an even guess +9.6%
+  flat-small shares    +0.1392 (+0.1372 to +0.1411), Brier against an even guess +11.9%
+  flat-small a = 0.5   +0.0956 (+0.0946 to +0.0967), Brier against an even guess +9.7%
+  rows       shares    +0.1080 (+0.1063 to +0.1097), Brier against an even guess +10.2%
+  rows       a = 0.5   +0.0776 (+0.0767 to +0.0786), Brier against an even guess +8.6%
+  cards      shares    +0.1661 (+0.1641 to +0.1681), Brier against an even guess +13.5%
+  cards      a = 0.5   +0.1056 (+0.1045 to +0.1067), Brier against an even guess +10.3%
+  released minus flat, shares: -0.0386 (-0.0399 to -0.0373)
+  released minus flat-small, shares: -0.0419 (-0.0432 to -0.0406)
+  released minus rows, shares: -0.0108 (-0.0114 to -0.0102)
+  released minus cards, shares: -0.0688 (-0.0702 to -0.0674)
+  released minus flat, a = 0.5: -0.0208 (-0.0215 to -0.0201)
+  released minus flat-small, a = 0.5: -0.0226 (-0.0234 to -0.0219)
+  released minus rows, a = 0.5: -0.0046 (-0.0049 to -0.0043)
+  released minus cards, a = 0.5: -0.0326 (-0.0335 to -0.0318)
+  flat minus flat-small, shares: -0.0033 (-0.0040 to -0.0027)
+  flat minus rows, shares: +0.0278 (+0.0267 to +0.0289)
+  flat minus cards, shares: -0.0302 (-0.0313 to -0.0291)
+  flat minus flat-small, a = 0.5: -0.0018 (-0.0022 to -0.0015)
+  flat minus rows, a = 0.5: +0.0162 (+0.0155 to +0.0168)
+  flat minus cards, a = 0.5: -0.0118 (-0.0125 to -0.0112)
+  flat-small minus rows, shares: +0.0311 (+0.0300 to +0.0323)
+  flat-small minus cards, shares: -0.0269 (-0.0280 to -0.0258)
+  flat-small minus rows, a = 0.5: +0.0180 (+0.0174 to +0.0186)
+  flat-small minus cards, a = 0.5: -0.0100 (-0.0106 to -0.0093)
+  rows minus cards, shares: -0.0580 (-0.0593 to -0.0568)
+  rows minus cards, a = 0.5: -0.0280 (-0.0288 to -0.0272)
+a suit another seat led: 9994 deals, 972134 unseen cards
+  released   shares    +0.0813 (+0.0785 to +0.0842), Brier against an even guess +13.4%
+  released   a = 0.5   +0.0757 (+0.0741 to +0.0774), Brier against an even guess +13.0%
+  flat       shares    +0.1565 (+0.1531 to +0.1600), Brier against an even guess +18.3%
+  flat       a = 0.5   +0.1240 (+0.1220 to +0.1261), Brier against an even guess +16.3%
+  flat-small shares    +0.1636 (+0.1601 to +0.1671), Brier against an even guess +18.8%
+  flat-small a = 0.5   +0.1293 (+0.1272 to +0.1313), Brier against an even guess +16.7%
+  rows       shares    +0.0916 (+0.0889 to +0.0944), Brier against an even guess +14.0%
+  rows       a = 0.5   +0.0794 (+0.0778 to +0.0810), Brier against an even guess +13.2%
+  cards      shares    +0.2133 (+0.2094 to +0.2173), Brier against an even guess +22.0%
+  cards      a = 0.5   +0.1623 (+0.1598 to +0.1648), Brier against an even guess +18.9%
+  released minus flat, shares: -0.0752 (-0.0777 to -0.0727)
+  released minus flat-small, shares: -0.0823 (-0.0848 to -0.0797)
+  released minus rows, shares: -0.0103 (-0.0113 to -0.0093)
+  released minus cards, shares: -0.1320 (-0.1352 to -0.1288)
+  released minus flat, a = 0.5: -0.0483 (-0.0497 to -0.0469)
+  released minus flat-small, a = 0.5: -0.0535 (-0.0550 to -0.0521)
+  released minus rows, a = 0.5: -0.0037 (-0.0042 to -0.0031)
+  released minus cards, a = 0.5: -0.0865 (-0.0884 to -0.0847)
+  flat minus flat-small, shares: -0.0070 (-0.0082 to -0.0059)
+  flat minus rows, shares: +0.0649 (+0.0627 to +0.0672)
+  flat minus cards, shares: -0.0568 (-0.0591 to -0.0545)
+  flat minus flat-small, a = 0.5: -0.0053 (-0.0059 to -0.0046)
+  flat minus rows, a = 0.5: +0.0446 (+0.0433 to +0.0458)
+  flat minus cards, a = 0.5: -0.0383 (-0.0396 to -0.0369)
+  flat-small minus rows, shares: +0.0720 (+0.0696 to +0.0743)
+  flat-small minus cards, shares: -0.0498 (-0.0519 to -0.0476)
+  flat-small minus rows, a = 0.5: +0.0499 (+0.0486 to +0.0512)
+  flat-small minus cards, a = 0.5: -0.0330 (-0.0343 to -0.0317)
+  rows minus cards, shares: -0.1217 (-0.1247 to -0.1187)
+  rows minus cards, a = 0.5: -0.0829 (-0.0846 to -0.0811)
+a suit another seat led, at 500: 489 deals, 2224 unseen cards
+  released   shares    +0.0701 (+0.0444 to +0.0958), Brier against an even guess +13.2%
+  released   a = 0.5   +0.0839 (+0.0687 to +0.0990), Brier against an even guess +13.7%
+  flat       shares    +0.1622 (+0.1339 to +0.1906), Brier against an even guess +19.1%
+  flat       a = 0.5   +0.1383 (+0.1192 to +0.1573), Brier against an even guess +17.7%
+  flat-small shares    +0.1674 (+0.1383 to +0.1966), Brier against an even guess +19.4%
+  flat-small a = 0.5   +0.1413 (+0.1216 to +0.1610), Brier against an even guess +17.8%
+  rows       shares    +0.0786 (+0.0544 to +0.1028), Brier against an even guess +14.0%
+  rows       a = 0.5   +0.0858 (+0.0712 to +0.1004), Brier against an even guess +14.0%
+  cards      shares    +0.2056 (+0.1725 to +0.2387), Brier against an even guess +22.0%
+  cards      a = 0.5   +0.1638 (+0.1399 to +0.1877), Brier against an even guess +19.2%
+  released minus flat, shares: -0.0921 (-0.1160 to -0.0682)
+  released minus flat-small, shares: -0.0973 (-0.1218 to -0.0728)
+  released minus rows, shares: -0.0085 (-0.0168 to -0.0003)
+  released minus cards, shares: -0.1355 (-0.1655 to -0.1055)
+  released minus flat, a = 0.5: -0.0544 (-0.0685 to -0.0402)
+  released minus flat-small, a = 0.5: -0.0574 (-0.0713 to -0.0435)
+  released minus rows, a = 0.5: -0.0019 (-0.0066 to +0.0028)
+  released minus cards, a = 0.5: -0.0799 (-0.0986 to -0.0612)
+  flat minus flat-small, shares: -0.0052 (-0.0173 to +0.0069)
+  flat minus rows, shares: +0.0836 (+0.0622 to +0.1050)
+  flat minus cards, shares: -0.0434 (-0.0657 to -0.0211)
+  flat minus flat-small, a = 0.5: -0.0030 (-0.0110 to +0.0049)
+  flat minus rows, a = 0.5: +0.0525 (+0.0396 to +0.0653)
+  flat minus cards, a = 0.5: -0.0255 (-0.0402 to -0.0109)
+  flat-small minus rows, shares: +0.0888 (+0.0665 to +0.1111)
+  flat-small minus cards, shares: -0.0382 (-0.0598 to -0.0166)
+  flat-small minus rows, a = 0.5: +0.0555 (+0.0424 to +0.0686)
+  flat-small minus cards, a = 0.5: -0.0225 (-0.0370 to -0.0080)
+  rows minus cards, shares: -0.1270 (-0.1546 to -0.0994)
+  rows minus cards, a = 0.5: -0.0780 (-0.0958 to -0.0602)
+a king that stayed out: 4530 deals, 48533 unseen cards
+  released   shares    +0.1778 (+0.1637 to +0.1919), Brier against an even guess +23.7%
+  released   a = 0.5   +0.1548 (+0.1456 to +0.1640), Brier against an even guess +22.1%
+  flat       shares    +0.2096 (+0.1930 to +0.2262), Brier against an even guess +26.6%
+  flat       a = 0.5   +0.1896 (+0.1790 to +0.2002), Brier against an even guess +25.4%
+  flat-small shares    +0.2200 (+0.2033 to +0.2367), Brier against an even guess +27.8%
+  flat-small a = 0.5   +0.1963 (+0.1854 to +0.2072), Brier against an even guess +26.2%
+  rows       shares    +0.1874 (+0.1731 to +0.2017), Brier against an even guess +24.5%
+  rows       a = 0.5   +0.1606 (+0.1512 to +0.1699), Brier against an even guess +22.6%
+  cards      shares    +0.2599 (+0.2424 to +0.2775), Brier against an even guess +31.9%
+  cards      a = 0.5   +0.2271 (+0.2152 to +0.2389), Brier against an even guess +29.4%
+  released minus flat, shares: -0.0318 (-0.0432 to -0.0204)
+  released minus flat-small, shares: -0.0421 (-0.0535 to -0.0308)
+  released minus rows, shares: -0.0096 (-0.0131 to -0.0060)
+  released minus cards, shares: -0.0821 (-0.0945 to -0.0697)
+  released minus flat, a = 0.5: -0.0348 (-0.0407 to -0.0290)
+  released minus flat-small, a = 0.5: -0.0414 (-0.0473 to -0.0356)
+  released minus rows, a = 0.5: -0.0058 (-0.0076 to -0.0040)
+  released minus cards, a = 0.5: -0.0723 (-0.0790 to -0.0655)
+  flat minus flat-small, shares: -0.0104 (-0.0172 to -0.0035)
+  flat minus rows, shares: +0.0222 (+0.0116 to +0.0328)
+  flat minus cards, shares: -0.0503 (-0.0605 to -0.0401)
+  flat minus flat-small, a = 0.5: -0.0066 (-0.0101 to -0.0031)
+  flat minus rows, a = 0.5: +0.0291 (+0.0237 to +0.0345)
+  flat minus cards, a = 0.5: -0.0374 (-0.0430 to -0.0318)
+  flat-small minus rows, shares: +0.0326 (+0.0221 to +0.0431)
+  flat-small minus cards, shares: -0.0400 (-0.0499 to -0.0301)
+  flat-small minus rows, a = 0.5: +0.0357 (+0.0304 to +0.0410)
+  flat-small minus cards, a = 0.5: -0.0308 (-0.0362 to -0.0254)
+  rows minus cards, shares: -0.0725 (-0.0841 to -0.0609)
+  rows minus cards, a = 0.5: -0.0665 (-0.0728 to -0.0602)
+a king that stayed out, at 500: 464 deals, 552 unseen cards
+  released   shares    +0.1813 (+0.1261 to +0.2365), Brier against an even guess +22.0%
+  released   a = 0.5   +0.1498 (+0.1129 to +0.1867), Brier against an even guess +19.6%
+  flat       shares    +0.2308 (+0.1680 to +0.2935), Brier against an even guess +27.4%
+  flat       a = 0.5   +0.1967 (+0.1571 to +0.2363), Brier against an even guess +24.4%
+  flat-small shares    +0.2415 (+0.1796 to +0.3034), Brier against an even guess +28.2%
+  flat-small a = 0.5   +0.1996 (+0.1591 to +0.2401), Brier against an even guess +24.6%
+  rows       shares    +0.1991 (+0.1456 to +0.2526), Brier against an even guess +23.6%
+  rows       a = 0.5   +0.1609 (+0.1244 to +0.1974), Brier against an even guess +20.7%
+  cards      shares    +0.2601 (+0.1962 to +0.3240), Brier against an even guess +31.2%
+  cards      a = 0.5   +0.2195 (+0.1764 to +0.2626), Brier against an even guess +26.8%
+  released minus flat, shares: -0.0495 (-0.0975 to -0.0015)
+  released minus flat-small, shares: -0.0602 (-0.1022 to -0.0182)
+  released minus rows, shares: -0.0178 (-0.0334 to -0.0022)
+  released minus cards, shares: -0.0788 (-0.1300 to -0.0276)
+  released minus flat, a = 0.5: -0.0469 (-0.0722 to -0.0216)
+  released minus flat-small, a = 0.5: -0.0498 (-0.0728 to -0.0268)
+  released minus rows, a = 0.5: -0.0111 (-0.0194 to -0.0028)
+  released minus cards, a = 0.5: -0.0697 (-0.0967 to -0.0427)
+  flat minus flat-small, shares: -0.0107 (-0.0440 to +0.0226)
+  flat minus rows, shares: +0.0317 (-0.0142 to +0.0775)
+  flat minus cards, shares: -0.0293 (-0.0782 to +0.0196)
+  flat minus flat-small, a = 0.5: -0.0029 (-0.0198 to +0.0140)
+  flat minus rows, a = 0.5: +0.0358 (+0.0118 to +0.0598)
+  flat minus cards, a = 0.5: -0.0228 (-0.0493 to +0.0037)
+  flat-small minus rows, shares: +0.0424 (+0.0021 to +0.0827)
+  flat-small minus cards, shares: -0.0186 (-0.0617 to +0.0245)
+  flat-small minus rows, a = 0.5: +0.0387 (+0.0169 to +0.0605)
+  flat-small minus cards, a = 0.5: -0.0199 (-0.0440 to +0.0042)
+  rows minus cards, shares: -0.0610 (-0.1109 to -0.0111)
+  rows minus cards, a = 0.5: -0.0586 (-0.0849 to -0.0322)
+the XX, the mond and the škis: 9912 deals, 289586 unseen cards
+  released   shares    +0.2278 (+0.2191 to +0.2365), Brier against an even guess +14.6%
+  released   a = 0.5   +0.1746 (+0.1695 to +0.1796), Brier against an even guess +11.1%
+  flat       shares    +0.2703 (+0.2610 to +0.2797), Brier against an even guess +17.3%
+  flat       a = 0.5   +0.2106 (+0.2050 to +0.2161), Brier against an even guess +13.6%
+  flat-small shares    +0.2791 (+0.2697 to +0.2885), Brier against an even guess +17.9%
+  flat-small a = 0.5   +0.2162 (+0.2105 to +0.2218), Brier against an even guess +14.0%
+  rows       shares    +0.2384 (+0.2299 to +0.2468), Brier against an even guess +15.3%
+  rows       a = 0.5   +0.1773 (+0.1723 to +0.1822), Brier against an even guess +11.4%
+  cards      shares    +0.3083 (+0.2988 to +0.3178), Brier against an even guess +19.6%
+  cards      a = 0.5   +0.2394 (+0.2334 to +0.2455), Brier against an even guess +15.4%
+  released minus flat, shares: -0.0425 (-0.0469 to -0.0381)
+  released minus flat-small, shares: -0.0513 (-0.0557 to -0.0468)
+  released minus rows, shares: -0.0106 (-0.0121 to -0.0091)
+  released minus cards, shares: -0.0805 (-0.0854 to -0.0756)
+  released minus flat, a = 0.5: -0.0360 (-0.0383 to -0.0337)
+  released minus flat-small, a = 0.5: -0.0416 (-0.0440 to -0.0392)
+  released minus rows, a = 0.5: -0.0027 (-0.0035 to -0.0019)
+  released minus cards, a = 0.5: -0.0649 (-0.0677 to -0.0620)
+  flat minus flat-small, shares: -0.0088 (-0.0111 to -0.0065)
+  flat minus rows, shares: +0.0319 (+0.0280 to +0.0359)
+  flat minus cards, shares: -0.0380 (-0.0421 to -0.0339)
+  flat minus flat-small, a = 0.5: -0.0056 (-0.0068 to -0.0044)
+  flat minus rows, a = 0.5: +0.0333 (+0.0312 to +0.0354)
+  flat minus cards, a = 0.5: -0.0289 (-0.0313 to -0.0264)
+  flat-small minus rows, shares: +0.0407 (+0.0367 to +0.0448)
+  flat-small minus cards, shares: -0.0292 (-0.0332 to -0.0253)
+  flat-small minus rows, a = 0.5: +0.0389 (+0.0367 to +0.0411)
+  flat-small minus cards, a = 0.5: -0.0233 (-0.0255 to -0.0210)
+  rows minus cards, shares: -0.0699 (-0.0744 to -0.0654)
+  rows minus cards, a = 0.5: -0.0622 (-0.0648 to -0.0595)
+the XX, the mond and the škis, at 500: 480 deals, 830 unseen cards
+  released   shares    +0.2084 (+0.1585 to +0.2584), Brier against an even guess +14.6%
+  released   a = 0.5   +0.1625 (+0.1329 to +0.1921), Brier against an even guess +11.3%
+  flat       shares    +0.2381 (+0.1841 to +0.2921), Brier against an even guess +15.9%
+  flat       a = 0.5   +0.1912 (+0.1566 to +0.2258), Brier against an even guess +13.2%
+  flat-small shares    +0.2623 (+0.2091 to +0.3155), Brier against an even guess +17.4%
+  flat-small a = 0.5   +0.2005 (+0.1656 to +0.2355), Brier against an even guess +13.8%
+  rows       shares    +0.2262 (+0.1790 to +0.2733), Brier against an even guess +15.7%
+  rows       a = 0.5   +0.1681 (+0.1392 to +0.1970), Brier against an even guess +11.8%
+  cards      shares    +0.2698 (+0.2152 to +0.3245), Brier against an even guess +17.4%
+  cards      a = 0.5   +0.2134 (+0.1747 to +0.2520), Brier against an even guess +14.5%
+  released minus flat, shares: -0.0296 (-0.0639 to +0.0046)
+  released minus flat-small, shares: -0.0539 (-0.0883 to -0.0194)
+  released minus rows, shares: -0.0177 (-0.0305 to -0.0050)
+  released minus cards, shares: -0.0614 (-0.0984 to -0.0244)
+  released minus flat, a = 0.5: -0.0287 (-0.0493 to -0.0082)
+  released minus flat-small, a = 0.5: -0.0380 (-0.0593 to -0.0167)
+  released minus rows, a = 0.5: -0.0056 (-0.0125 to +0.0013)
+  released minus cards, a = 0.5: -0.0509 (-0.0744 to -0.0274)
+  flat minus flat-small, shares: -0.0242 (-0.0445 to -0.0039)
+  flat minus rows, shares: +0.0119 (-0.0184 to +0.0422)
+  flat minus cards, shares: -0.0318 (-0.0632 to -0.0003)
+  flat minus flat-small, a = 0.5: -0.0093 (-0.0214 to +0.0027)
+  flat minus rows, a = 0.5: +0.0231 (+0.0042 to +0.0419)
+  flat minus cards, a = 0.5: -0.0222 (-0.0420 to -0.0024)
+  flat-small minus rows, shares: +0.0361 (+0.0056 to +0.0666)
+  flat-small minus cards, shares: -0.0075 (-0.0390 to +0.0239)
+  flat-small minus rows, a = 0.5: +0.0324 (+0.0128 to +0.0520)
+  flat-small minus cards, a = 0.5: -0.0129 (-0.0319 to +0.0062)
+  rows minus cards, shares: -0.0437 (-0.0772 to -0.0102)
+  rows minus cards, a = 0.5: -0.0452 (-0.0673 to -0.0231)
+taroks, seen by the defence: 9082 deals, 1151907 unseen cards
+  released   shares    +0.1084 (+0.1058 to +0.1111), Brier against an even guess +7.4%
+  released   a = 0.5   +0.0770 (+0.0755 to +0.0786), Brier against an even guess +5.2%
+  flat       shares    +0.1359 (+0.1329 to +0.1390), Brier against an even guess +9.1%
+  flat       a = 0.5   +0.0945 (+0.0927 to +0.0963), Brier against an even guess +6.4%
+  flat-small shares    +0.1409 (+0.1377 to +0.1440), Brier against an even guess +9.5%
+  flat-small a = 0.5   +0.0979 (+0.0961 to +0.0997), Brier against an even guess +6.7%
+  rows       shares    +0.1158 (+0.1131 to +0.1184), Brier against an even guess +7.9%
+  rows       a = 0.5   +0.0800 (+0.0785 to +0.0816), Brier against an even guess +5.4%
+  cards      shares    +0.1613 (+0.1582 to +0.1645), Brier against an even guess +10.8%
+  cards      a = 0.5   +0.1062 (+0.1042 to +0.1081), Brier against an even guess +7.1%
+  released minus flat, shares: -0.0275 (-0.0292 to -0.0258)
+  released minus flat-small, shares: -0.0324 (-0.0342 to -0.0307)
+  released minus rows, shares: -0.0074 (-0.0080 to -0.0067)
+  released minus cards, shares: -0.0529 (-0.0547 to -0.0511)
+  released minus flat, a = 0.5: -0.0175 (-0.0184 to -0.0166)
+  released minus flat-small, a = 0.5: -0.0209 (-0.0219 to -0.0199)
+  released minus rows, a = 0.5: -0.0030 (-0.0034 to -0.0027)
+  released minus cards, a = 0.5: -0.0292 (-0.0302 to -0.0281)
+  flat minus flat-small, shares: -0.0049 (-0.0058 to -0.0040)
+  flat minus rows, shares: +0.0202 (+0.0187 to +0.0216)
+  flat minus cards, shares: -0.0254 (-0.0268 to -0.0239)
+  flat minus flat-small, a = 0.5: -0.0034 (-0.0039 to -0.0029)
+  flat minus rows, a = 0.5: +0.0145 (+0.0136 to +0.0153)
+  flat minus cards, a = 0.5: -0.0117 (-0.0125 to -0.0108)
+  flat-small minus rows, shares: +0.0251 (+0.0235 to +0.0266)
+  flat-small minus cards, shares: -0.0205 (-0.0219 to -0.0191)
+  flat-small minus rows, a = 0.5: +0.0179 (+0.0170 to +0.0187)
+  flat-small minus cards, a = 0.5: -0.0083 (-0.0091 to -0.0075)
+  rows minus cards, shares: -0.0455 (-0.0472 to -0.0439)
+  rows minus cards, a = 0.5: -0.0261 (-0.0271 to -0.0252)
+taroks, seen by the defence, at 500: 485 deals, 3935 unseen cards
+  released   shares    +0.1027 (+0.0857 to +0.1197), Brier against an even guess +7.2%
+  released   a = 0.5   +0.0734 (+0.0619 to +0.0850), Brier against an even guess +5.3%
+  flat       shares    +0.1389 (+0.1183 to +0.1595), Brier against an even guess +9.7%
+  flat       a = 0.5   +0.0961 (+0.0821 to +0.1100), Brier against an even guess +6.9%
+  flat-small shares    +0.1410 (+0.1208 to +0.1612), Brier against an even guess +9.7%
+  flat-small a = 0.5   +0.1000 (+0.0856 to +0.1143), Brier against an even guess +7.2%
+  rows       shares    +0.1119 (+0.0949 to +0.1289), Brier against an even guess +7.9%
+  rows       a = 0.5   +0.0775 (+0.0660 to +0.0889), Brier against an even guess +5.6%
+  cards      shares    +0.1600 (+0.1390 to +0.1810), Brier against an even guess +10.8%
+  cards      a = 0.5   +0.1019 (+0.0860 to +0.1177), Brier against an even guess +7.2%
+  released minus flat, shares: -0.0362 (-0.0498 to -0.0226)
+  released minus flat-small, shares: -0.0383 (-0.0516 to -0.0249)
+  released minus rows, shares: -0.0092 (-0.0136 to -0.0048)
+  released minus cards, shares: -0.0573 (-0.0721 to -0.0425)
+  released minus flat, a = 0.5: -0.0226 (-0.0312 to -0.0141)
+  released minus flat-small, a = 0.5: -0.0265 (-0.0352 to -0.0178)
+  released minus rows, a = 0.5: -0.0040 (-0.0069 to -0.0012)
+  released minus cards, a = 0.5: -0.0284 (-0.0389 to -0.0180)
+  flat minus flat-small, shares: -0.0021 (-0.0095 to +0.0054)
+  flat minus rows, shares: +0.0270 (+0.0152 to +0.0388)
+  flat minus cards, shares: -0.0211 (-0.0338 to -0.0084)
+  flat minus flat-small, a = 0.5: -0.0039 (-0.0092 to +0.0014)
+  flat minus rows, a = 0.5: +0.0186 (+0.0108 to +0.0264)
+  flat minus cards, a = 0.5: -0.0058 (-0.0148 to +0.0032)
+  flat-small minus rows, shares: +0.0291 (+0.0172 to +0.0410)
+  flat-small minus cards, shares: -0.0190 (-0.0311 to -0.0069)
+  flat-small minus rows, a = 0.5: +0.0225 (+0.0146 to +0.0304)
+  flat-small minus cards, a = 0.5: -0.0019 (-0.0101 to +0.0063)
+  rows minus cards, shares: -0.0481 (-0.0616 to -0.0346)
+  rows minus cards, a = 0.5: -0.0244 (-0.0342 to -0.0146)
+the called king: 5726 deals, 49209 unseen cards
+  released   shares    +0.8441 (+0.8238 to +0.8644), Brier against an even guess +65.4%
+  released   a = 0.5   +0.7012 (+0.6878 to +0.7147), Brier against an even guess +59.3%
+  flat       shares    +0.8838 (+0.8619 to +0.9057), Brier against an even guess +66.8%
+  flat       a = 0.5   +0.7860 (+0.7720 to +0.8001), Brier against an even guess +63.7%
+  flat-small shares    +0.9199 (+0.8986 to +0.9412), Brier against an even guess +69.2%
+  flat-small a = 0.5   +0.8195 (+0.8053 to +0.8337), Brier against an even guess +66.2%
+  rows       shares    +0.8752 (+0.8555 to +0.8950), Brier against an even guess +67.2%
+  rows       a = 0.5   +0.7297 (+0.7166 to +0.7428), Brier against an even guess +61.2%
+  cards      shares    +0.9567 (+0.9359 to +0.9775), Brier against an even guess +71.6%
+  cards      a = 0.5   +0.8523 (+0.8384 to +0.8662), Brier against an even guess +68.4%
+  released minus flat, shares: -0.0397 (-0.0542 to -0.0251)
+  released minus flat-small, shares: -0.0758 (-0.0901 to -0.0615)
+  released minus rows, shares: -0.0311 (-0.0359 to -0.0264)
+  released minus cards, shares: -0.1126 (-0.1278 to -0.0973)
+  released minus flat, a = 0.5: -0.0848 (-0.0926 to -0.0770)
+  released minus flat-small, a = 0.5: -0.1182 (-0.1260 to -0.1104)
+  released minus rows, a = 0.5: -0.0284 (-0.0312 to -0.0257)
+  released minus cards, a = 0.5: -0.1511 (-0.1596 to -0.1426)
+  flat minus flat-small, shares: -0.0361 (-0.0442 to -0.0281)
+  flat minus rows, shares: +0.0085 (-0.0046 to +0.0217)
+  flat minus cards, shares: -0.0729 (-0.0843 to -0.0615)
+  flat minus flat-small, a = 0.5: -0.0335 (-0.0379 to -0.0291)
+  flat minus rows, a = 0.5: +0.0563 (+0.0494 to +0.0632)
+  flat minus cards, a = 0.5: -0.0663 (-0.0726 to -0.0600)
+  flat-small minus rows, shares: +0.0447 (+0.0316 to +0.0577)
+  flat-small minus cards, shares: -0.0368 (-0.0464 to -0.0272)
+  flat-small minus rows, a = 0.5: +0.0898 (+0.0829 to +0.0967)
+  flat-small minus cards, a = 0.5: -0.0328 (-0.0382 to -0.0275)
+  rows minus cards, shares: -0.0815 (-0.0955 to -0.0674)
+  rows minus cards, a = 0.5: -0.1226 (-0.1302 to -0.1150)
+the called king, at 500: 468 deals, 500 unseen cards
+  released   shares    +0.8418 (+0.7546 to +0.9290), Brier against an even guess +64.4%
+  released   a = 0.5   +0.7236 (+0.6696 to +0.7775), Brier against an even guess +59.8%
+  flat       shares    +0.9329 (+0.8517 to +1.0140), Brier against an even guess +69.1%
+  flat       a = 0.5   +0.8157 (+0.7618 to +0.8696), Brier against an even guess +65.0%
+  flat-small shares    +0.9777 (+0.8968 to +1.0586), Brier against an even guess +72.5%
+  flat-small a = 0.5   +0.8635 (+0.8086 to +0.9183), Brier against an even guess +68.4%
+  rows       shares    +0.8806 (+0.7967 to +0.9645), Brier against an even guess +66.8%
+  rows       a = 0.5   +0.7530 (+0.7005 to +0.8054), Brier against an even guess +61.7%
+  cards      shares    +1.0086 (+0.9315 to +1.0857), Brier against an even guess +74.3%
+  cards      a = 0.5   +0.8907 (+0.8368 to +0.9447), Brier against an even guess +70.5%
+  released minus flat, shares: -0.0911 (-0.1543 to -0.0278)
+  released minus flat-small, shares: -0.1359 (-0.1984 to -0.0735)
+  released minus rows, shares: -0.0388 (-0.0576 to -0.0200)
+  released minus cards, shares: -0.1668 (-0.2340 to -0.0996)
+  released minus flat, a = 0.5: -0.0922 (-0.1256 to -0.0588)
+  released minus flat-small, a = 0.5: -0.1399 (-0.1721 to -0.1077)
+  released minus rows, a = 0.5: -0.0294 (-0.0399 to -0.0190)
+  released minus cards, a = 0.5: -0.1672 (-0.2020 to -0.1323)
+  flat minus flat-small, shares: -0.0449 (-0.0804 to -0.0093)
+  flat minus rows, shares: +0.0523 (-0.0056 to +0.1101)
+  flat minus cards, shares: -0.0757 (-0.1164 to -0.0350)
+  flat minus flat-small, a = 0.5: -0.0477 (-0.0674 to -0.0281)
+  flat minus rows, a = 0.5: +0.0628 (+0.0326 to +0.0929)
+  flat minus cards, a = 0.5: -0.0750 (-0.0979 to -0.0520)
+  flat-small minus rows, shares: +0.0971 (+0.0396 to +0.1547)
+  flat-small minus cards, shares: -0.0309 (-0.0689 to +0.0071)
+  flat-small minus rows, a = 0.5: +0.1105 (+0.0811 to +0.1399)
+  flat-small minus cards, a = 0.5: -0.0273 (-0.0478 to -0.0067)
+  rows minus cards, shares: -0.1280 (-0.1897 to -0.0663)
+  rows minus cards, a = 0.5: -0.1377 (-0.1697 to -0.1058)

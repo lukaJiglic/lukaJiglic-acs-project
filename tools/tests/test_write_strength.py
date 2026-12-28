@@ -173,7 +173,11 @@ class Spec032Criterion28Steps(unittest.TestCase):
     def test_the_apps_net_is_read_with_its_search_and_home_suits(self):
         # Spec 040: the strongest step searches, every step reads the called suit as pik.
         self.assertEqual(ws.hundredths_of_choice("search"), 0)
-        for rule, choice in ((":search", "search"), (":tempered-3", "tempered-3"), ("", "draw")):
+        # Spec 044 (D384): the search on draws that fit the guess is T = 0 too.
+        self.assertEqual(ws.hundredths_of_choice("likely-512-0.5"), 0)
+        for wrong in ("likely-512", "likely-64-0.5", "likely-0512-0.5", "likely-512-0.50", "likely-512-05", "likely-512-11"):
+            self.assertIsNone(ws.hundredths_of_choice(wrong), wrong)
+        for rule, choice in ((":search", "search"), (":likely-512-0.5", "likely-512-0.5"), (":tempered-3", "tempered-3"), ("", "draw")):
             with tempfile.TemporaryDirectory() as d:
                 s = ws.strength(arena_file(Path(d), "t.json", f"{NET}:home-suits{rule}"), MODEL)
             self.assertEqual(s["choice"], choice)

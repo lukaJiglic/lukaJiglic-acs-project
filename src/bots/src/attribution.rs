@@ -13,7 +13,7 @@ use tarok_engine::{Action, Card, CardSet, Deal, Game, Seat};
 
 use crate::net::{Model, SeatAgent};
 use crate::one_decision::{OneDecision, reading_order};
-use crate::play_choice::{choose_card, view_stream};
+use crate::play_choice::{agent_choice, view_stream};
 use crate::random::mix;
 use crate::redraw::{Redraw, Redrawer, hidden_from_view, replay};
 use crate::search::draw_stream;
@@ -216,11 +216,7 @@ fn pi(decision: &OneDecision, action: Action) -> f64 {
 
 /// The agent's action at `view`: in card play the network and the search.
 pub fn agent_action(model: &Model, view: &BotView<'_>) -> Action {
-    full_choice(&Asker::new(model).ask(view), view)
-}
-
-fn full_choice(decision: &OneDecision, view: &BotView<'_>) -> Action {
-    choose_card(decision, view).map_or_else(|| decision.most_likely(), |c| c.action)
+    agent_choice(&Asker::new(model).ask(view), view)
 }
 
 /// What each card of the hand is worth to the network's `choice`, in the
@@ -312,7 +308,7 @@ pub fn counterfactual(model: &Model, view: &BotView<'_>, wanted: Action) -> Opti
         if decision.most_likely() != wanted {
             continue;
         }
-        if full_choice(&decision, &changed) == wanted {
+        if agent_choice(&decision, &changed) == wanted {
             return Some(swap);
         }
         runs += 1;

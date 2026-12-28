@@ -52,6 +52,42 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Next:** Specs 051 (puzzles, bidding practice, progress), 052 (the calculator) and 053 (English), then a merge request to the main session.
 
+## 2026-12-28 — specs 044 and 045: the long runs, and the end of a drawn deal (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** The user gave the yes for the whole chain of runs (D385). The five long runs of [spec 044](specs/044-likely-hands.md) started at 11:43. The belief network runs in Rust and can weight the draws of the search. `one_step` compares candidates of the search on single changed cards. [Spec 045](specs/045-the-end-of-a-drawn-deal.md) is written and its code is built: labels, network, training, the search with it. The forward pass answers many seats at once and multiplies four rows at once, with the same bits.
+
+**Measurements:** The ending of `rule-v0`, by which the search judges, and the ending of the network itself agree about which card is better with a correlation of 0.38 (0.27 to 0.48; 2,000 deals): 0.25 in tricks 1 to 4, 0.25 in tricks 5 to 8, 0.73 after that. A first measurement on 60 deals had said 0.20; it was noise and is withdrawn. The first long run ("cards", seed 44) ends at 1.409 bits per hidden card on the held-back deals; even guessing needs 1.668. In the app's module a deal takes 11 to 20% less time (8 deals, two runs). The critic of `tarok-c4` in that place lost 6.2 points per seat and deal (40 deals, -11.8 to -0.7).
+
+**The merge:** The user said yes to the merge into `main` (D388). It publishes the search on likely hands (D384). "Zakaj?" and the comparison with the learner's card now name the 512 hands dealt and the 128 likelier ones taken (D387). The library `wide` is new in the engine (D386). Speed is no limit any more where it makes the models stronger (D389). The step of the lesson "Kje je kralj?" stays (D390). The app does not load the new networks: on 409 searched cards it plays, number for number, as before.
+
+**Review:** A separate review found eight faults in the first version of spec 045, all fixed before the labels were made: the labels held only two contracts, the baseline came from too few deals, a radelc doubled a lost mond, the quick comparison favoured the new network, the epoch was picked on the test deals, and three programs accepted wrong inputs in silence.
+
+**Broken:** Two of our jobs on the graphics card at once filled its memory and slowed both by a factor of 4 to 10. From now on one job at a time; the labels run on the processor.
+
+**Next:** Train the first network of spec 045 on its labels, measure it with `one_step`, judge the five long runs.
+
+## 2026-12-22 — spec 044, part 1: the search draws likely hands (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** Batch 85 is answered, all as recommended (D380 to D383). Part 1 of [spec 044](specs/044-likely-hands.md) is built: draws weighted by the network's own guess of the hidden cards. The app still plays the old search. Nothing was trained.
+
+**Measurements:** a = 0.5 is the best power: 0.066 bits saved per unseen card (0.064 to 0.067), 2,000 deals. With no weight the choice is the old one on 10,153 decisions. In the module under Node 4 × p95 is 181 ms against 160 ms today (limit 300).
+
+**Broken:** nothing known.
+
+**Part 2, the same day:** The deals, the three forms, their training and the judge are built. The trial of 50 steps took 0.81 s per step for "cards", 0.18 for "flat" and 0.13 for "rows". On 1,000 trial deals (seed 4430009) the released network's output saves 0.076 bits per unseen card among four agents (0.071 to 0.081) and 0.065 with other players at the table (0.057 to 0.072).
+
+**The table of criterion 4 (2026-12-23): passed.** With the likely draws the defence is better by 0.47 points per deal (0.25 to 0.70; 160,000 deals) and the declarer's side by 0.44 (0.04 to 0.83; 40,000 deals). The app still plays the old search until the user has said yes (Batch 86).
+
+**Criteria 16 and 17 (2026-12-23): passed,** on `tarok-c6`. The match over all seats: +0.19 points per deal (0.07 to 0.31; 20,000 deals × 8 seatings). Against `rule-v0`, 40,000 deals each: the defence is better by 0.72 (0.37 to 1.07), the declarer's side +0.36 (−0.01 to +0.73). The guess with other players at the table saves 0.055 bits per unseen card (0.054 to 0.057), among four agents 0.059; with a player it does not know 0.030. All 200,000 training deals are played.
+
+**Criterion 18 (2026-12-23): passed.** The coach's limits of 6, 9 and 13 points stay (cost on fresh draws 4.01, 5.45 and 9.25 points). 16 of the 20 test hands pass, as with the old search. Težko against `rule-v0`: +8.71 points per deal (8.45 to 8.96; 10,000 deals, seed 40100); the old search had +8.59 there. Part 1 is measured.
+
+**The switch (2026-12-23, D384):** The app plays with the new search, on this branch. Bots of Težko, hint, coach, adviser, review, "Zakaj?" and the check of the lessons share one function. Strength of Težko: +8.71 points per deal against `rule-v0`. `tarok-c1` no longer plays one lesson step (Batch 87 B). A Težko session stored before the switch may not continue. In the module 4 × p95 is about 270 ms beside Blender, against 230 with the old search (limit 300).
+
+**The first stage of part 2 (2026-12-23):** Four short runs, 20,000 deals, 2,500 steps, seed 44; configs in `src/train/configs/belief/`. On 10,000 held-back deals "cards" saves 0.140 bits per unseen card (0.139 to 0.142), the better "flat" 0.115, "rows" 0.084, the released network 0.075. "cards" is ahead of "flat" by 0.025 (0.024 to 0.026), so its long runs may start by the rule written before. Points in play are not measured.
+
+**Next:** The user's answer to Batch 87 (the long runs, one lesson step), and their word for the merge into `main`.
+
 ## 2026-12-22 — the merge of the app session; its numbers on `tarok-c6` (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log row 12m)
 
 **Done:** The branch `claude/app-rest-3482d4` is merged into `main` (D372). Specs 027 and 030 (criteria 1 to 6) are now on `main`. The tests of the app session that loaded `tarok-c5` load `tarok-c6`. New demo seeds for `tarok-c6`: 92 for play, 18 for coached play (`docs/demo.md`, `src/app/tests/e2e/why.spec.ts`). `docs/goals.md` and the report's results and limitations name `tarok-c6`.
@@ -97,6 +133,21 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Broken:** `tools/check_report.py` fails checks 12 and 15 until `tools/report_data.py` runs at the merge (new model tag in the AI log). This session ran on Sonnet 5.6; D152 names Opus 5.5.
 
 **Next:** The user decides Batch 80 and Batch 69 B and corrects the lesson texts. Then specs 030 and 027.
+
+## 2026-12-21 — note 08: cards as inputs, and what the agent infers (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** Research note [08](planning/research/08-card-inputs-and-inference.md), the draft of [spec 044](specs/044-likely-hands.md) and Batch 85. The measuring program `src/bots/examples/inference_probe.rs`; its analysis and outputs are in `src/bots/results/note08/`. No training, no change of the product.
+
+**Measurements** (`tarok-c5`, seeds 4400100 to 4406100; 95% intervals by deal):
+
+- The network names the seat of the hidden called king right in 84.8% of 772 positions; the likeliest seat of the search's draws is right in 53.5%.
+- Bits saved per unseen card against the search's draws, four agents, 3,600 positions: the network's card output 0.083 (0.078 to 0.088), draws weighted by all actions 0.123 (0.119 to 0.127), by the bids alone 0.017 (0.013 to 0.021).
+- With one seat of `rule-v0` the output saves 0.063 (0.052 to 0.074), 900 positions. With three it saves nothing: −0.016 (−0.033 to 0.003), 1,000 positions.
+- Worth of draws weighted by the output, per card in defence: +0.14 points (0.06 to 0.22) if the seats play like the network; on the true deals not shown, +0.03 (−0.25 to 0.26).
+
+**Broken:** Two runs were stopped before their planned size, because another program took the processor. The sizes in the note are the true ones.
+
+**Next:** The user answers Batch 85.
 
 ## 2026-12-21 — spec 028: the other three lessons; the match of spec 043 (session 3, Claude Code 2.1.306, claude-opus-5-5; ai-log rows 12n and 12m)
 

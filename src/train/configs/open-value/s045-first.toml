@@ -1,0 +1,20 @@
+# Run config: spec 045, the first network that ends drawn deals.
+#   python -m tarok_train.open_value train configs\open-value\s045-first.toml runs\s045\first
+[run]
+labels = "src/train/runs/s045/labels"   # seed 4450010
+held = "src/train/runs/s045/held"       # seed 4450011
+share = 1.0                             # of the label files, for the learning curve
+seed = 45
+seen_at_least = 200                     # decisions with a number before the network answers for it
+
+[network]
+hidden = [768, 128, 64]
+
+[learn]
+decisions_per_batch = 2048
+epochs = 12
+lr = 1e-3
+lr_end = 1e-5
+weight_decay = 0.05
+dropout = 0.1
+level = 0.1        # the weight of the level beside the differences

@@ -116,7 +116,7 @@ function wanted(e: Explanation): Said[] {
     // Spec 040, criterion 11: the sentence of who changed the card.
     const action = name(e, p.network)
     const slots = e.actions.map((a) => a.slot).sort((a, b) => a - b)
-    if (p.decider === 'search') say('T10', 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse })
+    if (p.decider === 'search') say('T10', p.pool ? 'explain.T10.likely' : 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse, ...(p.pool ? { pool: p.pool } : {}) })
     else say('T11', e.choice === slots[slots.length - 1] ? 'explain.T11.mate' : 'explain.T11.opponent', { action })
   } else if (e.actions.length > 1) {
     if (!(mine.pi < 0.9)) say('T3', 'explain.T3', { pi: pct(mine.pi) })
@@ -415,7 +415,11 @@ function wantedWhy(e: Explanation, why: Why, own: number | undefined): { weights
   const say = (id: string, params: Said['params']) => contrast.push({ id, key: `explain.${id}`, params })
   say('K1', { move: name(e, own), p: move.pi < 0.01 ? `< 1${W().percent}` : pct(move.pi), choice: name(e, e.choice), q: pct(choice.pi) })
   const drawn = e.play?.cards.find((c) => c.slot === own)
-  if (e.play && e.play.draws > 0 && drawn) say('K2', { n: e.play.draws, better: drawn.better, worse: drawn.worse })
+  if (e.play && e.play.draws > 0 && drawn) {
+    const { draws: n, pool } = e.play
+    const params = { n, better: drawn.better, worse: drawn.worse, ...(pool ? { pool } : {}) }
+    contrast.push({ id: 'K2', key: pool ? 'explain.K2.likely' : 'explain.K2', params })
+  }
   const gap = choice.q - move.q
   if (e.phase !== 'play' && move.pi >= 0.01 && choice.pi >= 0.01 && round(gap) > 0) say('K3', { points: by(gap) })
   if (why.counterfactual) say('C1', { out: card(why.counterfactual.out), into: card(why.counterfactual.into) })

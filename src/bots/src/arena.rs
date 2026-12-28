@@ -18,15 +18,17 @@ use std::time::Instant;
 use rayon::prelude::*;
 use serde_json::{Map, Value, json};
 use tarok_engine::encode::rewards;
+use tarok_engine::net::weights;
 use tarok_engine::record::Record;
 use tarok_engine::vecenv::{deal_seed, first_dealer};
 use tarok_engine::{
     CardSet, Contract, Deal, EventKind, Game, Phase, Rules, Seat, VERSION as ENGINE_VERSION,
 };
 
+use crate::finisher;
 use crate::random::{Key, Letter};
 use crate::view::{Bot, BotView};
-use crate::{BotKind, VERSION};
+use crate::{BotKind, Model, VERSION};
 
 /// The seatings of D25.
 pub const SEATINGS: usize = 8;
@@ -62,6 +64,28 @@ pub fn letters(seating: usize) -> [Letter; 4] {
     let mut out = [rest; 4];
     out[seating % 4] = alone;
     out
+}
+
+/// The model of `FILE`, or of `FILE+BELIEF` with a belief network that says
+/// where the search's draws put the hidden cards (spec 044, part 2). A
+/// further `+FILE` is a network that ends the drawn deals; the files say
+/// themselves which they are.
+pub fn read_model(files: &str) -> Result<Model, String> {
+    let read = |path: &str| fs::read(path).map_err(|e| format!("{path}: {e}"));
+    let (path, more) = files.split_once('+').unwrap_or((files, ""));
+    let mut model = Model::from_bytes(&read(path)?).map_err(|e| format!("{path}: {e}"))?;
+    for extra in more.split('+').filter(|p| !p.is_empty()) {
+        let bytes = read(extra)?;
+        let metadata = weights::parse(&bytes)
+            .map_err(|e| format!("{extra}: {e}"))?
+            .metadata;
+        model = match metadata.get("format").map(String::as_str) {
+            Some(finisher::FORMAT) => model.with_finisher(&bytes),
+            _ => model.with_belief(&bytes),
+        }
+        .map_err(|e| format!("{extra}: {e}"))?;
+    }
+    Ok(model)
 }
 
 /// Deal d of an arena with seed S: its seed, its cards and its dealer, as

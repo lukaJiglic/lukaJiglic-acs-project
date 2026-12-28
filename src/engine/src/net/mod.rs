@@ -21,11 +21,13 @@
 //! Weights come from a safetensors file ([`weights`]) and are kept as f32;
 //! an f16 file is converted once, at load (criterion 6).
 
+pub mod belief;
 pub mod ops;
 pub mod weights;
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::ops::Range;
 
 use crate::encode::{
     ENCODING_VERSION, MAX_TOKENS, N_ACTIONS, N_SCORE_PARTS, STATE_FEATURES, TOKEN_FIELD_SIZES,
@@ -285,6 +287,14 @@ impl Linear {
         ops::linear(&self.w, &self.b, x, &mut out);
         out
     }
+
+    /// [`Linear::apply`] for many inputs, one after the other.
+    fn apply_all(&self, xs: &[f32]) -> Vec<f32> {
+        let cols = self.w.len() / self.rows;
+        let mut out = vec![0f32; xs.len() / cols * self.rows];
+        ops::linear_all(&self.w, &self.b, cols, xs, &mut out);
+        out
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -294,6 +304,13 @@ struct Norm {
 }
 
 impl Norm {
+    /// [`Norm::apply`] for many inputs, one after the other.
+    fn apply_all(&self, xs: &[f32]) -> Vec<f32> {
+        (xs.chunks_exact(self.w.len()))
+            .flat_map(|x| self.apply(x))
+            .collect()
+    }
+
     fn apply(&self, x: &[f32]) -> Vec<f32> {
         let mut out = vec![0f32; x.len()];
         ops::layer_norm(x, &self.w, &self.b, LAYER_NORM_EPS, &mut out);
@@ -393,6 +410,16 @@ impl Cache {
     pub fn clear(&mut self) {
         self.len = 0;
     }
+}
+
+/// One decision of one seat for [`Network::step_many`]: what
+/// [`Network::step`] takes.
+pub struct Step<'a> {
+    pub cache: &'a mut Cache,
+    pub tokens: &'a [i16],
+    pub n_tokens: usize,
+    pub state: &'a [f32],
+    pub mask: &'a [bool],
 }
 
 /// The largest sizes a weight file may name: far above the networks of this
@@ -665,28 +692,50 @@ impl Network {
         state: &[f32],
         mask: &[bool],
     ) -> Result<Outputs, NetError> {
-        self.check(tokens, n_tokens, state, mask)?;
+        let mut steps = [Step {
+            cache,
+            tokens,
+            n_tokens,
+            state,
+            mask,
+        }];
+        Ok(self.step_many(&mut steps)?.remove(0))
+    }
+
+    /// [`Network::step`] for many seats at once, with the same bits. The
+    /// weights are read from memory once and not once per seat, so many
+    /// games side by side go much faster.
+    pub fn step_many(&self, steps: &mut [Step<'_>]) -> Result<Vec<Outputs>, NetError> {
+        for s in steps.iter() {
+            self.check(s.tokens, s.n_tokens, s.state, s.mask)?;
+        }
         match &self.body {
-            Body::Mlp { trunk } => {
-                let mut h = state.to_vec();
-                for layer in trunk {
-                    h = layer.apply(&h).into_iter().map(ops::relu).collect();
-                }
-                Ok(self.heads.apply(&h, mask))
-            }
+            Body::Mlp { trunk } => Ok((steps.iter())
+                .map(|s| {
+                    let mut h = s.state.to_vec();
+                    for layer in trunk {
+                        h = layer.apply(&h).into_iter().map(ops::relu).collect();
+                    }
+                    self.heads.apply(&h, s.mask)
+                })
+                .collect()),
             Body::Transformer { norm, blocks, .. } => {
                 // A cache made by another network would be read out of its bounds.
-                if cache.keys.len() != blocks.len() || cache.width != self.width() {
-                    return Err(NetError::Input(format!(
-                        "the cache was made for {} layers of width {}, this network has {} of width {}",
-                        cache.keys.len(),
-                        cache.width,
-                        blocks.len(),
-                        self.width()
-                    )));
+                for s in steps.iter() {
+                    if s.cache.keys.len() != blocks.len() || s.cache.width != self.width() {
+                        return Err(NetError::Input(format!(
+                            "the cache was made for {} layers of width {}, this network has {} of width {}",
+                            s.cache.keys.len(),
+                            s.cache.width,
+                            blocks.len(),
+                            self.width()
+                        )));
+                    }
                 }
-                let h = self.state_hidden(cache, tokens, n_tokens, state)?;
-                Ok(self.heads.apply(&norm.apply(&h), mask))
+                let h = self.state_hidden(steps)?;
+                Ok((h.chunks_exact(self.width()).zip(steps.iter()))
+                    .map(|(h, s)| self.heads.apply(&norm.apply(h), s.mask))
+                    .collect())
             }
         }
     }
@@ -706,7 +755,13 @@ impl Network {
             return Err(NetError::Input("the MLP has no state token".into()));
         }
         let mut cache = self.new_cache();
-        self.state_hidden(&mut cache, tokens, n_tokens, state)
+        self.state_hidden(&mut [Step {
+            cache: &mut cache,
+            tokens,
+            n_tokens,
+            state,
+            mask: &mask,
+        }])
     }
 
     fn check(
@@ -753,15 +808,10 @@ impl Network {
         Ok(())
     }
 
-    /// Runs the new tokens and the state token through the blocks; returns
-    /// the state token's hidden state before the final LayerNorm.
-    fn state_hidden(
-        &self,
-        cache: &mut Cache,
-        tokens: &[i16],
-        n_tokens: usize,
-        state: &[f32],
-    ) -> Result<Vec<f32>, NetError> {
+    /// Runs the new tokens and the state token of every step through the
+    /// blocks; returns the hidden states of the state tokens before the final
+    /// LayerNorm, one after the other.
+    fn state_hidden(&self, steps: &mut [Step<'_>]) -> Result<Vec<f32>, NetError> {
         let Body::Transformer {
             fields,
             state_proj,
@@ -772,90 +822,113 @@ impl Network {
         else {
             unreachable!("called for the transformer only");
         };
-        if n_tokens < cache.len {
-            return Err(NetError::Input(format!(
-                "the cache holds {} tokens and this step has {n_tokens}: truncate first",
-                cache.len
-            )));
-        }
         let Sizes::Transformer { width, heads, .. } = self.sizes else {
             unreachable!()
         };
-        // New tokens, one at a time through all layers: a token's input to a
-        // layer depends only on the tokens up to it.
-        for position in cache.len..n_tokens {
-            let token = &tokens[position * TOKEN_FIELDS..(position + 1) * TOKEN_FIELDS];
-            let mut x = vec![0f32; width];
-            for (table, &index) in fields.iter().zip(token) {
-                let row = &table[index as usize * width..(index as usize + 1) * width];
-                for (xi, &e) in x.iter_mut().zip(row) {
-                    *xi += e;
+        // The new tokens of a step and then its state token, all together
+        // through one layer after the other: a token's input to a layer
+        // depends only on the tokens up to it.
+        let mut x: Vec<f32> = Vec::new();
+        let mut spans = Vec::with_capacity(steps.len());
+        for s in steps.iter_mut() {
+            let first = s.cache.len;
+            if s.n_tokens < first {
+                return Err(NetError::Input(format!(
+                    "the cache holds {first} tokens and this step has {}: truncate first",
+                    s.n_tokens
+                )));
+            }
+            let new = &s.tokens[first * TOKEN_FIELDS..s.n_tokens * TOKEN_FIELDS];
+            for token in new.chunks_exact(TOKEN_FIELDS) {
+                let at = x.len();
+                x.resize(at + width, 0.0);
+                for (table, &index) in fields.iter().zip(token) {
+                    let row = &table[index as usize * width..(index as usize + 1) * width];
+                    for (xi, &e) in x[at..].iter_mut().zip(row) {
+                        *xi += e;
+                    }
                 }
             }
-            for (layer, block) in blocks.iter().enumerate() {
-                x = attend(block, cache, layer, position, x, heads, width);
-            }
-        }
-        cache.len = n_tokens;
-        // The state token sits at position n_tokens; its keys and values are
-        // written there and dropped (the next token overwrites them).
-        let mut x = state_proj.apply(state);
-        for (xi, &t) in x.iter_mut().zip(state_type) {
-            *xi += t;
+            let state = state_proj.apply(s.state);
+            x.extend(state.iter().zip(state_type).map(|(x, t)| x + t));
+            // The state token sits at position n_tokens; its keys and values
+            // are written there and dropped (the next token overwrites them).
+            spans.push(first..s.n_tokens + 1);
         }
         for (layer, block) in blocks.iter().enumerate() {
-            x = attend(block, cache, layer, n_tokens, x, heads, width);
+            let last = layer + 1 == blocks.len();
+            x = attend(block, steps, &spans, layer, x, heads, last);
+        }
+        for s in steps {
+            s.cache.len = s.n_tokens;
         }
         Ok(x)
     }
 }
 
-/// One block for the row at `position`: writes its key and value into the
-/// cache, attends to positions 0..=position, then the feed-forward part.
+/// One block for the rows `x`, the positions `spans` of each step: writes
+/// their keys and values into the caches; each row attends to the positions
+/// of its own step up to itself; then the feed-forward part. After the last
+/// layer only the last row of a step, the state token, is read: with
+/// `only_last` the others are left out.
 fn attend(
     block: &Block,
-    cache: &mut Cache,
+    steps: &mut [Step<'_>],
+    spans: &[Range<usize>],
     layer: usize,
-    position: usize,
     x: Vec<f32>,
     heads: usize,
-    width: usize,
+    only_last: bool,
 ) -> Vec<f32> {
+    let width = block.norm1.w.len();
     let head_dim = width / heads;
-    let qkv = block.qkv.apply(&block.norm1.apply(&x));
-    let (q, rest) = qkv.split_at(width);
-    let (k, v) = rest.split_at(width);
-    let at = position * cache.width;
-    cache.keys[layer][at..at + width].copy_from_slice(k);
-    cache.values[layer][at..at + width].copy_from_slice(v);
     let scale = 1.0 / libm::sqrtf(head_dim as f32);
-    let mut attn = vec![0f32; width];
-    let mut scores = vec![0f32; position + 1];
-    for h in 0..heads {
-        let span = h * head_dim..(h + 1) * head_dim;
-        let qh = &q[span.clone()];
-        for (j, s) in scores.iter_mut().enumerate() {
-            let kj = &cache.keys[layer][j * width + span.start..j * width + span.end];
-            *s = ops::dot(qh, kj) * scale;
-        }
-        ops::softmax_in_place(&mut scores);
-        let out = &mut attn[span.clone()];
-        for (j, &p) in scores.iter().enumerate() {
-            let vj = &cache.values[layer][j * width + span.start..j * width + span.end];
-            for (o, &vv) in out.iter_mut().zip(vj) {
-                *o += p * vv;
+    let qkv = block.qkv.apply_all(&block.norm1.apply_all(&x));
+    let mut rows = x.chunks_exact(width).zip(qkv.chunks_exact(3 * width));
+    let mut kept: Vec<f32> = Vec::with_capacity(x.len());
+    let mut attn: Vec<f32> = Vec::with_capacity(x.len());
+    let mut scores: Vec<f32> = Vec::new();
+    for (step, span) in steps.iter_mut().zip(spans) {
+        let keys = &mut step.cache.keys[layer];
+        let values = &mut step.cache.values[layer];
+        for position in span.clone() {
+            let (x, qkv) = rows.next().expect("a row per position");
+            let (q, kv) = qkv.split_at(width);
+            let at = position * width;
+            keys[at..at + width].copy_from_slice(&kv[..width]);
+            values[at..at + width].copy_from_slice(&kv[width..]);
+            if only_last && position + 1 != span.end {
+                continue;
+            }
+            kept.extend_from_slice(x);
+            let from = attn.len();
+            attn.resize(from + width, 0.0);
+            scores.resize(position + 1, 0.0);
+            for h in 0..heads {
+                let part = h * head_dim..(h + 1) * head_dim;
+                let qh = &q[part.clone()];
+                for (j, s) in scores.iter_mut().enumerate() {
+                    let kj = &keys[j * width + part.start..j * width + part.end];
+                    *s = ops::dot(qh, kj) * scale;
+                }
+                ops::softmax_in_place(&mut scores);
+                let out = &mut attn[from + part.start..from + part.end];
+                for (j, &p) in scores.iter().enumerate() {
+                    let vj = &values[j * width + part.start..j * width + part.end];
+                    for (o, &vv) in out.iter_mut().zip(vj) {
+                        *o += p * vv;
+                    }
+                }
             }
         }
     }
-    let projected = block.proj.apply(&attn);
-    let mut x: Vec<f32> = x.iter().zip(&projected).map(|(a, b)| a + b).collect();
-    let hidden: Vec<f32> = block
-        .ff1
-        .apply(&block.norm2.apply(&x))
-        .into_iter()
-        .map(ops::gelu)
-        .collect();
-    for (xi, f) in x.iter_mut().zip(block.ff2.apply(&hidden)) {
+    let mut x = kept;
+    for (xi, p) in x.iter_mut().zip(block.proj.apply_all(&attn)) {
+        *xi += p;
+    }
+    let mut hidden = block.ff1.apply_all(&block.norm2.apply_all(&x));
+    hidden.iter_mut().for_each(|h| *h = ops::gelu(*h));
+    for (xi, f) in x.iter_mut().zip(block.ff2.apply_all(&hidden)) {
         *xi += f;
     }
     x

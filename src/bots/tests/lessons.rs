@@ -25,9 +25,11 @@ fn load(name: &str) -> Arc<Model> {
 }
 
 /// The shipped model and the two of reading 8.
+const MODELS: [&str; 3] = [SHIPPED, "tarok-c1", "tarok-c3"];
+
 fn models() -> &'static Vec<Arc<Model>> {
-    static MODELS: OnceLock<Vec<Arc<Model>>> = OnceLock::new();
-    MODELS.get_or_init(|| [SHIPPED, "tarok-c1", "tarok-c3"].map(load).to_vec())
+    static LOADED: OnceLock<Vec<Arc<Model>>> = OnceLock::new();
+    LOADED.get_or_init(|| MODELS.map(load).to_vec())
 }
 
 const SEED: u64 = 9_028;
@@ -300,6 +302,12 @@ fn the_support_names_the_steps_a_model_plays_otherwise() {
     assert_eq!(steps[0].plays, c.taught);
 }
 
+/// Reading 8 with the search of D384: the one step of the app's lessons that
+/// an older model no longer plays, as (lesson, model, deal, decision). The
+/// steps were chosen with the search before it.
+const OLDER_PLAYS_OTHERWISE: [(&str, &str, usize, usize); 1] =
+    [("kje-je-kralj", "tarok-c1", 0, 26)];
+
 /// Criteria 3 and 4 on the lessons of the app. The list must be empty for
 /// the shipped model.
 #[test]
@@ -319,10 +327,11 @@ fn the_lessons_of_the_app_replay_and_the_shipped_model_plays_them() {
         assert_eq!(lesson.id, name);
         assert_eq!(lesson.model, SHIPPED, "{name}: made for another model");
         assert!((3..=5).contains(&lesson.steps()), "{name}: 3 to 5 steps");
-        // Reading 8: the two older models play the taught moves too.
-        for model in models() {
+        // Reading 8: the two older models play the taught moves too, but one.
+        for (model, of) in models().iter().zip(MODELS) {
             for step in support(&lesson, model).unwrap() {
-                assert!(step.holds(), "{name}: a model plays otherwise: {step:?}");
+                let known = OLDER_PLAYS_OTHERWISE.contains(&(&name, of, step.deal, step.decision));
+                assert_eq!(step.holds(), !known, "{name}, {of}: {step:?}");
             }
         }
     }

@@ -10,7 +10,7 @@
 use serde::Serialize;
 use tarok_bots::net::{OUTPUT_LEN, exp_neg};
 use tarok_bots::{
-    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, choose_card, possible_partners,
+    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, agent_card, possible_partners,
 };
 use tarok_engine::encode::{N_ACTIONS, N_SCORE_PARTS};
 use tarok_engine::game::{PrivateView, PublicView};
@@ -72,8 +72,12 @@ pub struct PlayView {
     pub decider: &'static str,
     /// The network's most likely card.
     pub network: u16,
-    /// The redrawn hands; 0 if none could be made.
+    /// The redrawn hands the choice rests on, each counted as often as it was
+    /// taken (spec 044); 0 if none could be made.
     pub draws: u32,
+    /// The even draws that `draws` were taken from by weight; 0 where the even
+    /// draws themselves are used (klop and berač).
+    pub pool: u32,
     /// On how many of them the choice did better, and worse, than the
     /// network's card.
     pub better: u32,
@@ -104,6 +108,7 @@ impl PlayView {
             },
             network: choice.network.slot() as u16,
             draws: choice.draws as u32,
+            pool: choice.pool as u32,
             better: choice.better as u32,
             worse: choice.worse as u32,
             cards,
@@ -212,8 +217,8 @@ pub struct Explanation {
     /// Every legal action, in rising slot order.
     pub actions: Vec<ActionView>,
     /// The agent's choice: a slot of `actions`. The network's most likely
-    /// action (reading 3); in card play the card of [`choose_card`] (spec
-    /// 040), as the bot plays it.
+    /// action (reading 3); in card play the card of [`agent_card`] (specs
+    /// 040 and 044), as the bot plays it.
     pub choice: u16,
     /// How the card was found: card play with a choice only.
     pub play: Option<PlayView>,
@@ -440,7 +445,7 @@ pub fn explain_game(
     let view = view_of(game)?;
     let (public, own) = (view.public(), view.own());
     let answered = answer(model, agent, &view)?;
-    let play = choose_card(&answered, &view);
+    let play = agent_card(&answered, &view);
     let choice = play
         .as_ref()
         .map_or_else(|| answered.most_likely(), |p| p.action);

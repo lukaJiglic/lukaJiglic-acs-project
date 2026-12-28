@@ -12,9 +12,10 @@ use tarok_bots::attribution::{
     REPLACEMENTS, Swap, agent_action, attribution, candidates, changed_hand, changed_hands,
     counterfactual,
 };
-use tarok_bots::play_choice::{REDRAWS, choose_card, view_stream};
+use tarok_bots::likely_hands::Likely;
+use tarok_bots::play_choice::{REDRAWS, agent_card, choose_card_likely, view_stream};
 use tarok_bots::redraw::Redrawer;
-use tarok_bots::search::evaluate;
+use tarok_bots::search::{evaluate, evaluate_likely};
 use tarok_bots::{Bot, BotView, Model, OneDecision, RuleBot};
 use tarok_engine::{Action, CardSet, Deal, Game, Phase, Seat};
 
@@ -221,12 +222,19 @@ fn c02_attribution_is_the_policy_against_the_replacements() {
     assert!(rows > 100, "{rows}");
 }
 
+/// The draws of the app's agent, written out (spec 044, D384).
+const DRAWS: Likely = Likely {
+    pool: 512,
+    hundredths: 50,
+};
+
 /// The agent's action found apart from the search for the hand: a new seat
 /// reads the whole deal, then the bot's own card choice (reading 6).
 fn apart(model: &Model, game: &Game) -> Action {
     let view = view_of(game);
     let decision = OneDecision::whole(model, &view).unwrap();
-    choose_card(&decision, &view).map_or_else(|| decision.most_likely(), |c| c.action)
+    choose_card_likely(&decision, &view, REDRAWS, DRAWS)
+        .map_or_else(|| decision.most_likely(), |c| c.action)
 }
 
 /// What the agent does on the changed hand.
@@ -325,14 +333,19 @@ fn c04_each_card_is_counted_against_the_choice() {
     {
         let view = view_of(&game);
         let decision = OneDecision::whole(&model, &view).unwrap();
-        let Some(choice) = choose_card(&decision, &view) else {
+        let Some(choice) = agent_card(&decision, &view) else {
             continue;
         };
         if choice.draws == 0 {
             continue;
         }
         let actions: Vec<Action> = choice.cards.iter().map(|c| c.action).collect();
-        let eval = evaluate(&view, &actions, REDRAWS, view_stream(&view));
+        let stream = view_stream(&view);
+        let eval = if view.public().contract().unwrap().is_negative() {
+            evaluate(&view, &actions, REDRAWS, stream)
+        } else {
+            evaluate_likely(&decision, &view, &actions, REDRAWS, stream, DRAWS).0
+        };
         let chosen = actions.iter().position(|&a| a == choice.action).unwrap();
         for (i, card) in choice.cards.iter().enumerate() {
             let pairs = || eval.values[i].iter().zip(&eval.values[chosen]);
