@@ -69,6 +69,7 @@ As used, not as advertised. One row per tool and model. The full log is [docs/pl
 | Claude Code parallel sessions | `claude-opus-5-5` | from 2026-11-25 (D152) | Spec work in the `engine-core` and `train-env` sessions; the drafts of specs 011, 019, 020, 021 |
 | Figma connector (Figma MCP server) | none; the agent wrote Plugin API scripts | 2026-11-10 | Drew the wireframe frames |
 | Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, drafts of specs 027 and 030 |
+| Claude Code parallel session | `claude-opus-5-6` | from 2026-12-28 | App work outside training: the planned features after T0 |
 | GitHub Actions | none | from 2026-11-10 | CI: repository checks, tests, builds and the Pages deploy |
 
 Every commit since `0d5045d` (2026-11-10) names the tool and model that produced it in a `Produced-by:` trailer. The eight planning commits before it do not; they are covered by the AI log.
