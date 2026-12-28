@@ -20,6 +20,8 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** Nothing known.
 
+**The report, the same day:** The abstract is drafted with the numbers of `tarok-c6`. The method, the limitations and the AI-use declaration name the new way of working (D379) and count the decisions of the agents apart (11 of 386). A review pass checked each claim against its source.
+
 **Next:** The time of a move on a quiet PC and on the phone (specs 027 and 030), the user's phone checks and text corrections, then the final agent and its numbers.
 
 ## 2026-12-28 — spec 053: the app in English (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)

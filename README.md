@@ -68,8 +68,8 @@ As used, not as advertised. One row per tool and model. The full log is [docs/pl
 | Claude Code parallel sessions | `claude-fable-5-2` | 2026-11-10 to 2026-11-25 | Execution of specs in the `engine-core` and `train-env` sessions (D109), from spec 002 on |
 | Claude Code parallel sessions | `claude-opus-5-5` | from 2026-11-25 (D152) | Spec work in the `engine-core` and `train-env` sessions; the drafts of specs 011, 019, 020, 021 |
 | Figma connector (Figma MCP server) | none; the agent wrote Plugin API scripts | 2026-11-10 | Drew the wireframe frames |
-| Claude Code parallel session and its subagents | `claude-opus-5-6` | from 2026-12-21 | The agent: specs 044 and 045, the search on likely hands, the trainings and measurements behind them, their reviews |
-| Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, drafts of specs 027 and 030 |
+| Claude Code parallel session and its subagents | `claude-opus-5-6` | from 2026-12-21 | The tarok agent: research note 08, specs 044 and 045, the search on likely hands, the trainings and measurements behind them, their reviews |
+| Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, specs 027 and 030 |
 | Claude Code parallel session | `claude-opus-5-6` | from 2026-12-28 | App work outside training: the planned features after T0 |
 | GitHub Actions | none | from 2026-11-10 | CI: repository checks, tests, builds and the Pages deploy |
 
