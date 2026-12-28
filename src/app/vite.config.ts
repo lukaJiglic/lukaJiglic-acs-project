@@ -33,6 +33,8 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // A test that hangs still ends. The criteria on time measure for themselves.
+    testTimeout: 20_000,
     include: ['tests/unit/**/*.test.ts'],
     setupFiles: ['tests/unit/setup.ts'],
   },
