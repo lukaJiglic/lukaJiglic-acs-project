@@ -1,0 +1,30 @@
+all: 10000 deals, 5261242 unseen cards
+  released   shares    +0.0751 (+0.0738 to +0.0764), Brier against an even guess +7.8%
+  released   a = 0.5   +0.0581 (+0.0574 to +0.0589), Brier against an even guess +6.9%
+four agents: 5000 deals, 3512731 unseen cards
+  released   shares    +0.0782 (+0.0766 to +0.0799), Brier against an even guess +8.0%
+  released   a = 0.5   +0.0595 (+0.0586 to +0.0604), Brier against an even guess +7.0%
+with other players: 5000 deals, 1748511 unseen cards
+  released   shares    +0.0688 (+0.0667 to +0.0709), Brier against an even guess +7.3%
+  released   a = 0.5   +0.0555 (+0.0543 to +0.0566), Brier against an even guess +6.6%
+declarer's side: 8450 deals, 2258980 unseen cards
+  released   shares    +0.0457 (+0.0444 to +0.0469), Brier against an even guess +5.2%
+  released   a = 0.5   +0.0384 (+0.0377 to +0.0391), Brier against an even guess +4.8%
+defence: 9082 deals, 3002262 unseen cards
+  released   shares    +0.0972 (+0.0955 to +0.0990), Brier against an even guess +9.6%
+  released   a = 0.5   +0.0730 (+0.0721 to +0.0740), Brier against an even guess +8.4%
+a suit another seat led: 9994 deals, 972134 unseen cards
+  released   shares    +0.0813 (+0.0785 to +0.0842), Brier against an even guess +13.4%
+  released   a = 0.5   +0.0757 (+0.0741 to +0.0774), Brier against an even guess +13.0%
+a king that stayed out: 4530 deals, 48533 unseen cards
+  released   shares    +0.1778 (+0.1637 to +0.1919), Brier against an even guess +23.7%
+  released   a = 0.5   +0.1548 (+0.1456 to +0.1640), Brier against an even guess +22.1%
+the XX, the mond and the škis: 9912 deals, 289586 unseen cards
+  released   shares    +0.2278 (+0.2191 to +0.2365), Brier against an even guess +14.6%
+  released   a = 0.5   +0.1746 (+0.1695 to +0.1796), Brier against an even guess +11.1%
+taroks, seen by the defence: 9082 deals, 1151907 unseen cards
+  released   shares    +0.1084 (+0.1058 to +0.1111), Brier against an even guess +7.4%
+  released   a = 0.5   +0.0770 (+0.0755 to +0.0786), Brier against an even guess +5.2%
+the called king: 5726 deals, 49209 unseen cards
+  released   shares    +0.8441 (+0.8238 to +0.8644), Brier against an even guess +65.4%
+  released   a = 0.5   +0.7012 (+0.6878 to +0.7147), Brier against an even guess +59.3%

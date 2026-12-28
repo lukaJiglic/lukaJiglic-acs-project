@@ -5,7 +5,8 @@
 //! ```
 //!
 //! Bots: `random`, `silent-random`, `rule-v0`, and `net` with
-//! `--model PATH` (a weight file of spec 020; spec 022). `--b-model PATH`
+//! `--model PATH` (a weight file of spec 020; spec 022; `FILE+BELIEF` adds a
+//! belief network, spec 044). `--b-model PATH`
 //! gives B its own weight file, for a network against another (spec 032,
 //! criterion 18); without it both nets use `--model`. Options:
 //! `--threads N` (default: all cores), `--overwrite`, and for a net bot
@@ -13,9 +14,10 @@
 //! draw, likely-before-play, likely-everywhere, drop-under-10, or
 //! tempered:T (most likely before the first card, temperature T in card
 //! play; T from 0 to 10 with at most two decimals; spec 032 part 1b), or
-//! search (the app's strongest step, spec 040). `--home-suits`: the nets
-//! read the called suit as pik, as in the app (spec 040, part 2);
-//! `--b-plain-suits` leaves B's net without it, to measure it.
+//! search (spec 040), or likely:512:0.5 (the app's strongest step, spec
+//! 044, D384). `--home-suits`: the nets read the called suit as pik, as in
+//! the app (spec 040, part 2); `--b-plain-suits` leaves B's net without it,
+//! to measure it.
 //! `--rules PRESET|SPEC` plays every game under a preset (`default`,
 //! `pagat`, `majority`, `taroknet`) or the text form `S14=b,S25=b,...`;
 //! the default is the Default (spec 036, criterion 19). The summary names
@@ -25,14 +27,14 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use tarok_bots::arena::{self, Maker, maker, rules_arg};
+use tarok_bots::arena::{self, Maker, maker, read_model, rules_arg};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Model, NetMaker};
 use tarok_engine::Rules;
 
 const USAGE: &str = "usage: arena --a BOT --b BOT --deals N --seed S --out PATH [--model PATH] [--b-model PATH] [--a-choice RULE] [--b-choice RULE] [--home-suits [--b-plain-suits]] [--threads N] [--rules PRESET|SPEC] [--overwrite]\n\
 bots: random, silent-random, rule-v0, net (needs --model; --b-model gives B its own)\n\
-rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals), search";
+rules of a net bot: draw (default), likely-before-play, likely-everywhere, drop-under-10, tempered:T (T from 0 to 10, at most two decimals), search, likely:POOL:POWER";
 
 struct Args {
     a: String,
@@ -132,18 +134,16 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let load = |path: &PathBuf, home_suits: bool| -> Result<(Arc<Model>, String), String> {
-        std::fs::read(path)
-            .map_err(|e| e.to_string())
-            .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()))
-            .map(|model| match home_suits {
-                // As the app plays it (spec 040, part 2).
-                true => (
-                    Arc::new(model.with_home_suits()),
-                    format!("net:{}:home-suits", path.display()),
-                ),
-                false => (Arc::new(model), format!("net:{}", path.display())),
-            })
-            .map_err(|e| format!("{}: {e}", path.display()))
+        let model = read_model(&path.display().to_string())?;
+        // As the app plays it (spec 040, part 2).
+        if home_suits {
+            let name = format!("net:{}:home-suits", path.display());
+            return Ok((Arc::new(model.with_home_suits()), name));
+        }
+        if model.belief().is_some() {
+            return Err("a belief network has learned home suits: use --home-suits".into());
+        }
+        Ok((Arc::new(model), format!("net:{}", path.display())))
     };
     // A's net comes from --model; B's from --b-model, else from --model.
     let a_net = args.a == "net";

@@ -94,6 +94,34 @@ Open:
 - **C16. Which entropy mean the controller steers on.** Now: the mean over all decisions of a phase, forced ones included. In the smoke runs the share of forced decisions in the bidding went from 28% to 0%, so the mean moved without the policy getting firmer or looser. (a) the mean over decisions with two or more legal actions, with the targets set again as a quarter of random play under that mean; (b) keep the mean over all decisions. Recommended: (a). Asked 2026-11-12.
 - **C17. A realistic beginner** (parked, D218; after the course, D254). The user, 2026-12-08: a high temperature "would not be a realistic beginner, we still have to work on that some other way". A high temperature makes random blunders, not a beginner's plan. Options are to be worked out later, for example a network trained on weaker play or rules that copy typical beginner mistakes. Not asked yet.
 
+## Batch 87 — the long runs of part 2, and one lesson step (asked 2026-12-23; answered 2026-12-28, see D385 and D390)
+
+The first stage of [spec 044](../specs/044-likely-hands.md) is done. The network with one row per card guesses the hidden cards best: 0.140 bits saved per card, against 0.115 for today's input and 0.075 for the released network's output (one seed, 20,000 deals). Whether better guesses win points is not measured yet.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | May the five long runs use the graphics card? D381 allows the training itself; the word of 23 December does not say for how long the card is free. | (a) yes, now, about 7 hours in all; (b) only at times the user names, for example at night; (c) no, part 2 stops here | (a) | The rule written before the runs lets them start. They are needed by 27 or 28 December, or the tables and the match do not fit before 2 January. A run that shares the card with Blender gets slower and stops itself above twice the time of the trial. |
+| B | Lesson "Kje je kralj?", deal 1, decision 26: with the new search the old `tarok-c1` no longer plays the taught move (reading 8 of spec 028). `tarok-c3`, `tarok-c5` and the app's `tarok-c6` do. | (a) the step stays; (b) it is replaced by another position, with a new text for the user to correct | (a) | Reading 8 was to make a step last when the model changes, and it did. The learner sees only the app's agent, and it plays the move. |
+
+## Batch 86 — the search on likely hands in the app (asked 2026-12-23, answered 2026-12-23: "da lahko zdaj", read as (a); see D384)
+
+Part 1 of [spec 044](../specs/044-likely-hands.md) has passed its checks. The search now draws hands that fit the network's own guess of the hidden cards. The network does not change.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Does the app play with the new search in place of the present one? | (a) yes, now; (b) wait for part 2, so the release work is done once; (c) no, the present search stays | (a) | Against the same agent with the present search it wins 0.19 points per deal (0.07 to 0.31). Its defence is better by 0.47 (0.25 to 0.70) and against `rule-v0` by 0.72 (0.37 to 1.07); in these two tables the other side plays without a search. A declarer who plays alone shows no gain. The price is the release work: the change in every place that picks a card, the lessons checked again, the strength numbers written again. The slow cards (p95) take about 45 ms in place of 40 on this computer, one measurement each; with the factor 4 for a phone 181 in place of 160 (limit 300). "Zakaj?" searches several times for one question, is already over its time limit and gets a little slower. Part 2 can fail or come late. If it succeeds, part of this work is done again, with a new weight file. |
+
+## Batch 85 — the inference and the cards as inputs (asked 2026-12-21, answered 2026-12-22: "Sprejmem"; see D380 to D383)
+
+From a side session on the user's idea. The measurements are in [research note 08](research/08-card-inputs-and-inference.md), the draft in [spec 044](../specs/044-likely-hands.md). In short: the agent does guess the hidden cards, but the search that picks its card does not use the guess. The guess is good among players like the network. One other player at the table costs it a quarter; with three `rule-v0` it is worth about nothing.
+
+| # | Question | Options | Recommended | Reason |
+|---|---|---|---|---|
+| A | Is [spec 044](../specs/044-likely-hands.md) approved, its readings and criteria? Its part 1 then starts: the search draws hands that fit the network's guess. No training. | (a) yes; (b) part 1 only: no deals and no training for part 2, and question B falls away; (c) no, the search stays | (a) | It repairs a plain fault and changes no weights. Cost: about 2 days of work and one or two nights of the processor. The expected gain is small, about 0 to 0.4 points per deal in defence (inferred); D342 tried it with the bids alone and showed none. If the true gain is 0.25, the table of 160,000 deals shows it about every second time. If it is not shown, the search stays as it is. |
+| B | May part 2 train? Three forms of the guess learn from the same deals: a small new network with one row per card (the user's idea), the same network with today's input, and today's playing network, in which only the last layer for the card guess learns. First 50 steps and a short stage on 20,000 deals, then five long runs, about 1 to 3 hours each (estimated), at most 6. The third form amends D202, which left that output untrained (D208). | (a) yes, all of it with the written checks; (b) the short stage only, the long runs asked again; (c) no | (a) | It is the smallest clean test of the user's idea, and the playing network is not touched. The short stage gives a first answer after about a day of work. |
+| C | Does the app show the agent's guess about cards, for example where the called king and the škis probably are? | (a) yes, in "Zakaj?", once a guess is at least 10% better than chance (G9) also with other players at the table; own app spec; amends D284 (Batch 54 E), which left it out; (b) no, only the partner bar as now | (a) | Without it an inference shows only through the cards played. The limit of G9 stays: a bar that is often wrong would mislead. |
+| D | When is the playing network rebuilt with one row per card? | (a) after the course, and only if the test in B speaks for that input; (b) now, before 5 January | (a) | One run would take about 40 hours in place of 6 (calculated), and the two runs from scratch so far lost by about 5 points per deal. A failure would leave no time before the freeze. |
+
 ## Batch 79 — the release of `tarok-c6` (asked 2026-12-22, answered 2026-12-22: "Se strinjam z batchem"; see D350, D351)
 
 The release checks of [spec 043](../specs/043-bids-from-whole-deals.md) are done. `tarok-c6` is `tarok-c5` with new bids; everything else is the same weights.

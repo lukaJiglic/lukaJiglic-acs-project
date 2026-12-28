@@ -155,12 +155,12 @@ export function playClause(e: Explanation): Clause | null {
   const p = e.play
   if (!p || p.decider === 'network') return null
   if (p.decider === 'search') {
-    const { network, draws, better, worse } = p
+    const { network, draws, pool, better, worse } = p
     return {
       id: 'T10',
-      key: 'explain.T10',
-      params: { action: label(e, network), n: draws, better, worse },
-      used: { slot: network, draws, better, worse },
+      key: pool > 0 ? 'explain.T10.likely' : 'explain.T10',
+      params: { action: label(e, network), n: draws, better, worse, ...(pool > 0 && { pool }) },
+      used: { slot: network, draws, pool, better, worse },
     }
   }
   // The rule gives a teammate the highest card of the suit, an opponent the lowest.
@@ -363,10 +363,16 @@ export function whyClauses(e: Explanation, why: Why | null, own?: readonly numbe
     used: { slot, pi: move.pi, choice: e.choice, choicePi: choice.pi },
   })
   const draws = e.play?.draws ?? 0
+  const pool = e.play?.pool ?? 0
   const against = e.play?.cards.find((c) => c.slot === slot)
   if (draws > 0 && against) {
     const { better, worse } = against
-    contrast.push({ id: 'K2', key: 'explain.K2', params: { n: draws, better, worse }, used: { slot, draws, better, worse } })
+    contrast.push({
+      id: 'K2',
+      key: pool > 0 ? 'explain.K2.likely' : 'explain.K2',
+      params: { n: draws, better, worse, ...(pool > 0 && { pool }) },
+      used: { slot, draws, pool, better, worse },
+    })
   }
   // Points per move only before the first card (D365), and only where both estimates are reliable.
   const m = choice.q - move.q

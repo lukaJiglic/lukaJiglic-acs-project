@@ -6,6 +6,7 @@
 //!   counterfactual, from changed hands (spec 027).
 //! - [`play_choice`]: the agent's card: the network proposes, redrawn
 //!   hands decide (spec 040).
+//! - [`likely_hands`]: the draws that fit the network's guess (spec 044).
 //! - [`RandomBot`]: `random` and `silent-random`.
 //! - [`RuleBot`]: the rule bot v0, the numbered heuristics of spec 011.
 //! - [`SearchBot`]: the playout bot of spec 033 (D251): `rule-v0`
@@ -18,7 +19,9 @@
 
 pub mod attribution;
 pub mod bid_labels;
+pub mod finisher;
 pub mod labels;
+pub mod likely_hands;
 pub mod model_rules;
 pub mod net;
 pub mod one_decision;
@@ -34,15 +37,23 @@ pub mod view;
 #[cfg(feature = "arena")]
 pub mod arena;
 #[cfg(feature = "arena")]
+pub mod belief_deals;
+#[cfg(feature = "arena")]
 pub mod contract_prize;
 #[cfg(feature = "arena")]
 pub mod decision_loss;
 #[cfg(feature = "arena")]
 pub mod eval_tables;
 #[cfg(feature = "arena")]
+pub mod guess_judge;
+#[cfg(feature = "arena")]
 pub mod lessons;
 #[cfg(feature = "arena")]
 pub mod new_action_value;
+#[cfg(feature = "arena")]
+pub mod one_step;
+#[cfg(feature = "arena")]
+pub mod open_value;
 #[cfg(feature = "arena")]
 pub mod rule_probe;
 #[cfg(feature = "arena")]
@@ -59,7 +70,7 @@ pub mod user_games;
 pub use model_rules::{ModelRules, RuleValues};
 pub use net::{Model, NetBot, NetMaker, SeatAgent};
 pub use one_decision::{OneDecision, possible_partners};
-pub use play_choice::{Decider, PlayChoice, choose_card};
+pub use play_choice::{Decider, PlayChoice, agent_card, agent_choice, choose_card};
 pub use random::{Key, Letter, RandomBot};
 pub use rule_v0::RuleBot;
 pub use search::{Budget, SearchBot, SearchMaker};

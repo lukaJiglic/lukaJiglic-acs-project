@@ -24,7 +24,7 @@ permissions:
 jobs:
   forward:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     env:
       TAROK_REQUIRE_GOLDEN: '1'
       TAROK_REQUIRE_ONNX: '1'

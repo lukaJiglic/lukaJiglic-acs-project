@@ -9,7 +9,7 @@
 % section is of tarok-c6 and is read again from the result files.
 \paragraph{What works.} The app runs on a phone, offline after the first visit, with no server. A user plays against three kinds of bots, plays with a coach, reads six lessons and eleven rule cards, and enters a deal played with real cards. A panel explains any of the agent's decisions. The engine plays every contract of the chosen rules, with its rule switches.
 
-\paragraph{Strength.} The agent with a search over redrawn hands beats the rule bot by 8.59 points per deal (95\% interval 8.34 to 8.85, 10,000 deals). An earlier network of the same line was ahead of a search bot without a network by 0.22 to 0.24 in the half difference of the arena (1,000 deals). The training run of the first network made no illegal action in 215 million decisions.
+\paragraph{Strength.} The agent with a search over redrawn hands that fit its guess of the hidden cards beats the rule bot by 8.71 points per deal (95\% interval 8.45 to 8.96, 10,000 deals). An earlier network of the same line was ahead of a search bot without a network by 0.22 to 0.24 in the half difference of the arena (1,000 deals). The training run of the first network made no illegal action in 215 million decisions.
 
 \paragraph{Explanations.} On 500 decisions every one of 12,444 shown sentences was backed by its number. On 680 decisions the card attributions follow the trained weights: the rank correlation with a network of random weights is 0.08, and removing cards in their order changes the answer more than in a random order. The network predicts the called partner before the card falls in 67\% of cases for the declarer and 85\% for an opponent. Its estimate of hidden cards is only 6\% better than uniform, short of the goal of 10\%.
 

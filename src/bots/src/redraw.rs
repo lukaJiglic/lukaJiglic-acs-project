@@ -433,6 +433,17 @@ impl<'a> Redrawer<'a> {
         })
     }
 
+    /// The places `card` may take in a draw: seats 0 to 3, the hidden
+    /// discards, the talon. All false for a card the seat has seen.
+    pub fn places(&self, card: Card) -> [bool; PLACES] {
+        let mask = self
+            .classes
+            .iter()
+            .find(|(_, cards)| cards.contains(&card))
+            .map_or(0, |(mask, _)| *mask);
+        std::array::from_fn(|p| mask & (1 << p) != 0)
+    }
+
     /// True if some filling of the places keeps every ban.
     pub fn possible(&mut self) -> bool {
         self.count(0, self.room) > 0.0

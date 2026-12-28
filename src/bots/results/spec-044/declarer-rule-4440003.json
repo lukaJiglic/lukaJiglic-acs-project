@@ -1,0 +1,148 @@
+{
+  "base": "c6/model.safetensors",
+  "comparisons": [
+    {
+      "deals": 29960,
+      "group": "with a partner",
+      "high": 0.9709797399311029,
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "low": 0.2065903535268409,
+      "mean": 0.5887850467289719,
+      "minus": "declarer=search:c6/model.safetensors"
+    },
+    {
+      "deals": 10040,
+      "group": "alone",
+      "high": 0.5913946179690837,
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "low": -1.2587252952599202,
+      "mean": -0.3336653386454183,
+      "minus": "declarer=search:c6/model.safetensors"
+    },
+    {
+      "deals": 40000,
+      "group": "all",
+      "high": 0.7258552793234493,
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "low": -0.011355279323449263,
+      "mean": 0.35725,
+      "minus": "declarer=search:c6/model.safetensors"
+    }
+  ],
+  "deals": 40000,
+  "lines": [
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 29960,
+      "group": "with a partner",
+      "line": "declarer=base against rule",
+      "mean": 43.86698931909212,
+      "won_percent": 84.70961281708945
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 10040,
+      "group": "alone",
+      "line": "declarer=base against rule",
+      "mean": 30.143426294820717,
+      "won_percent": 67.7589641434263
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "declarer=base against rule",
+      "mean": 40.422375,
+      "won_percent": 80.455
+    },
+    {
+      "against_base": {
+        "high": 6.791837090890252,
+        "low": 5.805292415117759,
+        "mean": 6.298564753004006
+      },
+      "deals": 29960,
+      "group": "with a partner",
+      "line": "declarer=search:c6/model.safetensors",
+      "mean": 50.16555407209613,
+      "won_percent": 88.61815754339119
+    },
+    {
+      "against_base": {
+        "high": 8.715871462528156,
+        "low": 6.428550848228816,
+        "mean": 7.572211155378486
+      },
+      "deals": 10040,
+      "group": "alone",
+      "line": "declarer=search:c6/model.safetensors",
+      "mean": 37.7156374501992,
+      "won_percent": 71.69322709163346
+    },
+    {
+      "against_base": {
+        "high": 7.086145430336803,
+        "low": 6.150354569663197,
+        "mean": 6.61825
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "declarer=search:c6/model.safetensors",
+      "mean": 47.040625,
+      "won_percent": 84.37
+    },
+    {
+      "against_base": {
+        "high": 7.3778776460129984,
+        "low": 6.396821953452956,
+        "mean": 6.887349799732977
+      },
+      "deals": 29960,
+      "group": "with a partner",
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "mean": 50.7543391188251,
+      "won_percent": 88.70827770360481
+    },
+    {
+      "against_base": {
+        "high": 8.504372134595975,
+        "low": 5.97271949887016,
+        "mean": 7.238545816733068
+      },
+      "deals": 10040,
+      "group": "alone",
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "mean": 37.381972111553786,
+      "won_percent": 71.61354581673307
+    },
+    {
+      "against_base": {
+        "high": 7.46122398377749,
+        "low": 6.48977601622251,
+        "mean": 6.9755
+      },
+      "deals": 40000,
+      "group": "all",
+      "line": "declarer=likely-512-0.5:c6/model.safetensors",
+      "mean": 47.397875,
+      "won_percent": 84.4175
+    }
+  ],
+  "mode": "natural",
+  "note": "the declarer's mean entry (in klop the style seat's); the other side plays as other_side says",
+  "other_side": "rule",
+  "seconds": 7196.0513925,
+  "seed": 4440003
+}

@@ -15,18 +15,32 @@
 //! Everything comes from the seat's own [`BotView`], the random numbers of
 //! the draws too ([`view_stream`]). So the bot, the hint, the coach, the
 //! adviser and the review choose the same card for the same view (reading 2).
+//!
+//! [`choose_card_likely`] is the same choice on draws that fit the network's
+//! guess about the hidden cards ([`crate::likely_hands`], spec 044). The app
+//! plays it since D384: [`agent_card`] is the one function that every place
+//! asks. [`choose_card`] keeps the even draws for the labels, the deals and
+//! the measurements that were made with them.
 
 use tarok_engine::{Action, Card, Contract, Phase};
 
+use crate::finisher::drawn_value;
+use crate::likely_hands::{Likely, POOL};
 use crate::net::observe_views;
-use crate::one_decision::OneDecision;
+use crate::one_decision::{OneDecision, guesses};
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::evaluate;
+use crate::search::{evaluate_by, evaluate_likely};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
 pub const REDRAWS: usize = 128;
+/// The draws of the app's agent: 128 out of 512 even ones, by the square
+/// root of the network's shares (spec 044, criterion 3; D384).
+pub const LIKELY: Likely = Likely {
+    pool: POOL,
+    hundredths: 50,
+};
 /// The weight of ln(the network's probability), in relative points.
 pub const LAMBDA: f64 = 2.0;
 /// Standard errors by which a card must beat the card of the points rule.
@@ -65,8 +79,12 @@ pub struct PlayChoice {
     pub decider: Decider,
     /// The network's most likely card.
     pub network: Action,
-    /// The draws that were made; 0 if none was, and then the base plays.
+    /// The draws the choice rests on, each counted as often as it was taken;
+    /// 0 if none was made, and then the base plays.
     pub draws: usize,
+    /// The even draws that `draws` were taken from by weight (spec 044); 0
+    /// where the even draws themselves are used.
+    pub pool: usize,
     /// The draws on which `action` did better, and worse, than `network`.
     pub better: usize,
     pub worse: usize,
@@ -148,21 +166,37 @@ pub fn points_card(view: &BotView<'_>) -> Option<Card> {
     }
 }
 
-/// The mean and the standard error of `a - b` over the same draws.
-fn difference(a: &[f64], b: &[f64]) -> (f64, f64) {
+/// The mean and the standard error of `a - b` over the same draws, which
+/// are worth `effective` different ones.
+fn difference(a: &[f64], b: &[f64], effective: f64) -> (f64, f64) {
     let n = a.len() as f64;
     let d: Vec<f64> = a.iter().zip(b).map(|(x, y)| x - y).collect();
     let mean = d.iter().sum::<f64>() / n;
-    if d.len() < 2 {
+    if d.len() < 2 || effective <= 1.0 {
         // No spread to tell from one draw; finite, so it stays a number in JSON.
         return (mean, f64::MAX);
     }
     let spread = d.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / (n - 1.0);
-    (mean, (spread / n).sqrt())
+    // Exactly 1 when every draw is another one.
+    let repeats = (n - 1.0) / (effective - 1.0);
+    (mean, (spread / n * repeats).sqrt())
 }
 
-/// The agent's card at the decision of `view`, where the network answered
-/// `decision`. `None` outside the card play and with one legal card.
+/// The card of the app's agent: the bots of the strongest step, the hint,
+/// the coach, the adviser, the review, "Zakaj?" and the lessons all ask
+/// here. `None` outside the card play and with one legal card.
+pub fn agent_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    choose_card_likely(decision, view, REDRAWS, LIKELY)
+}
+
+/// The action of the app's agent: [`agent_card`] in card play, else the
+/// network's most likely one.
+pub fn agent_choice(decision: &OneDecision, view: &BotView<'_>) -> Action {
+    agent_card(decision, view).map_or_else(|| decision.most_likely(), |c| c.action)
+}
+
+/// The same choice on even draws, as the app played it before D384. `None`
+/// outside the card play and with one legal card.
 pub fn choose_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
     choose_card_with(decision, view, REDRAWS)
 }
@@ -184,6 +218,26 @@ pub fn choose_card_with_means(
     view: &BotView<'_>,
     redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
+    choose(decision, view, redraws, None)
+}
+
+/// [`choose_card_with`] on draws that fit the network's guess (spec 044). In
+/// klop and berač the draws stay even: the guess was not measured there.
+pub fn choose_card_likely(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Likely,
+) -> Option<PlayChoice> {
+    choose(decision, view, redraws, guesses(view).then_some(likely)).map(|(choice, _)| choice)
+}
+
+fn choose(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Option<Likely>,
+) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
     }
@@ -197,7 +251,17 @@ pub fn choose_card_with_means(
     });
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
-    let eval = evaluate(view, &actions, redraws, view_stream(view));
+    let stream = view_stream(view);
+    let (eval, effective, pool) = match likely {
+        None => {
+            let eval = evaluate_by(view, &actions, redraws, stream, |g, seat| {
+                drawn_value(decision.finisher(), g, seat)
+            });
+            let draws = eval.draws() as f64;
+            (eval, draws, 0)
+        }
+        Some(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+    };
     if eval.draws() == 0 {
         let choice = PlayChoice {
             action: points.unwrap_or(network),
@@ -207,6 +271,7 @@ pub fn choose_card_with_means(
             },
             network,
             draws: 0,
+            pool: 0,
             better: 0,
             worse: 0,
             cards: Vec::new(),
@@ -218,7 +283,7 @@ pub fn choose_card_with_means(
         let base = at(&actions, card);
         let mut best = base;
         for i in 0..actions.len() {
-            let (gain, error) = difference(&eval.values[i], &eval.values[base]);
+            let (gain, error) = difference(&eval.values[i], &eval.values[base], effective);
             if gain > 0.0 && gain > SURE * error && means[i] > means[best] {
                 best = i;
             }
@@ -251,13 +316,14 @@ pub fn choose_card_with_means(
         },
         network,
         draws: eval.draws(),
+        pool,
         better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
         worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
         cards: actions
             .iter()
             .zip(&eval.values)
             .map(|(&action, values)| {
-                let (loss, error) = difference(chosen, values);
+                let (loss, error) = difference(chosen, values, effective);
                 Against {
                     action,
                     loss,

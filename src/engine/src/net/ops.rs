@@ -9,6 +9,8 @@
 //!   correctly rounded by IEEE 754 everywhere.
 //! - Rust never fuses a multiply and an add on its own.
 
+use wide::f32x8;
+
 /// Sum of a[i] * b[i], with eight partial sums in a fixed order.
 #[inline]
 pub fn dot(a: &[f32], b: &[f32]) -> f32 {
@@ -50,10 +52,71 @@ pub fn sum(a: &[f32]) -> f32 {
 /// out = W x + b, with W row-major (out rows of `x.len()` columns), as
 /// PyTorch's `nn.Linear` keeps it.
 pub fn linear(w: &[f32], b: &[f32], x: &[f32], out: &mut [f32]) {
-    let cols = x.len();
-    for (o, (row, bias)) in out.iter_mut().zip(w.chunks_exact(cols).zip(b)) {
-        *o = dot(row, x) + bias;
+    linear_all(w, b, x.len(), x, out);
+}
+
+/// [`linear`] for many inputs of `cols` numbers that lie one after the
+/// other, and so do the outputs.
+///
+/// Four rows of W go at once, and each four take every input before the next
+/// four are read. So W is read from memory once and not once per input. Each
+/// row keeps the partial sums of [`dot`]: the bits are those of one row and
+/// one input at a time.
+pub fn linear_all(w: &[f32], b: &[f32], cols: usize, xs: &[f32], out: &mut [f32]) {
+    let rows = b.len();
+    let whole = rows / 4 * 4;
+    for r in (0..whole).step_by(4) {
+        let four = &w[r * cols..(r + 4) * cols];
+        for (x, o) in xs.chunks_exact(cols).zip(out.chunks_exact_mut(rows)) {
+            let sums = dot4(four, x);
+            for i in 0..4 {
+                o[r + i] = sums[i] + b[r + i];
+            }
+        }
     }
+    for r in whole..rows {
+        let row = &w[r * cols..(r + 1) * cols];
+        for (x, o) in xs.chunks_exact(cols).zip(out.chunks_exact_mut(rows)) {
+            o[r] = dot(row, x) + b[r];
+        }
+    }
+}
+
+/// [`dot`] of `x` with four rows that lie one after the other. The lanes are
+/// written with `wide`, because the compiler does not find them for four
+/// rows at once. A lane is multiplied and added on its own, never fused.
+#[inline]
+fn dot4(rows: &[f32], x: &[f32]) -> [f32; 4] {
+    let n = x.len();
+    let (r0, rest) = rows.split_at(n);
+    let (r1, rest) = rest.split_at(n);
+    let (r2, r3) = rest.split_at(n);
+    let r3 = &r3[..n];
+    let (x8, x_rest) = x.as_chunks::<8>();
+    let ((r0, e0), (r1, e1)) = (r0.as_chunks::<8>(), r1.as_chunks::<8>());
+    let ((r2, e2), (r3, e3)) = (r2.as_chunks::<8>(), r3.as_chunks::<8>());
+    let mut acc = [f32x8::ZERO; 4];
+    for ((((x, w0), w1), w2), w3) in x8.iter().zip(r0).zip(r1).zip(r2).zip(r3) {
+        let x = f32x8::from_array(*x);
+        acc[0] += f32x8::from_array(*w0) * x;
+        acc[1] += f32x8::from_array(*w1) * x;
+        acc[2] += f32x8::from_array(*w2) * x;
+        acc[3] += f32x8::from_array(*w3) * x;
+    }
+    let end = |a: f32x8, rest: &[f32]| {
+        let a = a.to_array();
+        let mut sum = ((a[0] + a[4]) + (a[1] + a[5])) + ((a[2] + a[6]) + (a[3] + a[7]));
+        for (w, x) in rest.iter().zip(x_rest) {
+            sum += w * x;
+        }
+        sum
+    };
+    [
+        end(acc[0], e0),
+        end(acc[1], e1),
+        end(acc[2], e2),
+        end(acc[3], e3),
+    ]
 }
 
 /// LayerNorm over the last axis: (x - mean) / sqrt(var + eps) * w + b, with
@@ -124,5 +187,27 @@ pub fn softmax_in_place(scores: &mut [f32]) {
     }
     for s in scores.iter_mut() {
         *s /= total;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_rows_and_inputs_at_once_give_the_same_bits() {
+        let number = |i: usize| ((i * 7919 % 2003) as f32 - 1001.0) / 317.0;
+        for (rows, cols) in [(1, 5), (4, 8), (7, 24), (10, 37), (16, 256), (3, 1), (9, 7)] {
+            let w: Vec<f32> = (0..rows * cols).map(number).collect();
+            let xs: Vec<f32> = (0..3 * cols).map(|i| number(i + 13)).collect();
+            let b: Vec<f32> = (0..rows).map(|i| number(i + 77)).collect();
+            let mut out = vec![0f32; 3 * rows];
+            linear_all(&w, &b, cols, &xs, &mut out);
+            for (i, o) in out.iter().enumerate() {
+                let (x, r) = (&xs[i / rows * cols..(i / rows + 1) * cols], i % rows);
+                let alone = dot(&w[r * cols..(r + 1) * cols], x) + b[r];
+                assert_eq!(o.to_bits(), alone.to_bits(), "{rows}x{cols}, output {i}");
+            }
+        }
     }
 }

@@ -154,6 +154,7 @@ const explanation = object<Explanation>({
       decider: oneOf<PlayView['decider']>({ network: true, points: true, search: true }),
       network: int(0, 143),
       draws: int(0, 128),
+      pool: int(0, 512),
       better: int(0, 128),
       worse: int(0, 128),
       cards: list(object<CardAgainst>({ slot: int(0, 143), loss: finite, error: finite, better: int(0, 128), worse: int(0, 128) })),

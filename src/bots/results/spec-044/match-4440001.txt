@@ -1,0 +1,9 @@
+net:c6/model.safetensors:home-suits:likely-512-0.5 (A) against net:c6/model.safetensors:home-suits:search (B), 20000 deals x 8 seatings, seed 4440001, 6 threads, 18930.743 s
+  rules: default (S6=b,S14=a,S15=a,S18=a,S22=a,S25=a,S26=a,S28=b,S29=a,S31=a,S32=a,S33=a,S40=a,S41=b)
+  a: +0.0039 (+0.0007 to +0.0072)
+  b: -0.0036 (-0.0068 to -0.0005)
+  h: +0.0038 (+0.0013 to +0.0062)
+  s: +0.0002 (-0.0019 to +0.0022)
+  correlation of a and b -0.174; t +3.02; A is ahead of B
+  records: 80 exported, 80 replay to the same entries
+  files: match-4440001.json, match-4440001-deals.json

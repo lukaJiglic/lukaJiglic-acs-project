@@ -23,8 +23,8 @@ pub const DEFAULT_TEMPERATURE: u16 = 0;
 /// hundredths (spec 032 part 1b). Its bots take the most likely action
 /// before the first card and draw at temperature T in card play:
 /// `ChoiceRule::Tempered(temperature)`. At T = 0, the strongest step, the
-/// network proposes the card and redrawn hands decide (spec 040):
-/// `ChoiceRule::Search`.
+/// network proposes the card and redrawn hands that fit its guess decide
+/// (specs 040 and 044): `ChoiceRule::AGENT`.
 #[derive(Clone)]
 pub struct Net {
     pub model: Arc<Model>,
@@ -35,7 +35,7 @@ impl Net {
     /// The choice rule of the level's bots.
     pub fn rule(&self) -> ChoiceRule {
         match self.temperature {
-            0 => ChoiceRule::Search,
+            0 => ChoiceRule::AGENT,
             t => ChoiceRule::Tempered(t),
         }
     }

@@ -26,6 +26,9 @@ use std::time::Instant;
 use tarok_engine::encode::rewards;
 use tarok_engine::{Action, Game, Phase, Seat};
 
+use crate::finisher::drawn_value;
+use crate::likely_hands::{Guess, Likely, effective, resample};
+use crate::one_decision::OneDecision;
 use crate::random::{Key, mix};
 use crate::redraw::Redrawer;
 use crate::rule_v0::RuleBot;
@@ -190,6 +193,18 @@ pub fn decide(view: &BotView<'_>, budget: Budget, stream: u64) -> (Action, Evalu
 /// (failed draws skipped, at most four tries per draw) and plays each of
 /// `actions` on every draw, finished by `rule-v0`.
 pub fn evaluate(view: &BotView<'_>, actions: &[Action], redraws: usize, stream: u64) -> Evaluation {
+    evaluate_by(view, actions, redraws, stream, rule_playout)
+}
+
+/// [`evaluate`] with another end of the drawn deals: `value` says what a
+/// seat has from a deal after its card.
+pub fn evaluate_by(
+    view: &BotView<'_>,
+    actions: &[Action],
+    redraws: usize,
+    stream: u64,
+    value: impl Fn(&Game, Seat) -> f64,
+) -> Evaluation {
     let seat = view.seat();
     let mut redrawer = Redrawer::from_view(view.public(), view.own());
     let mut values = vec![Vec::with_capacity(redraws); actions.len()];
@@ -202,7 +217,7 @@ pub fn evaluate(view: &BotView<'_>, actions: &[Action], redraws: usize, stream: 
         for (i, &action) in actions.iter().enumerate() {
             let mut g = r.game.clone();
             g.apply(action).expect("a legal action of the seat");
-            values[i].push(rule_playout(&g, seat));
+            values[i].push(value(&g, seat));
         }
         made += 1;
     }
@@ -210,6 +225,54 @@ pub fn evaluate(view: &BotView<'_>, actions: &[Action], redraws: usize, stream: 
         actions: actions.to_vec(),
         values,
     }
+}
+
+/// [`evaluate`] on draws that fit the network's guess (spec 044): a pool of
+/// even draws is made from the same stream, and `redraws` of them are taken
+/// by weight ([`resample`]). A draw taken more than once counts as often.
+/// Also the number of different draws the result is worth ([`effective`])
+/// and the number of draws in the pool.
+pub fn evaluate_likely(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    actions: &[Action],
+    redraws: usize,
+    stream: u64,
+    likely: Likely,
+) -> (Evaluation, f64, usize) {
+    let seat = view.seat();
+    let mut redrawer = Redrawer::from_view(view.public(), view.own());
+    let guess = Guess::with_places(decision, view, |card| redrawer.places(card));
+    let power = likely.power();
+    let (mut games, mut weights) = (Vec::with_capacity(likely.pool), Vec::new());
+    let mut tries = 0u64;
+    while games.len() < likely.pool && tries < 4 * likely.pool as u64 {
+        let r = redrawer.draw(draw_stream(stream, tries));
+        tries += 1;
+        let Ok(r) = r else { continue };
+        let hands = Seat::ALL.map(|s| r.game.private(s).hand());
+        weights.push(power * guess.ln_weight(&hands));
+        games.push(r.game);
+    }
+    let mut values = vec![Vec::with_capacity(redraws); actions.len()];
+    let u = (draw_stream(stream, u64::MAX) >> 11) as f64 / (1u64 << 53) as f64;
+    let counts = resample(&weights, redraws.min(games.len()), u);
+    for (game, &count) in games.iter().zip(&counts) {
+        if count == 0 {
+            continue;
+        }
+        for (i, &action) in actions.iter().enumerate() {
+            let mut g = game.clone();
+            g.apply(action).expect("a legal action of the seat");
+            let value = drawn_value(decision.finisher(), &g, seat);
+            values[i].extend(std::iter::repeat_n(value, count as usize));
+        }
+    }
+    let evaluation = Evaluation {
+        actions: actions.to_vec(),
+        values,
+    };
+    (evaluation, effective(&counts), games.len())
 }
 
 /// The playout bot of one seat for one deal.

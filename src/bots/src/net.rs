@@ -20,12 +20,15 @@ use tarok_engine::encode::{
     write_mask_legal,
 };
 use tarok_engine::game::{PrivateView, PublicView};
-use tarok_engine::net::{Cache, NetError, Network, Outputs};
+use tarok_engine::net::belief::BeliefNet;
+use tarok_engine::net::{Cache, NetError, Network, Outputs, Step};
 use tarok_engine::{Action, ActionSet, Phase};
 
+use crate::finisher::Finisher;
+use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{REDRAWS, choose_card_with};
+use crate::play_choice::{LIKELY, PlayChoice, REDRAWS, choose_card_likely, choose_card_with};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -145,6 +148,8 @@ pub struct Model {
     net: Network,
     rules: ModelRules,
     home_suits: bool,
+    belief: Option<BeliefNet>,
+    finisher: Option<Arc<Finisher>>,
 }
 
 impl Model {
@@ -157,7 +162,36 @@ impl Model {
             net,
             rules,
             home_suits: false,
+            belief: None,
+            finisher: None,
         })
+    }
+
+    /// The same network with a second one that guesses the hidden cards
+    /// (spec 044, part 2): the draws of the search fit that guess in place
+    /// of the network's own. It has learned the
+    /// suits as [`Model::with_home_suits`] reads them, so the model must
+    /// read them so too.
+    pub fn with_belief(mut self, bytes: &[u8]) -> Result<Model, NetError> {
+        self.belief = Some(BeliefNet::from_bytes(bytes)?);
+        Ok(self)
+    }
+
+    /// The same network with one that says how a drawn deal ends
+    /// ([`crate::finisher`]).
+    pub fn with_finisher(mut self, bytes: &[u8]) -> Result<Model, NetError> {
+        self.finisher = Some(Arc::new(Finisher::from_bytes(bytes)?));
+        Ok(self)
+    }
+
+    /// See [`Model::with_finisher`].
+    pub fn finisher(&self) -> Option<&Arc<Finisher>> {
+        self.finisher.as_ref()
+    }
+
+    /// See [`Model::with_belief`].
+    pub fn belief(&self) -> Option<&BeliefNet> {
+        self.belief.as_ref()
     }
 
     /// The same network, reading the called suit as pik (spec 040, part 2).
@@ -211,6 +245,7 @@ impl Model {
 }
 
 /// One seat's agent: the cache of its tokens in the current deal.
+#[derive(Clone)]
 pub struct SeatAgent {
     cache: Cache,
     /// The suit order the cached tokens were read in.
@@ -261,6 +296,40 @@ impl SeatAgent {
     pub fn clear(&mut self) {
         self.cache.clear();
     }
+}
+
+/// One question for [`likeliest_many`]: the seat, what it sees and its
+/// legal actions, both in the order `order`.
+pub struct Asked<'a> {
+    pub seat: &'a mut SeatAgent,
+    pub seen: &'a Observation,
+    pub order: SuitOrder,
+    pub legal: ActionSet,
+}
+
+/// The most likely action of each seat, in real suits, as
+/// [`crate::OneDecision::most_likely`] gives it; all seats answered at once.
+pub fn likeliest_many(model: &Model, asked: &mut [Asked<'_>]) -> Result<Vec<Action>, NetError> {
+    let mut steps: Vec<Step<'_>> = (asked.iter_mut())
+        .map(|a| {
+            a.seat.read_in(a.order);
+            Step {
+                cache: &mut a.seat.cache,
+                tokens: &a.seen.tokens,
+                n_tokens: a.seen.n_tokens,
+                state: &a.seen.state,
+                mask: &a.seen.mask,
+            }
+        })
+        .collect();
+    let outputs = model.net.step_many(&mut steps)?;
+    Ok((outputs.iter().zip(asked))
+        .map(|(o, a)| {
+            let slot = most_likely(&o.logits, a.legal);
+            a.order
+                .real_action(Action::from_slot(slot).expect("a legal slot is an action"))
+        })
+        .collect())
 }
 
 /// e^x for x ≤ 0, from +, ×, ÷ and exact scaling only, so native and WASM
@@ -477,12 +546,20 @@ pub enum ChoiceRule {
     /// network proposes and redrawn hands decide ([`crate::play_choice`],
     /// spec 040). Not in [`ChoiceRule::ALL`].
     Search,
-    /// `Search` with this number of draws in place of the app's (D343). Not
+    /// `Search` with this number of draws in place of [`REDRAWS`] (D343). Not
     /// in [`ChoiceRule::ALL`].
     SearchWith(u16),
+    /// `Search` on draws that fit the network's guess (spec 044): the pool,
+    /// at least [`REDRAWS`], and the power a in hundredths. Not in
+    /// [`ChoiceRule::ALL`].
+    Likely(u16, u16),
 }
 
 impl ChoiceRule {
+    /// The rule of the app's strongest step, `likely-512-0.5` (D384): the
+    /// card of [`crate::play_choice::agent_card`].
+    pub const AGENT: ChoiceRule = ChoiceRule::Likely(LIKELY.pool as u16, LIKELY.hundredths);
+
     pub const ALL: [ChoiceRule; 4] = [
         ChoiceRule::Draw,
         ChoiceRule::LikelyBeforePlay,
@@ -501,21 +578,36 @@ impl ChoiceRule {
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
             ChoiceRule::Search => "search".into(),
             ChoiceRule::SearchWith(n) => format!("search-{n}"),
+            ChoiceRule::Likely(pool, a) => format!("likely-{pool}-{}", format_hundredths(a)),
         }
     }
 
     /// The draws per card decision of a rule that searches.
     pub fn draws(self) -> Option<usize> {
         match self {
-            ChoiceRule::Search => Some(REDRAWS),
+            ChoiceRule::Search | ChoiceRule::Likely(..) => Some(REDRAWS),
             ChoiceRule::SearchWith(n) => Some(usize::from(n)),
             _ => None,
         }
     }
 
+    /// The card of a rule that searches, at the decision of `view`. `None`
+    /// under the other rules, outside the card play and with one legal card.
+    pub fn card(self, decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+        let draws = self.draws()?;
+        match self {
+            ChoiceRule::Likely(pool, hundredths) => {
+                let pool = usize::from(pool);
+                choose_card_likely(decision, view, draws, Likely { pool, hundredths })
+            }
+            _ => choose_card_with(decision, view, draws),
+        }
+    }
+
     /// A rule from its name. A temperature is `tempered:T` (the command
     /// line) or `tempered-T` (the files), T from 0 to 10 with at most two
-    /// decimals. A fixed number of draws is `search:N` or `search-N`.
+    /// decimals. A fixed number of draws is `search:N` or `search-N`, draws
+    /// that fit the guess are `likely:P:A` or `likely-P-A`.
     pub fn from_name(name: &str) -> Option<ChoiceRule> {
         if let Some(t) = name
             .strip_prefix("tempered:")
@@ -534,11 +626,28 @@ impl ChoiceRule {
                 .filter(|&k: &u16| k > 0 && k.to_string() == n)
                 .map(ChoiceRule::SearchWith);
         }
+        if let Some(rest) = name.strip_prefix("likely:") {
+            return likely_from(rest.split_once(':')?);
+        }
+        if let Some(rest) = name.strip_prefix("likely-")
+            && let Some(parts) = rest.split_once('-')
+            && let Some(rule) = likely_from(parts)
+        {
+            return Some(rule);
+        }
         ChoiceRule::ALL
             .into_iter()
             .chain([ChoiceRule::Search])
             .find(|r| r.name() == name)
     }
+}
+
+/// The pool and the power of `likely-P-A`.
+fn likely_from((pool, power): (&str, &str)) -> Option<ChoiceRule> {
+    let p: u16 = pool.parse().ok()?;
+    (usize::from(p) >= REDRAWS && p.to_string() == pool)
+        .then(|| parse_hundredths(power))?
+        .map(|a| ChoiceRule::Likely(p, a))
 }
 
 /// The slot `rule` picks in `phase` with the uniform number `u`. `Search`
@@ -550,7 +659,8 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         ChoiceRule::LikelyBeforePlay
         | ChoiceRule::LikelyEverywhere
         | ChoiceRule::Search
-        | ChoiceRule::SearchWith(_) => most_likely(logits, legal),
+        | ChoiceRule::SearchWith(_)
+        | ChoiceRule::Likely(..) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
         ChoiceRule::Tempered(_) => most_likely(logits, legal),
@@ -622,9 +732,7 @@ impl Bot for NetBot {
         let u = uniform(self.stream, self.decisions);
         self.decisions += 1;
         let phase = view.public().phase();
-        if let Some(draws) = self.rule.draws()
-            && let Some(card) = choose_card_with(&decision, view, draws)
-        {
+        if let Some(card) = self.rule.card(&decision, view) {
             return Choice {
                 action: card.action,
                 line: None,

@@ -164,6 +164,27 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // their records; the seats are net bots, and what makes a step reads
         // the learner's view only (`spot`).
         src.join("lessons.rs"),
+        // Spec 044, criterion 3: judges the draws by the true hands; the
+        // seats are the agent and rule-v0. The weights (`likely_hands.rs`)
+        // are scanned here.
+        src.join("bin").join("guess_bits.rs"),
+        // Spec 044, criterion 7: plays whole deals and writes where the cards
+        // lay; the seats are bots.
+        src.join("belief_deals.rs"),
+        // Spec 044, criteria 10 to 13: judges the guesses by the true hands,
+        // plays no seat.
+        src.join("guess_judge.rs"),
+        src.join("bin").join("belief_judge.rs"),
+        // Spec 044: compares ways to pick a card and finishes the deal after
+        // the cards are chosen; the seats are net bots.
+        src.join("one_step.rs"),
+        // Spec 045: writes the labels of open positions; the seats are net
+        // bots.
+        src.join("open_value.rs"),
+        src.join("bin").join("value_labels.rs"),
+        // Spec 045: reads all hands of a deal that the search has drawn. Who
+        // may ask it is scanned by the next test.
+        src.join("finisher.rs"),
     ];
     let mut scanned = 0;
     let mut hits = Vec::new();
@@ -180,6 +201,51 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
     }
     assert!(scanned >= 4, "scanned {scanned} files");
     assert!(hits.is_empty(), "{hits:#?}");
+}
+
+/// Spec 045, form 6: the network that ends a deal reads all four hands, so
+/// only the search may ask it, about the deals it has drawn. The callers get
+/// their games from [`tarok_bots::redraw`] and never read a full view.
+#[test]
+fn only_the_search_asks_how_a_drawn_deal_ends() {
+    let src = crate_dir().join("src");
+    let mut files = Vec::new();
+    rust_files(&src, &mut files);
+    let mut callers = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap();
+        let name = file.file_name().unwrap().to_str().unwrap().to_string();
+        // The labels measure the same reading on games of their own.
+        if name == "finisher.rs" || name == "open_value.rs" {
+            continue;
+        }
+        let asks = ["finisher::", "finisher()", "drawn_value(", "rule_result("];
+        if asks.iter().any(|word| text.contains(word)) {
+            callers.push(name.clone());
+        }
+        if name == "play_choice.rs" {
+            assert!(text.lines().all(|l| forbidden(l).is_empty()));
+        }
+    }
+    callers.sort();
+    // `arena.rs`, `net.rs` and `one_decision.rs` load the network and hand it
+    // on; they read no position with it.
+    assert_eq!(
+        callers,
+        [
+            "arena.rs",
+            "net.rs",
+            "one_decision.rs",
+            "play_choice.rs",
+            "search.rs"
+        ]
+    );
+    for name in ["arena.rs", "net.rs", "one_decision.rs"] {
+        let text = fs::read_to_string(src.join(name)).unwrap();
+        for reads in ["drawn_value(", "rule_result(", "features(", ".value("] {
+            assert!(!text.contains(reads), "{name} calls {reads}");
+        }
+    }
 }
 
 /// Spec 033, criterion 16: the playout bot and the redraw read a game only
