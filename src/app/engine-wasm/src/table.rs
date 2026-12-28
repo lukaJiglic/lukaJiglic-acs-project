@@ -188,6 +188,9 @@ pub struct DealResult {
 pub struct Table {
     session_seed: u64,
     deal: u64,
+    /// The seed of the cards: that of the deal in its session, or a single
+    /// deal's own (spec 050).
+    cards: u64,
     dealer: Seat,
     radelci: [u8; 4],
     levels: [Option<Level>; 4],
@@ -259,6 +262,57 @@ impl Table {
         net: Option<Net>,
         rules: Rules,
     ) -> Result<Table, TableError> {
+        let cards = deal_seed(session_seed, deal);
+        Table::on_cards(
+            session_seed,
+            deal,
+            cards,
+            dealer,
+            radelci,
+            levels,
+            net,
+            rules,
+        )
+    }
+
+    /// A single deal (spec 050, reading 1): its own cards, and moves that
+    /// were already made. They are taken as they are, whoever made them;
+    /// the bots go on from there. The bots' key is (cards, 1, seat, letter
+    /// A), so a deal from a link has the same bots on every device.
+    #[allow(clippy::too_many_arguments)]
+    pub fn single(
+        cards: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        net: Option<Net>,
+        rules: Rules,
+        moves: &[u16],
+    ) -> Result<Table, TableError> {
+        let mut table = Table::on_cards(cards, 1, cards, dealer, radelci, levels, net, rules)?;
+        for (index, &slot) in moves.iter().enumerate() {
+            let refused = TableError::ReplayIllegal { index, slot };
+            let action = match Action::from_slot(slot as usize) {
+                Some(a) if table.game.legal_actions().contains(a) => a,
+                _ => return Err(refused),
+            };
+            table.game.apply(action).map_err(|_| refused)?;
+            table.actions.push(slot);
+        }
+        Ok(table)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn on_cards(
+        session_seed: u64,
+        deal: u64,
+        cards: u64,
+        dealer: Seat,
+        radelci: [u8; 4],
+        levels: [Option<Level>; 4],
+        net: Option<Net>,
+        rules: Rules,
+    ) -> Result<Table, TableError> {
         if levels[USER.index()].is_some()
             || Seat::ALL
                 .iter()
@@ -266,12 +320,7 @@ impl Table {
         {
             return Err(TableError::Levels);
         }
-        let game = Game::with_rules(
-            &Deal::from_seed(deal_seed(session_seed, deal)),
-            dealer,
-            radelci,
-            rules,
-        );
+        let game = Game::with_rules(&Deal::from_seed(cards), dealer, radelci, rules);
         if levels.contains(&Some(Level::Net)) && net.is_none() {
             return Err(TableError::NoModel);
         }
@@ -296,6 +345,7 @@ impl Table {
         Ok(Table {
             session_seed,
             deal,
+            cards,
             dealer,
             radelci,
             levels,
@@ -359,14 +409,23 @@ impl Table {
     ) -> Result<Table, TableError> {
         let mut table =
             Table::try_new_under(session_seed, deal, dealer, radelci, levels, net, rules)?;
-        for (index, &slot) in actions.iter().enumerate() {
-            match table.to_act() {
+        table.replay_on(actions)?;
+        Ok(table)
+    }
+
+    /// Goes on with recorded actions: the user's as recorded, the bots' by
+    /// asking the bots, which must take the recorded action.
+    pub(crate) fn replay_on(&mut self, actions: &[u16]) -> Result<(), TableError> {
+        let before = self.actions.len();
+        for (k, &slot) in actions.iter().enumerate() {
+            let index = before + k;
+            match self.to_act() {
                 None => return Err(TableError::ReplayIllegal { index, slot }),
-                Some(USER) => table
+                Some(USER) => self
                     .apply_user(slot)
                     .map_err(|_| TableError::ReplayIllegal { index, slot })?,
                 Some(_) => {
-                    let mv = table.bot_step()?;
+                    let mv = self.bot_step()?;
                     if mv.slot != slot {
                         return Err(TableError::NotTheBotsAction {
                             index,
@@ -377,7 +436,7 @@ impl Table {
                 }
             }
         }
-        Ok(table)
+        Ok(())
     }
 
     /// The rules of the deal.
@@ -565,7 +624,7 @@ impl Table {
 
     /// The result, once the deal is over.
     pub fn result(&self) -> Option<DealResult> {
-        result_of(&self.game, deal_seed(self.session_seed, self.deal))
+        result_of(&self.game, self.cards)
     }
 }
 

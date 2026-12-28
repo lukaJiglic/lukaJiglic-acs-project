@@ -12,7 +12,7 @@ use common::swapped;
 use tarok_bots::{Bot, BotView, Model, RuleBot};
 use tarok_engine::{Action, Game, Phase, Rules, Seat};
 use tarok_wasm::explain::{Explanation, explain_game};
-use tarok_wasm::judge::{Judgement, judge_game, judge_record};
+use tarok_wasm::judge::{Judgement, RecordJudge, judge_game, judge_record};
 use tarok_wasm::parity::Picker;
 use tarok_wasm::{
     Level, LoadedModel, Session, SessionError, TableError, USER, deal_seed, first_dealer,
@@ -322,6 +322,13 @@ fn c06_judge_record_equals_judge_live() {
         let record = s.table().result().unwrap().record;
         let after = judge_record(&m, &record, USER).unwrap();
         assert_eq!(after, live, "seed {seed}");
+        // Spec 051, criterion 12: one decision at a time gives the same.
+        let mut one = RecordJudge::new(Arc::clone(&m), &record, USER).unwrap();
+        for j in &after {
+            assert_eq!(&one.next().unwrap().unwrap(), j);
+        }
+        assert!(one.next().is_none());
+        assert!(one.next().is_none());
         sets += live.iter().filter(|j| j.steps.len() > 1).count();
         // Another seat: its own decisions, nobody named.
         let bot = judge_record(&m, &record, Seat::ALL[2]).unwrap();

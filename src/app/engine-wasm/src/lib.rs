@@ -23,6 +23,12 @@
 //! - [`lesson`]: a stored deal played again from the learner's seat (spec
 //!   028).
 //!
+//! - [`single`]: a deal beside the session: from a link, of a date, or from
+//!   a moment of a finished deal (spec 050).
+//!
+//! - [`calculator`]: what each player writes, from what is counted at a real
+//!   table (spec 052).
+//!
 //! [`wasm`] holds the thin wasm-bindgen layer that the app's worker calls.
 //! Actions cross the boundary as the slots of `docs/encoding.md` section 5.
 
@@ -30,6 +36,7 @@
 
 pub mod adviser;
 pub mod agent;
+pub mod calculator;
 pub mod explain;
 pub mod judge;
 pub mod lesson;
@@ -37,6 +44,7 @@ pub mod parity;
 pub mod review;
 pub mod seeds;
 pub mod session;
+pub mod single;
 pub mod table;
 pub mod view;
 pub mod wasm;
@@ -49,8 +57,10 @@ pub use lesson::{LessonAnswer, LessonDeal, LessonState};
 pub use review::{DealReview, ReviewError, TalonTo, review, review_of};
 pub use seeds::{deal_seed, first_dealer};
 pub use session::{
-    DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, Snapshot, Strictness,
+    DealRow, LoadedModel, ModelRef, Session, SessionError, Settlement, SingleDeal, SingleMark,
+    Snapshot, Strictness,
 };
+pub use single::{AgentDeal, daily_deal};
 pub use table::{BotMove, DealResult, Level, Table, TableError, USER, result_of};
 pub use view::UserView;
 pub use why::{Why, why_game, why_record};
