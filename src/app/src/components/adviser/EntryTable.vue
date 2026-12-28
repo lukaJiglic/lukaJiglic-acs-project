@@ -387,14 +387,14 @@ function home() {
   background: var(--navy-up);
 }
 
+/* As at the table of Play: a long name takes more lines, within the bar. */
 .chip {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   font-weight: 700;
 }
+
 
 .badge {
   padding: 2px 8px;
@@ -580,5 +580,17 @@ function home() {
 
 .dialog-actions .btn {
   flex: 1;
+}
+
+/* The longest title beside a long score still stands in the bar. */
+@media (max-width: 389px) {
+  .chip {
+    font-size: var(--t-s);
+  }
+
+  .badge,
+  .score {
+    padding-inline: 4px;
+  }
 }
 </style>

@@ -7,6 +7,8 @@ import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import { slovenianIn } from '../unit/slovenian'
+import { deal, PLAY, tapIn } from './adviser-play'
+import { answer as answerLesson, stepsOf, toQuestion } from './lesson-play'
 import { looksRight } from './look'
 import { answer, BASE, play, prepare, press, SLOW, step, until } from './play'
 
@@ -219,6 +221,33 @@ test('the rest in English: a lesson, the bidding practice, the coach, the menu, 
   await check(page, 'vecer-konec')
 })
 
+/** The longest contract beside a long score, in both languages, stays inside the bar. */
+async function longestTitle(page: Page): Promise<void> {
+  for (const [name, score] of [['Solo dve · križev kralj', 'Rezultat −1200'], ['Solo dve · king of diamonds', 'Score −1200']]) {
+    const [title, bar] = await page.evaluate(
+      ([name, score]) => {
+        const chip = document.querySelector<HTMLElement>('[data-test=contract-chip]')!
+        chip.textContent = name
+        // The longest mode, whatever the page is.
+        document.querySelector('[data-test=mode-badge]')!.textContent = 'Svetovalec'
+        document.querySelector('[data-test=score]')!.textContent = score
+        return [chip.getBoundingClientRect().height, chip.parentElement!.getBoundingClientRect().height]
+      },
+      [name, score],
+    )
+    expect(title, name).toBeLessThanOrEqual(bar)
+  }
+}
+
+test('the longest title fits the bar of the table, in both languages', async ({ page }) => {
+  await prepare(page, { seed: '35001' })
+  await page.goto(BASE + '#/igra')
+  await page.locator('[data-test=level-rules]').click()
+  await page.locator('[data-test=start]').click()
+  await page.locator('[data-test=contract-chip]').waitFor()
+  await longestTitle(page)
+})
+
 test('a rule card at the table in English', async ({ page }) => {
   await begin(page, { seed: '7', cards: true })
   await page.goto(BASE + '#/igra')
@@ -232,3 +261,69 @@ test('a rule card at the table in English', async ({ page }) => {
   await page.clock.runFor(1000)
   await check(page, 'kartica')
 })
+
+test('an evening at a real table in English, to its end', async ({ page }) => {
+  test.setTimeout(600_000)
+  await begin(page)
+  await page.goto(BASE + '#/svetovalec')
+  await page.locator(`[data-test=dealer-${deal.dealer}]`).click()
+  await page.locator('[data-test=adviser-begin]').click()
+  for (const c of deal.hand) await page.locator(`[data-test=card-grid] [data-card="${c}"]`).click()
+  await page.locator('[data-test=hand-confirm]').click()
+  await expect(page.locator('[data-test=model-wait]')).toHaveCount(0, SLOW)
+  // Every kind of question once, and every comparison with the agent.
+  const seen = new Set<string>()
+  let refused = false
+  let plays = 0
+  let asked = 0
+  for (const entries of deal.steps) {
+    const first = entries[0]
+    const play = first.kind === 'act' && first.slot >= PLAY
+    if (play) plays++
+    const kind = `${first.kind}-${first.kind === 'act' && first.seat === 0 ? 'own' : 'other'}-${await page.locator('[data-test=contract-chip]').innerText()}`
+    if (!seen.has(kind)) await check(page, `vecer-${seen.size}`, false)
+    seen.add(kind)
+    if (play && first.seat !== 0 && plays > 10 && !refused) {
+      refused = true
+      const played = deal.steps.flat().find((x) => x.kind === 'act' && x.slot >= PLAY) as { slot: number }
+      await page.locator(`[data-test=card-grid] [data-card="${played.slot - PLAY}"]`).click()
+      await expect(page.locator('[data-test=refusal-entry]').first()).toBeVisible()
+      await check(page, 'vecer-nasprotje')
+    }
+    if (await tapIn(page, entries)) {
+      asked++
+      await check(page, 'vecer-primerjava', play)
+      await page.locator('[data-test=real-own]').click()
+      await expect(page.locator('[data-test=contrast]')).toHaveCount(0)
+    }
+  }
+  expect(refused).toBe(true)
+  expect(asked).toBeGreaterThan(2)
+  await expect(page.locator('[data-test=grades-mistakes]')).toBeVisible(SLOW)
+  await check(page, 'vecer-izid')
+  for (const s of await page.locator('details').all()) await s.evaluate((el: HTMLDetailsElement) => (el.open = true))
+  await check(page, 'vecer-pregled', false)
+  await page.locator('[data-test=end-session]').click()
+  await check(page, 'vecer-konec-vprasanje', false)
+  await page.locator('[data-test=confirm-yes]').click()
+  await expect(page.locator('[data-test=go-home]')).toBeVisible()
+  await check(page, 'vecer-konec-seje', false)
+  if (!SHOTS) await longestTitle(page)
+})
+
+for (const id of ['klop', 'pagat-ultimo', 'klicana-barva', 'varovanje-monda']) {
+  test(`the lesson "${id}" in English, to its end`, async ({ page }) => {
+    test.setTimeout(600_000)
+    await begin(page)
+    await page.goto(BASE + `#/lekcija/${id}`)
+    for (const s of stepsOf(id)) {
+      await toQuestion(page)
+      await check(page, `${id}-vprasanje`, false)
+      await answerLesson(page, s.taught)
+      await check(page, `${id}-odgovor`, false)
+      await page.locator('[data-test=lesson-next]').click()
+    }
+    await expect(page.locator('[data-test=lesson-point]')).toBeVisible(SLOW)
+    await check(page, `${id}-poanta`, id === 'klop')
+  })
+}

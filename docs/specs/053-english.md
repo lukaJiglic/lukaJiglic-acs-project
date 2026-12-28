@@ -40,7 +40,7 @@ After specs 050 to 052, so their texts are translated once.
 | Criterion | Result |
 |---|---|
 | 1, 2 | `src/i18n/en.ts`, typed by the keys of `sl.ts`; `tests/unit/english.test.ts`. |
-| 3 | `src/i18n/rules-en.ts`, `docs/lessons/053-texts-en.md`; `tests/e2e/english.spec.ts` opens every page, plays a whole deal, and goes through a lesson's answer, the bidding practice, the coach's banner, a rule card, the menus, the delete dialog and the start of an evening. Not walked in English: the later steps of an evening at a real table and the end of a lesson; their texts are only in the unit test. |
+| 3 | `src/i18n/rules-en.ts`, `docs/lessons/053-texts-en.md`; `tests/e2e/english.spec.ts` opens every page, plays a whole deal, and goes through a lesson's answer, the bidding practice, the coach's banner, a rule card, the menus, the delete dialog and the start of an evening. Since the evening of 28 December also a whole deal at a real table, with a refusal, the comparisons and the review, and four lessons to their end. That walk found two buttons lower than the look rule and a title that was cut off, both in "Svetovalec"; they are corrected. |
 | 4 | `src/lib/language.ts`, `views/SettingsView.vue`, `?jezik=en`; the same browser test changes the language in the middle of a deal. |
 | 5 | The same browser test, at 360 x 800. Screenshots in `docs/design/app-053/`. |
 | 6 | `tests/unit/explain-audit.test.ts` runs in both languages; the numbers are in `docs/progress.md`. |
