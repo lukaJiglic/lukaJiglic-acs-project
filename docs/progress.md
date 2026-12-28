@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — spec 052: the scoring calculator (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** "Računalo": at a real table the players enter how a deal ended and see what each of them writes, with a table of the evening. No card is entered, no model is needed. The user's new way of working is recorded (D379: no batches), and G3 is read on the full-length runs (D400: not met).
+
+**Measurements:** On the PC. The calculator writes what the engine writes for 50,000 random deals and for 18 deals worked out by hand. Unit tests of the app without the six slow engine files, which the change does not touch: 663 passed, 2 skipped. Browser tests of the calculator, chromium and webkit: 6 passed; of the adviser, webkit: 2 passed.
+
+**Broken:** Nothing known. The two review passes found, among others, a klop of three piles of 23 that was scored as if the fourth player had a trick, 70 points without a valat, and a wrong note on the mond in solo brez; all are fixed.
+
+**Next:** Spec 053 (English), then the whole suites, the push and the merge request.
+
 ## 2026-12-28 — spec 051: puzzles, bidding practice, progress (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** "Učenje" has "Uganke" (the learner's own mistakes, asked again), "Vadba licitiranja" (ten hands, one bid each) and "Napredek" (mean entry and mistakes over time and by phase). The grades of the stored deals are computed once per model in the background and kept.

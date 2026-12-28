@@ -55,6 +55,57 @@ export interface UserView {
 
 export type Seats<T> = [T, T, T, T]
 
+/** A side of a deal at a real table (spec 052). */
+export type ClaimSide = 'declarers' | 'opponents'
+export interface Claim {
+  /** Who announced it. */
+  by: number | null
+  /** Who made it. */
+  side: ClaimSide | null
+}
+
+/** A deal as it is told at the table: `Sheet` of engine-wasm/src/calculator.rs. */
+export interface CalculatorSheet {
+  rules: string
+  radelci: number[]
+  contract: number
+  declarer: number | null
+  partner: number | null
+  points: number | null
+  onACard: boolean
+  won: boolean | null
+  klop: number[] | null
+  trula: Claim
+  kralji: Claim
+  kraljUltimo: Claim
+  pagatUltimo: Claim
+  pagatPlayer: number | null
+  valat: Claim
+  kontra: number[]
+  mond: number | null
+}
+
+/** Why a sheet cannot be: `Refused` there. */
+export type CalculatorRefusal =
+  | 'rules'
+  | 'contract'
+  | 'declarer'
+  | 'partner'
+  | 'points'
+  | 'allTricks'
+  | 'talon'
+  | 'bonusPoints'
+  | 'klopPoints'
+  | 'won'
+  | 'kraljUltimo'
+  | 'lastTrick'
+  | 'lastCard'
+  | 'pagatPlayer'
+  | 'kontra'
+  | 'mond'
+  | 'announced'
+export type CalculatorAnswer = { result: DealResult } | { refused: CalculatorRefusal }
+
 export interface DealResult {
   entries: Seats<number>
   /** Per seat: game, difference, trula, kralji, kralj ultimo, pagat ultimo, valat, mondfang, klop, radelc. */

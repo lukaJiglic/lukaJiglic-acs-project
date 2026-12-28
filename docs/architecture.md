@@ -150,6 +150,10 @@ A single deal is played outside a session: `Session::single` in `engine-wasm/src
 - `views/ProgressView.vue` (`#/napredek`) shows the numbers and `components/ProgressChart.vue` the mistakes per ten deals.
 - `components/lesson/LessonBoard.vue` is the one table of the lessons, the puzzles and the bidding practice.
 
+### The scoring calculator — built (spec 052)
+
+`engine-wasm/src/calculator.rs` computes what each player writes from what players count at a table: the contract, the points of a side, the bonuses, the kontras. It is apart from the engine's scorer, which needs every trick, and is held to it by 50,000 random deals, 10,000 of each preset and 10,000 under random rules (`tests/calculator.rs`). The worker's request is `calculate`; it needs no model and no session. `src/lib/calculator.ts` holds the form, `src/stores/calculator.ts` the evening (`tarok.calculator` on the device), `views/CalculatorView.vue` the screen (`#/racunalo`).
+
 ## Shared formats — built (specs 004, 006, 009)
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).

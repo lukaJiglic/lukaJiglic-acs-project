@@ -27,6 +27,7 @@ const tiles: Tile[] = [
   { id: 'adviser', swatch: 'ochre', title: 'tile.adviser.title', text: 'tile.adviser.text', to: 'adviser' },
 ]
 const links: { id: string; label: Key; to: RouteName }[] = [
+  { id: 'calculator', label: 'calc.title', to: 'calculator' },
   { id: 'rules', label: 'link.rules', to: 'rules' },
   { id: 'levels', label: 'link.levels', to: 'levels' },
   { id: 'settings', label: 'link.settings', to: 'settings' },

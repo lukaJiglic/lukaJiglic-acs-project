@@ -1,6 +1,6 @@
 // Messages between the page thread and the engine worker (criterion 26).
 // The page thread never calls the WASM module; it sends these requests.
-import type { AdviserEntry, SingleDeal } from './types'
+import type { CalculatorSheet, AdviserEntry, SingleDeal } from './types'
 import type { Strictness } from '../explain/judge'
 import type { ModelRules } from '../lib/rules'
 import type { ModelSignals } from '../model/signals'
@@ -117,6 +117,8 @@ export type RequestBody =
   | { kind: 'singleRestore'; snapshot: string }
   /** Leaves the single deal: the `TableState` of the session that waited, or null. */
   | { kind: 'singleClose' }
+  /** What each player writes for a deal at a real table (spec 052): a `CalculatorAnswer`. */
+  | { kind: 'calculate'; sheet: CalculatorSheet }
   /** The deal of a date YYYYMMDD: a `DailyDeal`. */
   | { kind: 'dailyDeal'; date: number }
   /** The agent in the user's seat of `deal`, before its first move: an `AgentDealState`. */

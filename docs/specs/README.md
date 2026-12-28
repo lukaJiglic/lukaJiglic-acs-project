@@ -77,5 +77,5 @@ Tool and model: ...
 | 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed; the network of round 2 won the match of criterion 4 all the same (D348); released as `tarok-c6`, the app's agent since 2026-12-22 (D350, D351) |
 | 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
 | 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
-| 052 | [Scoring calculator](052-scoring-calculator.md) | approved 2026-12-28 (D374) |
+| 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |
 | 053 | [The app in English](053-english.md) | approved 2026-12-28 (D374) |

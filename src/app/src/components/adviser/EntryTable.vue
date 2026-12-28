@@ -328,6 +328,7 @@ function home() {
     <div v-if="menu" class="menu" data-test="menu-panel">
       <button v-if="!over && view" type="button" class="menu-item" data-test="menu-drop" @click="confirm = 'drop'">{{ t('adviser.drop') }}</button>
       <button v-if="!over && view" type="button" class="menu-item" data-test="menu-hand" @click="fixHand">{{ t('adviser.fixHand') }}</button>
+      <button type="button" class="menu-item" data-test="menu-calculator" @click="navigate('calculator')">{{ t('calc.title') }}</button>
       <button type="button" class="menu-item" data-test="menu-end" @click="confirm = 'end'">{{ t('session.end') }}</button>
       <button type="button" class="menu-item" data-test="menu-leave" @click="navigate('home')">{{ t('table.menu.leave') }}</button>
     </div>

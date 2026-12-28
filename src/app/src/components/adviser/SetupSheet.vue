@@ -71,6 +71,8 @@ const step = (s: number, by: number) => (setup.value.radelci[s] = Math.min(MOST,
     <button type="button" class="btn btn-primary" data-test="adviser-begin" :disabled="setup.dealer === null || adviser.busy" @click="adviser.begin(rules.text)">
       {{ t('adviser.begin') }}
     </button>
+    <!-- Spec 052, criterion 1. -->
+    <button type="button" class="link" data-test="open-calculator" @click="navigate('calculator')">{{ t('calc.fromAdviser') }}</button>
   </section>
 </template>
 

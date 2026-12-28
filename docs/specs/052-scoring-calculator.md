@@ -1,6 +1,6 @@
 # 052 — Scoring calculator
 
-Status: **approved** (2026-12-28, D374).
+Status: **done** (2026-12-28; approved the same day, D374).
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -35,3 +35,22 @@ D39: the scoring calculator is T1. The adviser scores a deal only when every car
 
 - The rules arbiter and the export of a score sheet (T2).
 - Corrections of an earlier row other than deleting the last one.
+
+## Results (2026-12-28, parallel session, claude-opus-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1 | "Računalo" on Home, on the setup sheet and in the menu of Svetovalec; `#/racunalo`. Offline: `tests/e2e/calculator.spec.ts`. |
+| 2, 3 | `engine-wasm/src/calculator.rs`, `tests/calculator.rs`: 10,000 deals of each preset and 10,000 under random rules, and 18 deals worked out by hand. |
+| 4, 5 | `lib/calculator.ts`, `components/calculator/`; `tests/unit/calculator-lib.test.ts`, `calculator-view.test.ts`. |
+| 6 | `components/table/SeatLines.vue`, shared with the result sheet. |
+| 7 | `stores/calculator.ts`, `components/calculator/EveningTable.vue`; `tarok.calculator` in localStorage. |
+| 8 | `tests/e2e/calculator.spec.ts` goes over every field with the keyboard. |
+| 9 | A separate review pass over the Rust part and one over the app part, their findings fixed. Screenshots in `docs/design/app-052/`. Suites: in `docs/progress.md`. |
+
+As built, where the text left it open:
+
+- Three piles of a klop that sum to 69 do not fill the fourth. Each may have lost a third by rounding, so the fourth player may have no trick at all. The page asks.
+- 70 points for one side are refused with the hint to mark a valat. In solo brez the declarer can have 68 at most, because the talon counts for the opponents.
+- The rows of the evening hold finished entries. Another rule set later in the evening does not change them.
+- "Dodaj v zapis" adds the deal that stands on the form, also when the engine has not answered yet.

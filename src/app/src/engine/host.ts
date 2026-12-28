@@ -2,7 +2,7 @@
 // run it in Node. It holds the one live session.
 import { DEFAULT_TEMPERATURE, MAX_TEMPERATURE, type DailyDeal, type ErrorCode, type Hello, type ModelInfo, type Request } from './protocol'
 import type { ModelSignals } from '../model/signals'
-import type { AdviserAnswer, AdviserRefusal, AdviserState, AgentDealState, DealReview, Explanation, Judgement, LessonAnswer, LessonState, SingleDeal, TableState, Why } from './types'
+import type { AdviserAnswer, AdviserRefusal, AdviserState, AgentDealState, CalculatorAnswer, DealReview, Explanation, Judgement, LessonAnswer, LessonState, SingleDeal, TableState, Why } from './types'
 
 /** What the host needs from the module (src/engine/pkg). */
 export interface EngineModule {
@@ -35,6 +35,8 @@ export interface EngineModule {
   AgentDeal: {
     start(deal: string, model: ModelHandle, name: string, sha256: string): AgentDealHandle
   }
+  /** What each player writes for a `CalculatorSheet` (spec 052), both as JSON. */
+  calculateDeal(sheet: string): string
   /** The deal of a date YYYYMMDD, as JSON. */
   dailyDeal(date: number): string
   NetModel: new (bytes: Uint8Array) => ModelHandle
@@ -434,6 +436,9 @@ export class EngineHost {
           }
           return this.session ? this.state(this.session) : null
         }
+        case 'calculate':
+          // Needs neither a session nor the model.
+          return JSON.parse(this.mod.calculateDeal(JSON.stringify(req.sheet))) as CalculatorAnswer
         case 'dailyDeal':
           return JSON.parse(this.mod.dailyDeal(req.date)) as DailyDeal
         case 'agentDeal': {

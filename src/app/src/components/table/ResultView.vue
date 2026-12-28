@@ -6,9 +6,10 @@ import { computed, provide, ref } from 'vue'
 import ShareButton from '../ShareButton.vue'
 import DealReviewSections from './DealReviewSections.vue'
 import GradesHead from './GradesHead.vue'
+import SeatLines from './SeatLines.vue'
 import { GRADES_KEY } from '../../explain/grades'
 import type { DealGrades } from '../../explain/judge'
-import { kontraFactor, resultLines } from '../../game/result'
+import { kontraFactor } from '../../game/result'
 import { difference, klopRules } from '../../game/review'
 import { signed, t, type Key } from '../../i18n'
 import { addressOf } from '../../lib/router'
@@ -125,7 +126,6 @@ const klopLines = computed(() =>
     : [],
 )
 const klopText = (s: number) => `${t(`seat.${s}` as Key)} ${props.review?.seatPoints?.[s] ?? ''}`
-const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.params)
 </script>
 
 <template>
@@ -173,22 +173,7 @@ const lineText = (l: ReturnType<typeof resultLines>[number]) => t(l.key, l.param
 
     <details open class="score" data-test="sec-score">
       <summary>{{ t('review.score') }}</summary>
-      <div class="seats">
-        <div v-for="s in [0, 1, 2, 3]" :key="s" class="seat-lines" :data-test="`lines-${s}`">
-          <h3>
-            {{ t(`seat.${s}` as Key) }}
-            <span v-if="result.doubled[s]" class="radelc" data-test="radelc">{{ t('result.radelc') }}</span>
-          </h3>
-          <ul>
-            <li v-for="l in resultLines(result, s)" :key="l.key" data-test="line">
-              <span>{{ lineText(l) }}</span><span class="num" :class="{ neg: l.value < 0 }">{{ signed(l.value) }}</span>
-            </li>
-          </ul>
-          <p class="entry" data-test="entry">
-            <span>{{ t('result.entry') }}</span><span class="num" :class="{ neg: result.entries[s] < 0 }">{{ signed(result.entries[s]) }}</span>
-          </p>
-        </div>
-      </div>
+      <SeatLines :result="result" />
     </details>
 
     <GradesHead v-if="review && gradeStatus" :status="gradeStatus" :grades="grades ?? null" @moment="moment" />
@@ -243,54 +228,6 @@ dd {
   margin: 0;
   padding-left: 20px;
   font-size: var(--t-s);
-}
-
-.seats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.seat-lines {
-  padding: 8px 12px;
-  border-radius: var(--r-m);
-  background: var(--tint);
-}
-
-h3 {
-  font-size: var(--t-m);
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.radelc {
-  font-size: var(--t-s);
-  font-weight: 400;
-  color: var(--text-soft);
-}
-
-ul {
-  list-style: none;
-  margin: 4px 0;
-  padding: 0;
-  font-size: var(--t-s);
-}
-
-li,
-.entry {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.entry {
-  margin: 0;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
-  font-weight: 700;
-  font-size: var(--t-m);
 }
 
 .klop-rule {
