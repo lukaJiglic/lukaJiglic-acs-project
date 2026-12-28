@@ -189,8 +189,11 @@ test('the data: an import, then "Izbriši vse podatke"', async ({ page }) => {
   await page.locator('[data-test=erase]').click()
   await expect(page.locator('[data-test=erase-no]')).toBeFocused()
   await check(page, 'izbris')
+  // The page is read only once the new one is there.
+  const anew = page.waitForEvent('load')
   await page.locator('[data-test=erase-yes]').click()
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('tarok.daily'))).toBeNull()
-  await expect.poll(() => page.evaluate(() => 'old' in window)).toBe(false)
+  await anew
+  expect(await page.evaluate(() => 'old' in window)).toBe(false)
+  expect(await page.evaluate(() => localStorage.getItem('tarok.daily'))).toBeNull()
   expect(await stored(page)).toBeUndefined()
 })
