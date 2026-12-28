@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** `main` with the search on likely hands (specs 044 to 046) is merged into the app's branch, and the branch into `main` (D403). The phone checks have a part D for the new features. README, report and demo name them.
+
+**Measurements:** On the merged state: unit tests of the app 768 passed, 2 skipped, 3 over their time limits with other work on the PC; the three pass alone. All 82 browser tests pass in chromium. CI passed 161 browser tests in both browsers and failed one: the test read the page in the middle of a reload. It is corrected. Precache 9.28 MB.
+
+**Broken:** Nothing known.
+
+**Next:** The time of a move on a quiet PC and on the phone (specs 027 and 030), the user's phone checks and text corrections, then the final agent and its numbers.
+
 ## 2026-12-28 — spec 053: the app in English (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** The app speaks English beside Slovenian: every text, the rules, the explanations, the lessons and the rule cards. The language is chosen in the settings or with `?jezik=en`. "Slovar" explains 24 terms, which stay Slovenian. The English texts are drafts for the user to correct.
