@@ -10,7 +10,7 @@ Explanations come from the model's own signals (values, beliefs about hidden car
 
 The app is live at <https://lukajiglic.github.io/lukaJiglic-acs-project/>. It works on a phone and, once stored, offline. The interface is in Slovenian, and in English with `?jezik=en` or in the settings.
 
-**State on 2026-12-22.** Built: the rule engine, the training pipeline, the trained agent `tarok-c6`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards, the levels screen, the scripted demo and the counterfactual ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md)). Open: the time of the numbers in spec 027 and the checks on the phone. The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
+**State on 2026-12-28.** Built: the rule engine, the training pipeline, the trained agent `tarok-c6`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards, the levels screen, the scripted demo and the counterfactual, single deals from a link, a deal of the day, "play from here", puzzles from own mistakes, bidding practice, progress, a scoring calculator and English ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md), [050](docs/specs/050-single-deals.md) to [053](docs/specs/053-english.md)). Open: the time of the numbers in spec 027 and the checks on the phone. The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
 
 ## Goals
 
@@ -142,7 +142,7 @@ python -m pytest -m "not slow and not machine"
 3. "Učenje": coached play, lessons and rule cards.
 4. "Svetovalec": enter a real deal card by card.
 
-A scripted 10-minute demo on a fixed deal is planned in [spec 030](docs/specs/030-levels-demo-goals.md). It is not built yet.
+A scripted 10-minute demo on a fixed deal is in [`docs/demo.md`](docs/demo.md) ([spec 030](docs/specs/030-levels-demo-goals.md)).
 
 ## Repository layout
 
