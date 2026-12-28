@@ -88,14 +88,27 @@ export type RequestBody =
   | { kind: 'adviserRecord'; deal: number }
   // "Lekcije" (spec 028). The lesson's deal lives beside the session and the
   // adviser and never touches them (reading 7). Each answers a `LessonState`.
-  /** Opens a deal of a lesson, before its first move. */
-  | { kind: 'lessonOpen'; record: string }
+  /** Opens a deal of a lesson: before its first move, or at the decision `to`. */
+  | { kind: 'lessonOpen'; record: string; to?: number }
   /** Makes the stored moves up to the decision `to`. */
   | { kind: 'lessonStep'; to: number }
   /** The learner's answer, as `judge`: a `LessonAnswer`. The deal does not move. */
   | { kind: 'lessonJudge'; slots: number[] }
+  /** As `why`, at the learner's decision of the deal. */
+  | { kind: 'lessonWhy'; choice: number; wanted?: number }
+  /**
+   * Hand `n` of a round of bidding practice (spec 051), in the lesson's
+   * place: the agents before the learner have bid. Needs the model.
+   */
+  | { kind: 'bidHand'; seed: string; n: number }
   /** Forgets the deal; answers null. */
   | { kind: 'lessonClose' }
+  // The grades of a stored deal, one decision at a time, so other requests
+  // are answered in between (spec 051, criterion 12).
+  /** Begins with a record, instead of the one before; answers null. */
+  | { kind: 'gradeOpen'; record: string }
+  /** The next `Judgement` of the user's decisions, or null after the last. */
+  | { kind: 'gradeStep' }
   // Single deals (spec 050). While one is open the requests of the table
   // (`state`, `apply`, `botStep`, …) mean it; the session waits beside it.
   /** Opens a single deal: a `TableState`. If it is refused, nothing changes. */

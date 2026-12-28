@@ -142,6 +142,14 @@ A single deal is played outside a session: `Session::single` in `engine-wasm/src
 - `src/lib/rules-code.ts` writes the rules as a code (a version, a letter per toggle, a check sign) and as a link (`#/pravila?koda=…`).
 - `src/lib/records.ts` reads the export back. `src/lib/erase.ts` deletes everything the learner stored on the device; the precached files stay.
 
+### Learning from the own deals — built (spec 051)
+
+- `RecordJudge` in `engine-wasm/src/judge.rs` judges the learner's decisions of a finished record one at a time (`gradeOpen`, `gradeStep`), so the worker answers other requests in between. `src/stores/grades.ts` computes the missing grades, the newest deal first, and stops while a deal or an evening at a real table is open. The grades lie in IndexedDB by deal, with the model's SHA-256 and `GRADES_VERSION`; another model or version computes them again (`src/explain/stored-grades.ts`).
+- `src/lib/study.ts` makes the puzzles and the progress out of the stored deals and grades. `src/stores/puzzle.ts` and `views/PuzzlesView.vue` (`#/uganke`) ask a graded mistake again at the lesson's table.
+- `LessonDeal::bidding` deals a hand and lets the agents before the learner bid. `src/stores/bidding.ts` and `views/BiddingView.vue` (`#/vadba-licitiranja`) are a round of ten.
+- `views/ProgressView.vue` (`#/napredek`) shows the numbers and `components/ProgressChart.vue` the mistakes per ten deals.
+- `components/lesson/LessonBoard.vue` is the one table of the lessons, the puzzles and the bidding practice.
+
 ## Shared formats — built (specs 004, 006, 009)
 
 - One JSON game-record schema for self-play logs, app games, adviser sessions and lessons (D59).

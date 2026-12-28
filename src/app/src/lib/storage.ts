@@ -2,8 +2,9 @@
 // unfinished session is written after every action; finished and closed
 // sessions are kept. When IndexedDB is not there (a private window, a full
 // quota), every call throws and the app plays without saving.
-import { clear, createStore, del, get, set, update, type UseStore } from 'idb-keyval'
+import { clear, createStore, del, get, getMany, set, update, type UseStore } from 'idb-keyval'
 import type { AdviserEntry } from '../engine/types'
+import type { StoredGrades } from '../explain/stored-grades'
 import type { Level } from '../stores/table'
 
 export type Status = 'open' | 'finished' | 'closed'
@@ -96,6 +97,13 @@ export interface SingleStore {
   all(): Promise<StoredSession[]>
 }
 
+/** The grades of finished deals, by the deal's id (spec 051, reading 5). */
+export interface GradeStore {
+  /** In the order of `ids`; undefined where there are none. */
+  load(ids: readonly string[]): Promise<(StoredGrades | undefined)[]>
+  save(id: string, grades: StoredGrades): Promise<void>
+}
+
 const CURRENT = 'session.current'
 const KEPT = 'sessions.kept'
 
@@ -138,6 +146,16 @@ export function idbSingles(db = DB): SingleStore {
     load: async (key) => (await all()).find((x) => x.single?.key === key),
     save: (s) => update<StoredSession[]>(SINGLES, (old) => [...without(old, s.single?.key ?? ''), s].slice(-MOST_SINGLES), kv()),
     drop: (key) => update<StoredSession[]>(SINGLES, (old) => without(old, key), kv()),
+  }
+}
+
+/** One key for each deal: a new one is written without the others. */
+export function idbGrades(db = DB): GradeStore {
+  const kv = keyValues(db)
+  const key = (id: string) => `grade.${id}`
+  return {
+    load: (ids) => getMany<StoredGrades | undefined>(ids.map(key), kv()),
+    save: (id, grades) => set(key(id), grades, kv()),
   }
 }
 

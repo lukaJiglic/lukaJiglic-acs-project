@@ -232,6 +232,8 @@ export const useGameStore = defineStore('game', {
       /** The loaded model's rule lists (spec 036, reading 14), for the D98 note. */
       rules: null as ModelRules | null,
     },
+    /** The SHA-256 of the loaded model's file: stored grades belong to it (spec 051). */
+    modelSha: null as string | null,
     /** The loaded model's measured signals (spec 025), for the explanation panel. */
     signals: null as ModelSignals | null,
     hint: null as Hint | null,
@@ -279,6 +281,7 @@ export const useGameStore = defineStore('game', {
         const info = await this.request<ModelInfo>({ kind: 'loadModel' })
         this.model = { state: 'ready', name: info.name, rules: info.rules ?? null }
         this.signals = info.signals ?? null
+        this.modelSha = info.sha256
       } catch (err) {
         console.error(err)
         this.model = { state: 'failed', name: null, rules: null }

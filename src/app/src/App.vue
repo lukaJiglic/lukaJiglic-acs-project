@@ -2,12 +2,15 @@
 <script setup lang="ts">
 import { lessonId, route } from './lib/router'
 import AdviserView from './views/AdviserView.vue'
+import BiddingView from './views/BiddingView.vue'
 import DailyView from './views/DailyView.vue'
 import HomeView from './views/HomeView.vue'
 import LearnView from './views/LearnView.vue'
 import LessonView from './views/LessonView.vue'
 import LevelsView from './views/LevelsView.vue'
 import PlayView from './views/PlayView.vue'
+import ProgressView from './views/ProgressView.vue'
+import PuzzlesView from './views/PuzzlesView.vue'
 import ReviewsView from './views/ReviewsView.vue'
 import RulesView from './views/RulesView.vue'
 import SettingsView from './views/SettingsView.vue'
@@ -44,6 +47,10 @@ const sessionNet = computed(() =>
   <SharedView v-else-if="route === 'shared'" />
   <DailyView v-else-if="route === 'daily'" />
   <WhatIfView v-else-if="route === 'whatIf'" />
+  <!-- Learning from the own deals (spec 051). -->
+  <PuzzlesView v-else-if="route === 'puzzles'" />
+  <BiddingView v-else-if="route === 'bidding'" />
+  <ProgressView v-else-if="route === 'progress'" />
   <AdviserView v-else-if="route === 'adviser'" />
   <LevelsView v-else-if="route === 'levels'" />
   <RulesView v-else-if="route === 'rules'" />

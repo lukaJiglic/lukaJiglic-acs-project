@@ -42,7 +42,14 @@ export interface EngineModule {
     new (dealer: number, radelci: Uint8Array, rules?: string): AdviserHandle
     restore(snapshot: string): AdviserHandle
   }
-  LessonDeal: new (record: string) => LessonHandle
+  LessonDeal: {
+    new (record: string): LessonHandle
+    /** A hand of the bidding practice (spec 051). */
+    bidding(seed: bigint, n: number, model: ModelHandle, name: string, sha256: string): LessonHandle
+  }
+  RecordJudge: {
+    start(model: ModelHandle, record: string): RecordJudgeHandle
+  }
 }
 
 /** A deal of a lesson, played again from its record (spec 028). */
@@ -51,6 +58,14 @@ export interface LessonHandle {
   /** Makes the next stored move. */
   step(): void
   judge(model: ModelHandle, slots: Uint16Array): string
+  why(model: ModelHandle, choice: number, wanted?: number): string
+  free(): void
+}
+
+/** The user's decisions of a finished deal, judged one after another (spec 051). */
+export interface RecordJudgeHandle {
+  /** The next `Judgement` as JSON; undefined after the last. */
+  step(): string | undefined
   free(): void
 }
 
@@ -156,6 +171,7 @@ export class EngineHost {
   private agentDeal: AgentDealHandle | null = null
   private adviser: AdviserHandle | null = null
   private lesson: LessonHandle | null = null
+  private grading: RecordJudgeHandle | null = null
   private model: { handle: ModelHandle; info: ModelInfo } | null = null
 
   constructor(private mod: EngineModule) {}
@@ -192,6 +208,7 @@ export class EngineHost {
     this.adviser = null
     this.lesson?.free()
     this.lesson = null
+    this.endGrading()
     this.model?.handle.free()
     this.model = null
   }
@@ -216,9 +233,32 @@ export class EngineHost {
     return { ...JSON.parse(a.view()), snapshot: a.snapshot() }
   }
 
+  private endGrading(): void {
+    this.grading?.free()
+    this.grading = null
+  }
+
+  /** Another deal in the lesson's place. */
+  private layLesson(l: LessonHandle): LessonState {
+    this.lesson?.free()
+    this.lesson = l
+    return this.lessonState(l)
+  }
+
   private openLesson(): LessonHandle {
     if (!this.lesson) throw new HostError('no lesson is open', 'noSession')
     return this.lesson
+  }
+
+  /** Makes the stored moves of the open deal up to the decision `to`. */
+  private stepLesson(to: number): LessonState {
+    const l = this.openLesson()
+    let st = this.lessonState(l)
+    while (st.decision < to) {
+      l.step()
+      st = this.lessonState(l)
+    }
+    return st
   }
 
   private lessonState(l: LessonHandle): LessonState {
@@ -482,21 +522,21 @@ export class EngineHost {
         }
         case 'adviserRecord':
           return this.evening().record(req.deal) ?? null
-        case 'lessonOpen': {
-          const opened = new this.mod.LessonDeal(req.record)
-          this.lesson?.free()
-          this.lesson = opened
-          return this.lessonState(opened)
+        case 'lessonOpen':
+          this.layLesson(new this.mod.LessonDeal(req.record))
+          return this.stepLesson(req.to ?? 0)
+        case 'bidHand': {
+          const net = this.net()
+          const { name, sha256 } = this.model!.info
+          return this.layLesson(this.mod.LessonDeal.bidding(BigInt(req.seed), req.n, net, name, sha256))
         }
-        case 'lessonStep': {
-          const l = this.openLesson()
-          let st = this.lessonState(l)
-          while (st.decision < req.to) {
-            l.step()
-            st = this.lessonState(l)
-          }
-          return st
+        case 'lessonWhy': {
+          const [choice, wanted] = [slotOf(req.choice), maybeSlot(req.wanted)]
+          const net = this.net()
+          return JSON.parse(this.openLesson().why(net, choice, wanted)) as Why
         }
+        case 'lessonStep':
+          return this.stepLesson(req.to)
         case 'lessonJudge': {
           const slots = slotsOf(req.slots)
           const net = this.net()
@@ -506,6 +546,23 @@ export class EngineHost {
           this.lesson?.free()
           this.lesson = null
           return null
+        case 'gradeOpen': {
+          const next = this.mod.RecordJudge.start(this.net(), req.record)
+          this.endGrading()
+          this.grading = next
+          return null
+        }
+        case 'gradeStep': {
+          if (!this.grading) throw new HostError('no deal is being graded', 'noSession')
+          let judged: string | undefined
+          try {
+            judged = this.grading.step()
+          } finally {
+            // After the last one, and after an error, nothing more can be asked.
+            if (judged === undefined) this.endGrading()
+          }
+          return judged === undefined ? null : (JSON.parse(judged) as Judgement)
+        }
         default:
           throw new HostError(`unknown request ${(req as { kind: string }).kind}`, 'other')
       }

@@ -75,7 +75,7 @@ Tool and model: ...
 | 041 | [Pagat ultimo is written by its player only](041-pagat-ultimo-by-its-player.md) | approved 2026-12-16 (D330); built the same day (engine 0.7.0); P7 settled (D340) |
 | 042 | [Learning from the search, one network or several, and the bidding](042-learn-from-the-search.md) | approved (D333); the three runs are done and one network is chosen and in the app as `tarok-c5` (D341); for the search on draws that fit the bids no gain is shown (D342); the final fine-tune is spec 043 |
 | 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed; the network of round 2 won the match of criterion 4 all the same (D348); released as `tarok-c6`, the app's agent since 2026-12-22 (D350, D351) |
-| 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | approved 2026-12-28 (D374) |
-| 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | approved 2026-12-28 (D374) |
+| 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
+| 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
 | 052 | [Scoring calculator](052-scoring-calculator.md) | approved 2026-12-28 (D374) |
 | 053 | [The app in English](053-english.md) | approved 2026-12-28 (D374) |

@@ -38,6 +38,8 @@ export class InProcessWorker implements WorkerLike {
   /** The name and hash given to the model (another hash plays another model). */
   modelName = 'tarok-c6'
   modelSha: string | null = null
+  /** Answers as a real message comes: after whatever the page still has to do. */
+  later = false
   postMessage(message: Request): void {
     // As the browser does: a reactive object or a function throws here.
     const req = structuredClone(message)
@@ -48,7 +50,9 @@ export class InProcessWorker implements WorkerLike {
     } catch (err) {
       reply = { id: req.id, ok: false, error: (err as Error).message, code: err instanceof HostError ? err.code : 'other' }
     }
-    queueMicrotask(() => this.onmessage?.({ data: reply } as MessageEvent<Reply>))
+    const answer = () => this.onmessage?.({ data: reply } as MessageEvent<Reply>)
+    if (this.later) setTimeout(answer, 0)
+    else queueMicrotask(answer)
   }
   private handle(req: Request): unknown {
     if (req.kind !== 'loadModel') return this.host.handle(req)

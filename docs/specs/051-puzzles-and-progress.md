@@ -1,6 +1,6 @@
 # 051 — Puzzles from own mistakes, bidding practice, progress
 
-Status: **approved** (2026-12-28, D374).
+Status: **done** (2026-12-28; approved the same day, D374).
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -52,3 +52,21 @@ Three ways to learn from the deals already played: solve the moments that went w
 
 - Spaced repetition and the card-counting trainer (T2).
 - A built-in set of puzzles.
+
+## Results (2026-12-28, parallel session, claude-opus-5-6)
+
+| Criterion | Result |
+|---|---|
+| 1 to 4 | `lib/study.ts`, `stores/puzzle.ts`, `views/PuzzlesView.vue` (`#/uganke`); `tests/unit/study-lib.test.ts`, `study.test.ts`, `tests/e2e/study.spec.ts`. |
+| 5 to 8 | `LessonDeal::bidding` in `engine-wasm/src/lesson.rs`, `stores/bidding.ts`, `views/BiddingView.vue` (`#/vadba-licitiranja`). |
+| 9 to 11 | `lib/study.ts`, `views/ProgressView.vue` (`#/napredek`), `components/ProgressChart.vue`. |
+| 12 | `RecordJudge` in `engine-wasm/src/judge.rs`, `stores/grades.ts`, `explain/stored-grades.ts`. |
+| 13 | A separate review pass over the Rust part and one over the app part, their findings fixed. Screenshots in `docs/design/app-051/`. Suites: in `docs/progress.md`. |
+
+As built, where the text left it open:
+
+- The grades are computed one decision per request, so the worker answers the table in between. An open evening at a real table stops them as a deal does.
+- The stored grades carry the model's SHA-256 and `GRADES_VERSION`. The version goes up when the limits of `judge.ts` or the engine's estimates change under the same model.
+- A deal that was entered at a real table gives no puzzles and does not count in "Napredek".
+- A puzzle that cannot be laid or judged goes to the end of the list, so the list never stands still.
+- The practice deals under the Default rules with the released agent at all seats. Its hands are new in every round.

@@ -331,7 +331,8 @@ export interface LessonState {
 /** The agent's word on the learner's answer, and the move the deal goes on with (D320). */
 export interface LessonAnswer {
   judgement: Judgement
-  stored: number
+  /** Null at a hand of the bidding practice (spec 051): no move is stored there. */
+  stored: number | null
 }
 
 export interface Settlement {

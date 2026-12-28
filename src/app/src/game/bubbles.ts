@@ -3,22 +3,23 @@ import { t, type Key } from '../i18n'
 import type { UserView } from '../engine/types'
 import { kontraLabel } from './slots'
 
-export function lastSay(view: UserView, seat: number): string | null {
+/** Everything said so far, in order. */
+export function says(view: UserView): { seat: number; text: string }[] {
   const levels = [0, 0, 0, 0, 0, 0]
-  let last: string | null = null
+  const out: { seat: number; text: string }[] = []
   for (const e of view.events) {
-    if (e.kind === 'kontra' && e.value !== null) {
-      const said = kontraLabel(e.value, levels[e.value])
-      levels[e.value]++
-      if (e.seat === seat) last = said
-      continue
-    }
-    if (e.seat !== seat) continue
-    if (e.kind === 'pass') last = t('bid.pass')
-    else if (e.kind === 'bid' || e.kind === 'contract') last = t(`contract.${e.value}` as Key)
-    else if (e.kind === 'king') last = t(`king.${e.value}` as Key)
-    else if (e.kind === 'announce') last = t(`bonus.${e.value}` as Key)
-    else if (e.kind === 'barvniValat') last = t('barvniValat')
+    let text: string | null = null
+    if (e.kind === 'kontra' && e.value !== null) text = kontraLabel(e.value, levels[e.value]++)
+    else if (e.kind === 'pass') text = t('bid.pass')
+    else if (e.kind === 'bid' || e.kind === 'contract') text = t(`contract.${e.value}` as Key)
+    else if (e.kind === 'king') text = t(`king.${e.value}` as Key)
+    else if (e.kind === 'announce') text = t(`bonus.${e.value}` as Key)
+    else if (e.kind === 'barvniValat') text = t('barvniValat')
+    if (text !== null && e.seat !== null) out.push({ seat: e.seat, text })
   }
-  return last
+  return out
+}
+
+export function lastSay(view: UserView, seat: number): string | null {
+  return says(view).findLast((s) => s.seat === seat)?.text ?? null
 }

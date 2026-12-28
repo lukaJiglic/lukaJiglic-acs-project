@@ -191,8 +191,7 @@ pub struct WasmRecordJudge {
 #[wasm_bindgen(js_class = RecordJudge)]
 impl WasmRecordJudge {
     /// The decisions of the user's seat.
-    #[wasm_bindgen(constructor)]
-    pub fn new(model: &WasmModel, record: &str) -> Result<WasmRecordJudge, JsError> {
+    pub fn start(model: &WasmModel, record: &str) -> Result<WasmRecordJudge, JsError> {
         Ok(WasmRecordJudge {
             inner: crate::judge::RecordJudge::new(Arc::clone(&model.inner), record, USER)
                 .map_err(err)?,

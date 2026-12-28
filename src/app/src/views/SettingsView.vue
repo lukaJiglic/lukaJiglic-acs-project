@@ -11,6 +11,7 @@ import { downloadRecords, newSessions, readRecords, recordsFile } from '../lib/r
 import { useSettings } from '../lib/settings'
 import { SPEED_ORDER } from '../lib/speed'
 import { keepSessions, keptRecords, useGameStore } from '../stores/game'
+import { useGradesStore } from '../stores/grades'
 import { APP_VERSION, REPO_URL } from '../version'
 
 const { speed, confirmPlay, ruleCards } = useSettings()
@@ -92,6 +93,8 @@ async function erase() {
   eraseFailed.value = false
   try {
     await game.forget()
+    // Nothing may be written after the end.
+    await useGradesStore().halt()
     await eraseAll(game.storage !== 'off')
     // The stores of this page still hold the old values: the app starts anew.
     window.location.reload()

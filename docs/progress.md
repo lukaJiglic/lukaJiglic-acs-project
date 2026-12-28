@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — spec 051: puzzles, bidding practice, progress (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** "Učenje" has "Uganke" (the learner's own mistakes, asked again), "Vadba licitiranja" (ten hands, one bid each) and "Napredek" (mean entry and mistakes over time and by phase). The grades of the stored deals are computed once per model in the background and kept.
+
+**Measurements:** On the PC. Unit tests of the app, the whole suite: 724 passed, 2 skipped, 2 failed. One of the two is the coach's time limit, which passes alone. The other was a test of "Pregledi" that did not close the table's page first; it is corrected and passes. Browser tests of the study pages, the lessons and the look, chromium and webkit: 16 passed.
+
+**Broken:** Nothing known. The review pass found 15 points, among them a left puzzle that could move the deal of the next page, a missing button under S6, and grades of an older model that stayed; all are fixed.
+
+**Next:** Spec 052 (the calculator), then 053 (English).
+
 ## 2026-12-28 — spec 050: single deals (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** On the user's order the planned app work goes on without a stop (D373); Batch 81 is accepted (D374 to D378). Spec 050 is built: a deal passed on as a link, "Igra dneva" with the agent on the same cards, "Igraj od tu" from the review, the rules as a code, the import of the records and "Izbriši vse podatke". The size and the first load of the published app are measured (spec 030, criterion 7, and G14).

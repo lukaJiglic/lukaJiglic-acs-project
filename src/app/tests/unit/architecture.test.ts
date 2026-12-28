@@ -93,10 +93,10 @@ describe('criterion 26: the binding runs in a Web Worker', () => {
 })
 
 describe('criterion 27: two Pinia stores (and the rules store of spec 036, criterion 25, the adviser of spec 029 and the lesson of spec 028)', () => {
-  it('one for the game and session, one for the table UI, one for the chosen rules, one for the evening at a real table, one for a lesson, one for the daily deal', () => {
+  it('one for the game and session, one for the table UI, one for the chosen rules, one for the evening at a real table, one for a lesson, one for the daily deal, one each for the grades, the puzzles and the bidding practice', () => {
     const ids = walk(SRC)
       .filter((f) => /\.(ts|vue)$/.test(f))
       .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/defineStore\(\s*'([^']+)'/g)].map((m) => m[1]))
-    expect(ids.sort()).toEqual(['adviser', 'daily', 'game', 'lesson', 'rules', 'table'])
+    expect(ids.sort()).toEqual(['adviser', 'bidding', 'daily', 'game', 'grades', 'lesson', 'puzzle', 'rules', 'table'])
   })
 })

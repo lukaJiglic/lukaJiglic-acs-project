@@ -2,17 +2,18 @@
      stored sessions, newest first, with the contract, the entry and the
      mistakes. A tap opens the review. -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageBar from '../components/PageBar.vue'
 import ExplainPanel from '../components/table/ExplainPanel.vue'
 import ResultView from '../components/table/ResultView.vue'
-import type { DealGrades } from '../explain/judge'
-import { gradesOf, useGrades, useWhatIf, useWhy } from '../explain/useReview'
+import { countOf } from '../explain/stored-grades'
+import { useGrades, useWhatIf, useWhy } from '../explain/useReview'
 import { signed, t, type Key } from '../i18n'
 import { eveningDeals, storedDeals, type StoredDeal } from '../lib/deals'
 import { dayText } from '../lib/single'
 import { keptEvenings } from '../stores/adviser'
 import { keptRecords, useGameStore, type ReviewOutcome } from '../stores/game'
+import { useGradesStore } from '../stores/grades'
 
 /** Deals shown at first and with each "Pokaži starejše". */
 const PAGE = 20
@@ -23,29 +24,9 @@ const shown = ref(PAGE)
 const visible = computed(() => deals.value?.slice(0, shown.value) ?? [])
 const explainable = computed(() => game.model.state !== 'failed')
 
-/** The mistakes in the list, by the deal's id; null where they could not be computed. */
-const graded = ref<Record<string, DealGrades | null>>({})
-let left = false
-let grading = false
-
-/** One deal at a time, the newest first (criterion 24: nothing is stored). */
-async function gradeVisible() {
-  if (grading) return
-  grading = true
-  try {
-    await game.modelSettled()
-    for (;;) {
-      const next = visible.value.find((d) => !(d.id in graded.value))
-      if (!next || left || !explainable.value) return
-      const found = await gradesOf(next.record).catch(() => null)
-      graded.value = { ...graded.value, [next.id]: found }
-    }
-  } finally {
-    grading = false
-  }
-}
-watch(visible, gradeVisible)
-onBeforeUnmount(() => (left = true))
+/** The mistakes in the list, the newest first; stored since spec 051. */
+const stored = useGradesStore()
+watch(visible, (deals) => void stored.want(deals))
 onMounted(async () => {
   const { kept, current } = await keptRecords()
   // Sessions of play and evenings at a real table (spec 029), newest first.
@@ -62,9 +43,9 @@ const sessionName = (d: StoredDeal) => {
 }
 function mistakes(d: StoredDeal): string {
   if (!explainable.value) return ''
-  if (!(d.id in graded.value)) return t('reviews.grading')
-  const g = graded.value[d.id]
-  return g ? t('grade.mistakes', { n: g.mistakes, m: g.blunders }) : t('grade.failed')
+  if (!(d.id in stored.byId)) return t('reviews.grading')
+  const g = stored.byId[d.id]
+  return g ? t('grade.mistakes', { n: countOf(g.list, 'mistake'), m: countOf(g.list, 'blunder') }) : t('grade.failed')
 }
 
 // The review of one deal.
