@@ -24,12 +24,13 @@
 
 use tarok_engine::{Action, Card, Contract, Phase};
 
+use crate::finisher::drawn_value;
 use crate::likely_hands::{Likely, POOL};
 use crate::net::observe_views;
-use crate::one_decision::OneDecision;
+use crate::one_decision::{OneDecision, guesses};
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::{evaluate, evaluate_likely};
+use crate::search::{evaluate_by, evaluate_likely};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
@@ -81,6 +82,9 @@ pub struct PlayChoice {
     /// The draws the choice rests on, each counted as often as it was taken;
     /// 0 if none was made, and then the base plays.
     pub draws: usize,
+    /// The even draws that `draws` were taken from by weight (spec 044); 0
+    /// where the even draws themselves are used.
+    pub pool: usize,
     /// The draws on which `action` did better, and worse, than `network`.
     pub better: usize,
     pub worse: usize,
@@ -225,8 +229,7 @@ pub fn choose_card_likely(
     redraws: usize,
     likely: Likely,
 ) -> Option<PlayChoice> {
-    let fits = view.public().contract().is_some_and(|c| !c.is_negative());
-    choose(decision, view, redraws, fits.then_some(likely)).map(|(choice, _)| choice)
+    choose(decision, view, redraws, guesses(view).then_some(likely)).map(|(choice, _)| choice)
 }
 
 fn choose(
@@ -249,11 +252,13 @@ fn choose(
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
     let stream = view_stream(view);
-    let (eval, effective) = match likely {
+    let (eval, effective, pool) = match likely {
         None => {
-            let eval = evaluate(view, &actions, redraws, stream);
+            let eval = evaluate_by(view, &actions, redraws, stream, |g, seat| {
+                drawn_value(decision.finisher(), g, seat)
+            });
             let draws = eval.draws() as f64;
-            (eval, draws)
+            (eval, draws, 0)
         }
         Some(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
     };
@@ -266,6 +271,7 @@ fn choose(
             },
             network,
             draws: 0,
+            pool: 0,
             better: 0,
             worse: 0,
             cards: Vec::new(),
@@ -310,6 +316,7 @@ fn choose(
         },
         network,
         draws: eval.draws(),
+        pool,
         better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
         worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
         cards: actions

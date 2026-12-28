@@ -19,6 +19,7 @@
 
 pub mod attribution;
 pub mod bid_labels;
+pub mod finisher;
 pub mod labels;
 pub mod likely_hands;
 pub mod model_rules;
@@ -49,6 +50,10 @@ pub mod guess_judge;
 pub mod lessons;
 #[cfg(feature = "arena")]
 pub mod new_action_value;
+#[cfg(feature = "arena")]
+pub mod one_step;
+#[cfg(feature = "arena")]
+pub mod open_value;
 #[cfg(feature = "arena")]
 pub mod rule_probe;
 #[cfg(feature = "arena")]

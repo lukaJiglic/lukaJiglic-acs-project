@@ -2,13 +2,18 @@
 //! cards (spec 025, criteria 1 and 2). The net bot chooses from it, and the
 //! app's explanation panel shows it, so the two cannot drift apart.
 
+use std::sync::Arc;
+
+use tarok_engine::encode::suits::real_card_rows;
 use tarok_engine::encode::{N_ACTIONS, SuitOrder};
 use tarok_engine::game::{PrivateView, PublicView};
 use tarok_engine::net::NetError;
 use tarok_engine::{Action, ActionSet, CardSet, Phase, PublicPartner, Seat, Suit};
 
+use crate::finisher::Finisher;
 use crate::net::{
-    Model, Observation, SeatAgent, most_likely, observe_for, order_for, probabilities, real_outputs,
+    Model, OUTPUT_LEN, Observation, SeatAgent, most_likely, observe_for, order_for, probabilities,
+    real_outputs,
 };
 use crate::view::BotView;
 
@@ -56,6 +61,16 @@ pub fn reading_order(model: &Model, view: &BotView<'_>) -> Option<SuitOrder> {
     ))
 }
 
+/// Does the search ask for a guess about the hidden cards at the decision of
+/// `view`: a choice of cards, outside klop and berač, where the guess was
+/// not measured (spec 044).
+pub fn guesses(view: &BotView<'_>) -> bool {
+    let public = view.public();
+    public.phase() == Phase::Play
+        && view.legal().len() > 1
+        && public.contract().is_some_and(|c| !c.is_negative())
+}
+
 /// The input `model` reads at the decision of `view` in the order `order`:
 /// what the net bot gives the network, and what the trainer of spec 042
 /// learns from.
@@ -81,6 +96,11 @@ pub struct OneDecision {
     legal: ActionSet,
     /// The packed outputs, in the network's own order.
     out: Vec<f32>,
+    /// The raw card rows of the belief network, by real card, where the
+    /// model has one and the search asks for a guess (spec 044, part 2).
+    belief: Option<Vec<f32>>,
+    /// The network that ends the drawn deals, if the model has one.
+    finisher: Option<Arc<Finisher>>,
 }
 
 impl OneDecision {
@@ -113,7 +133,22 @@ impl OneDecision {
             .iter()
             .map(|a| order.action(a))
             .collect();
-        Ok(OneDecision { order, legal, out })
+        let belief = model
+            .belief()
+            .filter(|_| guesses(view))
+            .map(|net| net.answer(&o.tokens, o.n_tokens, &o.state))
+            .transpose()?
+            .map(|mut rows| {
+                real_card_rows(order, &mut rows, 4);
+                rows
+            });
+        Ok(OneDecision {
+            order,
+            legal,
+            out,
+            belief,
+            finisher: model.finisher().cloned(),
+        })
     }
 
     /// The king call of a network with home suits (spec 040, part 2). The
@@ -158,6 +193,8 @@ impl OneDecision {
             order: SuitOrder::IDENTITY,
             legal: view.legal(),
             out,
+            belief: None,
+            finisher: None,
         })
     }
 
@@ -172,6 +209,21 @@ impl OneDecision {
         let mut out = self.out.clone();
         real_outputs(self.order, &mut out);
         out
+    }
+
+    /// The network that ends the drawn deals of the search, if the model has
+    /// one ([`crate::finisher::drawn_value`]).
+    pub fn finisher(&self) -> Option<&Finisher> {
+        self.finisher.as_deref()
+    }
+
+    /// The raw card rows the draws of the search go by, four per real card:
+    /// the belief network's, else the network's own.
+    pub fn card_rows(&self) -> Vec<f32> {
+        match &self.belief {
+            Some(rows) => rows.clone(),
+            None => self.outputs().split_off(OUTPUT_LEN - 216),
+        }
     }
 
     /// The action that `choose` picks from the logits and the legal set,

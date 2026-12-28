@@ -20,9 +20,11 @@ use tarok_engine::encode::{
     write_mask_legal,
 };
 use tarok_engine::game::{PrivateView, PublicView};
-use tarok_engine::net::{Cache, NetError, Network, Outputs};
+use tarok_engine::net::belief::BeliefNet;
+use tarok_engine::net::{Cache, NetError, Network, Outputs, Step};
 use tarok_engine::{Action, ActionSet, Phase};
 
+use crate::finisher::Finisher;
 use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
@@ -146,6 +148,8 @@ pub struct Model {
     net: Network,
     rules: ModelRules,
     home_suits: bool,
+    belief: Option<BeliefNet>,
+    finisher: Option<Arc<Finisher>>,
 }
 
 impl Model {
@@ -158,7 +162,36 @@ impl Model {
             net,
             rules,
             home_suits: false,
+            belief: None,
+            finisher: None,
         })
+    }
+
+    /// The same network with a second one that guesses the hidden cards
+    /// (spec 044, part 2): the draws of the search fit that guess in place
+    /// of the network's own. It has learned the
+    /// suits as [`Model::with_home_suits`] reads them, so the model must
+    /// read them so too.
+    pub fn with_belief(mut self, bytes: &[u8]) -> Result<Model, NetError> {
+        self.belief = Some(BeliefNet::from_bytes(bytes)?);
+        Ok(self)
+    }
+
+    /// The same network with one that says how a drawn deal ends
+    /// ([`crate::finisher`]).
+    pub fn with_finisher(mut self, bytes: &[u8]) -> Result<Model, NetError> {
+        self.finisher = Some(Arc::new(Finisher::from_bytes(bytes)?));
+        Ok(self)
+    }
+
+    /// See [`Model::with_finisher`].
+    pub fn finisher(&self) -> Option<&Arc<Finisher>> {
+        self.finisher.as_ref()
+    }
+
+    /// See [`Model::with_belief`].
+    pub fn belief(&self) -> Option<&BeliefNet> {
+        self.belief.as_ref()
     }
 
     /// The same network, reading the called suit as pik (spec 040, part 2).
@@ -212,6 +245,7 @@ impl Model {
 }
 
 /// One seat's agent: the cache of its tokens in the current deal.
+#[derive(Clone)]
 pub struct SeatAgent {
     cache: Cache,
     /// The suit order the cached tokens were read in.
@@ -262,6 +296,40 @@ impl SeatAgent {
     pub fn clear(&mut self) {
         self.cache.clear();
     }
+}
+
+/// One question for [`likeliest_many`]: the seat, what it sees and its
+/// legal actions, both in the order `order`.
+pub struct Asked<'a> {
+    pub seat: &'a mut SeatAgent,
+    pub seen: &'a Observation,
+    pub order: SuitOrder,
+    pub legal: ActionSet,
+}
+
+/// The most likely action of each seat, in real suits, as
+/// [`crate::OneDecision::most_likely`] gives it; all seats answered at once.
+pub fn likeliest_many(model: &Model, asked: &mut [Asked<'_>]) -> Result<Vec<Action>, NetError> {
+    let mut steps: Vec<Step<'_>> = (asked.iter_mut())
+        .map(|a| {
+            a.seat.read_in(a.order);
+            Step {
+                cache: &mut a.seat.cache,
+                tokens: &a.seen.tokens,
+                n_tokens: a.seen.n_tokens,
+                state: &a.seen.state,
+                mask: &a.seen.mask,
+            }
+        })
+        .collect();
+    let outputs = model.net.step_many(&mut steps)?;
+    Ok((outputs.iter().zip(asked))
+        .map(|(o, a)| {
+            let slot = most_likely(&o.logits, a.legal);
+            a.order
+                .real_action(Action::from_slot(slot).expect("a legal slot is an action"))
+        })
+        .collect())
 }
 
 /// e^x for x ≤ 0, from +, ×, ÷ and exact scaling only, so native and WASM

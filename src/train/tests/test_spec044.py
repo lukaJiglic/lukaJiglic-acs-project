@@ -303,3 +303,27 @@ def test_a_run_stops_when_a_number_is_lost(tmp_path):
     cfg["learn"]["lr"] = float("inf")
     with pytest.raises(B.RunStopped, match="the loss is"):
         B.train(cfg, tmp_path, steps=6)
+
+
+# ---- the forward pass in Rust (criterion 15) ----
+
+GOLDEN = B.ROOT / "src" / "bots" / "tests" / "data" / "belief"
+
+
+def test_c15_the_golden_answers_are_those_of_pytorch(observer, deals, tmp_path):
+    """`src/bots/tests/belief_net.rs` compares the forward pass in Rust with `answers.bin`: the small
+    network of `net.safetensors` on the first four deals. With TAROK_WRITE_GOLDEN=1 both files are
+    written."""
+    weights = GOLDEN / "net.safetensors"
+    if os.environ.get("TAROK_WRITE_GOLDEN") == "1":
+        cfg = copy.deepcopy(FORMS["cards"])
+        cfg["network"] = {"width": 16, "layers": 2, "heads": 2, "feed_forward": 32}
+        torch.manual_seed(44)
+        B.save(B.build(cfg), cfg, GOLDEN, 0).replace(GOLDEN / "written")
+        (GOLDEN / "written").replace(weights)
+        B.predict(B.load(weights)[0], observer, deals[:4], GOLDEN / "answers.bin", torch.device("cpu"))
+    path = tmp_path / "answers.bin"
+    assert B.predict(B.load(weights)[0], observer, deals[:4], path, torch.device("cpu")) > 50
+    ours, golden = (np.frombuffer(p.read_bytes()[4:], dtype=B.PREDICTION_DTYPE) for p in (path, GOLDEN / "answers.bin"))
+    assert np.array_equal(ours["deal"], golden["deal"]) and np.array_equal(ours["decision"], golden["decision"])
+    assert np.abs(ours["logits"] - golden["logits"]).max() < 1e-4

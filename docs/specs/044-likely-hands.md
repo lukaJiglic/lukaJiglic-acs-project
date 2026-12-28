@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. The app plays with it since D384, on the branch of the side session; the merge into `main` waits for the user. Part 2 is built. Its first stage is done: "cards" guesses best. No long run has started.
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. The app plays with it since D384, in `main` since 28 December (D388). Part 2 is built. Its first stage is done: "cards" guesses best. The five long runs started on 28 December (D385).
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -116,7 +116,7 @@ One per part and one per released weight file, with the trailers of D74.
 
 ## Open points for the user
 
-Batch 87: do the long runs of part 2 start, and does the lesson step that `tarok-c1` no longer plays stay? Batches 85 and 86 are answered (D380 to D384).
+None. Batches 85 to 87 are answered (D380 to D385, D390).
 
 ## Results
 
@@ -225,10 +225,10 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 
 **The switch** (2026-12-23, D384). `agent_card` and `agent_choice` in `play_choice.rs` and `ChoiceRule::AGENT` in `net.rs` hold the app's choice. The bots of Težko, the hint, the coach, the adviser, the review, "Zakaj?" with its changed card and the check of the lessons go through them. Labels, the deals for the belief network and earlier measurements keep the even draws, so they can be repeated.
 
-- The lessons: `tarok-c6`, `tarok-c5` and `tarok-c3` play every taught step. `tarok-c1` plays another card at one step ("Kje je kralj?", deal 1, decision 26). That step breaks reading 8 of spec 028, not its criterion 4. It stays until the user answers Batch 87 B; the test names it as the one exception.
+- The lessons: `tarok-c6`, `tarok-c5` and `tarok-c3` play every taught step. `tarok-c1` plays another card at one step ("Kje je kralj?", deal 1, decision 26). That step breaks reading 8 of spec 028, not its criterion 4. It stays (D390); the test names it as the one exception.
 - "Zakaj?": on the 200 decisions of the test of spec 027, criterion 3, a changed card is found 80 times and confirmed each time (82 before). With the old search planted in that one place the test fails.
 - The files of whole deals for the module: 43 of the 200 deals at T = 0 changed, none of the 50 at T = 1.5.
-- The texts were read again and not changed. T10 and K2 say that the cards were dealt again 128 times. Now 512 hands are dealt and 128 are taken, and one hand can count more than once. The counts in the sentences are right as counts of the hands taken. The wording belongs to the app's spec for D382, which changes that panel.
+- The texts were read again and not changed on 23 December. T10 and K2 say that the cards were dealt again 128 times. Now 512 hands are dealt and 128 are taken, and one hand can count more than once. The counts in the sentences are right as counts of the hands taken. The wording was corrected on 2026-12-28 (D387): both sentences now name the 512 hands dealt and the 128 likelier ones taken. In klop and berač they stay as they were.
 - The strength line of Težko comes from a match on the released file (`s044-tarok-c6-likely-512-0.5-vs-rule-v0-40100`). It gives the numbers of `steps-40100` again: +8.71 (8.45 to 8.96).
 - One card in the app's module under Node, 60 deals, twice each in turn, beside Blender: 4 × p95 is 263 and 273 ms, with the old search 221 and 240 ms. The limit is 300. On an idle computer it was 181 against 160.
 - The changed card of "Zakaj?" (three deals, 37 decisions, twice each in turn, the same load): p95 1.7 and 1.8 s, with the old search 1.7 and 1.5 s. No clear difference shows. The time limit of spec 027, criterion 9, was not met before and is not met now.
@@ -291,5 +291,17 @@ The coach's limits: the cost on fresh draws of a card that the search finds sure
 - This is not yet criterion 11: that asks for the long runs on two seeds.
 - By the rule written before, the start at 0.02 goes into `s044-flat.toml`.
 - The time: 0.81 s a step for "cards". By the steps of this stage the five long runs take about 7 hours on a card that is free for them, and the predictions a little more.
-
  The time check stopped five runs because Blender used the card at the same time; each was started again with the same seed.
+
+**The long runs** (started 2026-12-28, 11:43, D385), in this order: "cards" seed 44, "flat" 44, "rows" 44, "cards" 45, "flat" 45. The plan, the hypothesis and the stops are those written above. On a free card "cards" takes about 0.45 s a step.
+
+**The forward pass in Rust** (criterion 15, first half; 2026-12-28). `src/engine/src/net/belief.rs` reads the weight file and builds the rows of form "cards" from the state and the tokens. `Model::with_belief` adds the network to a playing network, and the draws of the search then go by its guess. On the golden decisions of four deals it differs from PyTorch by less than 0.0001 (`src/bots/tests/belief_net.rs`). The app does not load it.
+
+**A quicker comparison, for choosing between candidates** (`one_step`, 2026-12-28). The table of criterion 4 took 16 hours for an interval of ±0.24. For a chain of candidates that is too slow. `one_step` asks every candidate for its card in the same positions of one game. Where a card differs from the first candidate's, the deal is finished on the true hands once after each card, by the network alone or by a search in all seats. The sum over the four seats is the gain when one card changes at a time. It leaves out how changed cards work together. So it chooses candidates; criteria 14 and 16 still decide a release.
+
+**Pilot, fixed before it runs** (2026-12-28). `one_step`, 8,000 deals, seed 4450001, `tarok-c6`. First `likely-512-0.5`, then: `search`; `likely-512-0.5` and `likely-512-1` with the "cards" network of the first stage. Two questions:
+
+- Does the tool agree with the match of criterion 16? There `likely-512-0.5` was ahead of `search` by 0.19 points per deal (0.07 to 0.31). It agrees if `search` is behind with the whole interval below 0.
+- Does a better guess win points at all? Hypothesis: with the first-stage network the gain is 0.1 to 0.3 points per seat and deal at a = 0.5. If it is not above 0, the draws are no longer the limit, and the next step is the finisher.
+
+The pilot was stopped after about two fifths, without a look at its numbers: the processor was shared with other work, and the labels of spec 045 came first. Its two questions move to the comparison of the long runs' networks.

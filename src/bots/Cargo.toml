@@ -258,3 +258,23 @@ required-features = ["arena"]
 [[test]]
 name = "lessons"
 required-features = ["arena"]
+
+[[test]]
+name = "belief_net"
+required-features = ["arena"]
+
+[[bin]]
+name = "one_step"
+required-features = ["arena"]
+
+[[test]]
+name = "finisher"
+required-features = ["arena"]
+
+[[test]]
+name = "one_step"
+required-features = ["arena"]
+
+[[bin]]
+name = "value_labels"
+required-features = ["arena"]

@@ -22,7 +22,7 @@ use std::sync::Arc;
 use tarok_engine::{Contract, Game, Phase, Rules, Seat};
 
 use crate::Model;
-use crate::arena::deal_of;
+use crate::arena::{deal_of, read_model};
 use crate::net::{ChoiceRule, NetBot};
 use crate::random::{Key, Letter, RandomBot};
 use crate::rule_v0::RuleBot;
@@ -43,16 +43,10 @@ pub enum Style {
 
 impl Style {
     /// `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE`
-    /// (spec 044); the network reads home suits.
+    /// (spec 044); the network reads home suits. `FILE+BELIEF` adds a belief
+    /// network ([`read_model`]).
     pub fn parse(text: &str) -> Result<Style, String> {
-        let load = |path: &str| -> Result<Arc<Model>, String> {
-            let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-            Ok(Arc::new(
-                Model::from_bytes(&bytes)
-                    .map_err(|e| format!("{path}: {e}"))?
-                    .with_home_suits(),
-            ))
-        };
+        let load = |path: &str| read_model(path).map(|m| Arc::new(m.with_home_suits()));
         match text.split_once(':') {
             None if text == "random" => Ok(Style::Random),
             None if text == "rule" => Ok(Style::Rule),

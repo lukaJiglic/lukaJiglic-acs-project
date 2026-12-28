@@ -14,7 +14,7 @@ use tarok_bots::lessons::choice_of;
 use tarok_bots::likely_hands::{Guess, Likely, POOL, SHARE_FLOOR, effective, resample};
 use tarok_bots::net::{ChoiceRule, NetBot};
 use tarok_bots::play_choice::{
-    REDRAWS, agent_card, agent_choice, choose_card, choose_card_likely, view_stream,
+    PlayChoice, REDRAWS, agent_card, agent_choice, choose_card, choose_card_likely, view_stream,
 };
 use tarok_bots::redraw::{Redrawer, hidden_from_view};
 use tarok_bots::search::{draw_stream, evaluate_likely, rule_playout};
@@ -70,7 +70,11 @@ fn same_as_today(want: usize) {
                             return;
                         }
                         let view = view_of(game);
-                        let today = choose_card(decision, &view).unwrap();
+                        // Only the size of the pool tells them apart.
+                        let today = PlayChoice {
+                            pool: REDRAWS,
+                            ..choose_card(decision, &view).unwrap()
+                        };
                         let even = choose_card_likely(decision, &view, REDRAWS, likely(REDRAWS, 0));
                         assert_eq!(even, Some(today), "deal {n}");
                         seen.fetch_add(1, Ordering::Relaxed);
@@ -401,7 +405,7 @@ fn the_search_plays_the_draws_that_were_taken() {
             let actions: Vec<Action> = view.legal().iter().collect();
             let stream = view_stream(&view);
             let plan = likely(200, 50);
-            let (eval, worth) = evaluate_likely(decision, &view, &actions, 128, stream, plan);
+            let (eval, worth, _) = evaluate_likely(decision, &view, &actions, 128, stream, plan);
             let guess = Guess::new(decision, &view);
             let mut redrawer = Redrawer::from_view(game.public(), game.private(me));
             let pool: Vec<Game> = (0..800)

@@ -8,7 +8,8 @@
 //! `BASE` is the base network's file, `MODE` natural, klop or berac, and
 //! each `LINE` is `defence=STYLE` or `declarer=STYLE`, a style being
 //! `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE` (spec
-//! 044: a pool of P draws, weighted to the power A). The other side plays as
+//! 044: a pool of P draws, weighted to the power A); `FILE+BELIEF` weights
+//! them by a belief network. The other side plays as
 //! `net:BASE`, or as `other=STYLE` says (criterion 17 of spec 044: against
 //! `rule-v0`); all lines are then of one side. In klop `defence=STYLE` is one seat. See
 //! `tarok_bots::side_table`.
@@ -98,8 +99,11 @@ fn main() -> ExitCode {
     let nets: Vec<u64> = args[6..]
         .iter()
         .map(|line| {
-            line.split_once(':')
-                .map_or(0, |(_, path)| fnv(&std::fs::read(path).expect("a model")))
+            line.split_once(':').map_or(0, |(_, files)| {
+                files.split('+').fold(0u64, |h, path| {
+                    h.rotate_left(7) ^ fnv(&std::fs::read(path).expect("a model"))
+                })
+            })
         })
         .collect();
     let base_net = fnv(&std::fs::read(&base_path).expect("the base model"));

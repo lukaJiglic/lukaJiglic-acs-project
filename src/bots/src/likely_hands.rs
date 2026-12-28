@@ -14,7 +14,7 @@
 use tarok_engine::encode::inference::knowledge_views;
 use tarok_engine::{Card, CardSet, Seat};
 
-use crate::net::{OUTPUT_LEN, exp_neg};
+use crate::net::exp_neg;
 use crate::one_decision::OneDecision;
 use crate::redraw::{PLACES, Redrawer};
 use crate::view::BotView;
@@ -62,8 +62,7 @@ impl Guess {
         view: &BotView<'_>,
         places: impl Fn(Card) -> [bool; PLACES],
     ) -> Guess {
-        let out = decision.outputs();
-        Guess::from_rows(&out[OUTPUT_LEN - 216..], view, places)
+        Guess::from_rows(&decision.card_rows(), view, places)
     }
 
     /// The guess of any network from its raw card rows, four per real card
