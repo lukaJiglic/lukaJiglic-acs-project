@@ -48,6 +48,9 @@ pub struct Row {
     /// By way, then by side.
     pub gain: Vec<[f64; 2]>,
     pub changed: Vec<[u32; 2]>,
+    /// The gain again, by way and third of the play: tricks 1 to 4, 5 to 8,
+    /// 9 to 12.
+    pub thirds: Vec<[f64; 3]>,
 }
 
 fn view(game: &Game) -> BotView<'_> {
@@ -92,6 +95,7 @@ pub fn measure(ways: &[Way], ending: ChoiceRule, seed: u64, d: u64) -> Row {
         decisions: [0; 2],
         gain: vec![[0.0; 2]; ways.len() - 1],
         changed: vec![[0; 2]; ways.len() - 1],
+        thirds: vec![[0.0; 3]; ways.len() - 1],
     };
     while let Some(seat) = game.to_act() {
         let v = view(&game);
@@ -121,7 +125,9 @@ pub fn measure(ways: &[Way], ending: ChoiceRule, seed: u64, d: u64) -> Row {
                         x
                     }
                 };
-                row.gain[i - 1][side] += value(action) - value(played);
+                let gain = value(action) - value(played);
+                row.gain[i - 1][side] += gain;
+                row.thirds[i - 1][v.public().tricks().len() / 4] += gain;
                 row.changed[i - 1][side] += 1;
             }
         }

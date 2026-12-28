@@ -1,6 +1,6 @@
 # 046 — The numbers of the search
 
-Status: **planned** 2026-12-28 under D385 and D389 (the agent session improves the agents; speed is no limit). Nothing has run. The app changes only on the user's word.
+Status: **on hold** 2026-12-28. Planned under D385 and D389 (the agent session improves the agents; speed is no limit); the rule is built, nothing has been measured. The intervals of `one_step` turned out wide: 4,000 deals see only about ±0.5, 8,000 about ±0.34. The screening below would pick by luck. It is planned again after the comparison in play of spec 044, which already tries a larger pool and more draws. The app changes only on the user's word.
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 

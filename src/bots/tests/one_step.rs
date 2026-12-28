@@ -38,6 +38,8 @@ fn a_way_gains_only_by_its_changed_cards() {
             assert!(row.changed[1][side] <= row.decisions[side]);
             assert!(row.changed[1][side] > 0 || row.gain[1][side] == 0.0);
         }
+        let (sides, thirds): (f64, f64) = (row.gain[1].iter().sum(), row.thirds[1].iter().sum());
+        assert!((sides - thirds).abs() < 1e-9);
         changed += row.changed[1].iter().sum::<u32>();
         assert_eq!(
             row,

@@ -1,6 +1,6 @@
 # 044 — The search draws likely hands, and a network that guesses the hidden cards
 
-Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. The app plays with it since D384, in `main` since 28 December (D388). Part 2 is built. Its first stage is done: "cards" guesses best. The five long runs started on 28 December (D385).
+Status: **approved** 2026-12-22 (D380 to D383). Part 1 is built and passed criteria 4 and 16 to 18 on 23 December. The app plays with it since D384, in `main` since 28 December (D388). Part 2 is built. Its first stage is done: "cards" guesses best. The five long runs are done (28 December, D385): criterion 11 is met, one row per card is the better input. The comparison in play runs.
 
 Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measurements behind it are in [research note 08](../planning/research/08-card-inputs-and-inference.md).
 
@@ -64,7 +64,7 @@ Tool and model: drafted by Claude Code, side session, claude-opus-5-6. The measu
 11. **"cards" counts as the better input only if** it saves more than "flat" with its whole 95% interval, on two training seeds. The deciding number is the bits saved as shares per card, over all deals held back in criterion 7. The rest is reported. Otherwise the result is "no difference shown".
 12. G9 (at least 10% better in Brier than an even guess over the possible places) is reported for all forms. `tarok-c5` has 6.2% on the deals of its `MODEL.md` and 8.3% on those of note 08. Both sets are counted again here.
 13. **The inference positions.** A fixed file of at least 500 held-back positions in each of five groups: a suit another seat led, a king that did not come when its suit was played, the XX, the mond and the škis, the declarer's taroks, the called king. Each model gets one number per group. The file stays for later models.
-14. The best form goes into the search in place of the network's own card output, with a picked as in criterion 3. "rows" is taken if no new network beats it with the whole interval, because it costs nothing. The table of criterion 4 on new deals, against the search that is released then. The same rule decides.
+14. (For the belief network the match of criterion 16 takes the place of the table, D391.) The best form goes into the search in place of the network's own card output, with a picked as in criterion 3. "rows" is taken if no new network beats it with the whole interval, because it costs nothing. The table of criterion 4 on new deals, against the search that is released then. The same rule decides.
 
 ### Before a release
 
@@ -312,5 +312,87 @@ The pilot was stopped after about two fifths, without a look at its numbers: the
 - Criterion 11 is met if "cards" minus "flat", as shares, over all deals, lies wholly above 0 for seed 44 and for seed 45.
 - The network for the search is "cards" of seed 44, the first one, whichever of the two seeds guesses better. If criterion 11 fails, it is the long run with the most bits saved.
 - The power a: 2,000 new mixed deals, seed 4430004. The a with the most bits saved over all deals.
-- Then `one_step`: 8,000 new deals, seed 4450003, every deal finished by `likely-512-0.5` in all seats. The first way is `likely-512-0.5`; the others are `search` (the check of the tool, see the pilot) and `likely-512-a` with the belief network. The table of criterion 14 runs only if the whole interval of the belief network lies above 0.
+- Then `one_step`: 8,000 new deals, seed 4450003, every deal finished by `likely-512-0.5` in all seats. The first way is `likely-512-0.5`; the others are `search` (the check of the tool, see the pilot) and `likely-512-a` with the belief network. The table of criterion 14 runs only if the whole interval of the belief network lies above 0. (Replaced on the same day before the run, see "The comparison in play", D391.)
 - Hypothesis: "cards" saves at least 0.02 bits more than "flat" on both seeds, and the search gains 0.1 to 0.3 points per seat and deal.
+
+**The five long runs are done** (28 December, 11:43 to 17:57). No run was stopped by its checks; "rows" was cut off by an app update and ran again from the start. On the 1,000 held-back deals of the log, bits per hidden card at the last step (an even guess needs 1.6676; fewer is better):
+
+| Form | Seed 44 | Seed 45 | Seconds a step |
+|---|---|---|---|
+| "cards" | 1.4091 | 1.4051 | 0.78 (shared card), 0.50 |
+| "flat" | 1.4235 | 1.4259 | 0.13, 0.11 |
+| "rows" | 1.5045 | - | 0.13 |
+
+**Criterion 11 is met** (`long-4430002`, 10,000 held-back deals, 5.26 million hidden cards). Bits saved per hidden card against the even guess, as shares, with 95% intervals by deal:
+
+| Network | Seed 44 | Seed 45 |
+|---|---|---|
+| "cards" | 0.1809 (0.1793 to 0.1825) | 0.1853 (0.1837 to 0.1870) |
+| "flat" | 0.1675 (0.1660 to 0.1691) | 0.1646 (0.1630 to 0.1661) |
+| "cards" minus "flat" | **0.0134** (0.0127 to 0.0140) | **0.0208** (0.0201 to 0.0214) |
+| "rows" | 0.0881 (0.0868 to 0.0894) | - |
+| the released network | 0.0751 (0.0738 to 0.0764) | |
+
+One row per card is the better input for this guess, on both seeds. The hypothesis of at least 0.02 holds for one seed only. Criterion 12: "cards" is 13.9% better in Brier than an even guess, so it reaches the 10% of G9; seed 45 has 14.2%, "flat" 13.2% and 13.0%, "rows" 8.5%, the released network 7.8%. On the strangers' deals "cards" has 9.7% and 10.1%, so there the 10% is not safe. The two older sets that criterion 12 names were not counted again.
+
+**Criterion 13, the five groups** at 500 fixed positions each (bits saved per hidden card, as shares, seed 44):
+
+| Group | Released | "cards" | "flat" | "cards" minus "flat" |
+|---|---|---|---|---|
+| a suit another seat led | 0.070 (0.044 to 0.096) | 0.273 (0.237 to 0.309) | 0.255 (0.223 to 0.288) | 0.018 (0.000 to 0.035) |
+| a king that stayed out | 0.181 (0.126 to 0.237) | 0.335 (0.270 to 0.401) | 0.291 (0.230 to 0.351) | 0.045 (0.003 to 0.087) |
+| the XX, the mond and the škis | 0.208 (0.159 to 0.258) | 0.358 (0.303 to 0.413) | 0.325 (0.269 to 0.381) | 0.034 (0.011 to 0.056) |
+| taroks, seen by the defence | 0.103 (0.086 to 0.120) | 0.218 (0.194 to 0.241) | 0.206 (0.183 to 0.228) | 0.012 (0.002 to 0.023) |
+| the called king | 0.842 (0.755 to 0.929) | 1.062 (0.997 to 1.126) | 1.034 (0.965 to 1.103) | 0.028 (0.003 to 0.053) |
+
+In every group both new networks guess better than the released one.
+
+**The strangers' deals** (`long-4430003`, 1,997 deals with a player that is in no training deal, seed 44):
+
+| Network | Shares | Weights, a = 0.5 |
+|---|---|---|
+| released | 0.022 (0.018 to 0.025) | 0.030 (0.029 to 0.032) |
+| "cards" | 0.105 (0.100 to 0.110) | 0.077 (0.075 to 0.080) |
+| "flat" | 0.098 (0.094 to 0.102) | 0.076 (0.073 to 0.078) |
+
+They save less there than on the usual deals, but still much more than the released network.
+
+**The power** (`power-4430004`, 2,000 new deals, 256 draws): a = 0.5 saves most, 0.114 bits for "cards" and 0.058 for the released network.
+
+**Much of the guess is lost on the way into the search.** The network saves 0.18 bits; weights on a few hundred even draws carry only 0.11. With more draws more of it arrives (100 deals of the same set, "cards"; a look, not a result):
+
+| Draws | a = 0.5 | a = 1 |
+|---|---|---|
+| 256 | 0.115 (0.106 to 0.124) | 0.010 (-0.012 to 0.032) |
+| 2,048 | 0.143 (0.133 to 0.153) | 0.134 (0.119 to 0.150) |
+| 16,384 | 0.148 (0.137 to 0.159) | 0.169 (0.152 to 0.186) |
+
+Files: `draws-256`, `draws-2048` and `draws-16384` in `src/bots/results/spec-044/`.
+
+The pool of 512 was chosen for the speed in the app. D389 lifts that limit.
+
+**The comparison in play, changed before it ran** (2026-12-28, 18:19; the last list after the start, before any number was seen). `one_step`, 8,000 new deals, seed 4450003, finished by `likely-512-0.5` in all seats. The first way is `likely-512-0.5` of `tarok-c6`; the others:
+
+1. `search`: the check of the tool.
+2. `likely-512-0.5` with "cards" of seed 44: the new guess in today's search.
+3. `tuned-8192-1-128-2` with it: a pool of 8,192 and full trust.
+4. `tuned-8192-1-512-2` with it: and four times the draws taken.
+
+The line "all" counts. What follows, and what the run cannot say:
+
+- 8,000 deals give an interval of about ±0.34 (from the ±0.70 of 2,000 deals in spec 045). A true gain of 0.2 is shown by it only about one time in five. So this run only picks: the best of 2, 3 and 4, if its mean is above 0, goes straight to the match of criterion 16, 20,000 new deals x 8 seatings, seed 4450005, which sees about ±0.12. New deals there take away the luck of the pick. If no mean is above 0, there is no match; the result is written down as "not shown", and the next step is the ending of the drawn deals (spec 045).
+- The match takes the place of the table of criterion 14 (D391). It does not say on which side the guess helps; `one_step` gives a hint of that. The table against `rule-v0` of criterion 17 stays and comes before a release.
+- For `search` the same holds: an interval over 0 does not show that the tool is wrong.
+- Ways 3 and 4 change the pool and the power at once, and none has the released guess with the larger pool. Only way 2 answers whether a better guess alone wins points.
+- 8,192 draws with a = 1 lie between two measured points of the look above; they were not looked at themselves.
+- The time of a card with the winner is measured and reported before a release (D389).
+
+**The larger network, planned before it runs** (2026-12-28, D385 and D389).
+
+- Why: the smaller network shows no sign of learning its deals by heart, so there may be room for more size and more passes. (Its curve is flat at the end, but there the learning rate is almost 0 as well.) D389 lifts the 6 hours of criterion 9 and D381 for this run. While the processor judges, the graphics card is free.
+- What: the same form and the same 200,000 deals, width 256 in place of 128, 4 layers in place of 3, 8 heads in place of 4, feed-forward 1,024 in place of 512, eight passes in place of four, seed 46. About 3.2 million weights, about 6.4 MB in half precision. Config: `src/train/configs/belief/s044-cards-large.toml`.
+- Hypothesis: 0.01 to 0.02 bits fewer per hidden card than the smaller "cards" (1.4071, the mean of its two seeds, which differ by 0.004).
+- Checks: a trial of 50 steps gives time and memory; the run stops at twice that time per step or when a number is lost. It is judged on the same held-back deals.
+- The trial (50 steps, 2026-12-28): 1.60 s a step, 4.4 GB of the card's memory. The run takes about 11 hours; it started at 18:02.
+- What the result means. At least 0.01 bits: size and passes were a limit, and it takes the place of the smaller one if the search gains with it. Less than 0.005: the input or the number of deals is the limit, and more size is no use. Between the two, a second seed is needed before anything is said. It is one seed only.
+- The file would be larger than the 3 MB of criterion 15. That limit came from the download (15 MB in all, G14); the released network has 7.2 MB, so both still fit. It is decided at a release, not now.

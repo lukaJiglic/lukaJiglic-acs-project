@@ -69,4 +69,35 @@ In the app's module, old and new in turn on the same 8 deals, a whole deal takes
 - Hypothesis: a network of open hands agrees with the playing network's endings better than `rule-v0` does, by at least 0.05 in correlation over all tricks on the same decisions, and the search gains points with it.
 - Labels: seed 4450010, up to 60,000 deals, about 2.4 million cards; held back: seed 4450011, 2,000 deals.
 - Config: `src/train/configs/open-value/s045-first.toml`. The learning curve over the number of deals (a quarter, half, all) says whether more labels would help.
-- What the results mean. Correlation up and points up: go on to criteria 5 and 6. Correlation up and no points: the endings of the network are the wrong goal, and the labels should come from deals finished with a search. Correlation not up: the endings are mostly noise, and the labels need more than one ending per card.
+- What the results mean. Correlation up and points up: go on to criteria 5 and 6. Correlation up and no points: the endings of the network are the wrong goal, and the labels should come from deals finished with a search. (Added after the trials below: or the network's own error is the same on every draw and stays in the mean. Then the mix with `rule-v0` and more labels are the next step, not other labels.) Correlation not up: the endings are mostly noise, and the labels need more than one ending per card.
+
+## Trials before the first run (2026-12-28)
+
+These choose nothing and prove nothing about the first run. They were made to find faults early.
+
+**A network from 6,000 deals** (12 label files, one deal in 25 kept back for picking the epoch, about 20 seconds of training). On the held-back deals it agrees with the network's endings better than `rule-v0` does: 0.43 against 0.38, gain 0.050 (0.027 to 0.076).
+
+**In play it is worse.** `one_step`, 2,000 deals, seed 4409010, finished by `likely-512-0.5`, points per seat and deal, all seats:
+
+| Against `likely-512-0.5` | Gain | Changed cards |
+|---|---|---|
+| with this network as the ending | -1.30 (-2.00 to -0.60) | 9,509 of 68,585 |
+| `search` (even draws) | -0.47 (-1.15 to +0.21) | 3,697 |
+
+So a better agreement on single endings is not enough. A likely reason, not tested yet: the search takes the mean over 128 draws. What `rule-v0` gets wrong differs from draw to draw and averages out. What the network gets wrong is the same on every draw, because the draws of one decision look alike to it, and it stays in the mean. If so, more labels help only as far as they make the network's own error small, and the two judges may be better together than alone.
+
+What follows from it:
+
+- Criterion 2 is not a sign of strength. Criterion 3 decides.
+- `one_step` now also gives the gain by thirds of the play.
+- The next trial mixes both judges: the network's answer times 0.5 or 0.25, the rest from `rule-v0`; 1,500 deals, seed 4409011.
+
+**The mixed judges** (1,500 deals, seed 4409011, the same network; gain per seat and deal against `likely-512-0.5`):
+
+| Ending | All | Tricks 1 to 4 | Tricks 5 to 8 | Tricks 9 to 12 |
+|---|---|---|---|---|
+| network alone | -1.07 (-1.99 to -0.16) | -0.75 (-1.41 to -0.09) | -0.06 (-0.54 to +0.42) | -0.26 (-0.45 to -0.07) |
+| half and half | -0.07 (-0.64 to +0.51) | -0.07 (-0.53 to +0.39) | +0.12 (-0.18 to +0.42) | -0.11 (-0.24 to +0.01) |
+| a quarter network | -0.27 (-0.72 to +0.17) | -0.18 (-0.55 to +0.19) | -0.06 (-0.28 to +0.16) | -0.03 (-0.08 to +0.02) |
+
+A loss of the network alone is shown in the first and in the last four tricks; for the middle nothing is shown. Mixed with `rule-v0` no loss is shown any more, and no gain either. Why the last four tricks lose is not known: on single endings the two judges are level there (0.72 and 0.73). The network with more labels is measured the same way, alone and half and half.

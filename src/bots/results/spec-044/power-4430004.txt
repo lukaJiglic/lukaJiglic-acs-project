@@ -1,0 +1,70 @@
+all: 2000 deals, 1044752 unseen cards
+  released   shares    +0.0741 (+0.0711 to +0.0770), Brier against an even guess +7.7%
+  released   a = 0.5   +0.0579 (+0.0563 to +0.0595), Brier against an even guess +6.9%
+  cards-44   shares    +0.1817 (+0.1780 to +0.1854), Brier against an even guess +14.0%
+  cards-44   a = 0.5   +0.1143 (+0.1122 to +0.1163), Brier against an even guess +10.3%
+  released minus cards-44, shares: -0.1076 (-0.1105 to -0.1048)
+  released minus cards-44, a = 0.5: -0.0564 (-0.0582 to -0.0546)
+four agents: 1000 deals, 703941 unseen cards
+  released   shares    +0.0779 (+0.0743 to +0.0816), Brier against an even guess +8.0%
+  released   a = 0.5   +0.0595 (+0.0575 to +0.0614), Brier against an even guess +7.0%
+  cards-44   shares    +0.1927 (+0.1882 to +0.1972), Brier against an even guess +14.6%
+  cards-44   a = 0.5   +0.1200 (+0.1175 to +0.1225), Brier against an even guess +10.7%
+  released minus cards-44, shares: -0.1148 (-0.1182 to -0.1113)
+  released minus cards-44, a = 0.5: -0.0605 (-0.0627 to -0.0584)
+with other players: 1000 deals, 340811 unseen cards
+  released   shares    +0.0661 (+0.0612 to +0.0709), Brier against an even guess +7.1%
+  released   a = 0.5   +0.0546 (+0.0519 to +0.0573), Brier against an even guess +6.6%
+  cards-44   shares    +0.1590 (+0.1528 to +0.1652), Brier against an even guess +12.7%
+  cards-44   a = 0.5   +0.1024 (+0.0987 to +0.1060), Brier against an even guess +9.5%
+  released minus cards-44, shares: -0.0929 (-0.0976 to -0.0882)
+  released minus cards-44, a = 0.5: -0.0478 (-0.0509 to -0.0446)
+declarer's side: 1664 deals, 450748 unseen cards
+  released   shares    +0.0458 (+0.0429 to +0.0486), Brier against an even guess +5.2%
+  released   a = 0.5   +0.0380 (+0.0365 to +0.0396), Brier against an even guess +4.7%
+  cards-44   shares    +0.1416 (+0.1377 to +0.1456), Brier against an even guess +11.2%
+  cards-44   a = 0.5   +0.0968 (+0.0944 to +0.0991), Brier against an even guess +8.6%
+  released minus cards-44, shares: -0.0959 (-0.0991 to -0.0926)
+  released minus cards-44, a = 0.5: -0.0587 (-0.0606 to -0.0568)
+defence: 1811 deals, 594004 unseen cards
+  released   shares    +0.0956 (+0.0916 to +0.0995), Brier against an even guess +9.6%
+  released   a = 0.5   +0.0729 (+0.0708 to +0.0751), Brier against an even guess +8.4%
+  cards-44   shares    +0.2121 (+0.2074 to +0.2168), Brier against an even guess +16.0%
+  cards-44   a = 0.5   +0.1275 (+0.1248 to +0.1302), Brier against an even guess +11.6%
+  released minus cards-44, shares: -0.1166 (-0.1201 to -0.1131)
+  released minus cards-44, a = 0.5: -0.0546 (-0.0570 to -0.0522)
+a suit another seat led: 1999 deals, 192900 unseen cards
+  released   shares    +0.0800 (+0.0736 to +0.0864), Brier against an even guess +13.2%
+  released   a = 0.5   +0.0751 (+0.0715 to +0.0787), Brier against an even guess +12.8%
+  cards-44   shares    +0.2800 (+0.2706 to +0.2894), Brier against an even guess +25.8%
+  cards-44   a = 0.5   +0.2070 (+0.2008 to +0.2131), Brier against an even guess +21.6%
+  released minus cards-44, shares: -0.2000 (-0.2079 to -0.1922)
+  released minus cards-44, a = 0.5: -0.1319 (-0.1368 to -0.1269)
+a king that stayed out: 911 deals, 9370 unseen cards
+  released   shares    +0.1724 (+0.1409 to +0.2039), Brier against an even guess +22.3%
+  released   a = 0.5   +0.1564 (+0.1358 to +0.1770), Brier against an even guess +21.6%
+  cards-44   shares    +0.3677 (+0.3304 to +0.4051), Brier against an even guess +40.8%
+  cards-44   a = 0.5   +0.3068 (+0.2796 to +0.3339), Brier against an even guess +36.5%
+  released minus cards-44, shares: -0.1953 (-0.2253 to -0.1653)
+  released minus cards-44, a = 0.5: -0.1504 (-0.1677 to -0.1330)
+the XX, the mond and the škis: 1981 deals, 56725 unseen cards
+  released   shares    +0.2275 (+0.2072 to +0.2479), Brier against an even guess +14.6%
+  released   a = 0.5   +0.1761 (+0.1644 to +0.1877), Brier against an even guess +11.3%
+  cards-44   shares    +0.3644 (+0.3425 to +0.3863), Brier against an even guess +22.8%
+  cards-44   a = 0.5   +0.2810 (+0.2665 to +0.2955), Brier against an even guess +18.1%
+  released minus cards-44, shares: -0.1369 (-0.1490 to -0.1248)
+  released minus cards-44, a = 0.5: -0.1050 (-0.1125 to -0.0975)
+taroks, seen by the defence: 1811 deals, 228278 unseen cards
+  released   shares    +0.1066 (+0.1006 to +0.1126), Brier against an even guess +7.3%
+  released   a = 0.5   +0.0772 (+0.0737 to +0.0808), Brier against an even guess +5.3%
+  cards-44   shares    +0.2085 (+0.2011 to +0.2159), Brier against an even guess +13.7%
+  cards-44   a = 0.5   +0.1331 (+0.1284 to +0.1377), Brier against an even guess +9.0%
+  released minus cards-44, shares: -0.1019 (-0.1065 to -0.0973)
+  released minus cards-44, a = 0.5: -0.0558 (-0.0588 to -0.0529)
+the called king: 1148 deals, 9672 unseen cards
+  released   shares    +0.8326 (+0.7863 to +0.8790), Brier against an even guess +64.1%
+  released   a = 0.5   +0.6954 (+0.6653 to +0.7255), Brier against an even guess +58.4%
+  cards-44   shares    +1.0143 (+0.9722 to +1.0565), Brier against an even guess +74.6%
+  cards-44   a = 0.5   +0.9053 (+0.8744 to +0.9362), Brier against an even guess +71.3%
+  released minus cards-44, shares: -0.1817 (-0.2123 to -0.1511)
+  released minus cards-44, a = 0.5: -0.2099 (-0.2273 to -0.1925)

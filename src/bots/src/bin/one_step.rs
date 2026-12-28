@@ -22,7 +22,14 @@ use tarok_bots::one_step::{Row, Way, measure};
 const USAGE: &str =
     "usage: one_step DEALS SEED THREADS OUT ENDING RULE:FILE[+MORE] RULE:FILE[+MORE] ...";
 const PART: u64 = 500;
-const SIDES: [&str; 3] = ["the declarer's side", "the defence", "all"];
+const PARTS: [&str; 6] = [
+    "the declarer's side",
+    "the defence",
+    "all",
+    "tricks 1 to 4",
+    "tricks 5 to 8",
+    "tricks 9 to 12",
+];
 
 fn way(text: &str) -> Result<Way, String> {
     let (rule, files) = text.split_once(':').ok_or(USAGE)?;
@@ -62,17 +69,13 @@ fn main() -> ExitCode {
     }
     let seconds = started.elapsed().as_secs_f64();
     let of = |row: &Row, way: usize, side: usize| -> f64 {
-        let gain = if way == 0 {
-            [0.0; 2]
-        } else {
-            row.gain[way - 1]
+        let gain = match (way, side) {
+            (0, _) => 0.0,
+            (w, 2) => row.gain[w - 1].iter().sum(),
+            (w, 0 | 1) => row.gain[w - 1][side],
+            (w, _) => row.thirds[w - 1][side - 3],
         };
-        let sides = if side == 2 {
-            gain[0] + gain[1]
-        } else {
-            gain[side]
-        };
-        sides / 4.0
+        gain / 4.0
     };
     let decisions: Vec<u32> = (0..2)
         .map(|s| rows.iter().map(|r| r.decisions[s]).sum())
@@ -87,7 +90,7 @@ fn main() -> ExitCode {
             .map(|s| rows.iter().map(|r| r.changed[b - 1][s]).sum())
             .collect();
         for a in 0..b {
-            for (side, name) in SIDES.iter().enumerate() {
+            for (side, name) in PARTS.iter().enumerate() {
                 let i = interval(
                     &rows
                         .iter()

@@ -24,7 +24,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** Two of our jobs on the graphics card at once filled its memory and slowed both by a factor of 4 to 10. From now on one job at a time; the labels run on the processor.
 
-**Next:** Train the first network of spec 045 on its labels, measure it with `one_step`, judge the five long runs.
+**The five long runs (11:43 to 17:57): criterion 11 of spec 044 is met.** One row per card guesses the hidden cards better than today's input: 0.013 and 0.021 bits more saved per hidden card on the two seeds, 10,000 held-back deals. It saves 0.181 bits; the released network saves 0.075. "rows" was cut off by an app update and ran again from the start.
+
+**Run log:** `s044-cards-large` (seed 46, width 256, 4 layers, 25,000 steps) started at 18:02, about 11 hours. Hypothesis: 0.01 to 0.02 bits better than the smaller network. Checks: time per step, lost numbers, the held-back deals.
+
+**A lesson:** The first small network of spec 045 agreed better with the endings it learned and played worse (-1.30 points per seat and deal, -2.00 to -0.60, 2,000 deals). A better number on the training goal is not strength.
+
+**Next:** The comparison in play of the search with the new guess (8,000 deals, running), then a match with the best way. Then the network of spec 045 from 20,000 deals, alone and mixed with `rule-v0`.
 
 ## 2026-12-22 — spec 044, part 1: the search draws likely hands (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
