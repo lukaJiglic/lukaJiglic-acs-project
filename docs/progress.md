@@ -12,6 +12,62 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** `main` with the search on likely hands (specs 044 to 046) is merged into the app's branch, and the branch into `main` (D403). The phone checks have a part D for the new features. README, report and demo name them.
+
+**Measurements:** On the merged state: unit tests of the app 768 passed, 2 skipped, 3 over their time limits with other work on the PC; the three pass alone. All 82 browser tests pass in chromium. CI passed 161 browser tests in both browsers and failed one: the test read the page in the middle of a reload. It is corrected. Precache 9.28 MB.
+
+**Broken:** Nothing known.
+
+**The report, the same day:** The abstract is drafted with the numbers of `tarok-c6`. The method, the limitations and the AI-use declaration name the new way of working (D379) and count the decisions of the agents apart (11 of 386). A review pass checked each claim against its source.
+
+**The times, on a quiet PC (18:12 to 18:18, load 7 to 9%, one training on the graphics card):** a move p95 30 to 45 ms in Chromium, times 4 for a phone at most 212 ms (limit 500). "Zakaj?": the cards p95 79 ms, with the counterfactual 736 ms; the king call takes 1 to 4 s. After that the king call got a cache per suit order: about four times faster with the same bits, not yet measured on a quiet PC. Details in the results of specs 027 and 030.
+
+**The app in English, further:** a whole deal at a real table and four lessons are walked in English too. That found a cut-off title and two rows of low buttons in "Svetovalec"; corrected.
+
+**Next:** The time of a move on the phone (specs 027 and 030), the user's phone checks and text corrections, then the final agent and its numbers.
+
+## 2026-12-28 — spec 053: the app in English (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The app speaks English beside Slovenian: every text, the rules, the explanations, the lessons and the rule cards. The language is chosen in the settings or with `?jezik=en`. "Slovar" explains 24 terms, which stay Slovenian. The English texts are drafts for the user to correct.
+
+**Measurements:** On the PC, with other work running beside. G13 in both languages: 500 decisions, 10,444 clauses, 0 wrong. Unit tests of the app, the whole suite: 769 passed, 2 skipped, 2 failed on time limits; both passed alone. Browser tests in chromium, all: 82 passed. Precache 9.24 MB.
+
+**Broken:** Nothing known. The review pass found a wrong sentence in the explanations of card play and two in a lesson, among others; all are fixed.
+
+**Next:** The push, CI, and the merge request to the main session.
+
+## 2026-12-28 — spec 052: the scoring calculator (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** "Računalo": at a real table the players enter how a deal ended and see what each of them writes, with a table of the evening. No card is entered, no model is needed. The user's new way of working is recorded (D379: no batches), and G3 is read on the full-length runs (D400: not met).
+
+**Measurements:** On the PC. The calculator writes what the engine writes for 50,000 random deals and for 18 deals worked out by hand. Unit tests of the app without the six slow engine files, which the change does not touch: 663 passed, 2 skipped. Browser tests of the calculator, chromium and webkit: 6 passed; of the adviser, webkit: 2 passed.
+
+**Broken:** Nothing known. The two review passes found, among others, a klop of three piles of 23 that was scored as if the fourth player had a trick, 70 points without a valat, and a wrong note on the mond in solo brez; all are fixed.
+
+**Next:** Spec 053 (English), then the whole suites, the push and the merge request.
+
+## 2026-12-28 — spec 051: puzzles, bidding practice, progress (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** "Učenje" has "Uganke" (the learner's own mistakes, asked again), "Vadba licitiranja" (ten hands, one bid each) and "Napredek" (mean entry and mistakes over time and by phase). The grades of the stored deals are computed once per model in the background and kept.
+
+**Measurements:** On the PC. Unit tests of the app, the whole suite: 724 passed, 2 skipped, 2 failed. One of the two is the coach's time limit, which passes alone. The other was a test of "Pregledi" that did not close the table's page first; it is corrected and passes. Browser tests of the study pages, the lessons and the look, chromium and webkit: 16 passed.
+
+**Broken:** Nothing known. The review pass found 15 points, among them a left puzzle that could move the deal of the next page, a missing button under S6, and grades of an older model that stayed; all are fixed.
+
+**Next:** Spec 052 (the calculator), then 053 (English).
+
+## 2026-12-28 — spec 050: single deals (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** On the user's order the planned app work goes on without a stop (D373); Batch 81 is accepted (D374 to D378). Spec 050 is built: a deal passed on as a link, "Igra dneva" with the agent on the same cards, "Igraj od tu" from the review, the rules as a code, the import of the records and "Izbriši vse podatke". The size and the first load of the published app are measured (spec 030, criterion 7, and G14).
+
+**Measurements:** On the PC with other work running. The engine crate of the app: 112 tests passed, 1 ignored. Unit tests of the app: 703 passed, 2 skipped, 1 failed on its time limit under load (the coach's p95) and passed alone. Browser tests of spec 050 and the look tests, chromium and webkit: 14 passed. The first load and the size are in the results of spec 030.
+
+**Broken:** Nothing known. Two review passes found faults, all fixed before the commit.
+
+**Next:** Specs 051 (puzzles, bidding practice, progress), 052 (the calculator) and 053 (English), then a merge request to the main session.
+
 ## 2026-12-28 — specs 044 and 045: the long runs, and the end of a drawn deal (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** The user gave the yes for the whole chain of runs (D385). The five long runs of [spec 044](specs/044-likely-hands.md) started at 11:43. The belief network runs in Rust and can weight the draws of the search. `one_step` compares candidates of the search on single changed cards. [Spec 045](specs/045-the-end-of-a-drawn-deal.md) is written and its code is built: labels, network, training, the search with it. The forward pass answers many seats at once and multiplies four rows at once, with the same bits.

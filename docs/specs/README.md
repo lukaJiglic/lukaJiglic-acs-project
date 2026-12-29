@@ -78,3 +78,7 @@ Tool and model: ...
 | 044 | [The search draws likely hands, and a network that guesses the hidden cards](044-likely-hands.md) | approved 2026-12-22 (D380 to D383); part 1 built, criteria 4 and 16 to 18 passed, in the app since D384 and in `main` since D388; part 2 built, first stage done, the five long runs started 2026-12-28 (D385) |
 | 045 | [The end of a drawn deal](045-the-end-of-a-drawn-deal.md) | in work since 2026-12-28 under D385: a small network that ends the search's drawn deals in place of `rule-v0`; not in the app |
 | 046 | [The numbers of the search](046-the-numbers-of-the-search.md) | planned 2026-12-28 under D385 and D389: more draws, a larger pool, other weights; no training; nothing has run |
+| 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
+| 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
+| 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |
+| 053 | [The app in English](053-english.md) | done 2026-12-28; the user corrects the texts |

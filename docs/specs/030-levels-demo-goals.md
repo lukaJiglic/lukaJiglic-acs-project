@@ -69,7 +69,7 @@ Levels and the seed first (before the freeze on 5 Jan), then the demo script, th
 | 1 to 4 | Met. `views/LevelsView.vue`, `lib/router.ts`; `tests/unit/levels.test.ts`, `seed.test.ts`, `tests/e2e/levels.spec.ts`; screenshot in `docs/design/app-030/`. |
 | 5 | Written: `docs/demo.md`, seeds 92 (play) and 18 (coached), checked with `tarok-c6` in `tests/e2e/why.spec.ts` (2026-12-22; 98 and 48 fitted `tarok-c5`). Pick them again for the final agent. The user rehearses. |
 | 6 | Met. `docs/goals.md`, checked by `tools/tests/test_goals.py`. |
-| 7 | Open: a quiet PC and the phone (`docs/manual-tests/phone-checks.md`, part C). |
+| 7 | Partly (2026-12-28, claude-opus-5-6). Size: precache 9.26 MB. First load of the published app (`tarok-c6`) through `src/app/scripts/measure-load.mjs`, five loads with an empty cache, medians (range): fast 4G, home 1.5 s (1.5 to 1.8), playable 1.6 s (1.5 to 1.8), agent 8.6 s (8.4 to 9.4), offline 10.7 s (10.5 to 11.0); slow 4G, 4.3 s (3.9 to 7.2), 4.3 s (3.9 to 7.6), 49.1 s (46.6 to 63.8), 56.2 s (51.9 to 87.1). 7.58 MB come down. Move time on a quiet PC (2026-12-28, 18:12, load 7 to 9%): `tests/e2e/net.spec.ts` in Chromium, 60 moves, median 7 to 8 ms, p95 30 to 45 ms; with the page slowed four times, p95 times 4 is 140 to 212 ms, limit 500 ms. `scripts/time-play.mjs 60`, 529 cards with a choice: median 13 ms, p95 42 ms, most 72 ms. Open: the phone (`docs/manual-tests/phone-checks.md`, part C), and all of it again for the final agent. |
 | 8, 9 | Open: the user's tests and deals. |
 | 10 | Drafted: introduction, goals, stack, method, results, limitations, AI-use. Open: the abstract, the final numbers, title page, demo tag. |
 | 11 | Suites and CI: in `docs/progress.md`. |

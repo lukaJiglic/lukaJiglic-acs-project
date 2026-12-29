@@ -3,7 +3,7 @@
 // the first enabled cards, then "Potrdi"). Playwright's clock skips the bot
 // delays and trick pauses.
 import { readFileSync } from 'node:fs'
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 export const BASE = '/lukaJiglic-acs-project/'
 
@@ -160,4 +160,30 @@ export async function enabledSlots(page: Page): Promise<{ slots: number[]; disca
 /** Clicks the control of a slot (the first in page order). */
 export async function press(page: Page, selector: string) {
   await page.evaluate((sel) => document.querySelector<HTMLElement>(sel)!.click(), selector)
+}
+
+/** How long the engine may take for one thing. WAIT shortens it while a test is written. */
+export const SLOW = { timeout: Number(process.env.WAIT ?? 300_000) }
+
+/** The page's own time goes on while the engine works in real time. */
+export async function until(page: Page, selector: string): Promise<void> {
+  await expect(async () => {
+    await page.clock.runFor(700)
+    expect(await page.locator(selector).count()).toBeGreaterThan(0)
+  }).toPass({ ...SLOW, intervals: [50] })
+}
+
+/** One answer at the table of a puzzle or a hand: the first legal action, or the cards of a discard. */
+export async function answer(page: Page): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if (await page.locator('[data-test=lesson-answer]').count()) return
+    await page.evaluate(() => {
+      const confirm = document.querySelector<HTMLButtonElement>('[data-test=discard-confirm]')
+      if (confirm && !confirm.disabled) return confirm.click()
+      const within = confirm ? '[data-test=hand] ' : ''
+      document.querySelector<HTMLButtonElement>(`${within}button[data-slot]:not([disabled])`)?.click()
+    })
+    await page.clock.runFor(700)
+  }
+  await until(page, '[data-test=lesson-answer]')
 }

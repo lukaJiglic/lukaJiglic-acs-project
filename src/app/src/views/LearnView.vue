@@ -1,16 +1,31 @@
-<!-- SC-02 the hub "Učenje" (spec 026): "Vodena igra", "Pregledi", the rule
-     cards and the lessons with their done marks (spec 028). -->
+<!-- SC-02 the hub "Učenje" (spec 026): "Vodena igra", "Pregledi", the own
+     mistakes, the bidding and the progress (spec 051), the rule cards and the
+     lessons with their done marks (spec 028). -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import PageBar from '../components/PageBar.vue'
+import { useStudy } from '../explain/useStudy'
 import { t, type Key } from '../i18n'
 import { LESSONS, lessonText, useDoneLessons } from '../lib/lessons'
 import { navigate, type RouteName } from '../lib/router'
+import { useGameStore } from '../stores/game'
 
-const entries: { id: string; title: Key; text: Key; to: RouteName; at?: string }[] = [
+const game = useGameStore()
+const { deals, puzzles, left, ungraded } = useStudy()
+const open = computed(() => {
+  if (puzzles.value.length) return t('puzzles.openLine', { n: puzzles.value.length })
+  if (deals.value === null) return t('reviews.loading')
+  if (left.value) return t('puzzles.wait')
+  return t(ungraded.value && game.model.state === 'failed' ? 'puzzles.noModel' : 'puzzles.none')
+})
+const entries: { id: string; title: Key; text?: Key; to: RouteName; at?: string }[] = [
   { id: 'coached', title: 'mode.coached', text: 'learn.coached.text', to: 'coached' },
   { id: 'reviews', title: 'learn.reviews.title', text: 'learn.reviews.text', to: 'reviews' },
+  { id: 'puzzles', title: 'puzzles.title', to: 'puzzles' },
+  { id: 'bidding', title: 'bidding.title', text: 'learn.bidding.text', to: 'bidding' },
+  { id: 'progress', title: 'progress.title', text: 'learn.progress.text', to: 'progress' },
   { id: 'rule-cards', title: 'ruleCards.title', text: 'learn.ruleCards.text', to: 'rules', at: 'pravila-na-karticah' },
+  { id: 'terms', title: 'terms.title', text: 'learn.terms.text', to: 'glossary' },
 ]
 const { isDone } = useDoneLessons()
 const lessons = computed(() => LESSONS.map(({ id }) => ({ id, title: lessonText(id, 'naslov'), line: lessonText(id, 'opis'), done: isDone(id) })))
@@ -22,7 +37,7 @@ const lessons = computed(() => LESSONS.map(({ id }) => ({ id, title: lessonText(
     <main class="column page" data-test="page">
       <button v-for="e in entries" :key="e.id" type="button" class="entry" :data-test="`learn-${e.id}`" @click="navigate(e.to, e.at)">
         <span class="title">{{ t(e.title) }}</span>
-        <span class="line">{{ t(e.text) }}</span>
+        <span class="line">{{ e.text ? t(e.text) : open }}</span>
       </button>
       <section class="lessons" data-test="lessons" aria-labelledby="lessons-title">
         <h2 id="lessons-title">{{ t('learn.lessons') }}</h2>

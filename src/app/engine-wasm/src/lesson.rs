@@ -8,18 +8,24 @@
 //! learner's own view and the facts counted from it (criterion 6a), and never
 //! the seed, another hand or what will be played (criterion 7). The learner's
 //! own stored move is told only with a judgement, so after the answer.
+//!
+//! The practice of the bidding (spec 051) is the same with a deal that ends
+//! at the learner's first bid ([`LessonDeal::bidding`]).
 
 use std::sync::Arc;
 
 use serde::Serialize;
 use tarok_bots::{Model, SeatAgent};
-use tarok_engine::{Action, Game};
+use tarok_engine::{Action, Game, Rules};
 
 use crate::explain::{Facts, USER_LEVEL, facts};
 use crate::judge::{Judgement, judge_game};
 use crate::review::{Replayed, ReviewError, replayed};
-use crate::table::{TableError, USER};
+use crate::seeds::{deal_seed, first_dealer};
+use crate::session::{LoadedModel, SessionError, levels, net_of};
+use crate::table::{DEFAULT_TEMPERATURE, Level, Table, TableError, USER};
 use crate::view::UserView;
+use crate::why::{Why, why_game};
 
 /// What the page shows of the deal so far.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -39,7 +45,8 @@ pub struct LessonState {
 #[serde(rename_all = "camelCase")]
 pub struct LessonAnswer {
     pub judgement: Judgement,
-    pub stored: u16,
+    /// None where no move is stored: at a hand of the bidding practice.
+    pub stored: Option<u16>,
 }
 
 /// A stored deal, some moves in.
@@ -65,6 +72,39 @@ impl LessonDeal {
         })
     }
 
+    /// Hand `n` of a round of bidding practice (spec 051, criterion 5): a
+    /// fresh deal of the Default, in which the agents before the learner have
+    /// bid. A deal that leaves the learner one bid only is passed over.
+    pub fn bidding(seed: u64, n: u32, model: LoadedModel) -> Result<LessonDeal, SessionError> {
+        let of_hand = deal_seed(seed, u64::from(n) + 1);
+        for k in 1.. {
+            let mut table = Table::single(
+                deal_seed(of_hand, k),
+                first_dealer(of_hand),
+                [0; 4],
+                levels(Level::Net),
+                net_of(Some(&model), Some(DEFAULT_TEMPERATURE)),
+                Rules::DEFAULT,
+                &[],
+            )
+            .map_err(SessionError::Table)?;
+            while table.to_act() != Some(USER) {
+                table.bot_step().map_err(SessionError::Table)?;
+            }
+            let game = table.game().clone();
+            if game.legal_actions().iter().count() > 1 {
+                let actions: Vec<Action> = game.full().actions().collect();
+                return Ok(LessonDeal {
+                    made: actions.len(),
+                    actions,
+                    game,
+                    agent: None,
+                });
+            }
+        }
+        unreachable!("some deal leaves the learner a choice")
+    }
+
     pub fn state(&self) -> LessonState {
         let learner = self.game.to_act() == Some(USER);
         LessonState {
@@ -78,7 +118,7 @@ impl LessonDeal {
                 .collect(),
             decision: self.made as u32,
             facts: facts(self.game.public(), self.game.private(USER)),
-            is_over: self.made == self.actions.len(),
+            is_over: self.game.to_act().is_none(),
         }
     }
 
@@ -98,11 +138,7 @@ impl LessonDeal {
             Some(USER) => {}
             Some(_) => return Err(TableError::NotYourTurn),
         }
-        // Taken out, so an error drops the cache. Another model starts anew.
-        let mut agent = match self.agent.take() {
-            Some((of, agent)) if Arc::ptr_eq(&of, model) => agent,
-            _ => model.new_seat(),
-        };
+        let mut agent = self.seat_of(model);
         let judgement = judge_game(
             model,
             &mut agent,
@@ -114,7 +150,35 @@ impl LessonDeal {
         self.agent = Some((Arc::clone(model), agent));
         Ok(LessonAnswer {
             judgement,
-            stored: self.actions[self.made].slot() as u16,
+            stored: self.actions.get(self.made).map(|a| a.slot() as u16),
         })
+    }
+
+    /// What the agent's `choice` depends on, and what would make it take
+    /// `wanted` (spec 027), at the learner's decision.
+    pub fn why(
+        &mut self,
+        model: &Arc<Model>,
+        choice: u16,
+        wanted: Option<u16>,
+    ) -> Result<Why, TableError> {
+        match self.game.to_act() {
+            None => return Err(TableError::Over),
+            Some(USER) => {}
+            Some(_) => return Err(TableError::NotYourTurn),
+        }
+        let mut agent = self.seat_of(model);
+        let why = why_game(model, &mut agent, &self.game, self.made, choice, wanted)?;
+        self.agent = Some((Arc::clone(model), agent));
+        Ok(why)
+    }
+
+    /// The learner's seat of `model`. Taken out, so an error drops the
+    /// cache. Another model starts anew.
+    fn seat_of(&mut self, model: &Arc<Model>) -> SeatAgent {
+        match self.agent.take() {
+            Some((of, agent)) if Arc::ptr_eq(&of, model) => agent,
+            _ => model.new_seat(),
+        }
     }
 }

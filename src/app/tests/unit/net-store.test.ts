@@ -3,7 +3,7 @@
 // 20, 26 and 32 (the move times).
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSessionStore, setSleep, useGameStore } from '../../src/stores/game'
 import { useTableStore } from '../../src/stores/table'
 import { idbStore, type SessionStore } from '../../src/lib/storage'
@@ -359,7 +359,10 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     expect(w.find('[data-test=model-wait]').text()).toBe('nalaganje modela')
     expect(w.find('[data-test=setup]').exists()).toBe(false)
     await game.loadModel()
-    expect(await resumed).toBe(true)
+    // The opened page asks too (criterion 49), and the later "Nadaljuj" goes on.
+    await resumed
+    await flushPromises()
+    await vi.waitFor(() => expect(game.live?.info.level).toBe('net'))
     await flushPromises()
     expect(w.find('[data-test=model-wait]').exists()).toBe(false)
   })

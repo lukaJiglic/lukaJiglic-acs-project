@@ -3,9 +3,10 @@
 // mark. The first step of "Štetje tarokov" shows the pad. With SHOTS=1
 // (Chromium only) it writes the screenshots at 390 x 800 into
 // docs/design/app-028/.
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { answer, stepsOf, toQuestion } from './lesson-play'
 import { BASE, prepare } from './play'
 
 const SHOTS = process.env.SHOTS === '1'
@@ -18,33 +19,9 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, SHOT_DIR)) })
 }
 
-interface LessonFile {
-  deals: { record: { decisions: { chosen: number }[] }; steps: { decision: number; ask: string; wrong?: number }[] }[]
-}
-function stepsOf(id: string) {
-  const lesson = JSON.parse(readFileSync(new URL(`../../src/lessons/${id}.json`, import.meta.url), 'utf8')) as LessonFile
-  return lesson.deals.flatMap((d) => d.steps.map((s) => ({ taught: d.record.decisions[s.decision].chosen, wrong: s.wrong! })))
-}
 const steps = stepsOf('varovanje-monda')
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const QUESTION = '[data-test=lesson-question]'
-
-/** To the next question. The clock of the page is real; "Preskoči" keeps it short. */
-async function toQuestion(page: Page) {
-  const skip = page.locator('[data-test=lesson-skip]')
-  await expect(skip.or(page.locator(QUESTION)).first()).toBeVisible({ timeout: 30_000 })
-  if (await skip.count()) await skip.click({ timeout: 2_000 }).catch(() => {})
-  await expect(page.locator(QUESTION)).toBeVisible({ timeout: 30_000 })
-}
-
-/** A card (slots 90 to 143) from the hand, or an announcement from the bar. */
-async function answer(page: Page, slot: number) {
-  if (slot >= 90) await page.locator(`[data-test=hand] button[data-slot="${slot}"]`).click({ position: { x: 10, y: 20 } })
-  else await page.locator(`[data-test=action-bar] button[data-slot="${slot}"]`).click()
-  await expect(page.locator('[data-test=lesson-agent]')).toBeVisible({ timeout: 30_000 })
-}
-
 test('spec 028: a lesson from the hub to the done mark', async ({ page }) => {
   test.setTimeout(180_000)
   if (SHOTS) await page.setViewportSize({ width: 390, height: 800 })

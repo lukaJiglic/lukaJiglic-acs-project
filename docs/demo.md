@@ -4,6 +4,8 @@ Demo Day, 2027-01-11. The phone in hand; the laptop is the fallback. Seeds: **92
 
 The addresses work once this version is on Pages.
 
+The app also speaks English: open `https://lukajiglic.github.io/lukaJiglic-acs-project/?jezik=en` once, or choose it in Nastavitve. The buttons are named here in Slovenian.
+
 The seeds fit `tarok-c6` (D350). They were picked again for it on 2026-12-22. **After the final agent is in the app, pick them again** (the network may choose differently).
 
 ## The evening before (D296)

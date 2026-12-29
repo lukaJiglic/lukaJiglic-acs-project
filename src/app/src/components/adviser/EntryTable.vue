@@ -328,6 +328,7 @@ function home() {
     <div v-if="menu" class="menu" data-test="menu-panel">
       <button v-if="!over && view" type="button" class="menu-item" data-test="menu-drop" @click="confirm = 'drop'">{{ t('adviser.drop') }}</button>
       <button v-if="!over && view" type="button" class="menu-item" data-test="menu-hand" @click="fixHand">{{ t('adviser.fixHand') }}</button>
+      <button type="button" class="menu-item" data-test="menu-calculator" @click="navigate('calculator')">{{ t('calc.title') }}</button>
       <button type="button" class="menu-item" data-test="menu-end" @click="confirm = 'end'">{{ t('session.end') }}</button>
       <button type="button" class="menu-item" data-test="menu-leave" @click="navigate('home')">{{ t('table.menu.leave') }}</button>
     </div>
@@ -386,14 +387,14 @@ function home() {
   background: var(--navy-up);
 }
 
+/* As at the table of Play: a long name takes more lines, within the bar. */
 .chip {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   font-weight: 700;
 }
+
 
 .badge {
   padding: 2px 8px;
@@ -506,7 +507,7 @@ function home() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-top: 1px solid var(--line);
   background: var(--ground);
 }
@@ -525,7 +526,6 @@ function home() {
 
 .foot .btn {
   flex: none;
-  min-height: var(--target);
 }
 
 .menu {
@@ -580,5 +580,17 @@ function home() {
 
 .dialog-actions .btn {
   flex: 1;
+}
+
+/* The longest title beside a long score still stands in the bar. */
+@media (max-width: 389px) {
+  .chip {
+    font-size: var(--t-s);
+  }
+
+  .badge,
+  .score {
+    padding-inline: 4px;
+  }
 }
 </style>

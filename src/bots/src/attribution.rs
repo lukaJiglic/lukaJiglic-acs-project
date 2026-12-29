@@ -12,7 +12,7 @@ use tarok_engine::encode::SuitOrder;
 use tarok_engine::{Action, Card, CardSet, Deal, Game, Seat};
 
 use crate::net::{Model, SeatAgent};
-use crate::one_decision::{OneDecision, reading_order};
+use crate::one_decision::OneDecision;
 use crate::play_choice::{agent_choice, view_stream};
 use crate::random::mix;
 use crate::redraw::{Redraw, Redrawer, hidden_from_view, replay};
@@ -181,7 +181,7 @@ fn seen<'g>(game: &'g Game, seat: Seat) -> BotView<'g> {
 /// the suit order the network reads in, so there is one cache per order.
 struct Asker<'m> {
     model: &'m Model,
-    seats: Vec<(Option<SuitOrder>, SeatAgent)>,
+    seats: Vec<(SuitOrder, SeatAgent)>,
 }
 
 impl<'m> Asker<'m> {
@@ -193,15 +193,7 @@ impl<'m> Asker<'m> {
     }
 
     fn ask(&mut self, view: &BotView<'_>) -> OneDecision {
-        let order = reading_order(self.model, view);
-        let at = match self.seats.iter().position(|(o, _)| *o == order) {
-            Some(at) => at,
-            None => {
-                self.seats.push((order, self.model.new_seat()));
-                self.seats.len() - 1
-            }
-        };
-        OneDecision::cached(self.model, &mut self.seats[at].1, view)
+        OneDecision::cached_by_order(self.model, &mut self.seats, view)
             .expect("the network reads a view of a game")
     }
 }
@@ -394,6 +386,63 @@ mod tests {
         assert!(
             asked >= 200 && king_moved >= 40,
             "{asked} asked, {king_moved} moved the called king"
+        );
+    }
+
+    /// The king call asks the network once per king, each time in another
+    /// suit order. A cache per order gives the bits of a new seat, over the
+    /// changed hands of one decision too, and is not read anew per king.
+    #[test]
+    fn a_king_call_keeps_a_cache_per_order_with_the_same_bits() {
+        let model = model();
+        let (mut calls, mut asked, mut reordered) = (0, 0, 0);
+        for n in 27_600..27_680 {
+            let mut game = Game::new(&Deal::from_seed(n), Seat::ALL[(n % 4) as usize]);
+            let mut bot = RuleBot::new();
+            while !matches!(game.phase(), Phase::KingCall | Phase::Over) {
+                let action = bot.act(&view(&game)).action;
+                game.apply(action).unwrap();
+            }
+            if game.phase() == Phase::Over || game.legal_actions().len() < 2 {
+                continue;
+            }
+            calls += 1;
+            let seen = view(&game);
+            let changes = Changes::of(&seen);
+            let mut asker = Asker::new(&model);
+            let bits =
+                |d: &OneDecision| d.outputs().iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            assert_eq!(
+                bits(&asker.ask(&seen)),
+                bits(&OneDecision::whole(&model, &seen).unwrap()),
+                "deal {n}"
+            );
+            assert_eq!(asker.seats.len() as u32, game.legal_actions().len());
+            // Over the whole list: the low cards alone seldom change an order.
+            let all = changes.all();
+            for swap in all.iter().step_by((all.len() / 12).max(1)) {
+                let other = changes.game(&[*swap]).expect("a valid change");
+                let changed = view(&other);
+                let (cached, fresh) = (
+                    asker.ask(&changed),
+                    OneDecision::whole(&model, &changed).unwrap(),
+                );
+                assert_eq!(bits(&cached), bits(&fresh), "deal {n}, {swap:?}");
+                assert_eq!(cached.most_likely(), fresh.most_likely());
+                asked += 1;
+            }
+            // A changed hand can sort the other suits anew: one more order,
+            // and every order once.
+            let orders: Vec<_> = asker.seats.iter().map(|(o, _)| *o).collect();
+            assert!((1..orders.len()).all(|i| !orders[..i].contains(&orders[i])));
+            reordered += u32::from(orders.len() as u32 > game.legal_actions().len());
+            if calls == 12 {
+                break;
+            }
+        }
+        assert!(
+            calls == 12 && asked >= 100 && reordered >= 6,
+            "{calls} king calls, {asked} asked, {reordered} with a new order"
         );
     }
 }

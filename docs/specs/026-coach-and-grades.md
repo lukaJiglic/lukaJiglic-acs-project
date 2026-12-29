@@ -148,7 +148,7 @@ Limits: one model, `tarok-c1`. The stand-in learner is a rule bot, not a person.
 21. The head of the review shows the number of mistakes and blunders, the total of the points shown, and the number of rare moves next to it.
 22. "Ključni trenutki" lists up to three decisions. Rare moves before the first card come first, in the order they were made. Then the largest losses. A tap opens the section and the panel at that decision.
 23. "Pregledi" in the hub lists the finished deals of the stored sessions, newest first. A tap opens the review.
-24. The grades are computed from the record and not stored.
+24. The grades are computed from the record and not stored. (Amended on 2026-12-28 by spec 051, reading 5: they are stored by deal with the model's SHA-256, and a new model computes them again.)
 
 ### The whole
 

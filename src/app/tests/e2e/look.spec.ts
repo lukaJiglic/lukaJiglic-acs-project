@@ -6,32 +6,11 @@
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { controls } from './look'
 import { BASE, play, prepare, step } from './play'
 
 const GOLD_DARK = 'rgb(183, 130, 26)'
 const GOLD = 'rgb(227, 169, 43)'
-
-/** Heights of the visible controls, and the count of visible primary buttons. */
-async function controls(page: Page) {
-  return page.evaluate(() => {
-    const visible = (el: Element) => {
-      const r = el.getBoundingClientRect()
-      const s = getComputedStyle(el)
-      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'
-    }
-    const all = [...document.querySelectorAll('button, a[href], [role=button], select, input:not([type=hidden])')].filter(visible)
-    return {
-      // Cards in the hand are pictures of cards, sized by the table.
-      short: all
-        .filter((el) => !el.matches('[data-slot]') && el.getBoundingClientRect().height < 43.5)
-        .map((el) => `${el.tagName} ${el.getAttribute('data-test') ?? el.className} ${el.getBoundingClientRect().height.toFixed(1)}`),
-      lowBtn: all
-        .filter((el) => el.matches('.btn') && el.getBoundingClientRect().height < 47.5)
-        .map((el) => `${el.getAttribute('data-test') ?? el.className} ${el.getBoundingClientRect().height.toFixed(1)}`),
-      primaries: all.filter((el) => el.matches('.btn-primary')).length,
-    }
-  })
-}
 
 const SHOTS = process.env.SHOTS === '1'
 const SHOT_DIR = new URL('../../../../docs/design/app-035/', import.meta.url)

@@ -55,6 +55,57 @@ export interface UserView {
 
 export type Seats<T> = [T, T, T, T]
 
+/** A side of a deal at a real table (spec 052). */
+export type ClaimSide = 'declarers' | 'opponents'
+export interface Claim {
+  /** Who announced it. */
+  by: number | null
+  /** Who made it. */
+  side: ClaimSide | null
+}
+
+/** A deal as it is told at the table: `Sheet` of engine-wasm/src/calculator.rs. */
+export interface CalculatorSheet {
+  rules: string
+  radelci: number[]
+  contract: number
+  declarer: number | null
+  partner: number | null
+  points: number | null
+  onACard: boolean
+  won: boolean | null
+  klop: number[] | null
+  trula: Claim
+  kralji: Claim
+  kraljUltimo: Claim
+  pagatUltimo: Claim
+  pagatPlayer: number | null
+  valat: Claim
+  kontra: number[]
+  mond: number | null
+}
+
+/** Why a sheet cannot be: `Refused` there. */
+export type CalculatorRefusal =
+  | 'rules'
+  | 'contract'
+  | 'declarer'
+  | 'partner'
+  | 'points'
+  | 'allTricks'
+  | 'talon'
+  | 'bonusPoints'
+  | 'klopPoints'
+  | 'won'
+  | 'kraljUltimo'
+  | 'lastTrick'
+  | 'lastCard'
+  | 'pagatPlayer'
+  | 'kontra'
+  | 'mond'
+  | 'announced'
+export type CalculatorAnswer = { result: DealResult } | { refused: CalculatorRefusal }
+
 export interface DealResult {
   entries: Seats<number>
   /** Per seat: game, difference, trula, kralji, kralj ultimo, pagat ultimo, valat, mondfang, klop, radelc. */
@@ -334,7 +385,8 @@ export interface LessonState {
 /** The agent's word on the learner's answer, and the move the deal goes on with (D320). */
 export interface LessonAnswer {
   judgement: Judgement
-  stored: number
+  /** Null at a hand of the bidding practice (spec 051): no move is stored there. */
+  stored: number | null
 }
 
 export interface Settlement {
@@ -376,6 +428,30 @@ export interface SessionInfo {
   temperature?: number | null
   /** The rules of the session (spec 036, criterion 21): the preset's name or "custom", the text form, each toggle's letter. */
   rules?: { preset: string; text: string; values: Record<string, string> }
+  /** A single deal, not a session of deals (spec 050). */
+  single?: boolean
+}
+
+/** What a single deal starts from (spec 050, reading 1). */
+export interface SingleDeal {
+  /** The seed of the cards, a decimal string of 64 bits, as a record names it. */
+  cards: string
+  dealer: number
+  radelci: number[]
+  level: 'random' | 'rules' | 'net'
+  /** The level net's temperature in hundredths; 0 without it. */
+  temperature?: number
+  /** The text form; without it the Default. */
+  rules?: string
+  /** Moves already made, from the first bid on. */
+  moves?: number[]
+}
+
+/** The agent in the user's seat of a single deal (spec 050, criterion 8). */
+export interface AgentDealState {
+  over: boolean
+  /** What each seat writes, once it is over. */
+  entries: Seats<number> | null
 }
 
 // ---- The adviser (spec 029), from engine-wasm/src/adviser.rs. The learner

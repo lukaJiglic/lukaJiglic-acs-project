@@ -2,18 +2,12 @@
 // tapped in from the setup to the score: the comparison, a contradiction,
 // "Razveljavi", a reload, and the review. With SHOTS=1 (Chromium only) it
 // writes the screenshots at 390 x 800 into docs/design/app-029/.
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { deal, PLAY, tapIn } from './adviser-play'
 import { BASE, prepare } from './play'
 
-type Entry = { kind: 'act'; seat: number; slot: number } | { kind: 'noMoreShown' } | { kind: 'talon' | 'shown' | 'open'; card: number }
-const deal = JSON.parse(readFileSync(new URL('./adviser-deal.json', import.meta.url), 'utf8')) as {
-  dealer: number
-  hand: number[]
-  entries: number[]
-  steps: Entry[][]
-}
 const SHOTS = process.env.SHOTS === '1'
 const SHOT_DIR = new URL('../../../../docs/design/app-029/', import.meta.url)
 const taken = new Set<string>()
@@ -28,32 +22,6 @@ async function shot(page: Page, name: string) {
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const last = (page: Page) => page.locator('[data-test=last-entry]').textContent()
-const PLAY = 90
-const DISCARD = 23
-const isDiscard = (slot: number) => slot >= DISCARD && slot < DISCARD + 54
-
-/** The selector of what is tapped for an entry. */
-function target(e: Entry): string {
-  if (e.kind === 'noMoreShown') return '[data-test=no-more-shown]'
-  if (e.kind !== 'act') return `[data-test=card-grid] [data-card="${e.card}"]`
-  if (e.slot >= PLAY && e.seat !== 0) return `[data-test=card-grid] [data-card="${e.slot - PLAY}"]`
-  return ['answer', 'hand', 'talon'].map((p) => `[data-test=${p}] [data-slot="${e.slot}"]`).join(', ')
-}
-
-/** Taps one step in. True when the agent would have done something else. */
-async function tapIn(page: Page, entries: Entry[]): Promise<boolean> {
-  const count = () => page.evaluate(() => Number(document.querySelector<HTMLElement>('[data-test=adviser-table]')!.dataset.entries))
-  const before = await count()
-  // A second tap within a quarter of a second does not count for the next seat.
-  if (entries[0].kind === 'act' && (entries[0].slot < PLAY || entries[0].seat === 0)) await page.waitForTimeout(260)
-  for (const e of entries) await page.locator(target(e)).first().click()
-  const first = entries[0]
-  if (first.kind === 'act' && isDiscard(first.slot)) await page.locator('[data-test=discard-confirm]').click()
-  const asked = page.locator('[data-test=contrast]')
-  await expect.poll(async () => (await asked.count()) > 0 || (await count()) > before, { timeout: 20_000, intervals: [10, 20, 50] }).toBe(true)
-  return (await asked.count()) > 0
-}
-
 test('spec 029: a deal of a real table, from the setup to the review', async ({ page }) => {
   test.setTimeout(240_000)
   if (SHOTS) await page.setViewportSize({ width: 390, height: 800 })

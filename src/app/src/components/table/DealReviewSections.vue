@@ -95,7 +95,7 @@ function bidText(l: BidLine): string {
 
 const kontraText = (k: KontraSaid) => t('review.kontraSaid', { level: t(`kontra.${k.level - 1}` as Key), seat: seatName(k.seat) })
 const silentText = (seat: number) => t('review.silent', { seat: seatName(seat) })
-const noMoreText = t('review.noMore', { seat: seatName(0) })
+const noMoreText = computed(() => t('review.noMore', { seat: seatName(0) }))
 const cardText = (seat: number, card: number) => `${seatName(seat)}, ${cardLabel(card)}`
 const announceText = (a: Announcement) => t('review.announcedBy', { bonus: t(`bonus.${a.bonus}` as Key), seat: seatName(a.seat) })
 /** The kontras on a target, each with its decision. */

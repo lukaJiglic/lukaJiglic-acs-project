@@ -195,10 +195,16 @@ BOLD = re.compile(r"\*\*(.+?)\*\*")
 SPEC_FILE = re.compile(r"^\d{3}-.+\.md$")
 
 
-def decision_counts(text: str) -> tuple[int, int]:
+# The column "Decided by" of a decision that an agent made by itself.
+BY_AGENT = re.compile(r"(Claude\b|Decided by the agent)")
+
+
+def decision_counts(text: str) -> tuple[int, int, int]:
+    """All decisions, those against Claude's recommendation, those an agent made."""
     rows = [ln for ln in text.splitlines() if D_ROW.match(ln)]
     against = [ln for ln in rows if "claude had recommended" in ln.lower()]
-    return len(rows), len(against)
+    who = [cells[5].strip() for cells in (ln.split("|") for ln in rows) if len(cells) > 5]
+    return len(rows), len(against), sum(BY_AGENT.match(w) is not None for w in who)
 
 
 def spec_status(text: str) -> str:
@@ -213,13 +219,15 @@ def spec_status(text: str) -> str:
 
 def compute_counts(root: Path, classes: list[tuple[str, str | None]]) -> dict[str, int]:
     rows = parse_ai_log((root / "docs/planning/ai-log.md").read_text(encoding="utf-8"))
-    n_dec, n_against = decision_counts((root / "docs/planning/decisions.md").read_text(encoding="utf-8"))
+    n_dec, n_against, n_agent = decision_counts((root / "docs/planning/decisions.md").read_text(encoding="utf-8"))
     specs = sorted(p for p in (root / "docs/specs").iterdir() if SPEC_FILE.match(p.name))
     status = Counter(spec_status(p.read_text(encoding="utf-8")) for p in specs)
     kinds = Counter(kind for kind, _ in classes)
     return {
         "Decisions": n_dec,
         "DecisionsAgainstRec": n_against,
+        "DecisionsByAgent": n_agent,
+        "DecisionsByUser": n_dec - n_agent,
         "Specs": len(specs),
         "SpecsDone": status["done"],
         "SpecsApproved": status["approved"],
@@ -241,6 +249,8 @@ def compute_counts(root: Path, classes: list[tuple[str, str | None]]) -> dict[st
 COUNT_NOTES = {
     "Decisions": "rows D1, D2, ... of docs/planning/decisions.md",
     "DecisionsAgainstRec": "decision rows that say \"Claude had recommended\"",
+    "DecisionsByAgent": "decision rows whose column \"Decided by\" names Claude or the agent session",
+    "DecisionsByUser": "the other decision rows",
     "Specs": "files docs/specs/NNN-*.md",
     "SpecsDone": "specs whose Status line says done in bold",
     "SpecsApproved": "specs approved, not done",

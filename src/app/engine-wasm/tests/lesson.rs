@@ -9,7 +9,7 @@ use tarok_bots::{BotKind, BotView, Key, Letter, Model};
 use tarok_engine::record::Record;
 use tarok_engine::{Action, CardSet, Deal, Game, Phase, Rules, Seat};
 use tarok_wasm::lesson::LessonDeal;
-use tarok_wasm::{TableError, USER};
+use tarok_wasm::{LoadedModel, TableError, USER};
 
 fn model() -> Arc<Model> {
     static MODEL: OnceLock<Arc<Model>> = OnceLock::new();
@@ -71,7 +71,7 @@ fn the_deal_goes_on_with_the_stored_moves() {
             asked += 1;
             let other = *state.legal.iter().find(|&&s| s != slot(stored)).unwrap();
             let answer = deal.judge(&model(), &[other]).unwrap();
-            assert_eq!(answer.stored, slot(stored));
+            assert_eq!(answer.stored, Some(slot(stored)));
             assert_eq!(answer.judgement.steps[0].slot, other);
             assert_eq!(answer.judgement.explanation.facts, state.facts);
             assert_eq!(deal.state(), state, "an answer moves nothing");
@@ -186,4 +186,49 @@ fn the_twin_deal_of_the_app_test_is_fresh() {
     }
     let kept = std::fs::read_to_string(&path).unwrap_or_default();
     assert_eq!(kept.trim_end(), twin, "run with TAROK_WRITE_TWIN=1");
+}
+
+fn loaded() -> LoadedModel {
+    LoadedModel {
+        model: model(),
+        name: "tarok-c6".into(),
+        sha256: "test".into(),
+    }
+}
+
+/// Spec 051, criterion 5: ten fresh hands, each at the learner's first bid
+/// with a choice, after the bids of the seats before them.
+#[test]
+fn a_bidding_hand_waits_for_the_learners_first_bid() {
+    let mut hands = Vec::new();
+    let mut before = [0usize; 4];
+    for n in 0..10 {
+        let mut deal = LessonDeal::bidding(51_005, n, loaded()).unwrap();
+        let state = deal.state();
+        assert_eq!(state.view.phase, "bidding");
+        assert_eq!(state.view.to_act, Some(USER.index() as u8));
+        assert!(state.legal.len() > 1);
+        assert!(state.decision < 4, "one bid at most of each seat before");
+        assert!(!state.is_over);
+        before[state.decision as usize] += 1;
+        // Nothing goes on from here; the agent's word is as at the table.
+        let answer = deal.judge(&model(), &[state.legal[0]]).unwrap();
+        assert_eq!(answer.stored, None);
+        assert_eq!(answer.judgement.explanation.level, Some("user"));
+        assert_eq!(deal.step(), Err(TableError::Over));
+        assert_eq!(deal.state(), state);
+        let e = &answer.judgement.explanation;
+        let why = deal.why(&model(), e.choice, Some(state.legal[0])).unwrap();
+        assert_eq!(why.decision, state.decision);
+        // The same hand again, on every device.
+        assert_eq!(
+            LessonDeal::bidding(51_005, n, loaded()).unwrap().state(),
+            state
+        );
+        hands.push(state.view.hand.clone());
+    }
+    assert!(before.iter().filter(|&&n| n > 0).count() >= 3, "{before:?}");
+    hands.sort();
+    hands.dedup();
+    assert_eq!(hands.len(), 10);
 }

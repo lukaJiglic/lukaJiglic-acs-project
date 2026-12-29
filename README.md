@@ -8,9 +8,9 @@ A trained agent that plays four-player Slovenian tarok, and a phone-first web ap
 
 Explanations come from the model's own signals (values, beliefs about hidden cards, attributions, counterfactuals). No language model writes them.
 
-The app is live at <https://lukajiglic.github.io/lukaJiglic-acs-project/>. It works on a phone and, once stored, offline. The interface is in Slovenian.
+The app is live at <https://lukajiglic.github.io/lukaJiglic-acs-project/>. It works on a phone and, once stored, offline. The interface is in Slovenian, and in English with `?jezik=en` or in the settings.
 
-**State on 2026-12-22.** Built: the rule engine, the training pipeline, the trained agent `tarok-c6`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards, the levels screen, the scripted demo and the counterfactual ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md)). Open: the time of the numbers in spec 027 and the checks on the phone. The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
+**State on 2026-12-28.** Built: the rule engine, the training pipeline, the trained agent `tarok-c6`, Play with explanations, coached play with review grades, the adviser for a real table, six lessons and eleven rule cards, the levels screen, the scripted demo and the counterfactual, single deals from a link, a deal of the day, "play from here", puzzles from own mistakes, bidding practice, progress, a scoring calculator and English ([spec 027](docs/specs/027-attribution-and-counterfactual.md), [spec 030](docs/specs/030-levels-demo-goals.md), [050](docs/specs/050-single-deals.md) to [053](docs/specs/053-english.md)). Open: the time of the numbers in spec 027 and the checks on the phone. The report is in progress. The plan is in [docs/planning/plan.md](docs/planning/plan.md), the order of work in [docs/build-plan.md](docs/build-plan.md), the progress log in [docs/progress.md](docs/progress.md).
 
 ## Goals
 
@@ -68,8 +68,9 @@ As used, not as advertised. One row per tool and model. The full log is [docs/pl
 | Claude Code parallel sessions | `claude-fable-5-2` | 2026-11-10 to 2026-11-25 | Execution of specs in the `engine-core` and `train-env` sessions (D109), from spec 002 on |
 | Claude Code parallel sessions | `claude-opus-5-5` | from 2026-11-25 (D152) | Spec work in the `engine-core` and `train-env` sessions; the drafts of specs 011, 019, 020, 021 |
 | Figma connector (Figma MCP server) | none; the agent wrote Plugin API scripts | 2026-11-10 | Drew the wireframe frames |
-| Claude Code parallel session and its subagents | `claude-opus-5-6` | from 2026-12-21 | The agent: specs 044 and 045, the search on likely hands, the trainings and measurements behind them, their reviews |
-| Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, drafts of specs 027 and 030 |
+| Claude Code parallel session and its subagents | `claude-opus-5-6` | from 2026-12-21 | The tarok agent: research note 08, specs 044 and 045, the search on likely hands, the trainings and measurements behind them, their reviews |
+| Claude Code parallel session | `claude-sonnet-5-6` | from 2026-12-21 | App work outside training: fixes, documents, specs 027 and 030 |
+| Claude Code parallel session | `claude-opus-5-6` | from 2026-12-28 | App work outside training: the planned features after T0 |
 | GitHub Actions | none | from 2026-11-10 | CI: repository checks, tests, builds and the Pages deploy |
 
 Every commit since `0d5045d` (2026-11-10) names the tool and model that produced it in a `Produced-by:` trailer. The eight planning commits before it do not; they are covered by the AI log.
@@ -141,7 +142,7 @@ python -m pytest -m "not slow and not machine"
 3. "Učenje": coached play, lessons and rule cards.
 4. "Svetovalec": enter a real deal card by card.
 
-A scripted 10-minute demo on a fixed deal is planned in [spec 030](docs/specs/030-levels-demo-goals.md). It is not built yet.
+A scripted 10-minute demo on a fixed deal is in [`docs/demo.md`](docs/demo.md) ([spec 030](docs/specs/030-levels-demo-goals.md)).
 
 ## Repository layout
 
