@@ -20,7 +20,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** Nothing known.
 
-**Next:** The king call on a quiet PC, then the final agent.
+**"Zakaj?" on a quiet PC (01:35, load 1 to 2%):** p95 of 184 decisions 89 ms for the cards and 371 to 415 ms with the counterfactual; times 4 at most 1.7 s, limit 2 s. Criterion 9 of spec 027 is met. The king call takes 0.3 s in place of 0.9 s.
+
+**Next:** The final agent; the phone checks of the user.
 
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
