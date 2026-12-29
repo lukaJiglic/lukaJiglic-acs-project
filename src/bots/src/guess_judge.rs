@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use tarok_engine::{Card, CardSet, Seat};
 
 use crate::likely_hands::Guess;
+use crate::net::exp_neg;
 use crate::play_choice::view_stream;
 use crate::redraw::Redrawer;
 use crate::search::draw_stream;
@@ -26,6 +27,26 @@ pub fn even_draws(redrawer: &mut Redrawer, view: &BotView<'_>, pool: usize) -> V
         tries += 1;
     }
     draws
+}
+
+/// `n` hands drawn straight from the guess at the power `a` (spec 046).
+pub fn exact_draws(
+    redrawer: &Redrawer,
+    view: &BotView<'_>,
+    guess: &Guess,
+    a: f64,
+    n: usize,
+) -> Vec<[CardSet; 4]> {
+    let Some(draws) = redrawer.exact(|card, p| exp_neg(a * guess.ln_at(card, p))) else {
+        return Vec::new();
+    };
+    (0..n as u64)
+        .filter_map(|t| {
+            let stream = draw_stream(view_stream(view), t);
+            redrawer.draw_exact(&draws, stream).ok()
+        })
+        .map(|(r, _)| Seat::ALL.map(|s| r.game.private(s).hand()))
+        .collect()
 }
 
 /// The weights of the draws for the power `a`; they add up to 1.

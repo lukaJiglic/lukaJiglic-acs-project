@@ -43,6 +43,8 @@
 //! seat's own (the declarer) or the drawn ones. The file names the game
 //! only to build and replay the redrawn ones; it never reads another
 //! seat's hand from a game it is given.
+//!
+//! [`Redrawer::exact`] draws by weight in place of evenly (spec 046).
 
 use std::collections::HashMap;
 
@@ -53,6 +55,7 @@ use tarok_engine::talon::NEVER_DISCARDED;
 use tarok_engine::trick::{legal_cards, winner_so_far_under};
 use tarok_engine::{Action, Card, CardSet, Deal, EventKind, Game, Phase, Seat};
 
+use crate::exact_draws::{ExactDraws, Places};
 use crate::random::mix;
 
 /// Draws before giving up. A draw fails only on a rule the classes do not
@@ -560,6 +563,53 @@ impl<'a> Redrawer<'a> {
                     tries: attempt + 1,
                     discards: std::mem::take(&mut filling[DISCARDS]),
                 });
+            }
+        }
+        Err(NoDraw)
+    }
+
+    /// The table to draw from by weight ([`crate::exact_draws`]): `weight` is
+    /// the weight of a hidden card at a place it may take. `None` if nothing
+    /// fits.
+    pub fn exact(&self, mut weight: impl FnMut(Card, usize) -> f64) -> Option<ExactDraws> {
+        let mut weights = Vec::new();
+        for (mask, cards) in &self.classes {
+            for &card in cards {
+                let at = std::array::from_fn(|p| {
+                    if mask & (1 << p) == 0 {
+                        0.0
+                    } else {
+                        weight(card, p)
+                    }
+                });
+                weights.push((card, at));
+            }
+        }
+        ExactDraws::new(weights, self.room)
+    }
+
+    /// One redraw from `draws`, made by [`Redrawer::exact`] of the same
+    /// position, with the places of its cards. A filling that does not agree
+    /// with the public play is drawn anew, so the draws keep their exact
+    /// shares among those that agree.
+    pub fn draw_exact(&self, draws: &ExactDraws, stream: u64) -> Result<(Redraw, Places), NoDraw> {
+        let mut rng = Stream::new(stream);
+        for attempt in 0..TRIES {
+            let places = draws.draw(|| rng.unit());
+            let mut filling: Filling = Default::default();
+            for (&card, &p) in draws.cards().iter().zip(&places) {
+                filling[usize::from(p)].push(card);
+            }
+            rng.shuffle(&mut filling[TALON]);
+            filling[DISCARDS].sort_unstable_by_key(|c| c.index());
+            if let Some((game, deal)) = self.rebuild(&filling) {
+                let redraw = Redraw {
+                    game,
+                    deal,
+                    tries: attempt + 1,
+                    discards: std::mem::take(&mut filling[DISCARDS]),
+                };
+                return Ok((redraw, places));
             }
         }
         Err(NoDraw)

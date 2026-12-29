@@ -30,7 +30,7 @@ use crate::net::observe_views;
 use crate::one_decision::{OneDecision, guesses};
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::{evaluate_by, evaluate_likely};
+use crate::search::{evaluate_by, evaluate_exact, evaluate_likely};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
@@ -85,6 +85,9 @@ pub struct PlayChoice {
     /// The even draws that `draws` were taken from by weight (spec 044); 0
     /// where the even draws themselves are used.
     pub pool: usize,
+    /// The hands followed the network's guess: taken from a pool by weight
+    /// (`pool` above 0) or dealt straight from it (`pool` 0).
+    pub guessed: bool,
     /// The draws on which `action` did better, and worse, than `network`.
     pub better: usize,
     pub worse: usize,
@@ -218,7 +221,7 @@ pub fn choose_card_with_means(
     view: &BotView<'_>,
     redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
-    choose(decision, view, redraws, None)
+    choose(decision, view, redraws, Hands::Even, LAMBDA)
 }
 
 /// [`choose_card_with`] on draws that fit the network's guess (spec 044). In
@@ -229,14 +232,74 @@ pub fn choose_card_likely(
     redraws: usize,
     likely: Likely,
 ) -> Option<PlayChoice> {
-    choose(decision, view, redraws, guesses(view).then_some(likely)).map(|(choice, _)| choice)
+    choose(
+        decision,
+        view,
+        redraws,
+        if guesses(view) {
+            Hands::Pool(likely)
+        } else {
+            Hands::Even
+        },
+        LAMBDA,
+    )
+    .map(|(choice, _)| choice)
+}
+
+/// [`choose_card_likely`] with `lambda` in place of [`LAMBDA`]: how much the
+/// network's own opinion weighs against the draws. In klop and berač the
+/// numbers of [`agent_card`] stay: other ones were not measured there.
+pub fn choose_card_tuned(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    likely: Likely,
+    lambda: f64,
+) -> Option<PlayChoice> {
+    choose_by(decision, view, redraws, Hands::Pool(likely), lambda)
+}
+
+/// [`choose_card_tuned`] on hands drawn straight from the guess, with no pool
+/// (spec 046): `power` is the power of the shares.
+pub fn choose_card_exact(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    power: f64,
+    lambda: f64,
+) -> Option<PlayChoice> {
+    choose_by(decision, view, redraws, Hands::Exact(power), lambda)
+}
+
+/// Where the hands of a decision come from.
+#[derive(Clone, Copy)]
+enum Hands {
+    Even,
+    Pool(Likely),
+    Exact(f64),
+}
+
+fn choose_by(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    hands: Hands,
+    lambda: f64,
+) -> Option<PlayChoice> {
+    let choice = if guesses(view) {
+        choose(decision, view, redraws, hands, lambda)
+    } else {
+        choose(decision, view, REDRAWS, Hands::Even, LAMBDA)
+    };
+    choice.map(|(choice, _)| choice)
 }
 
 fn choose(
     decision: &OneDecision,
     view: &BotView<'_>,
     redraws: usize,
-    likely: Option<Likely>,
+    hands: Hands,
+    lambda: f64,
 ) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
         return None;
@@ -252,15 +315,20 @@ fn choose(
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
     let stream = view_stream(view);
-    let (eval, effective, pool) = match likely {
-        None => {
+    let (eval, effective, pool) = match hands {
+        Hands::Even => {
             let eval = evaluate_by(view, &actions, redraws, stream, |g, seat| {
                 drawn_value(decision.finisher(), g, seat)
             });
             let draws = eval.draws() as f64;
             (eval, draws, 0)
         }
-        Some(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+        Hands::Pool(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+        Hands::Exact(power) => {
+            let eval = evaluate_exact(decision, view, &actions, redraws, stream, power);
+            let draws = eval.draws() as f64;
+            (eval, draws, 0)
+        }
     };
     if eval.draws() == 0 {
         let choice = PlayChoice {
@@ -272,6 +340,7 @@ fn choose(
             network,
             draws: 0,
             pool: 0,
+            guessed: false,
             better: 0,
             worse: 0,
             cards: Vec::new(),
@@ -295,7 +364,7 @@ fn choose(
         };
         (best, decider)
     } else {
-        let score = |i: usize| means[i] + LAMBDA * policy[i].1.max(1e-6).ln();
+        let score = |i: usize| means[i] + lambda * policy[i].1.max(1e-6).ln();
         let mut best = 0;
         for i in 1..actions.len() {
             if score(i) > score(best) {
@@ -317,6 +386,7 @@ fn choose(
         network,
         draws: eval.draws(),
         pool,
+        guessed: !matches!(hands, Hands::Even),
         better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
         worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
         cards: actions

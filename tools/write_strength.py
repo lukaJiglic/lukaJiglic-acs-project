@@ -17,8 +17,9 @@ model must be bot A, and the choice rule in A's name is written out.
 
 The steps come from the Rust arena's summaries. A file's choice rule must
 give the step's T: `likely-everywhere`, `search` (the most likely action
-with the search in card play, spec 040) and `likely-P-A` (that search on
-draws that fit the network's guess, spec 044) are T = 0,
+with the search in card play, spec 040), `likely-P-A` (that search on draws
+that fit the network's guess, spec 044) and `exact-A-N-L` (on hands dealt
+straight from the guess, spec 046) are T = 0,
 `likely-before-play` is T = 1, `tempered-X` is T = X.
 
 Usage (cmd, from the repo root), one --step T NAME FILE per step:
@@ -50,6 +51,10 @@ TEMPERED = re.compile(r"tempered-(.*)")
 # The search on draws that fit the network's guess: the pool and the power
 # (spec 044, D384).
 LIKELY = re.compile(r"likely-([1-9][0-9]*)-([0-9.]+)")
+
+# The search on hands dealt straight from the guess: the power, the hands and
+# the weight of the network's opinion (spec 046).
+EXACT = re.compile(r"exact-([0-9.]+)-([1-9][0-9]*)-([0-9.]+)")
 
 # The fewest hands in a pool, as REDRAWS in play_choice.rs.
 MIN_POOL = 128
@@ -85,10 +90,17 @@ def is_likely(choice: str | None) -> bool:
     return power is not None and int(m.group(1)) >= MIN_POOL and format_hundredths(power) == m.group(2)
 
 
+def is_exact(choice: str | None) -> bool:
+    """An `exact-A-N-L` in the form the bots crate writes."""
+    m = EXACT.fullmatch(choice or "")
+    numbers = [(text, parse_hundredths(text)) for text in (m.group(1), m.group(3))] if m else []
+    return bool(numbers) and all(x is not None and format_hundredths(x) == text for text, x in numbers)
+
+
 def hundredths_of_choice(choice: str | None) -> int | None:
     """The temperature a choice rule plays in card play, in hundredths;
     None for a rule without one (draw, drop-under-10, the Python file)."""
-    if choice in ("likely-everywhere", "search") or is_likely(choice):
+    if choice in ("likely-everywhere", "search") or is_likely(choice) or is_exact(choice):
         return 0
     if choice == "likely-before-play":
         return 100
@@ -106,7 +118,9 @@ def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[
 
     The arena names a net `net:PATH` or `net:PATH:RULE`, with `:home-suits`
     after PATH when the net reads the called suit as pik, as in the app
-    (spec 040); PATH must be the model folder's own `model.safetensors`."""
+    (spec 040); PATH must be the model folder's own `model.safetensors`.
+    `PATH+BELIEF` names a belief network (spec 044): a file with the bytes of
+    the folder's own `belief.safetensors`."""
     if "b_name" in data:
         return data["b_name"], None
     a, b = data.get("a"), data.get("b")
@@ -118,10 +132,15 @@ def opponent_and_choice(data: dict, match_path: Path, model_dir: Path) -> tuple[
         raise SystemExit(f"{match_path}: bot B is a net too; the strength line is against a rule bot")
     weights, choice = a[len("net:") :], "draw"
     head, _, last = weights.rpartition(":")
-    if last in CHOICE_RULES or TEMPERED.fullmatch(last) or is_likely(last):
+    if last in CHOICE_RULES or TEMPERED.fullmatch(last) or is_likely(last) or is_exact(last):
         weights, choice = head, last
         hundredths_of_choice(choice)
-    weights = weights.removesuffix(":home-suits")
+    weights, _, belief = weights.removesuffix(":home-suits").partition("+")
+    own = model_dir / "belief.safetensors"
+    if belief and not (own.is_file() and (ROOT / belief).is_file() and (ROOT / belief).read_bytes() == own.read_bytes()):
+        raise SystemExit(f"{match_path}: bot A's belief network {belief!r} is not {model_dir.name}/belief.safetensors")
+    if own.is_file() and choice != "draw" and (is_likely(choice) or is_exact(choice)) and not belief:
+        raise SystemExit(f"{match_path}: bot A plays without the belief network of {model_dir.name}")
     if not weights.endswith(".safetensors"):
         raise SystemExit(f"{match_path}: bot A {a!r} is neither a weight file nor a file and a choice rule")
     w = PureWindowsPath(weights)

@@ -6,7 +6,8 @@
 //! ```
 //!
 //! MODELS is the folder `models`: the agent is `tarok-c5`, the older ones
-//! `tarok-c1` to `tarok-c4`. SET is `mixed` or `stranger`. The deals are
+//! `tarok-c1` to `tarok-c4`; `wide` has `tarok-c6` as well. SET is `mixed`,
+//! `stranger` or `wide`. The deals are
 //! written in parts of 1,000, `OUT\part-NNNNNNN.bin`. A part that is there
 //! already is kept, so a stopped run goes on where it stopped, and a run
 //! with a larger COUNT adds to a smaller one.
@@ -20,7 +21,7 @@ use rayon::prelude::*;
 use tarok_bots::Model;
 use tarok_bots::belief_deals::{BeliefDeal, Players, Set, play_deal, write_part};
 
-const USAGE: &str = "usage: belief_deals MODELS mixed|stranger OUT BASE_SEED COUNT THREADS";
+const USAGE: &str = "usage: belief_deals MODELS mixed|stranger|wide OUT BASE_SEED COUNT THREADS";
 const CHUNK: u64 = 1_000;
 
 fn main() -> ExitCode {
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
     let players = Players {
         agent: load("tarok-c5"),
         older: ["tarok-c1", "tarok-c2", "tarok-c3", "tarok-c4"].map(load),
+        latest: load("tarok-c6"),
     };
     let out = PathBuf::from(&args[2]);
     std::fs::create_dir_all(&out).expect("the output folder");

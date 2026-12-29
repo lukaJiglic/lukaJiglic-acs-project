@@ -23,7 +23,7 @@ from . import contract as C
 MAGIC = b"S044"
 VERSION = 1
 OUT = 4  # the place of a card no seat holds
-MIXED_AGENT = 0  # the code of the agent in `who`
+AGENTS = (0, 8)  # the codes of the agents with a search in `who`
 
 DEAL_DTYPE = np.dtype(
     [

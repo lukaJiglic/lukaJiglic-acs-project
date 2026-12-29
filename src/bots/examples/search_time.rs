@@ -1,7 +1,8 @@
 //! Where the time of one searched card goes: the draws, the playouts, the
-//! belief network. `cargo run --release --example search_time -- MODEL [BELIEF]`
+//! belief network. `cargo run --release --example search_time -- MODEL BELIEF|- [RULE ...]`
+//! Each RULE (`likely-512-0.5`, `exact-0.5-128-2`, ...) is timed as a whole.
 use std::time::Instant;
-use tarok_bots::net::Model;
+use tarok_bots::net::{ChoiceRule, Model};
 use tarok_bots::redraw::Redrawer;
 use tarok_bots::search::{draw_stream, rule_playout};
 use tarok_bots::{BotView, OneDecision};
@@ -12,7 +13,13 @@ fn main() {
     let model = Model::from_bytes(&std::fs::read(&a[0]).unwrap())
         .unwrap()
         .with_home_suits();
-    let model = match a.get(1) {
+    let rules: Vec<ChoiceRule> = a
+        .iter()
+        .skip(2)
+        .map(|r| ChoiceRule::from_name(r).unwrap_or_else(|| panic!("no rule {r}")))
+        .collect();
+    let mut by_rule = vec![Vec::new(); rules.len()];
+    let model = match a.get(1).filter(|p| *p != "-") {
         Some(p) => model.with_belief(&std::fs::read(p).unwrap()).unwrap(),
         None => model,
     };
@@ -46,6 +53,11 @@ fn main() {
                 }
                 t[2] += s.elapsed().as_secs_f64();
                 t[3] += sum;
+                for (rule, times) in rules.iter().zip(&mut by_rule) {
+                    let s = Instant::now();
+                    std::hint::black_box(rule.card(&decision, &v));
+                    times.push(1000.0 * s.elapsed().as_secs_f64());
+                }
             }
             game.apply(decision.most_likely()).unwrap();
         }
@@ -58,4 +70,14 @@ fn main() {
         ms(t[2]),
         t[3]
     );
+    for (rule, times) in rules.iter().zip(&mut by_rule) {
+        times.sort_by(f64::total_cmp);
+        let at = |q: f64| times[((times.len() - 1) as f64 * q) as usize];
+        println!(
+            "{:<22} median {:.2} ms, p95 {:.2} ms",
+            rule.name(),
+            at(0.5),
+            at(0.95)
+        );
+    }
 }

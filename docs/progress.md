@@ -60,6 +60,28 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Next:** The final agent; the phone checks of the user.
 
+## 2026-12-29 — specs 044 and 046: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** After the pause of 28 December both runs went on at 01:40. The comparison in play of [spec 044](specs/044-likely-hands.md) is finished. The match of criterion 16 started at 04:21, in ten parts, so a stop costs one part at most.
+
+**Measurements:** `one_step`, 8,000 new deals, points per seat and deal against today's search. The same search with the belief network ("cards", seed 44): +0.60 (+0.26 to +0.95). With a pool of 8,192 draws and 512 of them taken: +0.72 (+0.26 to +1.18). The difference between the two is not shown. All bot tests pass on the branch with `main` taken in.
+
+**Broken:** nothing known.
+
+**The match of criterion 16: passed** (16,000 deals x 8 seatings, cut from 20,000 before any look). The search with the belief network against today's search: +0.36 points per seat and deal (0.21 to 0.50).
+
+**The match of spec 046: passed at the first look** (4,000 deals x 8 seatings). The exact draws with the larger network, packed to 3.3 MB, against today's app: +0.73 points per seat and deal (0.41 to 1.06, 2.29 standard errors).
+
+**Next (D394, what makes the agents stronger goes first):** the checks a release needs, and the user's word; then 60,000 wide deals and a short run on them. The finisher only if time is left.
+
+**The larger belief network (10:06):** 0.219 bits saved per hidden card on 10,000 held-back deals, against 0.181 of the smaller one. Hypothesis: 0.01 to 0.02 more; it is 0.038 more. On the deals with a player it has never seen it is only 0.007 better (0.002 to 0.011), no more than two small seeds differ. It is too sure of itself there: with its logits divided by 1.5 it is about 0.02 better.
+
+**A lesson:** The held-back deals had the same kinds of players as the training deals. The number on them did not show how the network does among strangers. Every belief run now measures the strangers' deals beside them.
+
+**Hands drawn straight from the guess (spec 046, D393):** The pool of even draws loses much of a sharp guess and costs a replay per draw. The new rule `exact-A-N-L` works out the exact chance of every place and draws from it. Tests: a small position by chi-square, 20 real positions against 40,000 weighted even draws. A card with 128 hands takes less time than today's search (6.6 against 9.8 ms, native, a loaded PC). It is not yet measured in play.
+
+**Run log:** `s044-cards-8-passes` (seed 47, the small network, 25,000 steps) started at 10:22 and was stopped at step 17,100 (D394). It would only have said whether size or passes made the gain.
+
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** `main` with the search on likely hands (specs 044 to 046) is merged into the app's branch, and the branch into `main` (D403). The phone checks have a part D for the new features. README, report and demo name them.
@@ -122,13 +144,19 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Measurements:** The ending of `rule-v0`, by which the search judges, and the ending of the network itself agree about which card is better with a correlation of 0.38 (0.27 to 0.48; 2,000 deals): 0.25 in tricks 1 to 4, 0.25 in tricks 5 to 8, 0.73 after that. A first measurement on 60 deals had said 0.20; it was noise and is withdrawn. The first long run ("cards", seed 44) ends at 1.409 bits per hidden card on the held-back deals; even guessing needs 1.668. In the app's module a deal takes 11 to 20% less time (8 deals, two runs). The critic of `tarok-c4` in that place lost 6.2 points per seat and deal (40 deals, -11.8 to -0.7).
 
-**The merge:** The user said yes to the merge into `main` (D388). It publishes the search on likely hands (D384). "Zakaj?" and the comparison with the learner's card now name the 512 hands dealt and the 128 likelier ones taken (D387). The library `wide` is new in the engine (D386). Speed is no limit any more where it makes the models stronger (D389). The step of the lesson "Kje je kralj?" stays (D390). The app does not load the new networks: on 409 searched cards it plays, number for number, as before.
+**The merge:** The user said yes to the merge into `main` (D388). It is done (`296e50e`); all seven workflows are green and the app is published. It publishes the search on likely hands (D384). "Zakaj?" and the comparison with the learner's card now name the 512 hands dealt and the 128 likelier ones taken (D387). The library `wide` is new in the engine (D386). Speed is no limit any more where it makes the models stronger (D389). The step of the lesson "Kje je kralj?" stays (D390). The app does not load the new networks: on 409 searched cards it plays, number for number, as before.
 
 **Review:** A separate review found eight faults in the first version of spec 045, all fixed before the labels were made: the labels held only two contracts, the baseline came from too few deals, a radelc doubled a lost mond, the quick comparison favoured the new network, the epoch was picked on the test deals, and three programs accepted wrong inputs in silence.
 
 **Broken:** Two of our jobs on the graphics card at once filled its memory and slowed both by a factor of 4 to 10. From now on one job at a time; the labels run on the processor.
 
-**Next:** Train the first network of spec 045 on its labels, measure it with `one_step`, judge the five long runs.
+**The five long runs (11:43 to 17:57): criterion 11 of spec 044 is met.** One row per card guesses the hidden cards better than today's input: 0.013 and 0.021 bits more saved per hidden card on the two seeds, 10,000 held-back deals. It saves 0.181 bits; the released network saves 0.075. "rows" was cut off by an app update and ran again from the start.
+
+**Run log:** `s044-cards-large` (seed 46, width 256, 4 layers, 25,000 steps) started at 18:02, about 11 hours. Hypothesis: 0.01 to 0.02 bits better than the smaller network. Checks: time per step, lost numbers, the held-back deals.
+
+**A lesson:** The first small network of spec 045 agreed better with the endings it learned and played worse (-1.30 points per seat and deal, -2.00 to -0.60, 2,000 deals). A better number on the training goal is not strength.
+
+**Next:** The comparison in play of the search with the new guess (8,000 deals, running), then a match with the best way. Then the network of spec 045 from 20,000 deals, alone and mixed with `rule-v0`.
 
 ## 2026-12-22 — spec 044, part 1: the search draws likely hands (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 

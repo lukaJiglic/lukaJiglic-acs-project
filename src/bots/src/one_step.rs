@@ -48,6 +48,51 @@ pub struct Row {
     /// By way, then by side.
     pub gain: Vec<[f64; 2]>,
     pub changed: Vec<[u32; 2]>,
+    /// The gain again, by way and third of the play: tricks 1 to 4, 5 to 8,
+    /// 9 to 12.
+    pub thirds: Vec<[f64; 3]>,
+}
+
+impl Row {
+    /// One line of text: the deal, then the bits of every number, so it comes
+    /// back the same.
+    pub fn to_line(&self, deal: u64) -> String {
+        let bits = |x: &f64| x.to_bits();
+        let gain: Vec<[u64; 2]> = self.gain.iter().map(|g| g.each_ref().map(bits)).collect();
+        let thirds: Vec<[u64; 3]> = self.thirds.iter().map(|g| g.each_ref().map(bits)).collect();
+        serde_json::to_string(&(deal, self.decisions, gain, &self.changed, thirds)).expect("json")
+    }
+
+    /// `None` for a line that was cut off.
+    pub fn from_line(line: &str) -> Option<(u64, Row)> {
+        type Bits = (u64, [u32; 2], Vec<[u64; 2]>, Vec<[u32; 2]>, Vec<[u64; 3]>);
+        let (deal, decisions, gain, changed, thirds): Bits = serde_json::from_str(line).ok()?;
+        let row = Row {
+            decisions,
+            gain: gain.iter().map(|g| g.map(f64::from_bits)).collect(),
+            changed,
+            thirds: thirds.iter().map(|g| g.map(f64::from_bits)).collect(),
+        };
+        Some((deal, row))
+    }
+}
+
+/// The rows that a stopped run has left: the lines after the first, up to one
+/// that was cut off. An error if the first line is not `head`, for then the
+/// file belongs to another run, or if the deals do not follow each other.
+pub fn rows_left(text: &str, head: &str) -> Result<Vec<Row>, String> {
+    let mut lines = text.lines();
+    if lines.next() != Some(head) {
+        return Err("the rows belong to another run".into());
+    }
+    let mut rows = Vec::new();
+    for (deal, row) in lines.map_while(Row::from_line) {
+        if deal != rows.len() as u64 {
+            return Err(format!("deal {deal} stands at place {}", rows.len()));
+        }
+        rows.push(row);
+    }
+    Ok(rows)
 }
 
 fn view(game: &Game) -> BotView<'_> {
@@ -92,6 +137,7 @@ pub fn measure(ways: &[Way], ending: ChoiceRule, seed: u64, d: u64) -> Row {
         decisions: [0; 2],
         gain: vec![[0.0; 2]; ways.len() - 1],
         changed: vec![[0; 2]; ways.len() - 1],
+        thirds: vec![[0.0; 3]; ways.len() - 1],
     };
     while let Some(seat) = game.to_act() {
         let v = view(&game);
@@ -121,7 +167,9 @@ pub fn measure(ways: &[Way], ending: ChoiceRule, seed: u64, d: u64) -> Row {
                         x
                     }
                 };
-                row.gain[i - 1][side] += value(action) - value(played);
+                let gain = value(action) - value(played);
+                row.gain[i - 1][side] += gain;
+                row.thirds[i - 1][v.public().tricks().len() / 4] += gain;
                 row.changed[i - 1][side] += 1;
             }
         }

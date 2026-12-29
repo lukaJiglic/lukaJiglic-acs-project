@@ -19,6 +19,7 @@
 //! The bot gets a [`BotView`] only, as every bot. It names the game only to
 //! play out its redrawn deals.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
@@ -26,8 +27,10 @@ use std::time::Instant;
 use tarok_engine::encode::rewards;
 use tarok_engine::{Action, Game, Phase, Seat};
 
+use crate::exact_draws::Places;
 use crate::finisher::drawn_value;
 use crate::likely_hands::{Guess, Likely, effective, resample};
+use crate::net::exp_neg;
 use crate::one_decision::OneDecision;
 use crate::random::{Key, mix};
 use crate::redraw::Redrawer;
@@ -273,6 +276,49 @@ pub fn evaluate_likely(
         values,
     };
     (evaluation, effective(&counts), games.len())
+}
+
+/// [`evaluate`] on `redraws` hands drawn straight from the guess, each card
+/// weighted by its share to the power `power` ([`crate::exact_draws`], spec
+/// 046). The same hands drawn twice are played out once and count twice. The
+/// draws are independent, so the result is worth all of them.
+pub fn evaluate_exact(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    actions: &[Action],
+    redraws: usize,
+    stream: u64,
+    power: f64,
+) -> Evaluation {
+    let seat = view.seat();
+    let redrawer = Redrawer::from_view(view.public(), view.own());
+    let guess = Guess::with_places(decision, view, |card| redrawer.places(card));
+    let mut values = vec![Vec::with_capacity(redraws); actions.len()];
+    let draws = redrawer.exact(|card, place| exp_neg(power * guess.ln_at(card, place)));
+    let mut seen: HashMap<Places, usize> = HashMap::new();
+    if let Some(draws) = draws {
+        let mut tries = 0u64;
+        while values[0].len() < redraws && tries < 4 * redraws as u64 {
+            let made = redrawer.draw_exact(&draws, draw_stream(stream, tries));
+            tries += 1;
+            let Ok((r, places)) = made else { continue };
+            let at = *seen.entry(places).or_insert(values[0].len());
+            for (i, &action) in actions.iter().enumerate() {
+                let value = if at < values[i].len() {
+                    values[i][at]
+                } else {
+                    let mut g = r.game.clone();
+                    g.apply(action).expect("a legal action of the seat");
+                    drawn_value(decision.finisher(), &g, seat)
+                };
+                values[i].push(value);
+            }
+        }
+    }
+    Evaluation {
+        actions: actions.to_vec(),
+        values,
+    }
 }
 
 /// The playout bot of one seat for one deal.

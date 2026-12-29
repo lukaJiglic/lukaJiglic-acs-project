@@ -42,8 +42,8 @@ pub enum Style {
 }
 
 impl Style {
-    /// `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE`
-    /// (spec 044); the network reads home suits. `FILE+BELIEF` adds a belief
+    /// `random`, `rule`, `net:FILE`, `search:FILE`, `likely-P-A:FILE` (spec
+    /// 044) or `exact-A-N-L:FILE` (spec 046); the network reads home suits. `FILE+BELIEF` adds a belief
     /// network ([`read_model`]).
     pub fn parse(text: &str) -> Result<Style, String> {
         let load = |path: &str| read_model(path).map(|m| Arc::new(m.with_home_suits()));
@@ -58,14 +58,18 @@ impl Style {
                 model: load(path)?,
                 rule: ChoiceRule::Search,
             }),
-            Some((name, path)) if name.starts_with("likely-") => Ok(Style::Net {
-                model: load(path)?,
-                rule: ChoiceRule::from_name(name)
-                    .filter(|r| matches!(r, ChoiceRule::Likely(..)))
-                    .ok_or(format!("unknown draws '{name}': likely-POOL-POWER"))?,
-            }),
+            Some((name, path)) if name.starts_with("likely-") || name.starts_with("exact-") => {
+                Ok(Style::Net {
+                    model: load(path)?,
+                    rule: ChoiceRule::from_name(name)
+                        .filter(|r| matches!(r, ChoiceRule::Likely(..) | ChoiceRule::Exact { .. }))
+                        .ok_or(format!(
+                            "unknown draws '{name}': likely-POOL-POWER or exact-POWER-HANDS-WEIGHT"
+                        ))?,
+                })
+            }
             _ => Err(format!(
-                "unknown style '{text}': random, rule, net:FILE, search:FILE or likely-P-A:FILE"
+                "unknown style '{text}': random, rule, net:FILE, search:FILE, likely-P-A:FILE or exact-A-N-L:FILE"
             )),
         }
     }

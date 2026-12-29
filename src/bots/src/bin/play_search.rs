@@ -17,15 +17,15 @@
 //! search chose by. The cards are grouped by the loss the search gave. It
 //! also counts the decisions, and those where no redraw was made and the
 //! base card was played (criterion 6). `RULE` is the search that plays and
-//! turns down, `search` if not named, or `likely-512-0.5` (spec 044,
-//! criterion 18). The fresh redraws are even under both.
+//! turns down, `search` if not named, or another one, such as
+//! `likely-512-0.5` (spec 044, criterion 18). `MODEL` may be `FILE+BELIEF`. The fresh redraws are even under both.
 
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use rayon::prelude::*;
-use tarok_bots::arena::{Interval, interval, play_seating};
+use tarok_bots::arena::{Interval, interval, play_seating, read_model};
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::random::Letter;
 use tarok_bots::redraw::Redrawer;
@@ -270,14 +270,11 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let model = match std::fs::read(path)
-        .map_err(|e| e.to_string())
-        .and_then(|bytes| Model::from_bytes(&bytes).map_err(|e| e.to_string()))
-    {
+    let model = match read_model(path) {
         // As the app loads it.
         Ok(model) => Arc::new(model.with_home_suits()),
         Err(e) => {
-            eprintln!("{path}: {e}");
+            eprintln!("{e}");
             return ExitCode::from(2);
         }
     };

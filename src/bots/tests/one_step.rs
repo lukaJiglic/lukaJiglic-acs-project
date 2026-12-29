@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use tarok_bots::Model;
 use tarok_bots::net::ChoiceRule;
-use tarok_bots::one_step::{Way, measure};
+use tarok_bots::one_step::{Row, Way, measure, rows_left};
 
 fn way(rule: &str) -> Way {
     let path =
@@ -38,6 +38,8 @@ fn a_way_gains_only_by_its_changed_cards() {
             assert!(row.changed[1][side] <= row.decisions[side]);
             assert!(row.changed[1][side] > 0 || row.gain[1][side] == 0.0);
         }
+        let (sides, thirds): (f64, f64) = (row.gain[1].iter().sum(), row.thirds[1].iter().sum());
+        assert!((sides - thirds).abs() < 1e-9);
         changed += row.changed[1].iter().sum::<u32>();
         assert_eq!(
             row,
@@ -64,4 +66,29 @@ fn another_ending_changes_the_values_only() {
     };
     assert_eq!(changed(&alone), changed(&searched));
     assert_ne!(alone, searched);
+}
+
+/// A stopped run goes on: the rows come back bit for bit, a line that was cut
+/// off is left out, and the rows of another run are refused.
+#[test]
+fn a_stopped_run_keeps_its_rows() {
+    let row = |x: f64| Row {
+        decisions: [3, 4],
+        gain: vec![[x, -0.1 - 0.2], [f64::MIN_POSITIVE, 1.0 / 3.0]],
+        changed: vec![[1, 0], [0, 2]],
+        thirds: vec![[x, 0.0, -0.0], [0.1, 0.2, 0.3]],
+    };
+    let rows = [row(0.1), row(-7.25), row(1e300)];
+    let text: String = (rows.iter().zip(0..))
+        .map(|(r, d)| r.to_line(d) + "\n")
+        .collect();
+    let text = format!("head\n{text}");
+    assert_eq!(rows_left(&text, "head").unwrap(), rows);
+    assert_eq!(
+        rows_left(&text[..text.len() - 4], "head").unwrap(),
+        rows[..2]
+    );
+    assert!(rows_left(&text, "another head").is_err());
+    let twice = format!("{text}{}\n", rows[2].to_line(2));
+    assert!(rows_left(&twice, "head").is_err());
 }

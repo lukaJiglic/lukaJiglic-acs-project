@@ -70,9 +70,10 @@ fn same_as_today(want: usize) {
                             return;
                         }
                         let view = view_of(game);
-                        // Only the size of the pool tells them apart.
+                        // Only the pool and its mark tell them apart.
                         let today = PlayChoice {
                             pool: REDRAWS,
+                            guessed: true,
                             ..choose_card(decision, &view).unwrap()
                         };
                         let even = choose_card_likely(decision, &view, REDRAWS, likely(REDRAWS, 0));
@@ -322,6 +323,49 @@ fn klop_and_berac_stay_as_they_are() {
     assert!(seen.iter().all(|&s| s > 20), "{seen:?}");
 }
 
+/// Spec 046, criterion 1: the free numbers set to today's give today's
+/// choice, and the names go both ways.
+#[test]
+fn the_tuned_rule_with_todays_numbers_is_todays_rule() {
+    let rule = |name: &str| ChoiceRule::from_name(name).unwrap();
+    for name in ["tuned-512-0.5-128-2", "tuned-2048-1-512-0.25"] {
+        assert_eq!(rule(name).name(), name);
+    }
+    for name in [
+        "tuned-512-0.5-128",
+        "tuned-512-0.5-0-2",
+        "tuned-512-0.5-128-2-1",
+        "tuned-128-0.5-512-2",
+        "tuned-0-0.5-128-2",
+    ] {
+        assert_eq!(ChoiceRule::from_name(name), None, "{name}");
+    }
+    tuned_as_today(0..3, 50);
+}
+
+#[test]
+#[ignore = "1,000 decisions; run by hand for spec 046"]
+fn the_tuned_rule_with_todays_numbers_on_a_thousand_decisions() {
+    tuned_as_today(0..34, 1000);
+}
+
+fn tuned_as_today(deals: std::ops::Range<u64>, want: usize) {
+    let rule = |name: &str| ChoiceRule::from_name(name).unwrap();
+    let (mut seen, mut other) = (0, 0);
+    for n in deals {
+        cards(46_100, n, |game, decision| {
+            let view = view_of(game);
+            let today = rule("likely-512-0.5").card(decision, &view);
+            assert_eq!(rule("tuned-512-0.5-128-2").card(decision, &view), today);
+            let more = rule("tuned-512-0.5-256-1").card(decision, &view).unwrap();
+            other += usize::from(more.action != today.unwrap().action);
+            seen += 1;
+        });
+    }
+    println!("{seen} decisions, {other} other cards with other numbers");
+    assert!(seen >= want && other > 0, "{seen} {other}");
+}
+
 #[test]
 fn the_names_of_the_rule() {
     assert_eq!(POOL, 512);
@@ -347,6 +391,7 @@ fn the_names_of_the_rule() {
 /// The coach and the bots ask the rule itself for the card (criterion 18).
 #[test]
 fn a_rule_gives_the_card_of_its_search() {
+    let said = |c: Option<PlayChoice>| c.map(|c| c.guessed);
     let new = ChoiceRule::from_name("likely-512-0.5").unwrap();
     let mut seen = 0;
     cards(4_409_300, 0, |game, decision| {
@@ -356,6 +401,8 @@ fn a_rule_gives_the_card_of_its_search() {
         let fits = choose_card_likely(decision, &view, REDRAWS, likely(512, 50));
         assert!(fits.is_some());
         assert_eq!(card(new), fits);
+        assert_eq!(said(card(new)), Some(true));
+        assert_eq!(said(card(ChoiceRule::Search)), Some(false));
         assert_eq!(card(ChoiceRule::LikelyEverywhere), None);
         seen += 1;
     });

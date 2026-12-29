@@ -1,0 +1,6 @@
+415 cards: network 15.37 ms, 512 draws 5.37 ms, playouts 9.46 ms (2109508)
+likely-512-0.5         median 9.00 ms, p95 38.96 ms
+tuned-8192-1-128-2     median 75.87 ms, p95 199.28 ms
+tuned-8192-1-512-2     median 87.21 ms, p95 256.92 ms
+exact-0.67-128-2       median 6.79 ms, p95 33.79 ms
+exact-0.67-512-2       median 26.55 ms, p95 134.99 ms

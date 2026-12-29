@@ -28,7 +28,10 @@ use crate::finisher::Finisher;
 use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{LIKELY, PlayChoice, REDRAWS, choose_card_likely, choose_card_with};
+use crate::play_choice::{
+    LIKELY, PlayChoice, REDRAWS, choose_card_exact, choose_card_likely, choose_card_tuned,
+    choose_card_with,
+};
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
 
@@ -553,6 +556,19 @@ pub enum ChoiceRule {
     /// at least [`REDRAWS`], and the power a in hundredths. Not in
     /// [`ChoiceRule::ALL`].
     Likely(u16, u16),
+    /// `Likely` with the number of draws taken from the pool and the weight
+    /// of the network's opinion in hundredths ([`crate::play_choice::LAMBDA`]),
+    /// for measurements. Not in [`ChoiceRule::ALL`].
+    Tuned {
+        pool: u16,
+        power: u16,
+        draws: u16,
+        lambda: u16,
+    },
+    /// `Search` on hands drawn straight from the network's guess (spec 046):
+    /// the power a in hundredths, the draws, and the weight of the network's
+    /// opinion in hundredths. Not in [`ChoiceRule::ALL`].
+    Exact { power: u16, draws: u16, lambda: u16 },
 }
 
 impl ChoiceRule {
@@ -579,6 +595,25 @@ impl ChoiceRule {
             ChoiceRule::Search => "search".into(),
             ChoiceRule::SearchWith(n) => format!("search-{n}"),
             ChoiceRule::Likely(pool, a) => format!("likely-{pool}-{}", format_hundredths(a)),
+            ChoiceRule::Tuned {
+                pool,
+                power,
+                draws,
+                lambda,
+            } => format!(
+                "tuned-{pool}-{}-{draws}-{}",
+                format_hundredths(power),
+                format_hundredths(lambda)
+            ),
+            ChoiceRule::Exact {
+                power,
+                draws,
+                lambda,
+            } => format!(
+                "exact-{}-{draws}-{}",
+                format_hundredths(power),
+                format_hundredths(lambda)
+            ),
         }
     }
 
@@ -587,6 +622,9 @@ impl ChoiceRule {
         match self {
             ChoiceRule::Search | ChoiceRule::Likely(..) => Some(REDRAWS),
             ChoiceRule::SearchWith(n) => Some(usize::from(n)),
+            ChoiceRule::Tuned { draws, .. } | ChoiceRule::Exact { draws, .. } => {
+                Some(usize::from(draws))
+            }
             _ => None,
         }
     }
@@ -599,6 +637,22 @@ impl ChoiceRule {
             ChoiceRule::Likely(pool, hundredths) => {
                 let pool = usize::from(pool);
                 choose_card_likely(decision, view, draws, Likely { pool, hundredths })
+            }
+            ChoiceRule::Tuned {
+                pool,
+                power,
+                lambda,
+                ..
+            } => {
+                let likely = Likely {
+                    pool: usize::from(pool),
+                    hundredths: power,
+                };
+                choose_card_tuned(decision, view, draws, likely, f64::from(lambda) / 100.0)
+            }
+            ChoiceRule::Exact { power, lambda, .. } => {
+                let [power, lambda] = [power, lambda].map(|x| f64::from(x) / 100.0);
+                choose_card_exact(decision, view, draws, power, lambda)
             }
             _ => choose_card_with(decision, view, draws),
         }
@@ -626,6 +680,12 @@ impl ChoiceRule {
                 .filter(|&k: &u16| k > 0 && k.to_string() == n)
                 .map(ChoiceRule::SearchWith);
         }
+        if let Some(rest) = name.strip_prefix("tuned-") {
+            return tuned_from(rest).filter(|r| r.name() == name);
+        }
+        if let Some(rest) = name.strip_prefix("exact-") {
+            return exact_from(rest).filter(|r| r.name() == name);
+        }
         if let Some(rest) = name.strip_prefix("likely:") {
             return likely_from(rest.split_once(':')?);
         }
@@ -640,6 +700,34 @@ impl ChoiceRule {
             .chain([ChoiceRule::Search])
             .find(|r| r.name() == name)
     }
+}
+
+/// The four numbers of `tuned-P-A-N-L`.
+fn tuned_from(rest: &str) -> Option<ChoiceRule> {
+    let mut parts = rest.split('-');
+    let mut next = || parts.next();
+    let rule = ChoiceRule::Tuned {
+        pool: next()?.parse().ok()?,
+        power: parse_hundredths(next()?)?,
+        draws: next()?.parse().ok().filter(|&n| n > 0)?,
+        lambda: parse_hundredths(next()?)?,
+    };
+    let ChoiceRule::Tuned { pool, draws, .. } = rule else {
+        unreachable!()
+    };
+    (next().is_none() && draws <= pool).then_some(rule)
+}
+
+/// The three numbers of `exact-A-N-L`.
+fn exact_from(rest: &str) -> Option<ChoiceRule> {
+    let mut parts = rest.split('-');
+    let mut next = || parts.next();
+    let rule = ChoiceRule::Exact {
+        power: parse_hundredths(next()?)?,
+        draws: next()?.parse().ok().filter(|&n| n > 0)?,
+        lambda: parse_hundredths(next()?)?,
+    };
+    next().is_none().then_some(rule)
 }
 
 /// The pool and the power of `likely-P-A`.
@@ -660,6 +748,8 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         | ChoiceRule::LikelyEverywhere
         | ChoiceRule::Search
         | ChoiceRule::SearchWith(_)
+        | ChoiceRule::Tuned { .. }
+        | ChoiceRule::Exact { .. }
         | ChoiceRule::Likely(..) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),

@@ -1,0 +1,34 @@
+# Run config: spec 044, the run after the five long ones: form "cards" with a larger network.
+# The plan is in docs/specs/044-likely-hands.md, "The larger network".
+#
+# Run it (cmd, from src\train, venv active, the module tarok_env built):
+#   python -m tarok_train.belief train configs\belief\s044-cards-large.toml --out runs\s044-large\cards-46
+
+[run]
+form = "cards"
+model = "models/tarok-c5/model.safetensors"  # its suit order; form "rows" fits its card rows
+train = "src/train/runs/s044-deals/train"    # belief_deals mixed, base seed 4430001
+held = "src/train/runs/s044-deals/held"      # belief_deals mixed, base seed 4430002
+train_deals = 200_000
+seed = 46
+device = "cuda"
+
+[network]
+width = 256
+layers = 4
+heads = 8
+feed_forward = 1024
+
+[learn]
+deals_per_batch = 64      # about 3,000 card decisions per step
+steps = 25000             # eight passes over the deals
+lr = 1e-3               # a linear start of `warmup` steps, then a cosine down to lr_end
+lr_end = 1e-5
+warmup = 200
+weight_decay = 0.01
+grad_clip = 1.0
+
+[check]
+every = 500              # steps between measures (the plan of the run in spec 044)
+deals = 1000             # held-back deals per measure
+trial_seconds_per_step = 1.60   # the trial of 50 steps, 2026-12-28; the run stops at twice this

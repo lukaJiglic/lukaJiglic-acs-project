@@ -1,0 +1,528 @@
+{
+  "deals": 8000,
+  "decisions": [
+    125193,
+    149588
+  ],
+  "ending": "likely-512-0.5",
+  "lines": [
+    {
+      "high": 0.3785366023819641,
+      "low": -0.4824949432908305,
+      "mean": -0.05197917045443319,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.13133867304063132,
+      "low": -0.47665114971100087,
+      "mean": -0.17265623833518476,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.16048366427803598,
+      "low": -0.6097544818572719,
+      "mean": -0.22463540878961794,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.2326292653477866,
+      "low": -0.33669175850489397,
+      "mean": -0.052031246578553694,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.10448857634701438,
+      "low": -0.29886357250298046,
+      "mean": -0.09718749807798303,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.013230363682033758,
+      "low": -0.16406369194819617,
+      "mean": -0.07541666413308121,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "changed": [
+        7468,
+        7896
+      ],
+      "way": "search:models/tarok-c6/model.safetensors"
+    },
+    {
+      "high": 0.7512691784727012,
+      "low": -0.013144189650900417,
+      "mean": 0.3690624944109004,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5460105692534531,
+      "low": -0.07840638956146412,
+      "mean": 0.2338020898459945,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.9481194974806998,
+      "low": 0.25760967103309007,
+      "mean": 0.6028645842568949,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.3971384991097263,
+      "low": -0.08838850391535077,
+      "mean": 0.15437499759718776,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.4282578176180985,
+      "low": 0.02132552054802289,
+      "mean": 0.2247916690830607,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.31308019569094536,
+      "low": 0.13431563946234748,
+      "mean": 0.22369791757664642,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.7722288472094672,
+      "low": 0.06985448252120002,
+      "mean": 0.42104166486533356,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.6445646197600997,
+      "low": 0.16835203660225873,
+      "mean": 0.4064583281811792,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.2480801612592116,
+      "low": 0.4069198248338139,
+      "mean": 0.8274999930465128,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5166804852060368,
+      "low": -0.10386799685455395,
+      "mean": 0.20640624417574144,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.570073576321385,
+      "low": 0.07388475800070249,
+      "mean": 0.32197916716104374,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.4101564826362052,
+      "low": 0.18807268078325012,
+      "mean": 0.29911458170972766,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "changed": [
+        7716,
+        7856
+      ],
+      "way": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.061717613556971,
+      "low": -0.03973848446373762,
+      "mean": 0.5109895645466167,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.39368001315255585,
+      "low": -0.3277424883514357,
+      "mean": 0.032968762400560084,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.0237281967279663,
+      "low": 0.06418845716638732,
+      "mean": 0.5439583269471768,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.3462055190738589,
+      "low": -0.35755970837011186,
+      "mean": -0.005677094648126513,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.6222770736958148,
+      "low": 0.13011876543189715,
+      "mean": 0.37619791956385595,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.2974093053547074,
+      "low": 0.049465698708187344,
+      "mean": 0.17343750203144737,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.992791227131891,
+      "low": 0.13314624287020888,
+      "mean": 0.5629687350010499,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.466577329623312,
+      "low": -0.05532732815182237,
+      "mean": 0.20562500073574483,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.2492466206506732,
+      "low": 0.2879408508229165,
+      "mean": 0.7685937357367948,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.4171285816508437,
+      "low": -0.32442027778998933,
+      "mean": 0.046354151930427176,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.7176137777429683,
+      "low": 0.2291570575407097,
+      "mean": 0.473385417641839,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.39097809547662643,
+      "low": 0.10673023685243072,
+      "mean": 0.24885416616452857,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5481151818941354,
+      "low": -0.2642610416227028,
+      "mean": 0.14192707013571634,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.06247236387696642,
+      "low": -0.46413901876783525,
+      "mean": -0.20083332744543442,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.45290257956580177,
+      "low": -0.5707150941852379,
+      "mean": -0.05890625730971806,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.19352562074266125,
+      "low": -0.5136298052332898,
+      "mean": -0.16005209224531428,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.39455490597322496,
+      "low": -0.09174240501163436,
+      "mean": 0.15140625048079528,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.08948994902162781,
+      "low": -0.19001078011202593,
+      "mean": -0.05026041554519907,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "changed": [
+        10093,
+        10873
+      ],
+      "way": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.1401498243070107,
+      "low": 0.06297514260775461,
+      "mean": 0.6015624834573827,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.46288213218574265,
+      "low": -0.22527793361584508,
+      "mean": 0.11880209928494878,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.1793400631758144,
+      "low": 0.26138910230884865,
+      "mean": 0.7203645827423315,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.465363047706724,
+      "low": -0.1683838904409826,
+      "mean": 0.14848957863287068,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.6233501614924937,
+      "low": 0.12019151065811073,
+      "mean": 0.3717708360753022,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.32203882114947857,
+      "low": 0.0781695149188387,
+      "mean": 0.20010416803415865,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.1037963771349462,
+      "low": 0.20328693068868575,
+      "mean": 0.653541653911816,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5405256009607327,
+      "low": 0.04239107427953431,
+      "mean": 0.2914583376201335,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 1.4262924150851006,
+      "low": 0.4637075679787982,
+      "mean": 0.9449999915319495,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5383240960393627,
+      "low": -0.13728244561651398,
+      "mean": 0.2005208252114244,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.7232968238700652,
+      "low": 0.21461984443650534,
+      "mean": 0.46895833415328525,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.4184653176681693,
+      "low": 0.1325763466663105,
+      "mean": 0.2755208321672399,
+      "minus": "search:models/tarok-c6/model.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.6355968717081425,
+      "low": -0.1705968936151778,
+      "mean": 0.23249998904648236,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.13447419979496936,
+      "low": -0.36447418091706074,
+      "mean": -0.1149999905610457,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.5995940515341434,
+      "low": -0.36459405456327,
+      "mean": 0.11749999848543666,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.315214462823018,
+      "low": -0.3269853007516521,
+      "mean": -0.005885418964317069,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.40172683355031064,
+      "low": -0.10776849956582762,
+      "mean": 0.1469791669922415,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.11296540670417014,
+      "low": -0.1601529057891457,
+      "mean": -0.023593749542487785,
+      "minus": "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.2922891486490632,
+      "low": -0.11114331082753118,
+      "mean": 0.09057291891076602,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the declarer's side",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.20900526644295286,
+      "low": -0.03733859267417547,
+      "mean": 0.0858333368843887,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "the defence",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.41559505057076107,
+      "low": -0.06278253898045164,
+      "mean": 0.17640625579515473,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "all",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.3540792622802408,
+      "low": -0.04574591571824635,
+      "mean": 0.1541666732809972,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 1 to 4",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.1150689211971692,
+      "low": -0.12392308817427673,
+      "mean": -0.004427083488553763,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 5 to 8",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "high": 0.06930855507772815,
+      "low": -0.01597522307230559,
+      "mean": 0.02666666600271128,
+      "minus": "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+      "side": "tricks 9 to 12",
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    },
+    {
+      "changed": [
+        9309,
+        10246
+      ],
+      "way": "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+    }
+  ],
+  "resumed_after": 0,
+  "seconds": 9427.086089,
+  "seed": 4450003,
+  "ways": [
+    "likely-512-0.5:models/tarok-c6/model.safetensors",
+    "search:models/tarok-c6/model.safetensors",
+    "likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+    "tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors",
+    "tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors"
+  ]
+}

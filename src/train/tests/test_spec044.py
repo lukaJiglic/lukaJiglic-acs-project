@@ -10,7 +10,9 @@ skipped where it is not built; with TAROK_REQUIRE_ENV=1 (set in CI) that is a fa
 """
 
 import copy
+import json
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -58,7 +60,7 @@ def on_the_fixture(form):
 
 def test_c07_the_file_form(deals):
     assert D.DEAL_DTYPE.itemsize == 266
-    four_agents = (deals["who"] == D.MIXED_AGENT).all(1)
+    four_agents = (deals["who"] == D.AGENTS[0]).all(1)
     assert np.array_equal(four_agents, np.arange(32) % 2 == 0)
     assert np.all((deals["places"] == D.OUT).sum(1) == 6)
     for seat in range(4):
@@ -269,6 +271,9 @@ def test_c09_a_short_run_learns_and_its_file_gives_the_same_answers(form, observ
     for i in np.flatnonzero(agent)[::9]:
         k = np.flatnonzero((out["deal"] == rows.deal[i]) & (out["decision"] == rows.decision[i]))
         assert np.allclose(out["logits"][k[0]], want[i][rows.net_card[i]], atol=1e-4)
+    B.predict(net, observer, deals[:6], path, torch.device("cpu"), per_batch=4, over=2.0)
+    half = np.frombuffer(path.read_bytes()[4:], dtype=B.PREDICTION_DTYPE)
+    assert np.allclose(half["logits"], out["logits"] / 2, atol=1e-6)
 
 
 def test_c09_a_step_in_parts_is_the_whole_step(rows):
@@ -305,6 +310,82 @@ def test_a_run_stops_when_a_number_is_lost(tmp_path):
         B.train(cfg, tmp_path, steps=6)
 
 
+def test_a_stopped_run_goes_on_as_if_nothing_had_happened(tmp_path, monkeypatch):
+    def config():
+        cfg = on_the_fixture("cards")
+        cfg["check"]["every"] = 4
+        return cfg
+
+    real, calls = B.measure, []
+
+    def measure(*args):
+        # So short a run is worse than an even guess at first; that stop is not the question here.
+        return {**real(*args), "even_bits": 99.0}
+
+    monkeypatch.setattr(B, "measure", measure)
+    whole = B.train(config(), tmp_path / "whole", steps=12)
+
+    def stopped(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return measure(*args)
+
+    monkeypatch.setattr(B, "measure", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        B.train(config(), tmp_path / "cut", steps=12)
+    monkeypatch.setattr(B, "measure", measure)
+    with pytest.raises(FileExistsError):
+        B.train(config(), tmp_path / "cut", steps=12)
+    with pytest.raises(ValueError, match="another config"):
+        B.train(config(), tmp_path / "cut", steps=16, resume=True)
+    # A run from before the saved state has its weights only: it goes on with an empty optimiser.
+    shutil.copytree(tmp_path / "cut", tmp_path / "old", ignore=shutil.ignore_patterns("lock"))
+    (tmp_path / "old" / "state.pt").unlink()
+
+    with B.only_one(tmp_path / "cut"), pytest.raises(RuntimeError, match="another run"):
+        B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    # A run that a rule has stopped does not go on.
+    shutil.copytree(tmp_path / "cut", tmp_path / "slow", ignore=shutil.ignore_patterns("lock"))
+    state = torch.load(tmp_path / "slow" / "state.pt", weights_only=True)
+    state["so_far"] = json.dumps({**json.loads(state["so_far"]), "spent": 1e9})
+    state["config"] = json.dumps({**json.loads(state["config"]), "check": {**json.loads(state["config"])["check"], "trial_seconds_per_step": 1}})
+    torch.save(state, tmp_path / "slow" / "state.pt")
+    slow = config()
+    slow["check"]["trial_seconds_per_step"] = 1
+    with pytest.raises(B.RunStopped, match="s per step"):
+        B.train(slow, tmp_path / "slow", steps=12, resume=True)
+
+    on = B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    with pytest.raises(FileExistsError, match="finished"):
+        B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    assert [m["step"] for m in on["held"]] == [4, 8, 12] and on["steps_timed"] == 12
+    assert on["restarted_without_optimiser_at"] is None
+    assert on["held"][-1]["bits"] == pytest.approx(whole["held"][-1]["bits"], abs=1e-4)
+    old = B.train(config(), tmp_path / "old", steps=12, resume=True)
+    assert old["restarted_without_optimiser_at"] == 4 and old["steps_timed"] == 8
+
+
+def test_c21_a_run_goes_on_from_finished_weights_with_a_second_folder(observer, deals, tmp_path):
+    cfg = on_the_fixture("cards")
+    B.train(cfg, tmp_path / "first", steps=6)
+    data = cfg["run"]["train"]
+    more = copy.deepcopy(cfg)
+    more["run"].update(train_deals=20, more=data, more_deals=8, start=tmp_path / "first" / "weights.safetensors", stranger=data)
+    more["check"]["stranger_deals"] = 2
+    both = B.training_deals(more["run"])
+    assert np.array_equal(both, np.concatenate([deals[:20], deals[:8]]))
+    more["run"]["start"] = str(more["run"]["start"])
+    more["learn"].update(lr=0.0, lr_end=0.0, rows_per_pass=16)
+    summary = B.train(more, tmp_path / "second", steps=1)
+    # With no learning rate the weights are those it started from.
+    first, _ = B.load(tmp_path / "first" / "weights.safetensors")
+    second, _ = B.load(tmp_path / "second" / "weights.safetensors")
+    assert all(torch.equal(a, b) for a, b in zip(first.parameters(), second.parameters(), strict=True))
+    assert summary["train_deals"] == 28
+    assert summary["held"][0]["stranger_bits"] == pytest.approx(B.measure(first, observer, deals[:2], torch.device("cpu"), 4)["bits"], abs=1e-6)
+
+
 # ---- the forward pass in Rust (criterion 15) ----
 
 GOLDEN = B.ROOT / "src" / "bots" / "tests" / "data" / "belief"
@@ -322,8 +403,24 @@ def test_c15_the_golden_answers_are_those_of_pytorch(observer, deals, tmp_path):
         B.save(B.build(cfg), cfg, GOLDEN, 0).replace(GOLDEN / "written")
         (GOLDEN / "written").replace(weights)
         B.predict(B.load(weights)[0], observer, deals[:4], GOLDEN / "answers.bin", torch.device("cpu"))
-    path = tmp_path / "answers.bin"
-    assert B.predict(B.load(weights)[0], observer, deals[:4], path, torch.device("cpu")) > 50
-    ours, golden = (np.frombuffer(p.read_bytes()[4:], dtype=B.PREDICTION_DTYPE) for p in (path, GOLDEN / "answers.bin"))
-    assert np.array_equal(ours["deal"], golden["deal"]) and np.array_equal(ours["decision"], golden["decision"])
-    assert np.abs(ours["logits"] - golden["logits"]).max() < 1e-4
+    packed = GOLDEN / "packed.safetensors"
+    if os.environ.get("TAROK_WRITE_GOLDEN") in ("1", "packed"):
+        B.main(["pack", str(weights), str(packed)])
+        B.predict(B.load(packed)[0], observer, deals[:4], GOLDEN / "packed-answers.bin", torch.device("cpu"))
+    for file, answers in ((weights, "answers.bin"), (packed, "packed-answers.bin")):
+        path = tmp_path / answers
+        assert B.predict(B.load(file)[0], observer, deals[:4], path, torch.device("cpu")) > 50
+        ours, golden = (np.frombuffer(p.read_bytes()[4:], dtype=B.PREDICTION_DTYPE) for p in (path, GOLDEN / answers))
+        assert np.array_equal(ours["deal"], golden["deal"]) and np.array_equal(ours["decision"], golden["decision"])
+        assert np.abs(ours["logits"] - golden["logits"]).max() < 1e-4
+
+
+def test_c15_a_packed_weight_is_off_by_half_a_step_at_most():
+    x = np.random.default_rng(3).normal(size=(5, 40)).astype(np.float32)
+    x[2] = 0
+    packed = B.pack({"a.weight": x, "a.bias": x[0]})
+    assert packed["a.weight"].dtype == np.int8 and np.abs(packed["a.weight"]).max() == 127
+    assert np.array_equal(packed["a.bias"], x[0])
+    back = B.unpack(packed)
+    assert set(back) == {"a.weight", "a.bias"} and np.array_equal(back["a.weight"][2], x[2])
+    assert (np.abs(back["a.weight"] - x) <= 0.501 * packed["a.weight.scale"][:, None]).all()
