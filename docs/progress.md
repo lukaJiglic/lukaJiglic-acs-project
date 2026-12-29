@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — ready for the final agent (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** `docs/final-agent.md` lists every step from the release to the demo, with who does it and what shows that it is done. `tools/change_agent.py` writes a new release into the 37 files of code, lessons and tests that name the agent. The report takes the agent's numbers from the shipped folder and the counts of the goals from `docs/goals.md`; a number that no longer fits its sentence becomes a TODO. The scan for the demo seeds is part of the repository (`src/app/engine-wasm/tests/demo_seeds.rs`).
+
+**Measurements:** The tool was tried on `tarok-c5` and undone: the level lines it wrote are those of the release of 2026-12-20, and the tests of the shipped model passed. The scan of 300 and 600 seeds takes 5 s and still lists the demo seeds 92 and 18. 151 tests of the tools pass. The report has 5 pages, with the goals and their reasons and a figure of the app.
+
+**Broken:** Nothing known.
+
+**Next:** The king call on a quiet PC, then the final agent.
+
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** `main` with the search on likely hands (specs 044 to 046) is merged into the app's branch, and the branch into `main` (D403). The phone checks have a part D for the new features. README, report and demo name them.

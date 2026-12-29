@@ -5,9 +5,11 @@ the spec status lines and the goals of README.md. Writes three files into
 report/generated/:
 
   models.tex  one row per model tag of the AI log: tool, dates, rows, commits
-  counts.tex  LaTeX macros with counts (decisions, specs, AI-log rows, commits)
+  counts.tex  LaTeX macros with counts (decisions, specs, AI-log rows, commits,
+              the goals by their status in docs/goals.md)
   goals.tex   G1-G19 from README.md, grouped as there (open point D)
-  signals.tex LaTeX macros from models/tarok-c6/signals.json (spec 024, criterion 20)
+  signals.tex LaTeX macros from the shipped agent's folder: its strength, its
+              signals.json (spec 024, criterion 20) and the check of its attributions
 
 The commits are counted up to one commit, HEAD by default. Its hash is written
 into each file, so tools/check_report.py can run the generator again on the same
@@ -379,7 +381,40 @@ def render_goals(goals: list[Goal], until: str | None = None) -> str:
     return "\n".join(out) + "\n"
 
 
-SIGNALS = "models/tarok-c6/signals.json"
+GOAL_ROW = re.compile(r"^\|\s*(G\d+)\s*\|[^|]*\|\s*(met|not met|not measured)\s*\|")
+
+
+def _names(goals: list[str]) -> str:
+    return goals[0] if len(goals) == 1 else ", ".join(goals[:-1]) + " and " + goals[-1] if goals else "none"
+
+
+def render_goal_status(root: Path) -> str:
+    """Macros with the goals met, not met and not measured, from docs/goals.md."""
+    path = root / "docs/goals.md"
+    if not path.is_file():
+        return "% docs/goals.md does not exist yet: no macros of the goals.\n"
+    rows = [m.groups() for m in map(GOAL_ROW.match, path.read_text(encoding="utf-8").splitlines()) if m]
+    by = {status: [goal for goal, s in rows if s == status] for status in ("met", "not met", "not measured")}
+    macros = [("All", str(len(rows)), "goals of docs/goals.md")]
+    for name, status in (("Met", "met"), ("NotMet", "not met"), ("NotMeasured", "not measured")):
+        macros += [(name, str(len(by[status])), f"goals {status}"), (f"{name}Names", _names(by[status]), "")]
+    return "".join(f"\\newcommand{{\\goals{m}}}{{{value}}}% {note}".rstrip(" ") + "\n" for m, value, note in macros)
+
+
+# The only file of the app that names the shipped folder (spec 025, criterion 10).
+SHIPPED = "src/app/src/model/shipped.ts"
+SHIPPED_NAME = re.compile(r"/models/([\w-]+)/")
+
+
+def shipped_model(root: Path) -> str | None:
+    """The folder under models/ that the app ships; None where there is no app."""
+    path = root / SHIPPED
+    if not path.is_file():
+        return None
+    names = set(SHIPPED_NAME.findall(path.read_text(encoding="utf-8")))
+    if len(names) != 1:
+        raise ValueError(f"{SHIPPED} names {sorted(names)}, not one folder")
+    return names.pop()
 
 
 def _missing(entry) -> bool:
@@ -390,6 +425,16 @@ def _pct(entry: dict) -> str:
     if _missing(entry):
         return "n/a"
     return f"{100 * entry['value']:.1f}\\% ({100 * entry['low']:.1f} to {100 * entry['high']:.1f})"
+
+
+def whole_percent(entry: dict) -> str:
+    """67\\%: a share for running text, half rounded up."""
+    return "n/a" if _missing(entry) else f"{int(100 * entry['value'] + 0.5)}\\%"
+
+
+def short_of_goal(entry: dict, goal: float) -> str:
+    """The share for a sentence that says the goal is missed; TODO once it is reached."""
+    return "TODO" if not _missing(entry) and entry["value"] >= goal else whole_percent(entry)
 
 
 def _pts(entry: dict, sign: bool = False) -> str:
@@ -405,12 +450,44 @@ def _corr(entry: dict) -> str:
     return f"{entry['value']:.2f} ({entry['low']:.2f} to {entry['high']:.2f})"
 
 
+def render_agent(root: Path) -> str:
+    """Macros of the shipped agent: \\agentName, its points against the rule bot at the
+    strongest step, and the check of its attributions. TODO where a number is not measured."""
+    name = shipped_model(root)
+    if name is None:
+        return f"% {SHIPPED} does not exist yet: no macros of the agent.\n"
+    out = [f"% The shipped agent: models/{name}/strength.json at T = 0, docs/eval/attribution-{name}.json."]
+    macros = [("Name", name, "the folder under models/")]
+    path = root / "models" / name / "strength.json"
+    if path.is_file():
+        steps = json.loads(path.read_text(encoding="utf-8"))["steps"]
+        best = next(s for s in steps if s["temperature_hundredths"] == 0)
+        p = best["points_per_deal"]
+        macros += [("Points", f"{p['mean']:.2f}", "points per deal against rule-v0"),
+                   ("PointsInterval", f"{p['low']:.2f} to {p['high']:.2f}", "95% interval"),
+                   ("Deals", f"{best['deals']:,}", "deals of that match")]
+    else:
+        macros += [(m, "TODO", "strength.json is missing") for m in ("Points", "PointsInterval", "Deals")]
+    path = root / f"docs/eval/attribution-{name}.json"
+    if path.is_file():
+        a = json.loads(path.read_text(encoding="utf-8"))
+        macros += [("AttributionDecisions", str(a["decisions"]), "decisions of the check G11"),
+                   ("RankCorrelation", f"{a['randomisation']['spearman_mean']:.2f}", "G11, against random weights")
+                   if a["g11_met"] else ("RankCorrelation", "TODO", "G11 is not met: the sentence needs other words")]
+    else:
+        macros += [(m, "TODO", f"{path.name} is missing") for m in ("AttributionDecisions", "RankCorrelation")]
+    out += [f"\\newcommand{{\\agent{m}}}{{{value}}}% {note}" for m, value, note in macros]
+    return "\n".join(out) + "\n"
+
+
 def render_signals(root: Path, until: str) -> str:
-    """Macros with the main numbers of spec 024's signals file, as \\signalsGEightDeclarer etc."""
-    out = [header(until), f"% The signals of the release, from {SIGNALS} (spec 024). Relative points; 95% intervals."]
-    path = root / SIGNALS
+    """\\agentName etc., and the main numbers of spec 024's signals file, as \\signalsGEightDeclarer etc."""
+    signals = f"models/{shipped_model(root)}/signals.json"
+    out = [header(until), render_agent(root),
+           f"% The signals of the release, from {signals} (spec 024). Relative points; 95% intervals."]
+    path = root / signals
     if not path.is_file():
-        out.append(f"% {SIGNALS} does not exist yet: no macros.")
+        out.append(f"% {signals} does not exist yet: no macros.")
         return "\n".join(out) + "\n"
     d = json.loads(path.read_text(encoding="utf-8"))
     q = d["g10"]["q_taken"]["overall"]
@@ -419,7 +496,10 @@ def render_signals(root: Path, until: str) -> str:
         ("Deals", str(d["data"]["deals"]), "held-out self-play deals"),
         ("GEightDeclarer", _pct(d["g8"]["declarer"].get("accuracy")), "G8, the declarer"),
         ("GEightOpponent", _pct(d["g8"]["opponent"].get("accuracy")), "G8, an opponent"),
+        ("GEightDeclarerShort", whole_percent(d["g8"]["declarer"].get("accuracy")), "the same for running text"),
+        ("GEightOpponentShort", whole_percent(d["g8"]["opponent"].get("accuracy")), "the same for running text"),
         ("GNineSkill", _pct(d["g9"]["skill"]), "G9, 1 - Brier(head) / Brier(uniform)"),
+        ("GNineSkillShort", short_of_goal(d["g9"]["skill"], 0.10), "the same for running text, below the goal of 10%"),
         ("GTenMAE", _pts(q["mae"]), "G10, mean absolute error of Q on the action taken"),
         ("GTenBias", _pts(q["bias"], sign=True), "G10, mean error of Q on the action taken"),
         ("GTenCorrelation", _corr(q["correlation"]), "G10, correlation"),
@@ -436,7 +516,7 @@ def render_all(root: Path, commits: list[str], until: str) -> dict[str, str]:
     classes = classify_commits(commits)
     goals = parse_readme_goals((root / "README.md").read_text(encoding="utf-8"))
     return {
-        "counts.tex": render_counts(compute_counts(root, classes), until),
+        "counts.tex": render_counts(compute_counts(root, classes), until) + render_goal_status(root),
         "goals.tex": render_goals(goals, until),
         "models.tex": render_models(model_summary(rows, classes), until),
         "signals.tex": render_signals(root, until),

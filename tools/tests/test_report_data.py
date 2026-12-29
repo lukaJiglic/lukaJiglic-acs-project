@@ -7,6 +7,7 @@ Standard library only.
 from __future__ import annotations
 
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -353,7 +354,10 @@ class Signals(unittest.TestCase):
             "playouts": {"kinds": {"best": {"bias": ci(0.6, -10.0, 10.0)}, "other": {"bias": ci(63.2, 14.9, 107.7)}}},
         }
         with tempfile.TemporaryDirectory() as t:
-            path = Path(t) / rd.SIGNALS
+            shipped = Path(t) / rd.SHIPPED
+            shipped.parent.mkdir(parents=True)
+            shipped.write_text("'../../models/tarok-x9/signals.json'", encoding="utf-8")
+            path = Path(t) / "models/tarok-x9/signals.json"
             path.parent.mkdir(parents=True)
             path.write_text(__import__("json").dumps(data), encoding="utf-8")
             tex = rd.render_signals(Path(t), UNTIL)
@@ -376,12 +380,112 @@ class Signals(unittest.TestCase):
             "playouts": {"kinds": {"best": {"bias": ci(0.6, -10.0, 10.0)}, "other": {"bias": None}}},
         }
         with tempfile.TemporaryDirectory() as t:
-            path = Path(t) / rd.SIGNALS
+            shipped = Path(t) / rd.SHIPPED
+            shipped.parent.mkdir(parents=True)
+            shipped.write_text("'../../models/tarok-x9/signals.json'", encoding="utf-8")
+            path = Path(t) / "models/tarok-x9/signals.json"
             path.parent.mkdir(parents=True)
             path.write_text(__import__("json").dumps(data), encoding="utf-8")
             tex = rd.render_signals(Path(t), UNTIL)
         for name in ("GEightDeclarer", "GEightOpponent", "GTenBias", "GTenCorrelation", "PlayoutOtherBias"):
             self.assertIn(r"\newcommand{\signals" + name + "}{n/a}", tex)
+
+
+class ShippedAgent(unittest.TestCase):
+    """The report's numbers of the agent come from the folder that the app ships."""
+
+    def repo(self, tmp: Path, name: str = "tarok-x9", attribution: bool = True) -> Path:
+        folder = tmp / "models" / name
+        folder.mkdir(parents=True)
+        shipped = tmp / rd.SHIPPED
+        shipped.parent.mkdir(parents=True)
+        shipped.write_text(f"import signals from '../../../../models/{name}/signals.json'\n"
+                           f"new URL('../../../../models/{name}/model.safetensors')\n", encoding="utf-8")
+        steps = [{"temperature_hundredths": t, "deals": 10000,
+                  "points_per_deal": {"mean": 8.70727 - t, "low": 8.45062 - t, "high": 8.96392 - t}} for t in (150, 0)]
+        (folder / "strength.json").write_text(json.dumps({"model": name, "steps": steps}), encoding="utf-8")
+        if attribution:
+            f = tmp / f"docs/eval/attribution-{name}.json"
+            f.parent.mkdir(parents=True)
+            f.write_text(json.dumps({"decisions": 680, "g11_met": True, "randomisation": {"spearman_mean": 0.0756}}), encoding="utf-8")
+        return tmp
+
+    def test_the_name_is_the_one_the_app_ships(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(rd.shipped_model(self.repo(Path(t))), "tarok-x9")
+
+    def test_two_names_are_refused(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = self.repo(Path(t))
+            with (root / rd.SHIPPED).open("a", encoding="utf-8") as f:
+                f.write("import strength from '../../../../models/tarok-x8/strength.json'\n")
+            with self.assertRaises(ValueError):
+                rd.shipped_model(root)
+
+    def test_macros_of_the_strongest_step(self):
+        with tempfile.TemporaryDirectory() as t:
+            tex = rd.render_agent(self.repo(Path(t)))
+        self.assertIn(r"\newcommand{\agentName}{tarok-x9}", tex)
+        self.assertIn(r"\newcommand{\agentPoints}{8.71}", tex)
+        self.assertIn(r"\newcommand{\agentPointsInterval}{8.45 to 8.96}", tex)
+        self.assertIn(r"\newcommand{\agentDeals}{10,000}", tex)
+        self.assertIn(r"\newcommand{\agentRankCorrelation}{0.08}", tex)
+        self.assertIn(r"\newcommand{\agentAttributionDecisions}{680}", tex)
+
+    def test_a_check_that_was_not_met_asks_for_other_words(self):
+        # The report says that the attributions follow the weights: only G11 met carries that.
+        with tempfile.TemporaryDirectory() as t:
+            root = self.repo(Path(t))
+            f = root / "docs/eval/attribution-tarok-x9.json"
+            f.write_text(f.read_text(encoding="utf-8").replace('"g11_met": true', '"g11_met": false'), encoding="utf-8")
+            tex = rd.render_agent(root)
+        self.assertIn(r"\newcommand{\agentRankCorrelation}{TODO}% G11 is not met", tex)
+
+    def test_what_was_not_measured_yet_is_a_todo(self):
+        # The final check of the report (criterion 17) refuses it.
+        with tempfile.TemporaryDirectory() as t:
+            tex = rd.render_agent(self.repo(Path(t), attribution=False))
+        self.assertIn(r"\newcommand{\agentRankCorrelation}{TODO}", tex)
+
+    def test_without_a_shipped_model_there_are_no_macros(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertIsNone(rd.shipped_model(Path(t)))
+            self.assertNotIn("newcommand", rd.render_agent(Path(t)))
+
+    def test_a_guess_that_reaches_its_goal_asks_for_other_words(self):
+        # The report says "only ... short of the goal of 10%".
+        self.assertEqual(rd.short_of_goal({"value": 0.0637, "low": 0, "high": 1}, 0.10), r"6\%")
+        self.assertEqual(rd.short_of_goal({"value": 0.10, "low": 0, "high": 1}, 0.10), "TODO")
+
+    def test_whole_percents_round_half_up(self):
+        self.assertEqual(rd.whole_percent({"value": 0.845, "low": 0, "high": 1}), r"85\%")
+        self.assertEqual(rd.whole_percent({"value": 0.6689, "low": 0, "high": 1}), r"67\%")
+        self.assertEqual(rd.whole_percent({}), "n/a")
+
+
+class GoalStatus(unittest.TestCase):
+    """The report counts the goals as docs/goals.md states them."""
+
+    TEXT = ("# Goals\n\n| Goal | Threshold | Status | Measured | Where |\n|---|---|---|---|---|\n"
+            "| G1 | x | met | 1 | a |\n| G2 | x | not met | 2 | b |\n| G3 | x | not measured | 3 | c |\n"
+            "| G4 | x | met | 4 | d |\n| G10 | x | not met | 5 | e |\n")
+
+    def test_counts_and_names_by_status(self):
+        with tempfile.TemporaryDirectory() as t:
+            path = Path(t) / "docs/goals.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(self.TEXT, encoding="utf-8")
+            tex = rd.render_goal_status(Path(t))
+        self.assertIn(r"\newcommand{\goalsAll}{5}", tex)
+        self.assertIn(r"\newcommand{\goalsMet}{2}", tex)
+        self.assertIn(r"\newcommand{\goalsNotMet}{2}", tex)
+        self.assertIn(r"\newcommand{\goalsNotMeasured}{1}", tex)
+        self.assertIn(r"\newcommand{\goalsNotMetNames}{G2 and G10}", tex)
+        self.assertIn(r"\newcommand{\goalsNotMeasuredNames}{G3}", tex)
+
+    def test_without_the_file_there_are_no_macros(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertNotIn("newcommand", rd.render_goal_status(Path(t)))
 
 
 class Determinism(unittest.TestCase):
