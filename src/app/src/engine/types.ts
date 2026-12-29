@@ -228,8 +228,9 @@ export interface Explanation {
 
 /**
  * How the agent's card was found: the network proposes, then the hidden
- * cards are dealt again (`pool` times, of which `draws` likelier hands are
- * taken) and every legal card is played out on each hand.
+ * cards are dealt again and every legal card is played out on `draws` hands.
+ * The hands are the likelier ones of `pool`, or, with `pool` 0, dealt straight
+ * from the network's guess (`guessed`) or evenly.
  */
 export interface PlayView {
   /** Who decided: the network's card stayed, the points rule, or the draws. */
@@ -238,8 +239,10 @@ export interface PlayView {
   network: number
   /** 0 if no draw could be made. */
   draws: number
-  /** The even draws that `draws` were picked from as the likelier ones; 0 where none were picked (klop, berač). */
+  /** The even draws that `draws` were picked from as the likelier ones; 0 where there was no pool. */
   pool: number
+  /** The hands follow the network's guess; false for even draws (klop, berač). */
+  guessed: boolean
   /** On how many draws the choice did better, and worse, than the network's card. */
   better: number
   worse: number

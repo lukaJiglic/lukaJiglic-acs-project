@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 
 use tarok_bots::net::ChoiceRule;
 use tarok_bots::{Bot, BotView, Key, Letter, Model, NetBot};
-use tarok_engine::{Phase, Rules, Seat};
+use tarok_engine::{Contract, Phase, Rules, Seat};
 use tarok_wasm::explain::{Explanation, explain_game, explain_record};
 use tarok_wasm::judge::judge_record;
 use tarok_wasm::table::Net;
@@ -56,6 +56,9 @@ fn check(e: &Explanation) {
     assert!(e.actions.iter().any(|a| a.slot == e.choice));
     assert_eq!(play.decider == "network", play.network == e.choice);
     assert!(play.better + play.worse <= play.draws);
+    // Spec 044: the guess is used outside klop and berač, where a hand was dealt.
+    let contract = Contract::ALL[usize::from(e.contract.unwrap())];
+    assert_eq!(play.guessed, play.draws > 0 && !contract.is_negative());
     if play.draws > 0 {
         assert_eq!(play.cards.len(), e.actions.len());
         assert!(

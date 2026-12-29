@@ -113,7 +113,7 @@ describe('criterion 26: layer 1 at its thresholds', () => {
 })
 
 /** What the draws said, when the card is not the network's own. */
-const found = (decider: PlayView['decider'], network: number): PlayView => ({ decider, network, draws: 32, pool: 0, better: 12, worse: 4, cards: [] })
+const found = (decider: PlayView['decider'], network: number): PlayView => ({ decider, network, draws: 32, pool: 0, guessed: false, better: 12, worse: 4, cards: [] })
 
 describe('spec 040, criterion 11: the card is not the network’s own', () => {
   const ts = (over: Partial<Explanation>) => ids(over).filter((x) => x.startsWith('T'))
@@ -130,6 +130,13 @@ describe('spec 040, criterion 11: the card is not the network’s own', () => {
     expect(text(likely, 'T10')).toBe(
       'Mreža sama bi igrala: pik kralj. Agent je skrite karte 512-krat razdelil na novo, izbral 128 verjetnejših razdelitev in na njih odigral vse možnosti do konca. Njegova karta je bila boljša 12-krat, slabša 4-krat, sicer enaka.',
     )
+    // Spec 046: 128 hands are dealt straight from the guess, without a pool.
+    const guessed = { ...over, play: { ...over.play, draws: 128, guessed: true } }
+    expect(text(guessed, 'T10')).toBe(
+      'Mreža sama bi igrala: pik kralj. Agent je skrite karte 128-krat razdelil na novo, tako da so bile verjetnejše razdelitve pogostejše, in odigral vse možnosti do konca. Njegova karta je bila boljša 12-krat, slabša 4-krat, sicer enaka.',
+    )
+    // Hands picked from a pool follow the guess too; their sentence names the pool.
+    expect(text({ ...likely, play: { ...likely.play, guessed: true } }, 'T10')).toBe(text(likely, 'T10'))
   })
 
   it('T11 names the rule: most points to a teammate, fewest to an opponent', () => {

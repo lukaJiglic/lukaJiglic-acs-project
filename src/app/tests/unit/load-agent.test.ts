@@ -13,13 +13,16 @@ import { digest, loadModule, modelFile, Picker } from './engine-helper'
 
 const ROOT = join(__dirname, '..', '..', '..', '..')
 const BELIEF = new Uint8Array(readFileSync(join(ROOT, 'src/bots/tests/data/belief/net.safetensors')))
-const golden = JSON.parse(readFileSync(join(ROOT, 'src/app/engine-wasm/tests/golden/belief-parity.json'), 'utf8')) as {
-  seed: number
-  temperature: number
-  actions: string
-  n_actions: number
-  entries: number[]
-}[]
+const PACKED = new Uint8Array(readFileSync(join(ROOT, 'src/bots/tests/data/belief/packed.safetensors')))
+const golden = (file: string) =>
+  JSON.parse(readFileSync(join(ROOT, 'src/app/engine-wasm/tests/golden', file), 'utf8')) as {
+    seed: number
+    temperature: number
+    actions: string
+    n_actions: number
+    entries: number[]
+  }[]
+const SEED = golden('belief-parity.json')[0].seed
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex')
 
 const urls = { model: new URL('https://x/model.safetensors'), belief: new URL('https://x/belief.safetensors') }
@@ -68,10 +71,13 @@ describe('criterion 1: without a second file', () => {
 })
 
 describe('criterion 2: with it', () => {
-  it('WASM plays the cards of the native build', async () => {
-    const { host } = await agent({ model: modelFile().bytes, belief: BELIEF })
-    expect(golden.length).toBeGreaterThanOrEqual(12)
-    for (const want of golden) expect(deal(host, want.seed)).toEqual(want)
+  it.each([
+    ['', BELIEF, 'belief-parity.json'],
+    [', with 8 bits a weight too', PACKED, 'belief-packed-parity.json'],
+  ])('WASM plays the cards of the native build%s', async (_, belief, file) => {
+    const { host } = await agent({ model: modelFile().bytes, belief })
+    expect(golden(file).length).toBeGreaterThanOrEqual(12)
+    for (const want of golden(file)) expect(deal(host, want.seed)).toEqual(want)
   }, 120_000)
 
   it('the hint draws by it too', async () => {
@@ -108,7 +114,7 @@ describe('criterion 3: a second file that does not come', () => {
     expect(info.sha256).toBe(modelFile().sha256)
     expect(warned).toHaveBeenCalledTimes(1)
     const plain = await agent({ model: modelFile().bytes }, null)
-    expect(deal(host, golden[0].seed)).toEqual(deal(plain.host, golden[0].seed))
+    expect(deal(host, SEED)).toEqual(deal(plain.host, SEED))
   })
 
   it('does not come at all: the agent waits a while after the first file, then goes on', async () => {

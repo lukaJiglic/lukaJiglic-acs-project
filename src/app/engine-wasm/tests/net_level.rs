@@ -311,35 +311,40 @@ fn c14_native_net_sessions_match_the_parity_file() {
 }
 
 /// Spec 054, criterion 2: the agent with a belief network, the small
-/// untrained one of the bots' tests.
-fn loaded_with_belief() -> LoadedModel {
-    static WITH: OnceLock<Arc<Model>> = OnceLock::new();
-    let with = WITH.get_or_init(|| {
-        let at = |path: &str| {
-            std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap()
-        };
-        Arc::new(
-            Model::from_bytes(&at("../../../models/tarok-c6/model.safetensors"))
-                .unwrap()
-                .with_home_suits()
-                .with_belief(&at("../../bots/tests/data/belief/net.safetensors"))
-                .unwrap(),
-        )
-    });
+/// untrained one of the bots' tests, as `file` holds it.
+fn loaded_with_belief(file: &str) -> LoadedModel {
+    let at =
+        |path: &str| std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+    let with = Model::from_bytes(&at("../../../models/tarok-c6/model.safetensors"))
+        .unwrap()
+        .with_home_suits()
+        .with_belief(&at(&format!("../../bots/tests/data/belief/{file}")))
+        .unwrap();
     LoadedModel {
-        model: Arc::clone(with),
+        model: Arc::new(with),
         name: "tarok-c6".into(),
         sha256: format!("{SHA}+belief"),
     }
 }
 
-/// The deals of `golden/belief-parity.json`, played at T = 0 with it.
+/// The deals of the two golden files below, played at T = 0 with it.
 const BELIEF_SESSIONS: u64 = 16;
 
 #[test]
 fn s054_c2_the_belief_network_plays_as_in_the_parity_file() {
+    belief_parity("net.safetensors", "belief-parity.json");
+}
+
+/// The same network with 8 bits a weight (spec 044): the file a release has.
+#[test]
+fn s054_c2_the_packed_belief_network_plays_as_in_its_parity_file() {
+    belief_parity("packed.safetensors", "belief-packed-parity.json");
+}
+
+fn belief_parity(file: &str, golden: &str) {
+    let with = loaded_with_belief(file);
     let now: Vec<NetDeal> = (0..BELIEF_SESSIONS)
-        .map(|i| net_deal_of(loaded_with_belief(), 22_054_000 + i, DEFAULT_TEMPERATURE))
+        .map(|i| net_deal_of(with.clone(), 22_054_000 + i, DEFAULT_TEMPERATURE))
         .collect();
     let without: Vec<NetDeal> = (0..BELIEF_SESSIONS)
         .map(|i| net_deal_of(loaded(), 22_054_000 + i, DEFAULT_TEMPERATURE))
@@ -349,13 +354,13 @@ fn s054_c2_the_belief_network_plays_as_in_the_parity_file() {
         other >= 4,
         "only {other} deals are played otherwise: is it used?"
     );
-    let path = path().with_file_name("belief-parity.json");
+    let path = path().with_file_name(golden);
     if std::env::var_os("TAROK_WRITE_GOLDEN").is_some() {
         std::fs::write(&path, serde_json::to_string(&now).unwrap() + "\n").unwrap();
         return;
     }
     let text = std::fs::read_to_string(&path)
-        .expect("golden/belief-parity.json is missing: write it with TAROK_WRITE_GOLDEN=1");
+        .expect("a golden file is missing: write it with TAROK_WRITE_GOLDEN=1");
     assert_eq!(serde_json::from_str::<Vec<NetDeal>>(&text).unwrap(), now);
 }
 

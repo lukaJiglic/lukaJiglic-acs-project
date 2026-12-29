@@ -3,7 +3,7 @@
 // model's measured signals: a condition on unrounded numbers, an i18n key
 // and the values it used. No text is written here and none is generated
 // (D16); the component only renders what these functions give.
-import type { ExplainedAction, Explanation, Judgement, TrulaPlace, Why } from '../engine/types'
+import type { ExplainedAction, Explanation, Judgement, PlayView, TrulaPlace, Why } from '../engine/types'
 import { SLOT, slotGroup, slotLabel } from '../game/slots'
 import { thousands } from '../game/strength'
 import { countForm, english, signed, t, type Key } from '../i18n'
@@ -152,6 +152,12 @@ const perMove = (e: Explanation): boolean => e.phase !== 'play'
 const others = (e: Explanation): ExplainedAction[] => e.actions.filter((a) => a.slot !== e.choice && a.pi >= RARE)
 
 /**
+ * How the hands were dealt, as the end of a sentence's key: the likelier ones
+ * of a pool (spec 044), straight from the guess (spec 046), or evenly.
+ */
+const dealt = (p: PlayView): '.likely' | '.guess' | '' => (p.pool > 0 ? '.likely' : p.guessed ? '.guess' : '')
+
+/**
  * Why the agent left the network's card (spec 040, criterion 11): T10 the
  * redrawn hands, T11 the points rule. Null where it kept it.
  */
@@ -162,7 +168,7 @@ export function playClause(e: Explanation): Clause | null {
     const { network, draws, pool, better, worse } = p
     return {
       id: 'T10',
-      key: pool > 0 ? 'explain.T10.likely' : 'explain.T10',
+      key: `explain.T10${dealt(p)}`,
       params: { action: label(e, network), n: draws, better, worse, ...(pool > 0 && { pool }) },
       used: { slot: network, draws, pool, better, worse },
     }
@@ -366,14 +372,13 @@ export function whyClauses(e: Explanation, why: Why | null, own?: readonly numbe
     params: { move: label(e, slot), p: move.pi < RARE ? underOne() : percent(move.pi), choice: label(e, e.choice), q: percent(choice.pi) },
     used: { slot, pi: move.pi, choice: e.choice, choicePi: choice.pi },
   })
-  const draws = e.play?.draws ?? 0
-  const pool = e.play?.pool ?? 0
   const against = e.play?.cards.find((c) => c.slot === slot)
-  if (draws > 0 && against) {
+  if (e.play && e.play.draws > 0 && against) {
+    const { draws, pool } = e.play
     const { better, worse } = against
     contrast.push({
       id: 'K2',
-      key: pool > 0 ? 'explain.K2.likely' : 'explain.K2',
+      key: `explain.K2${dealt(e.play)}`,
       params: { n: draws, better, worse, ...(pool > 0 && { pool }) },
       used: { slot, draws, pool, better, worse },
     })

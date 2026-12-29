@@ -48,7 +48,7 @@ function loses(gap: number, phase: Explanation['phase'] = 'bidding', pi = 0.2, d
     { slot: 140, loss: 0, error: 0, better: 0, worse: 0 },
     { slot: 141, loss: 1, error: 1, better: 8, worse: 9 },
   ]
-  j.explanation.play = { decider: 'network', network: 140, draws: 32, pool: 0, better: 0, worse: 0, cards }
+  j.explanation.play = { decider: 'network', network: 140, draws: 32, pool: 0, guessed: false, better: 0, worse: 0, cards }
   return j
 }
 const stopped = (j: Judgement, s: Strictness = DEFAULT_STRICTNESS) => stops(verdict(j), s)

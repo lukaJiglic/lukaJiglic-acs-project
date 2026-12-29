@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — the app is ready for the next search (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The branch of the agents session (`285052e`) is merged into the app's branch. "Zakaj?" has a sentence for hands dealt straight from the guess, and a golden test plays 16 deals with a belief network of 8 bits a weight, native and in WASM. Today's agent plays and speaks as before.
+
+**Broken:** Nothing known.
+
+**Next:** The release checks of the agents session, then the user's word. Then the steps of `docs/final-agent.md`.
+
 ## 2026-12-29 — the module is built for speed, and the times of the next search (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
 
 **Done:** The engine module is compiled for speed in place of size (D407). The candidates for the next search were timed in the module for the agents session (table at the end of `docs/specs/054-second-weight-file.md`).

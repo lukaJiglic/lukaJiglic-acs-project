@@ -71,3 +71,9 @@ Measured for the agents session, which chooses the next search. A throwaway buil
 The first reading of the deal so far comes on top: median 12, p95 22. With `exact-0.67-128-2` and the large network the six lessons hold.
 
 **Built for speed (D407).** The module was compiled for size. With `opt-level = 3` it has 1,099,548 bytes in place of 1,075,678 (gzipped 400,852 and 362,246). `time-play.mjs` over 30 deals, three runs of each build in turn, today's agent: median 11.1 to 12.5 ms before and 7.8 to 8.2 after, p95 34 to 41 and 22 to 25. The line `exact-0.67-128-2`, large: median 32 and p95 41, the first reading 10.1 and 18.5. Times 4 for a phone that is 0.24 s at p95, if both fall together. "Zakaj?" gains little, 6 to 12% at the median. The phone itself is not measured.
+
+## Ready for the draws from the guess and the 8-bit file (2026-12-29)
+
+The search of spec 046 (`exact-0.67-128-2`) deals its hands straight from the guess, without a pool. `PlayView` says so with `guessed`, and "Zakaj?" has a sentence for it in both languages (`explain.T10.guess`, `explain.K2.guess`). Today's agent takes its hands from a pool, so its sentences stay.
+
+The release would hold the belief network with 8 bits a weight. `BeliefNet::from_bytes` reads it, and the app hands over the bytes as before. `golden/belief-packed-parity.json`: 16 whole deals with the packed small network of the bots' tests, native and in WASM. They are the same deals, card for card, as with the full file.
