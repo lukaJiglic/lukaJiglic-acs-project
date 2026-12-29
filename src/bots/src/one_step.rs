@@ -53,6 +53,48 @@ pub struct Row {
     pub thirds: Vec<[f64; 3]>,
 }
 
+impl Row {
+    /// One line of text: the deal, then the bits of every number, so it comes
+    /// back the same.
+    pub fn to_line(&self, deal: u64) -> String {
+        let bits = |x: &f64| x.to_bits();
+        let gain: Vec<[u64; 2]> = self.gain.iter().map(|g| g.each_ref().map(bits)).collect();
+        let thirds: Vec<[u64; 3]> = self.thirds.iter().map(|g| g.each_ref().map(bits)).collect();
+        serde_json::to_string(&(deal, self.decisions, gain, &self.changed, thirds)).expect("json")
+    }
+
+    /// `None` for a line that was cut off.
+    pub fn from_line(line: &str) -> Option<(u64, Row)> {
+        type Bits = (u64, [u32; 2], Vec<[u64; 2]>, Vec<[u32; 2]>, Vec<[u64; 3]>);
+        let (deal, decisions, gain, changed, thirds): Bits = serde_json::from_str(line).ok()?;
+        let row = Row {
+            decisions,
+            gain: gain.iter().map(|g| g.map(f64::from_bits)).collect(),
+            changed,
+            thirds: thirds.iter().map(|g| g.map(f64::from_bits)).collect(),
+        };
+        Some((deal, row))
+    }
+}
+
+/// The rows that a stopped run has left: the lines after the first, up to one
+/// that was cut off. An error if the first line is not `head`, for then the
+/// file belongs to another run, or if the deals do not follow each other.
+pub fn rows_left(text: &str, head: &str) -> Result<Vec<Row>, String> {
+    let mut lines = text.lines();
+    if lines.next() != Some(head) {
+        return Err("the rows belong to another run".into());
+    }
+    let mut rows = Vec::new();
+    for (deal, row) in lines.map_while(Row::from_line) {
+        if deal != rows.len() as u64 {
+            return Err(format!("deal {deal} stands at place {}", rows.len()));
+        }
+        rows.push(row);
+    }
+    Ok(rows)
+}
+
 fn view(game: &Game) -> BotView<'_> {
     let seat = game.to_act().expect("a seat to act");
     BotView::new(game.public(), game.private(seat), game.legal_actions())

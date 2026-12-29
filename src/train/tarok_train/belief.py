@@ -12,7 +12,7 @@ observer), the loss the cross-entropy per unseen card (reading 6). A place that 
 gets no share in any form.
 
 Run, from `src/train`:
-    python -m tarok_train.belief train CONFIG --out FOLDER [--steps N] [--deals N] [--seed N]
+    python -m tarok_train.belief train CONFIG --out FOLDER [--steps N] [--deals N] [--seed N] [--resume]
     python -m tarok_train.belief predict WEIGHTS DEALS COUNT FILE
 """
 
@@ -21,9 +21,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -194,8 +196,37 @@ def observer_of(model_path: Path):
 def save(net, cfg: dict, out: Path, steps: int) -> Path:
     path = out / "weights.safetensors"
     meta = {"format": "tarok-belief", "form": cfg["run"]["form"], "steps": steps, "config": json.dumps(cfg)}
-    W.write(path, {k: v.detach().cpu().numpy() for k, v in net.state_dict().items()}, meta)
+    part = out / "weights.part"
+    W.write(part, {k: v.detach().cpu().numpy() for k, v in net.state_dict().items()}, meta)
+    os.replace(part, path)
     return path
+
+
+@contextmanager
+def only_one(out: Path):
+    """Two runs in one folder would write over each other. The lock ends with the process."""
+    with open(out / "lock", "w") as handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise RuntimeError(f"another run writes in {out}") from None
+        yield
+
+
+def stop_rules(check: dict, steps: int, m: dict, spent: float, timed: int) -> None:
+    """The stops of the plan, after every measure and before a stopped run goes on."""
+    if 4 * m["step"] >= steps > check["every"] and m["bits"] >= m["even_bits"]:
+        raise RunStopped(f"step {m['step']}: {m['bits']:.4f} bits, an even guess has {m['even_bits']:.4f}")
+    limit = 2 * check.get("trial_seconds_per_step", math.inf)
+    if timed and spent / timed > limit:
+        raise RunStopped(f"step {m['step']}: {spent / timed:.3f} s per step, the limit is {limit:.3f}")
 
 
 def load(path) -> tuple[nn.Module, dict]:
@@ -206,15 +237,63 @@ def load(path) -> tuple[nn.Module, dict]:
     return net.eval(), cfg
 
 
-def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = None, seed: int | None = None) -> dict:
-    """The whole run. `steps`, `count` and `seed` replace the config's: the trial and the first stage."""
-    run, learn, check = cfg["run"], cfg["learn"], cfg["check"]
+def save_state(net, opt, cfg: dict, out: Path, so_far: dict) -> None:
+    """All that a stopped run needs to go on. The old file stays until the new one is whole."""
+    part = out / "state.part"
+    torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "config": json.dumps(cfg), "so_far": json.dumps(so_far)}, part)
+    os.replace(part, out / "state.pt")
+
+
+# Steps of a linear start after a restart without the optimiser's averages.
+FRESH_START = 200
+
+
+def restore(net, opt, cfg: dict, out: Path, device) -> dict:
+    """Puts a stopped run back to its last measure. A run from before `state.pt` has its weights
+    only: its optimiser starts empty (`fresh`)."""
+    def same(saved: str) -> None:
+        if json.loads(saved) != cfg:
+            raise ValueError(f"{out} holds a run with another config")
+
+    if (out / "state.pt").exists():
+        state = torch.load(out / "state.pt", map_location=device, weights_only=True)
+        # The first run that kept its state (s044-large) kept no config and no memory peak in it.
+        same(state.get("config") or W.read(out / "weights.safetensors")[1]["config"])
+        net.load_state_dict(state["net"])
+        opt.load_state_dict(state["opt"])
+        return {"peak": 0, **json.loads(state["so_far"])}
+    tensors, meta = W.read(out / "weights.safetensors")
+    same(meta["config"])
+    net.load_state_dict({k: torch.from_numpy(np.array(v)) for k, v in tensors.items()})
+    lines = [json.loads(line) for line in (out / "log.jsonl").read_text(encoding="utf-8").splitlines()]
+    measures = [line["held"] for line in lines if "held" in line]
+    step = int(meta["steps"])
+    if not measures or measures[-1]["step"] != step:
+        raise ValueError(f"{out}: the weights are not those of the last measure")
+    # What the steps before cost is not known, so the time per step counts from here.
+    return {"step": step, "measures": measures, "spent": 0.0, "waited": 0.0, "seconds": 0.0, "timed": 0, "peak": 0, "fresh": step}
+
+
+def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = None, seed: int | None = None, resume: bool = False) -> dict:
+    """The whole run. `steps`, `count` and `seed` replace the config's: the trial and the first
+    stage. `resume` goes on with a stopped run in `out` from its last measure."""
+    run, learn = cfg["run"], cfg["learn"]
     run["seed"] = run["seed"] if seed is None else seed
     learn["steps"] = steps = learn["steps"] if steps is None else steps
     run["train_deals"] = count = run["train_deals"] if count is None else count
-    device = torch.device(run["device"] if torch.cuda.is_available() else "cpu")
-    if (out / "log.jsonl").exists():
+    if (out / "log.jsonl").exists() and not resume:
         raise FileExistsError(f"{out} holds a run already")
+    if (out / "summary.json").exists():
+        raise FileExistsError(f"the run in {out} is finished")
+    out.mkdir(parents=True, exist_ok=True)
+    with only_one(out):
+        return train_in(cfg, out, resume)
+
+
+def train_in(cfg: dict, out: Path, resume: bool) -> dict:
+    run, learn, check = cfg["run"], cfg["learn"], cfg["check"]
+    steps, count = learn["steps"], run["train_deals"]
+    device = torch.device(run["device"] if torch.cuda.is_available() else "cpu")
     torch.manual_seed(run["seed"])
     net = build(cfg).to(device).train()
     observer = observer_of(ROOT / run["model"])
@@ -224,9 +303,19 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
     opt = torch.optim.AdamW(learned, lr=learn["lr"], weight_decay=learn["weight_decay"])
     per_batch = learn["deals_per_batch"]
     order = deal_order(count, steps, per_batch, run["seed"])
-    out.mkdir(parents=True, exist_ok=True)
-    started, measures, spent, waited = time.time(), [], 0.0, 0.0
-    with open(out / "log.jsonl", "w", encoding="utf-8") as log, ThreadPoolExecutor(2) as pool:
+    so_far = {"step": 0, "measures": [], "spent": 0.0, "waited": 0.0, "seconds": 0.0, "timed": 0, "peak": 0, "fresh": None}
+    if resume:
+        so_far = restore(net, opt, cfg, out, device)
+    first, fresh, measures = so_far["step"], so_far["fresh"], so_far["measures"]
+    spent, waited, timed = so_far["spent"], so_far["waited"], so_far["timed"]
+    started = time.time() - so_far["seconds"]
+    if measures:
+        stop_rules(check, steps, measures[-1], spent, timed)
+
+    def peak() -> int:
+        return max(so_far["peak"], torch.cuda.max_memory_allocated() if device.type == "cuda" else 0)
+
+    with open(out / "log.jsonl", "a" if resume else "w", encoding="utf-8") as log, ThreadPoolExecutor(2) as pool:
 
         def write(entry):
             log.write(json.dumps(entry) + "\n")
@@ -235,8 +324,10 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
         def rows_of(step):
             return D.make_rows(observer, deals[order[step]])
 
-        ahead = [pool.submit(rows_of, s) for s in range(min(4, steps))]
-        for step in range(steps):
+        if resume:
+            write({"resumed": first, "optimiser": "empty" if fresh == first else "restored"})
+        ahead = [pool.submit(rows_of, s) for s in range(first, min(first + 4, steps))]
+        for step in range(first, steps):
             t0 = time.time()
             rows = ahead.pop(0).result()
             # The time stop is about the graphics card, not about a busy processor.
@@ -247,6 +338,8 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
                 ahead.append(pool.submit(rows_of, step + 4))
             for group in opt.param_groups:
                 group["lr"] = rate(learn, step, steps)
+                if fresh is not None and step - fresh < FRESH_START:
+                    group["lr"] *= (step - fresh + 1) / FRESH_START
             opt.zero_grad(set_to_none=True)
             # The gradients of the parts add up to those of the whole step.
             total = float(D.unseen(rows.state).sum())
@@ -263,6 +356,7 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
             if device.type == "cuda":
                 torch.cuda.synchronize()
             spent += time.time() - t1
+            timed += 1
             if (step + 1) % 50 == 0 or step + 1 == steps:
                 write({"step": step + 1, "bits": value / math.log(2), "even_bits": even / math.log(2), "grad_norm": float(norm), "seconds": time.time() - started})
             if (step + 1) % check["every"] == 0 or step + 1 == steps:
@@ -270,11 +364,9 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
                 measures.append(m)
                 write({"held": m})
                 save(net, cfg, out, step + 1)
-                if 4 * (step + 1) >= steps > check["every"] and m["bits"] >= m["even_bits"]:
-                    raise RunStopped(f"step {step + 1}: {m['bits']:.4f} bits, an even guess has {m['even_bits']:.4f}")
-                limit = 2 * check.get("trial_seconds_per_step", math.inf)
-                if spent / (step + 1) > limit:
-                    raise RunStopped(f"step {step + 1}: {spent / (step + 1):.3f} s per step, the limit is {limit:.3f}")
+                now = {"step": step + 1, "measures": measures, "spent": spent, "waited": waited, "timed": timed, "peak": peak(), "fresh": fresh}
+                save_state(net, opt, cfg, out, {**now, "seconds": time.time() - started})
+                stop_rules(check, steps, m, spent, timed)
     summary = {
         "form": run["form"],
         "seed": run["seed"],
@@ -283,9 +375,11 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
         "train_deals": count,
         "steps": steps,
         "seconds": time.time() - started,
-        "seconds_per_step": spent / steps,
-        "waited_per_step": waited / steps,
-        "peak_gpu_bytes": torch.cuda.max_memory_allocated() if device.type == "cuda" else 0,
+        "seconds_per_step": spent / max(timed, 1),
+        "waited_per_step": waited / max(timed, 1),
+        "steps_timed": timed,
+        "restarted_without_optimiser_at": fresh,
+        "peak_gpu_bytes": peak(),
         "held": measures,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -326,6 +420,7 @@ def main(argv=None) -> int:
     t.add_argument("--steps", type=int)
     t.add_argument("--deals", type=int)
     t.add_argument("--seed", type=int)
+    t.add_argument("--resume", action="store_true", help="go on with a stopped run in the folder")
     p = sub.add_parser("predict")
     p.add_argument("weights", help="the weights of a run, or a config of form 'rows' for the released network")
     p.add_argument("deals")
@@ -333,7 +428,7 @@ def main(argv=None) -> int:
     p.add_argument("file")
     args = parser.parse_args(argv)
     if args.command == "train":
-        summary = train(load_config(args.config), Path(args.out), args.steps, args.deals, args.seed)
+        summary = train(load_config(args.config), Path(args.out), args.steps, args.deals, args.seed, args.resume)
         print(json.dumps({**summary, "held": summary["held"][-1:]}, indent=2))
         return 0
     if args.weights.endswith(".toml"):

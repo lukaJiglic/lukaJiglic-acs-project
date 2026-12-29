@@ -396,3 +396,49 @@ The line "all" counts. What follows, and what the run cannot say:
 - The trial (50 steps, 2026-12-28): 1.60 s a step, 4.4 GB of the card's memory. The run takes about 11 hours; it started at 18:02.
 - What the result means. At least 0.01 bits: size and passes were a limit, and it takes the place of the smaller one if the search gains with it. Less than 0.005: the input or the number of deals is the limit, and more size is no use. Between the two, a second seed is needed before anything is said. It is one seed only.
 - The file would be larger than the 3 MB of criterion 15. That limit came from the download (15 MB in all, G14); the released network has 7.2 MB, so both still fit. It is decided at a release, not now.
+
+**Paused** (2026-12-28, 21:04, on the user's word: "pavziraj vse"). Nothing runs. No result of the two stopped runs may be read as a result.
+
+| Run | Stopped at | What is kept | To go on |
+|---|---|---|---|
+| The larger network, seed 46 | step 6,600 of 25,000 | `src/train/runs/s044-large/cards-46/weights.safetensors`, the weights of step 6,500 (1.4054 bits on the 1,000 held-back deals of the log), and `log.jsonl` | It cannot go on from there: the optimiser is not saved. It starts again from step 0, about 11 hours |
+| The comparison in play, seed 4450003 | about 7,500 of 8,000 deals | nothing: the program writes its results at the end only, and no number was seen | From the start, the same deals and the same plan, about 3 hours |
+| Labels of spec 045, seed 4450010 | 13,500 of 60,000 deals; stopped at 18:07 already, for the quiet window | 27 files in `src/train/runs/s045/labels` | It goes on with the next file, about 6 hours on a free processor |
+
+The commands at the time of the pause, replaced below (they start from the beginning). In cmd, from the root of this worktree:
+
+```
+cd src\train
+"C:\Users\Bush\Desktop\agentic project\.venv\Scripts\python.exe" -m tarok_train.belief train configs\belief\s044-cards-large.toml --out runs\s044-large\cards-46-try2
+```
+
+```
+%TEMP%\s044\r5\one_step.exe 8000 4450003 11 src\bots\results\spec-044\one-step-4450003.json likely-512-0.5 likely-512-0.5:models/tarok-c6/model.safetensors search:models/tarok-c6/model.safetensors likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors > src\bots\results\spec-044\one-step-4450003.txt
+```
+
+```
+%TEMP%\s044\r3\value_labels.exe models\tarok-c6\model.safetensors src\train\runs\s045\labels 4450010 0 60000 9 0
+```
+
+A lesson: a run of hours must be able to go on after a stop.
+
+**Resumed** (2026-12-29, 01:40, on the user's word: "nadaljuj"). First both programs learned to go on after a stop. `belief.py` saves its optimiser at every measure (`--resume`); a test stops a run and gets the same end as an unbroken one, within 0.0001 bits. `one_step` keeps its rows in `OUT.rows`; a killed and resumed run of 1,000 deals printed the same numbers as an unbroken one.
+
+- The larger network goes on from step 6,500, not from step 0. Its weights are exact and the deals of every step are the same as planned. The averages of the optimiser start empty, and the first 200 steps have a linear start of the learning rate. So it is not quite the run that was planned; its `summary.json` says so (`restarted_without_optimiser_at`). A second seed is needed anyway before a small difference counts.
+- The comparison in play started again from deal 0, the same deals and the same plan.
+- The labels of spec 045 go on after it, because both need the whole processor.
+
+If they stop again, these commands go on where they stopped (cmd, from the root of this worktree; the second must stay as it is, or its rows are refused):
+
+```
+cd src\train
+"C:\Users\Bush\Desktop\agentic project\.venv\Scripts\python.exe" -m tarok_train.belief train configs/belief/s044-cards-large.toml --out runs\s044-large\cards-46 --resume
+```
+
+```
+%TEMP%\s044\r6\one_step.exe 8000 4450003 11 src/bots/results/spec-044/one-step-4450003.json likely-512-0.5 likely-512-0.5:models/tarok-c6/model.safetensors search:models/tarok-c6/model.safetensors likely-512-0.5:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors tuned-8192-1-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors tuned-8192-1-512-2:models/tarok-c6/model.safetensors+src/train/runs/s044-long/cards-44/weights.safetensors > src\bots\results\spec-044\one-step-4450003.txt
+```
+
+After the start of both runs a review made the code stricter: one run per folder at a time, the stop rules are checked again before a run goes on, a finished run is refused, and the rows name their deal and the program that made them. The comparison that runs now was started before that.
+
+**A second weight file in the app** (asked by the app session, 2026-12-29). App features freeze on 7 January in the evening (D377), so the app must know early whether it has to load a belief network or a finisher. The match after the comparison in play gives the first sign. The app session is told as soon as one of them is likely, and on 3 January in any case: which file, its format and size, and how the search uses it.

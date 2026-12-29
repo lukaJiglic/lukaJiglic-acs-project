@@ -10,7 +10,9 @@ skipped where it is not built; with TAROK_REQUIRE_ENV=1 (set in CI) that is a fa
 """
 
 import copy
+import json
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -303,6 +305,62 @@ def test_a_run_stops_when_a_number_is_lost(tmp_path):
     cfg["learn"]["lr"] = float("inf")
     with pytest.raises(B.RunStopped, match="the loss is"):
         B.train(cfg, tmp_path, steps=6)
+
+
+def test_a_stopped_run_goes_on_as_if_nothing_had_happened(tmp_path, monkeypatch):
+    def config():
+        cfg = on_the_fixture("cards")
+        cfg["check"]["every"] = 4
+        return cfg
+
+    real, calls = B.measure, []
+
+    def measure(*args):
+        # So short a run is worse than an even guess at first; that stop is not the question here.
+        return {**real(*args), "even_bits": 99.0}
+
+    monkeypatch.setattr(B, "measure", measure)
+    whole = B.train(config(), tmp_path / "whole", steps=12)
+
+    def stopped(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return measure(*args)
+
+    monkeypatch.setattr(B, "measure", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        B.train(config(), tmp_path / "cut", steps=12)
+    monkeypatch.setattr(B, "measure", measure)
+    with pytest.raises(FileExistsError):
+        B.train(config(), tmp_path / "cut", steps=12)
+    with pytest.raises(ValueError, match="another config"):
+        B.train(config(), tmp_path / "cut", steps=16, resume=True)
+    # A run from before the saved state has its weights only: it goes on with an empty optimiser.
+    shutil.copytree(tmp_path / "cut", tmp_path / "old", ignore=shutil.ignore_patterns("lock"))
+    (tmp_path / "old" / "state.pt").unlink()
+
+    with B.only_one(tmp_path / "cut"), pytest.raises(RuntimeError, match="another run"):
+        B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    # A run that a rule has stopped does not go on.
+    shutil.copytree(tmp_path / "cut", tmp_path / "slow", ignore=shutil.ignore_patterns("lock"))
+    state = torch.load(tmp_path / "slow" / "state.pt", weights_only=True)
+    state["so_far"] = json.dumps({**json.loads(state["so_far"]), "spent": 1e9})
+    state["config"] = json.dumps({**json.loads(state["config"]), "check": {**json.loads(state["config"])["check"], "trial_seconds_per_step": 1}})
+    torch.save(state, tmp_path / "slow" / "state.pt")
+    slow = config()
+    slow["check"]["trial_seconds_per_step"] = 1
+    with pytest.raises(B.RunStopped, match="s per step"):
+        B.train(slow, tmp_path / "slow", steps=12, resume=True)
+
+    on = B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    with pytest.raises(FileExistsError, match="finished"):
+        B.train(config(), tmp_path / "cut", steps=12, resume=True)
+    assert [m["step"] for m in on["held"]] == [4, 8, 12] and on["steps_timed"] == 12
+    assert on["restarted_without_optimiser_at"] is None
+    assert on["held"][-1]["bits"] == pytest.approx(whole["held"][-1]["bits"], abs=1e-4)
+    old = B.train(config(), tmp_path / "old", steps=12, resume=True)
+    assert old["restarted_without_optimiser_at"] == 4 and old["steps_timed"] == 8
 
 
 # ---- the forward pass in Rust (criterion 15) ----
