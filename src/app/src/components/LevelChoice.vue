@@ -38,15 +38,18 @@ watch(netReady, preselect, { immediate: true })
         @click="pick(level.id)"
       >
         <span class="level-title">{{ t(level.title) }}</span>
-        <span class="level-text">{{ t(level.text) }}</span>
-        <span v-if="level.id === 'net' && !netReady" class="level-line" data-test="level-net-state">{{ netState }}</span>
+        <span v-if="available(level.id)" class="level-text">{{ t(level.text) }}</span>
+        <span v-else id="level-net-state" class="level-text" role="status" data-test="level-net-state">{{ netState }}</span>
       </button>
-      <!-- Spec 032, criterion 29: the steps of Agent, each with its measured line. -->
+      <!-- Spec 032, criterion 29: the steps of Agent, each with its measured line.
+           They stand there before the model has come, so that nothing moves under
+           a finger when it does. -->
       <div
-        v-if="level.id === 'net' && netReady"
+        v-if="level.id === 'net'"
         class="steps"
         role="group"
         :aria-label="t('level.net.steps')"
+        :aria-describedby="netReady ? undefined : 'level-net-state'"
         data-test="net-steps"
       >
         <button
@@ -56,6 +59,7 @@ watch(netReady, preselect, { immediate: true })
           class="step"
           :data-test="`step-${step.temperature_hundredths}`"
           :aria-pressed="stepPressed(step) ? 'true' : 'false'"
+          :disabled="!netReady"
           @click="pickStep(step)"
         >
           <span class="step-head">
@@ -101,12 +105,12 @@ watch(netReady, preselect, { immediate: true })
 }
 
 .level:hover:not(:disabled),
-.step:hover {
+.step:hover:not(:disabled) {
   background: var(--line);
 }
 
 .level:active:not(:disabled),
-.step:active {
+.step:active:not(:disabled) {
   background: var(--line);
   opacity: 1;
   transform: translateY(1px);
@@ -118,7 +122,8 @@ watch(netReady, preselect, { immediate: true })
   box-shadow: inset 0 0 0 2px var(--navy);
 }
 
-.level:disabled {
+.level:disabled,
+.step:disabled {
   cursor: default;
   color: var(--text-soft);
 }

@@ -101,3 +101,89 @@ test.describe('spec 035, criterion 8', () => {
     await checkScreen(page, 'result', true)
   })
 })
+
+// A tap on "Začni" while the agent loads: when it came, its steps pushed the
+// button away between the press and the release, and the tap was lost or fell
+// on a step (found in CI, 2026-12-29).
+
+/** Holds the agent's weights back. The function returned lets them go and waits until they are there. */
+async function holdModel(page: Page): Promise<() => Promise<void>> {
+  let release = () => {}
+  let asked = 0
+  const gate = new Promise<void>((r) => (release = r))
+  await page.route('**/model-*.safetensors', async (route) => {
+    asked++
+    await gate
+    await route.continue()
+  })
+  return async () => {
+    await expect.poll(() => asked).toBe(1)
+    release()
+    // The service worker comes after the load, also after a failed one: the setup says which.
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), { timeout: 60_000 }).toBe(1)
+    await page.waitForTimeout(700)
+  }
+}
+
+/** Where every control of the page stands. */
+const places = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready
+    return [...document.querySelectorAll('main button, main a, [data-test=hand] button')].map((b, k) => ({ name: `${k} ${b.getAttribute('data-test') ?? b.getAttribute('data-card')}`, top: b.getBoundingClientRect().top }))
+  })
+
+for (const [name, hash, there] of [
+  ['the setup of Play', '#/igra', 'setup'],
+  ['the setup of coached play', '#/vodena-igra', 'setup'],
+  ['a deal from a link', '#/deljena-igra?karte=4711&deli=2&radelci=0-0-0-0&pravila=1baaaaaabaaaaabt', 'level-net'],
+  ['"Učenje"', '#/ucenje', 'learn-coached'],
+  ['Home', '#/', 'page'],
+  ['"Igra dneva"', '#/igra-dneva', 'page'],
+  ['"Stopnje"', '#/stopnje', 'page'],
+  ['"Svetovalec"', '#/svetovalec', 'adviser-begin'],
+  ['Settings', '#/nastavitve', 'settings'],
+]) {
+  for (const end of [false, true]) {
+    test(`${name}${end ? ', scrolled to its end' : ''}: nothing moves when the agent has loaded`, async ({ page }) => {
+      test.slow()
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const release = await holdModel(page)
+      await prepare(page)
+      await page.goto(BASE + hash)
+      await page.locator(`[data-test=${there}]`).waitFor()
+      if (end) await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.waitForTimeout(500)
+      const before = await places(page)
+      expect(before.length).toBeGreaterThan(0)
+      await release()
+      const after = await places(page)
+      expect(after.map((b) => b.name)).toEqual(before.map((b) => b.name))
+      expect(after.filter((b, k) => Math.abs(b.top - before[k].top) > 1)).toEqual([])
+      // The agent is there, or the page would have had no reason to move.
+      if (await page.locator('[data-test=step-0]').count()) await expect(page.locator('[data-test=step-0]')).toBeEnabled()
+      else {
+        await page.goto(BASE + '#/igra')
+        await expect(page.locator('[data-test=step-0]')).toBeEnabled()
+      }
+    })
+  }
+}
+
+test('the table: the hand does not move when the agent has loaded', async ({ page }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const release = await holdModel(page)
+  await prepare(page, { seed: '35001' })
+  await page.goto(BASE + '#/igra')
+  await page.locator('[data-test=level-rules]').click()
+  await page.locator('[data-test=start]').click()
+  // The user's turn: the hint waits for the agent.
+  await page.locator('[data-test=hint-wait]').waitFor()
+  await page.waitForTimeout(500)
+  const before = await places(page)
+  expect(before.length).toBeGreaterThan(11)
+  await release()
+  await expect(page.locator('[data-test=hint]')).toBeVisible()
+  const after = await places(page)
+  expect(after.filter((b) => !b.name.endsWith(' hint')).map((b) => b.top.toFixed(0))).toEqual(before.map((b) => b.top.toFixed(0)))
+})

@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — a tap on "Začni" that was lost (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** A browser test hung once in CI. It was a fault of the app: when the agent had loaded, its three steps appeared above "Začni" and pushed the button 247 points down. A tap in that moment was lost or fell on a step. The steps now stand there from the start, disabled until the agent is there. The notes about the model on coached play and "Igra dneva" stand below their button and keep their line. At the table the row of "Namig" has its height from the start, and in "Svetovalec" the note keeps its line until the next entry. A test holds nine pages still while the agent loads, also scrolled to their end, and one the hand at the table. CI keeps the page of a failed browser test.
+
+**Measurements:** The start alone, in WebKit: 8 of 940 starts lost before the change. After it, the new tests and the browser tests of the touched pages pass in both browsers (100).
+
+**Broken:** Nothing known.
+
 ## 2026-12-29 — ready for the final agent (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** `docs/final-agent.md` lists every step from the release to the demo, with who does it and what shows that it is done. `tools/change_agent.py` writes a new release into the 37 files of code, lessons and tests that name the agent. The report takes the agent's numbers from the shipped folder and the counts of the goals from `docs/goals.md`; a number that no longer fits its sentence becomes a TODO. The scan for the demo seeds is part of the repository (`src/app/engine-wasm/tests/demo_seeds.rs`).

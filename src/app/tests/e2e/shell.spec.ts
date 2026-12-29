@@ -113,6 +113,6 @@ test('a first visit: the service worker starts only after the agent has loaded',
   await page.waitForTimeout(1000)
   expect(await registrations()).toBe(0)
   release()
-  await page.locator('[data-test=net-steps]').waitFor()
+  await page.locator('[data-test=step-0]:not([disabled])').waitFor()
   await expect.poll(registrations).toBe(1)
 })
