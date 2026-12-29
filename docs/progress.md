@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — spec 044: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** After the pause of 28 December both runs went on at 01:40. The comparison in play of [spec 044](specs/044-likely-hands.md) is finished. The match of criterion 16 started at 04:21, in ten parts, so a stop costs one part at most.
+
+**Measurements:** `one_step`, 8,000 new deals, points per seat and deal against today's search. The same search with the belief network ("cards", seed 44): +0.60 (+0.26 to +0.95). With a pool of 8,192 draws and 512 of them taken: +0.72 (+0.26 to +1.18). The difference between the two is not shown. All bot tests pass on the branch with `main` taken in.
+
+**Broken:** nothing known.
+
+**Next:** The match (20,000 deals x 8 seatings, about 11 hours). The larger belief network ends at about 10:30 and is judged on the held-back deals. Then the labels of spec 045 go on.
+
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** `main` with the search on likely hands (specs 044 to 046) is merged into the app's branch, and the branch into `main` (D403). The phone checks have a part D for the new features. README, report and demo name them.

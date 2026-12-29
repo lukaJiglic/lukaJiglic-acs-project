@@ -441,4 +441,27 @@ cd src\train
 
 After the start of both runs a review made the code stricter: one run per folder at a time, the stop rules are checked again before a run goes on, a finished run is refused, and the rows name their deal and the program that made them. The comparison that runs now was started before that.
 
+**The comparison in play: the new guess wins points** (2026-12-29, `one-step-4450003`, 8,000 deals, 274,781 decisions, 9,427 s). Points per seat and deal against `likely-512-0.5` of the released agent, 95% intervals:
+
+| Way | All | Declarer's side | Defence |
+|---|---|---|---|
+| `search` | -0.22 (-0.61 to +0.16) | -0.05 | -0.17 |
+| `likely-512-0.5` with "cards" | **+0.60** (+0.26 to +0.95) | +0.37 (-0.01 to +0.75) | +0.23 (-0.08 to +0.55) |
+| `tuned-8192-1-128-2` with "cards" | **+0.54** (+0.06 to +1.02) | +0.51 (-0.04 to +1.06) | +0.03 (-0.33 to +0.39) |
+| `tuned-8192-1-512-2` with "cards" | **+0.72** (+0.26 to +1.18) | +0.60 (+0.06 to +1.14) | +0.12 (-0.23 to +0.46) |
+
+- A better guess alone wins points: way 2 differs from today's search only in the guess.
+- Nothing is shown for the larger pool: way 4 minus way 2 is +0.12 (-0.37 to +0.60).
+- The means are above the hypothesis (0.1 to 0.3), but the intervals still reach into it. The tool changes one card at a time, and the best of three is picked, so the match may show less.
+- By tricks, way 4: 1 to 4 +0.15 (-0.17 to +0.47), 5 to 8 +0.37 (+0.12 to +0.62), 9 to 12 +0.20 (+0.08 to +0.32).
+
+By the rule fixed before the run, `tuned-8192-1-512-2` goes to the match.
+
+**The match of criterion 16, fixed before it runs** (2026-12-29, started 04:21). `tuned-8192-1-512-2` with "cards" of seed 44 against `likely-512-0.5`, the playing network `tarok-c6` in every seat, 20,000 new deals x 8 seatings, `--home-suits`.
+
+- One change to the plan: ten parts of 2,000 deals, seeds 4450021 to 4450030, in place of one run with seed 4450005. A trial of 40 deals (seed 4409020) needs 2.0 s a deal, so about 11 hours, and `arena` cannot go on after a stop. The parts are pooled by deal. Nobody looks before all ten are done.
+- It passes if the interval of h lies wholly above 0.
+- If it passes: the table against `rule-v0` (criterion 17), the time of a card, and the user's word before a release. If it does not: "not shown", and no second match with another way on the strength of this comparison alone.
+- The same command goes on after a stop (Git Bash): `bash src/train/runs/s044-match/match.sh`. After it: `python src/train/runs/s044-match/pool.py`. After a power cut or a hard stop, first make sure that no `arena.exe` runs, then remove the folder `src/train/runs/s044-match/lock`.
+
 **A second weight file in the app** (asked by the app session, 2026-12-29). App features freeze on 7 January in the evening (D377), so the app must know early whether it has to load a belief network or a finisher. The match after the comparison in play gives the first sign. The app session is told as soon as one of them is likely, and on 3 January in any case: which file, its format and size, and how the search uses it.
