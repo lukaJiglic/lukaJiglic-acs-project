@@ -9,8 +9,9 @@
 //! `python -m tarok_train.belief predict` on its first `COUNT` deals. At
 //! every card decision of an agent with two or more legal cards, outside
 //! klop and berač, `DRAWS` even draws are made, the same for every network.
-//! Each network is judged twice: by its shares as they are, and as weights
-//! on the draws for each power a, which is how the search uses it. The
+//! Each network is judged three times: by its shares as they are, as weights
+//! on the draws for each power a, which is how the search uses it, and by
+//! `DRAWS` hands drawn straight from the guess ("exact", spec 046). The
 //! number is the bits saved per unseen card against the even draws, with a
 //! 95% interval by deal; `pairs` holds each network minus each later one.
 //! Shares are smoothed as in `guess_bits`. The true hands are read only to
@@ -30,7 +31,7 @@ use serde_json::{Value, json};
 use tarok_bots::BotView;
 use tarok_bots::belief_deals::{DEAL_BYTES, MAGIC, VERSION, is_agent, place_for};
 use tarok_bots::guess_judge::{
-    bits, brier, drawn_shares, even_draws, even_guess, ratio, smoothed, weights,
+    bits, brier, drawn_shares, even_draws, even_guess, exact_draws, ratio, smoothed, weights,
 };
 use tarok_bots::labels::deal_stream;
 use tarok_bots::likely_hands::Guess;
@@ -41,11 +42,22 @@ use tarok_engine::{Action, Card, Deal, Game, Phase, Rules, Seat};
 const USAGE: &str =
     "usage: belief_judge DEALS COUNT DRAWS THREADS POSITIONS OUT NAME=FILE [NAME=FILE ...]";
 const POWERS: [f64; 3] = [0.25, 0.5, 1.0];
-/// Per network: its shares, then the weights at each power.
-const KINDS: usize = 1 + POWERS.len();
-const KIND_NAMES: [&str; KINDS] = ["shares", "a = 0.25", "a = 0.5", "a = 1"];
+/// The powers of the exact draws.
+const EXACT: [f64; 4] = [0.25, 0.5, 0.67, 1.0];
+/// Per network: its shares, the weights at each power, the exact draws.
+const KINDS: usize = 1 + POWERS.len() + EXACT.len();
+const KIND_NAMES: [&str; KINDS] = [
+    "shares",
+    "a = 0.25",
+    "a = 0.5",
+    "a = 1",
+    "exact 0.25",
+    "exact 0.5",
+    "exact 0.67",
+    "exact 1",
+];
 /// The kinds that are printed; the file holds all of them.
-const PRINTED: [usize; 2] = [0, 2];
+const PRINTED: [usize; 6] = [0, 2, 4, 5, 6, 7];
 const GROUPS: [&str; 5] = [
     "a suit another seat led",
     "a king that stayed out",
@@ -229,6 +241,10 @@ fn judge(deal: &Played, k: u8, view: &BotView<'_>, nets: &[Answers], draws: usiz
         .iter()
         .map(|g| POWERS.map(|a| weights(g, &hands, a)))
         .collect();
+    let by_exact: Vec<_> = guesses
+        .iter()
+        .map(|g| EXACT.map(|a| exact_draws(&redrawer, view, g, a, draws)))
+        .collect();
     let side = usize::from(defends(view));
     for card in guesses[0].unseen() {
         let is = place_for(&deal.places, view.seat(), card);
@@ -241,7 +257,14 @@ fn judge(deal: &Played, k: u8, view: &BotView<'_>, nets: &[Answers], draws: usiz
             for kind in 0..KINDS {
                 let shares = match kind {
                     0 => std::array::from_fn(|p| g.share(card, p)),
-                    _ => smoothed(drawn_shares(g, &hands, &by_power[n][kind - 1], card), &even),
+                    k if k <= POWERS.len() => {
+                        smoothed(drawn_shares(g, &hands, &by_power[n][k - 1], card), &even)
+                    }
+                    k => {
+                        let hands = &by_exact[n][k - 1 - POWERS.len()];
+                        let flat = vec![1.0 / hands.len() as f64; hands.len()];
+                        smoothed(drawn_shares(g, hands, &flat, card), &even)
+                    }
                 };
                 one.bits[n][kind] = bits(&shares, is);
                 one.brier[n][kind] = brier(&shares, is);

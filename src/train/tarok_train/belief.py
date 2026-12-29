@@ -358,7 +358,7 @@ def train_in(cfg: dict, out: Path, resume: bool) -> dict:
             # The gradients of the parts add up to those of the whole step.
             total = float(D.unseen(rows.state).sum())
             value = even = 0.0
-            for part in rows.parts(ROWS_PER_PASS):
+            for part in rows.parts(learn.get("rows_per_pass", ROWS_PER_PASS)):
                 nll, _, e = card_loss(net(part), part)
                 loss = nll.sum() / total
                 loss.backward()

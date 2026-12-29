@@ -30,7 +30,7 @@ use crate::net::observe_views;
 use crate::one_decision::{OneDecision, guesses};
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::{evaluate_by, evaluate_likely};
+use crate::search::{evaluate_by, evaluate_exact, evaluate_likely};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
@@ -218,7 +218,7 @@ pub fn choose_card_with_means(
     view: &BotView<'_>,
     redraws: usize,
 ) -> Option<(PlayChoice, Vec<f64>)> {
-    choose(decision, view, redraws, None, LAMBDA)
+    choose(decision, view, redraws, Hands::Even, LAMBDA)
 }
 
 /// [`choose_card_with`] on draws that fit the network's guess (spec 044). In
@@ -233,7 +233,11 @@ pub fn choose_card_likely(
         decision,
         view,
         redraws,
-        guesses(view).then_some(likely),
+        if guesses(view) {
+            Hands::Pool(likely)
+        } else {
+            Hands::Even
+        },
         LAMBDA,
     )
     .map(|(choice, _)| choice)
@@ -249,10 +253,40 @@ pub fn choose_card_tuned(
     likely: Likely,
     lambda: f64,
 ) -> Option<PlayChoice> {
+    choose_by(decision, view, redraws, Hands::Pool(likely), lambda)
+}
+
+/// [`choose_card_tuned`] on hands drawn straight from the guess, with no pool
+/// (spec 046): `power` is the power of the shares.
+pub fn choose_card_exact(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    power: f64,
+    lambda: f64,
+) -> Option<PlayChoice> {
+    choose_by(decision, view, redraws, Hands::Exact(power), lambda)
+}
+
+/// Where the hands of a decision come from.
+#[derive(Clone, Copy)]
+enum Hands {
+    Even,
+    Pool(Likely),
+    Exact(f64),
+}
+
+fn choose_by(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    redraws: usize,
+    hands: Hands,
+    lambda: f64,
+) -> Option<PlayChoice> {
     let choice = if guesses(view) {
-        choose(decision, view, redraws, Some(likely), lambda)
+        choose(decision, view, redraws, hands, lambda)
     } else {
-        choose(decision, view, REDRAWS, None, LAMBDA)
+        choose(decision, view, REDRAWS, Hands::Even, LAMBDA)
     };
     choice.map(|(choice, _)| choice)
 }
@@ -261,7 +295,7 @@ fn choose(
     decision: &OneDecision,
     view: &BotView<'_>,
     redraws: usize,
-    likely: Option<Likely>,
+    hands: Hands,
     lambda: f64,
 ) -> Option<(PlayChoice, Vec<f64>)> {
     if view.public().phase() != Phase::Play || view.legal().len() < 2 {
@@ -278,15 +312,20 @@ fn choose(
     let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
     let points = points_card(view).map(Action::Play);
     let stream = view_stream(view);
-    let (eval, effective, pool) = match likely {
-        None => {
+    let (eval, effective, pool) = match hands {
+        Hands::Even => {
             let eval = evaluate_by(view, &actions, redraws, stream, |g, seat| {
                 drawn_value(decision.finisher(), g, seat)
             });
             let draws = eval.draws() as f64;
             (eval, draws, 0)
         }
-        Some(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+        Hands::Pool(likely) => evaluate_likely(decision, view, &actions, redraws, stream, likely),
+        Hands::Exact(power) => {
+            let eval = evaluate_exact(decision, view, &actions, redraws, stream, power);
+            let draws = eval.draws() as f64;
+            (eval, draws, 0)
+        }
     };
     if eval.draws() == 0 {
         let choice = PlayChoice {

@@ -376,7 +376,7 @@ def test_c21_a_run_goes_on_from_finished_weights_with_a_second_folder(observer, 
     both = B.training_deals(more["run"])
     assert np.array_equal(both, np.concatenate([deals[:20], deals[:8]]))
     more["run"]["start"] = str(more["run"]["start"])
-    more["learn"].update(lr=0.0, lr_end=0.0)
+    more["learn"].update(lr=0.0, lr_end=0.0, rows_per_pass=16)
     summary = B.train(more, tmp_path / "second", steps=1)
     # With no learning rate the weights are those it started from.
     first, _ = B.load(tmp_path / "first" / "weights.safetensors")

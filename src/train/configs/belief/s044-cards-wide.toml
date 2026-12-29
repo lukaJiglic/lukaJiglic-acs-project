@@ -1,4 +1,4 @@
-# Run config: spec 044, the larger network goes on with 150,000 deals of more kinds of players.
+# Run config: spec 044, the larger network goes on with 60,000 deals of more kinds of players.
 # The plan is in docs/specs/044-likely-hands.md, "The wide run".
 #
 # Run it (cmd, from src\train, venv active, the module tarok_env built):
@@ -9,9 +9,9 @@ form = "cards"
 model = "models/tarok-c5/model.safetensors"  # its suit order; form "rows" fits its card rows
 train = "src/train/runs/s044-deals/train"    # belief_deals mixed, base seed 4430001
 held = "src/train/runs/s044-deals/held"      # belief_deals mixed, base seed 4430002
-train_deals = 200_000
+train_deals = 60_000
 more = "src/train/runs/s044-deals/wide"        # belief_deals wide, base seed 4450040
-more_deals = 150_000
+more_deals = 60_000
 stranger = "src/train/runs/s044-deals/stranger"  # measured only
 start = "src/train/runs/s044-large/cards-46/weights.safetensors"
 seed = 48
@@ -25,7 +25,7 @@ feed_forward = 1024
 
 [learn]
 deals_per_batch = 64      # about 3,000 card decisions per step
-steps = 16400             # three passes over the 350,000 deals
+steps = 7500              # four passes over the 120,000 deals
 lr = 3e-4               # a linear start of `warmup` steps, then a cosine down to lr_end
 lr_end = 1e-5
 warmup = 200

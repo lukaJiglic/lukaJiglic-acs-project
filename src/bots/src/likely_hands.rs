@@ -127,6 +127,20 @@ impl Guess {
             .unwrap_or(0)
     }
 
+    /// ln of the weight of `card` at `place` of a draw (seats 0 to 3, then out
+    /// of play) at a = 1; 0 for a card the guess says nothing about.
+    pub fn ln_at(&self, card: Card, place: usize) -> f64 {
+        if !self.unseen.contains(card) {
+            return 0.0;
+        }
+        let p = if place < 4 {
+            (place + 4 - self.seat.index()) % 4
+        } else {
+            0
+        };
+        self.ln[usize::from(card.index())][p]
+    }
+
     /// ln of the weight of a draw at a = 1.
     pub fn ln_weight(&self, hands: &[CardSet; 4]) -> f64 {
         self.unseen

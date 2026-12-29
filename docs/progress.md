@@ -12,7 +12,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
-## 2026-12-29 — spec 044: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+## 2026-12-29 — specs 044 and 046: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** After the pause of 28 December both runs went on at 01:40. The comparison in play of [spec 044](specs/044-likely-hands.md) is finished. The match of criterion 16 started at 04:21, in ten parts, so a stop costs one part at most.
 
@@ -20,13 +20,17 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** nothing known.
 
-**Next:** The match (20,000 deals x 8 seatings, about 11 hours). Then the comparison in play of the larger network, 150,000 wide deals, and the wide run (D392). Then the labels of spec 045 go on.
+**The match of criterion 16: passed** (16,000 deals x 8 seatings, cut from 20,000 before any look). The search with the belief network against today's search: +0.36 points per seat and deal (0.21 to 0.50).
+
+**Next (D394, what makes the agents stronger goes first):** the match of the exact draws with the larger network, with early stops; the checks a release needs; then 60,000 wide deals and a short run on them. The finisher only if time is left.
 
 **The larger belief network (10:06):** 0.219 bits saved per hidden card on 10,000 held-back deals, against 0.181 of the smaller one. Hypothesis: 0.01 to 0.02 more; it is 0.038 more. On the deals with a player it has never seen it is only 0.007 better (0.002 to 0.011), no more than two small seeds differ. It is too sure of itself there: with its logits divided by 1.5 it is about 0.02 better.
 
 **A lesson:** The held-back deals had the same kinds of players as the training deals. The number on them did not show how the network does among strangers. Every belief run now measures the strangers' deals beside them.
 
-**Run log:** `s044-cards-8-passes` (seed 47, the small network, 25,000 steps) started at 10:22, about 3.5 hours. Question: did size or passes make the gain? Hypothesis: size made most of it.
+**Hands drawn straight from the guess (spec 046, D393):** The pool of even draws loses much of a sharp guess and costs a replay per draw. The new rule `exact-A-N-L` works out the exact chance of every place and draws from it. Tests: a small position by chi-square, 20 real positions against 40,000 weighted even draws. A card with 128 hands takes less time than today's search (6.6 against 9.8 ms, native, a loaded PC). It is not yet measured in play.
+
+**Run log:** `s044-cards-8-passes` (seed 47, the small network, 25,000 steps) started at 10:22 and was stopped at step 17,100 (D394). It would only have said whether size or passes made the gain.
 
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
