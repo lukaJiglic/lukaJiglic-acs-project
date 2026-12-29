@@ -313,7 +313,9 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     const net = w.find('[data-test=level-net]')
     expect(net.attributes('disabled')).toBeDefined()
     expect(w.find('[data-test=level-net-state]').text()).toBe('nalaganje modela')
-    expect(w.find('[data-test=net-steps]').exists()).toBe(false)
+    // The steps stand there, so that nothing moves when the model comes.
+    const steps = () => w.findAll('[data-test=net-steps] button').map((b) => b.attributes('disabled') === undefined)
+    expect(steps()).toEqual([false, false, false])
     expect(w.find('[data-test=level-rules]').attributes('aria-pressed')).toBe('true')
     // "Začni" does not wait for the model (D64).
     expect(w.find('[data-test=start]').attributes('disabled')).toBeUndefined()
@@ -323,7 +325,7 @@ describe('spec 022, criteria 18 and 20: the setup sheet', () => {
     await game.loadModel()
     await flushPromises()
     expect(net.attributes('disabled')).toBeUndefined()
-    expect(w.find('[data-test=net-steps]').exists()).toBe(true)
+    expect(steps()).toEqual([true, true, true])
     expect(net.attributes('aria-pressed')).toBe('true')
     expect(net.text()).toContain('Agent')
   })

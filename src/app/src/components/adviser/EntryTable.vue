@@ -33,6 +33,11 @@ const asked = computed(() => adviser.asked)
 const seatName = (s: number) => t(`seat.${s}` as Key)
 const extraContracts = computed(() => valuesOfText(live.value.rules).S6 === 'a')
 
+/** The learner's turn waits for the agent; at which entry it did. */
+const waits = computed(() => adviser.ownTurn && game.model.state === 'loading')
+const waitedAt = ref(-1)
+watch(waits, (now) => now && (waitedAt.value = live.value.entries.length), { immediate: true })
+
 const chip = computed(() => {
   const v = view.value
   if (!v || v.contract === null) return t('table.contractNone')
@@ -223,7 +228,8 @@ function home() {
       <p v-if="adviser.storage === 'off'" class="line" data-test="no-storage">{{ t('strip.noStorage') }}</p>
       <p v-if="game.computing && !asked?.why" class="line" data-test="why-busy" role="status">{{ t('explain.computing') }}</p>
       <p v-if="adviser.noAdvice || game.model.state === 'failed'" class="line" data-test="no-advice">{{ t('adviser.noAdvice') }}</p>
-      <p v-else-if="adviser.ownTurn && game.model.state === 'loading'" class="line" data-test="model-wait">{{ t('model.loading') }}</p>
+      <!-- The line stays until the next entry, so that nothing moves when the agent comes. -->
+      <div v-else-if="waitedAt === live.entries.length" class="line wait" role="status"><span v-if="waits" data-test="model-wait">{{ t('model.loading') }}</span></div>
 
       <ContrastBox
         v-if="asked"
@@ -450,6 +456,10 @@ function home() {
 .line {
   padding: 0 12px 8px;
   font-size: var(--t-s);
+}
+
+.wait {
+  min-height: calc(1lh + 8px);
 }
 
 .answer {

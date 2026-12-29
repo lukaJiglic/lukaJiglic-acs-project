@@ -280,6 +280,13 @@ class Coverage(Fixture):
         self.replace("sections/abstract.tex", "TODO", "\\textbf{" + words + "} % a comment of many words\n")
         self.assertNotIn("14", [k.split()[0] for k in self.failures()])
 
+    def test_c14_a_macro_counts_as_its_words(self):
+        path = self.root / "report/generated/signals.tex"
+        path.write_text(path.read_text(encoding="utf-8") + "\\newcommand{\\agentPointsInterval}{8.45 to 8.96}% 95%\n", encoding="utf-8")
+        words = " ".join(["word"] * 198)
+        self.replace("sections/abstract.tex", "TODO", words + " \\agentPointsInterval{}")
+        self.assertFails("14", "201")
+
     def test_c14_abstract_201_words_fails(self):
         words = " ".join(["word"] * 201)
         self.replace("sections/abstract.tex", "TODO", words)
@@ -373,6 +380,12 @@ class FinalMode(Fixture):
         self.fill()
         self.replace("sections/results.tex", "Text.", "Text. TODO")
         self.assertFails("17", "results.tex", mode="final")
+
+    def test_c17_a_number_of_the_agent_not_measured(self):
+        self.fill()
+        path = self.root / "report/generated/signals.tex"
+        path.write_text(path.read_text(encoding="utf-8") + "\\newcommand{\\agentPoints}{TODO}\n", encoding="utf-8")
+        self.assertFails("17", "generated/signals.tex", mode="final")
 
     def test_c17_demo_tag_missing_in_git(self):
         self.fill()

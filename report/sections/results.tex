@@ -5,12 +5,35 @@
 %   models/MODEL.md, CI runs.
 
 \section{Results}
-% TODO (after the final agent, 8 to 10 Jan): every number of the agent in this
-% section is of tarok-c6 and is read again from the result files.
-\paragraph{What works.} The app runs on a phone, offline after the first visit, with no server. A user plays against three kinds of bots, plays with a coach, reads six lessons and eleven rule cards, and enters a deal played with real cards. The app asks the user's own mistakes again as puzzles, shows their number over time, passes a deal on as a link, and reckons the score of a deal at a real table. It speaks Slovenian and English. A panel explains any of the agent's decisions. The engine plays every contract of the chosen rules, with its rule switches.
+% TODO (after the final agent, 8 to 10 Jan): the macros come from the shipped
+% folder by themselves; the 12,444 sentences and the words around the numbers are
+% read again by hand (docs/final-agent.md).
+\begin{figure*}[t]
+\centering
+\includegraphics[height=7.4cm]{figures/hint}\hfill
+\includegraphics[height=7.4cm]{figures/puzzle}\hfill
+\includegraphics[height=7.4cm]{figures/adviser}\hfill
+\includegraphics[height=7.4cm]{figures/calculator}
+\caption{The app on a phone, in English: a hint in the bidding, an own mistake asked again as a puzzle, the adviser at a real table, the scoring calculator.}
+\label{fig:app}
+\end{figure*}
 
-\paragraph{Strength.} The agent with a search over redrawn hands that fit its guess of the hidden cards beats the rule bot by 8.71 points per deal (95\% interval 8.45 to 8.96, 10,000 deals). An earlier network of the same line was ahead of a search bot without a network by 0.22 to 0.24 in the half difference of the arena (1,000 deals). The training run of the first network made no illegal action in 215 million decisions.
+\paragraph{What works.} The app (Figure~\ref{fig:app}) runs on a phone, offline after the first visit, with no server. A user plays against three kinds of bots, plays with a coach, reads six lessons and eleven rule cards, and enters a deal played with real cards. The app asks the user's own mistakes again as puzzles, shows their number over time, passes a deal on as a link, and reckons the score of a deal at a real table. It speaks Slovenian and English. A panel explains any of the agent's decisions. The engine plays every contract of the chosen rules, with its rule switches.
 
-\paragraph{Explanations.} On 500 decisions every one of 12,444 shown sentences was backed by its number. On 680 decisions the card attributions follow the trained weights: the rank correlation with a network of random weights is 0.08, and removing cards in their order changes the answer more than in a random order. The network predicts the called partner before the card falls in 67\% of cases for the declarer and 85\% for an opponent. Its estimate of hidden cards is only 6\% better than uniform, short of the goal of 10\%.
+\paragraph{Strength.} The agent with a search over redrawn hands that fit its guess of the hidden cards beats the rule bot by \agentPoints{} points per deal (95\% interval \agentPointsInterval, \agentDeals{} deals). An earlier network of the same line was ahead of a search bot without a network by 0.22 to 0.24 in the half difference of the arena (1,000 deals). The training run of the first network made no illegal action in 215 million decisions.
 
-\paragraph{Checks.} The tests run in CI: the engine's rule scenarios and property tests, parity of the native, WASM and PyTorch paths, the app's unit and browser tests, and a test that breaks the trailer rule on purpose. Of the nineteen goals, the ones that were not met or not measured are listed with their reason in \texttt{docs/goals.md}.
+\paragraph{Explanations.} On 500 decisions every one of 12,444 shown sentences was backed by its number. On \agentAttributionDecisions{} decisions the card attributions follow the trained weights: the rank correlation with a network of random weights is \agentRankCorrelation, and removing cards in their order changes the answer more than in a random order. The network predicts the called partner before the card falls in \signalsGEightDeclarerShort{} of cases for the declarer and \signalsGEightOpponentShort{} for an opponent. Its estimate of hidden cards is only \signalsGNineSkillShort{} better than uniform, short of the goal of 10\%.
+
+\paragraph{Checks.} The tests run in CI: the engine's rule scenarios and property tests, parity of the native, WASM and PyTorch paths, the app's unit and browser tests, and a test that breaks the trailer rule on purpose.
+
+\paragraph{Goals.} Of \goalsAll{} goals \goalsMet{} are met. Not met are \goalsNotMetNames:
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item G2: the native network differs from PyTorch by more than $10^{-4}$ in some outputs, by 0.004 at most. The project's later limit for a release holds.
+\item G3: the training plays about 4,900 decisions per second, not 5,000.
+\item G5: no action was illegal, but the ranges for the bidding rates were never set.
+\item G9: the estimate of hidden cards, as above.
+\item G14: the app opens within 5 seconds on 4G, but the agent's weights need 8.6 seconds on a fast and 49 on a slow connection. Until then the rule bot plays. Size and move time are inside their limits, the move time on a PC as the stand-in for a phone.
+\item G19: one commit of the first days has no trailer.
+\end{itemize}
+Not measured yet are \goalsNotMeasuredNames. They need a person: a whole deal in each mode on the phone, a timed entry of a real deal, and 30 deals of two people against the agent. The file \texttt{docs/goals.md} has every number with its source.

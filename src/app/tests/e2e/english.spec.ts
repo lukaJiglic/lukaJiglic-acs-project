@@ -107,7 +107,7 @@ test('a deal in English: the table, the hints, the result, the review; the switc
   await page.goto(BASE + '#/igra')
   await page.locator('[data-test=level-rules]').click()
   await page.locator('[data-test=start]').click()
-  await page.locator('[data-test=hand] [data-card]').first().waitFor()
+  await page.locator('[data-test=hand] [data-card]').first().waitFor(SLOW)
   await until(page, '[data-test=hint]:not([disabled])')
   // A look at every turn of the user, with the agent's word at the first ones.
   for (let turn = 0, i = 0; i < 4000; i++) {
@@ -153,14 +153,14 @@ test('a deal in English: the table, the hints, the result, the review; the switc
 
   // The next deal goes on in the other language, on the same cards.
   await page.locator('[data-test=next-deal]').click()
-  await page.locator('[data-test=hand] [data-card]').first().waitFor()
+  await page.locator('[data-test=hand] [data-card]').first().waitFor(SLOW)
   const hand = () => page.locator('[data-test=hand] [data-card]').evaluateAll((c) => c.map((x) => x.getAttribute('data-card')))
   const before = await hand()
   await page.goto(BASE + '#/nastavitve')
   await page.locator('[data-test=language-sl]').click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'sl')
   await page.goto(BASE + '#/igra')
-  await page.locator('[data-test=hand] [data-card]').first().waitFor()
+  await page.locator('[data-test=hand] [data-card]').first().waitFor(SLOW)
   expect(await hand()).toEqual(before)
   await expect(page.locator('[data-test=seat-2]')).toContainText('Zgornji')
   await play(page)

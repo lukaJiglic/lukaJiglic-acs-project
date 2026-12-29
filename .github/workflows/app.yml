@@ -100,6 +100,18 @@ jobs:
           npx playwright install --with-deps chromium webkit
           npm run e2e:build
           npx playwright test
+
+      # What the page showed where a test failed, to tell a slow runner from a
+      # fault of the app.
+      - name: Pages of the failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: src/app/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build
         run: npx vite build
       # Spec 022, criteria 16 and 28: the weights are in the precache, and

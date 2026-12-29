@@ -72,6 +72,8 @@ ERK_STY_SHA256 = "682951353e66ae9954193fe958e8399f5451e0e422bc458d87b6d791daf48b
 STACK_HEADER = re.compile(
     r"\\textbf\{Tool\}\s*&\s*\\textbf\{Model \(pinned tag\)\}\s*&\s*\\textbf\{What it did\}")
 TEXT_SUFFIXES = {".tex", ".sty", ".cls", ".bib", ".md", ".txt"}
+# One per line, as tools/report_data.py writes them.
+MACRO = re.compile(r"^\\newcommand\{(\\[A-Za-z]+)\}\{(.*)\}%", re.M)
 GENERATED = ["counts.tex", "goals.tex", "models.tex", "signals.tex"]
 
 # Criterion 17: placeholder text of the template.
@@ -197,6 +199,15 @@ class Report:
                 return strip_comments(p.read_text(encoding="utf-8")) if p.is_file() else ""
             t = re.sub(r"\\input\{([^}]+)\}", inp, t)
         return t
+
+    def with_macros(self, text: str) -> str:
+        """The text with the macros of the generated files written out."""
+        for name in GENERATED:
+            p = self.dir / "generated" / name
+            if p.is_file():
+                for macro, value in MACRO.findall(p.read_text(encoding="utf-8")):
+                    text = re.sub(re.escape(macro) + r"(?![A-Za-z])(?:\{\})?", lambda _: value, text)
+        return text
 
     def covers(self, name: str) -> set[str]:
         lines = [ln for ln in self.raw(name).splitlines() if ln.startswith("% covers:")]
@@ -330,7 +341,7 @@ def c13_goals(rep: Report) -> list[str]:
 
 def c14_lengths(rep: Report) -> list[str]:
     probs = []
-    n = count_words(rep.raw("abstract"))
+    n = count_words(rep.with_macros(rep.raw("abstract")))
     if n > 200:
         probs.append(f"abstract has {n} words, more than 200")
     p = count_paragraphs(rep.raw("introduction"))
@@ -391,6 +402,8 @@ def c16_bibliography(rep: Report, git: Git) -> list[str]:
 def c17_final(rep: Report, git: Git, log_text: str | None) -> tuple[list[str], str]:
     probs = []
     files = [rep.dir / "project_report.tex"] + [rep.path(n) for n, _ in SECTIONS]
+    # A number of the agent that was not measured is a TODO there.
+    files += [rep.dir / "generated" / n for n in GENERATED]
     for p in files:
         if not p.is_file():
             continue
