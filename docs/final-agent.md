@@ -17,12 +17,12 @@ The training commands run in `src\train` with the venv active.
 - [ ] `signals.json` from `python -m tarok_train.signals --record FILE`, measured on this very file. The app's build compares the SHA-256.
 - [ ] `coach.json` from `python -m tarok_train.coach_rates --record FILE`, on the record of the signals. If a limit of the coach (6, 9 and 13 points) no longer holds, it is changed in `src\app\src\explain\judge.ts`, and `GRADES_VERSION` in `stored-grades.ts` goes up.
 - [ ] The match against `tarok-c6`, and the user's word for the release.
-- [ ] If the release has more weight files than one (a belief network, a network that ends the drawn deals), the app must load them. That is code, not a change of the name. Tell the app session before 5 January.
+- [ ] A belief network goes into the folder as `belief.safetensors` (spec 054), at most 5.4 MB. `MODEL.md` names its SHA-256 too; the build and the tool compare it. The tools of steps 2 and 4 take the file from the folder by themselves. Every number of the release is then measured with it: the matches, the coach's limits, the check G11. A network that ends the drawn deals needs new code in the app: tell the app session before 5 January.
 
 ## 2. The name in the code (the app session, 10 minutes)
 
-- [ ] `python tools\change_agent.py NAME --dry-run`, then without `--dry-run`. It refuses a folder whose files do not fit together. It writes the name, the SHA-256 and the lines of the levels screen into 37 files, and lists the documents that still name the old agent.
-- [ ] The golden file of the sessions: in `src\app\engine-wasm`, `set TAROK_WRITE_GOLDEN=1`, then `cargo test --release --test net_level`. Close the window after it, so that the variable is gone.
+- [ ] `python tools\change_agent.py NAME --dry-run`, then without `--dry-run`. It refuses a folder whose files do not fit together. It writes the name, the SHA-256 and the lines of the levels screen into 37 files, and the line of the belief network, and lists the documents that still name the old agent.
+- [ ] The golden files of the sessions: in `src\app\engine-wasm`, `set TAROK_WRITE_GOLDEN=1`, then `cargo test --release --test net_level`. Close the window after it, so that the variable is gone.
 - [ ] The lessons: in `src\bots`, `cargo run --release --bin lessons -- check ..\app\src\lessons\klop.json` and the other five. Exit code 0 means that the new agent plays every taught move. If it does not, the step needs another deal or another text.
 - [ ] The module: in `src\app`, `npm run wasm`.
 - [ ] `python tools\report_data.py`: the generated files of the report name the agent, and CI compares them. Run it again after G11.

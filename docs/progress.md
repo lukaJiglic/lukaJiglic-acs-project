@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — spec 054: a second weight file, switched off (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The app can load a belief network beside the playing one, if a release brings it (D405). Today none is named, and nothing changes. If the file does not come, the agent plays without it, and a session stored with it stays open for the next start. "Zakaj?" asks the belief network only before the agent's full choice (`src/bots/src/one_decision.rs`, agreed with the agents session).
+
+**Measurements:** With a trained network of 2.5 MB in a trial build, taken out again: 12.07 MB of 15; eight browser tests in both browsers, among them a deal offline. At 100% load of the PC, so as ratios: a card median 19 ms without and 31 ms with it; the cards of "Zakaj?" 71 and 76 ms (321 before the change).
+
+**Broken:** Nothing known. The review found that one failed download would have closed the user's session; corrected before it could happen.
+
+**Next:** The match of the agents session, then the user's word on the release.
+
 ## 2026-12-29 — a tap on "Začni" that was lost (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** A browser test hung once in CI. It was a fault of the app: when the agent had loaded, its three steps appeared above "Začni" and pushed the button 247 points down. A tap in that moment was lost or fell on a step. The steps now stand there from the start, disabled until the agent is there. The notes about the model on coached play and "Igra dneva" stand below their button and keep their line. At the table the row of "Namig" has its height from the start, and in "Svetovalec" the note keeps its line until the next entry. A test holds nine pages still while the agent loads, also scrolled to their end, and one the hand at the table. CI keeps the page of a failed browser test.

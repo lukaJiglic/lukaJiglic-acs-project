@@ -275,9 +275,15 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     let bytes = std::fs::read(path).expect("the model file");
-    let model = Model::from_bytes(&bytes)
+    let mut model = Model::from_bytes(&bytes)
         .expect("a model")
         .with_home_suits();
+    // The release's belief network beside it (spec 054).
+    if let Ok(belief) =
+        std::fs::read(std::path::Path::new(path).with_file_name("belief.safetensors"))
+    {
+        model = model.with_belief(&belief).expect("a belief network");
+    }
     let random = Model::from_bytes(&randomised(&bytes))
         .expect("a model")
         .with_home_suits();

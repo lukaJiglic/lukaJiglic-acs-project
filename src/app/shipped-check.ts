@@ -26,6 +26,19 @@ export function checkShipped(shipped: string, models: string): string {
   for (const f of FILES) {
     if (!existsSync(join(models, folder, f))) throw new Error(`models/${folder}/${f} is missing; the app ships this model`)
   }
+  // Spec 054, criterion 6: a second weight file that is forgotten would play another agent than the measured one.
+  const line = readFileSync(shipped, 'utf8').match(/^export const SHIPPED_BELIEF: URL \| null =\s*(null$|new URL\(\s*'[^']*\/belief\.safetensors',)/m)
+  if (!line) throw new Error('src/model/shipped.ts must say SHIPPED_BELIEF: null or a new URL of belief.safetensors')
+  const named = line[1] !== 'null'
+  const file = join(models, folder, 'belief.safetensors')
+  const there = existsSync(file)
+  if (named && !there) throw new Error(`models/${folder}/belief.safetensors is missing; SHIPPED_BELIEF names it`)
+  if (there && !named) throw new Error(`models/${folder}/belief.safetensors is there, but SHIPPED_BELIEF does not name it`)
+  if (there) {
+    const notes = join(models, folder, 'MODEL.md')
+    const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+    if (!existsSync(notes) || !readFileSync(notes, 'utf8').includes(sha)) throw new Error(`models/${folder}/MODEL.md does not name the SHA-256 of belief.safetensors, ${sha}`)
+  }
   const signals = JSON.parse(readFileSync(join(models, folder, 'signals.json'), 'utf8'))
   readSignals(signals)
   const measured = signals.weights?.sha256

@@ -143,7 +143,7 @@ export interface Hello {
   engineVersion: string
 }
 
-/** The loaded model: its name, the SHA-256 of its file, its rule lists (spec 036, reading 14) and its measured signals (spec 025). */
+/** The loaded model: its name, the SHA-256 of its file (`model+belief` with a second one, spec 054), its rule lists (spec 036, reading 14) and its measured signals (spec 025). */
 export interface ModelInfo {
   name: string
   sha256: string

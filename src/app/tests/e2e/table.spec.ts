@@ -2,7 +2,8 @@
 // 49 and 58 (a whole deal offline). The deals come from known seeds. Spec
 // 022 runs the same tests at the level "net": criteria 23 (reloads), 24
 // (offline) and 25 (the seats, 3 deals).
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { BASE, BID_TRI, engine, play, prepare, step, stored, tableState } from './play'
 
@@ -86,8 +87,10 @@ async function seatsOfPlays(page: Page): Promise<Map<number, number>> {
   const radelci = Uint8Array.from(snap.current.radelci)
   let model: InstanceType<typeof mod.NetModel> | null = null
   if (level === 'net') {
-    model = new mod.NetModel(readFileSync(new URL('../../../../models/tarok-c6/model.safetensors', import.meta.url)))
-    expect(snap.model.sha256).toBe(MODEL_SHA)
+    const at = (name: string) => new URL(`../../../../models/tarok-c6/${name}.safetensors`, import.meta.url)
+    const belief = existsSync(at('belief')) ? readFileSync(at('belief')) : undefined
+    model = new mod.NetModel(readFileSync(at('model')), belief)
+    expect(snap.model.sha256).toBe(belief ? `${MODEL_SHA}+${createHash('sha256').update(belief).digest('hex')}` : MODEL_SHA)
   }
   const t = model
     ? mod.Table.withModel(seed, deal, snap.current.dealer, radelci, [level, level, level], model)

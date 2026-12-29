@@ -4,8 +4,10 @@
 // hint computes the same choice as a bot, and the panel's numbers with it.
 // Run from src/app after the module is built:
 //   node scripts/time-play.mjs [deals] [model folder]
+// The release's belief network is used where there is one (spec 054); set
+// BELIEF to try another file.
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NetModel, Session, initSync } from '../src/engine/pkg/tarok_wasm.js'
@@ -18,8 +20,9 @@ const PHONE = 4
 const LIMIT = 300
 
 initSync({ module: readFileSync(join(APP, 'src/engine/pkg/tarok_wasm_bg.wasm')) })
+const belief = process.env.BELIEF ?? [join(APP, '../../models', name, 'belief.safetensors')].find((f) => existsSync(f))
 const bytes = readFileSync(join(APP, '../../models', name, 'model.safetensors'))
-const model = new NetModel(bytes)
+const model = new NetModel(bytes, belief && readFileSync(belief))
 const sha = createHash('sha256').update(bytes).digest('hex')
 
 const times = []

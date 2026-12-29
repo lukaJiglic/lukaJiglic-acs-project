@@ -9,7 +9,7 @@
 // tests/unit/precache.test.ts on good and bad samples.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
@@ -37,10 +37,13 @@ export function check(dist, model = MODEL, limit = LIMIT_BYTES) {
     else total += statSync(file).size
   }
   const weights = urls.filter((u) => u.endsWith('.safetensors'))
-  if (weights.length !== 1) {
-    problems.push(`the precache holds ${weights.length} weight files; it must hold the released one`)
-  } else if (sha(readFileSync(join(dist, weights[0]))) !== sha(readFileSync(model))) {
-    problems.push(`${weights[0]} is not the bytes of ${model}`)
+  // The belief network beside it, where the release has one (spec 054).
+  const released = [model, join(dirname(model), 'belief.safetensors')].filter((f) => existsSync(f))
+  if (weights.length !== released.length) {
+    problems.push(`the precache holds ${weights.length} weight files; it must hold the ${released.length} of the release`)
+  } else {
+    const held = weights.map((w) => sha(readFileSync(join(dist, w))))
+    for (const f of released) if (!held.includes(sha(readFileSync(f)))) problems.push(`${weights.join(', ')} is not the bytes of ${f}`)
   }
   if (total > limit) problems.push(`the precache total ${total} bytes is over ${limit} (G14)`)
   return { problems, total, urls }

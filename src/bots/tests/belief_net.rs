@@ -116,6 +116,34 @@ fn c15_the_playing_network_is_not_changed_by_it() {
     });
 }
 
+/// The bot's cached decision has the guess of the belief network, bit for bit
+/// that of a new seat (the attribution alone may leave it out).
+#[test]
+fn c15_a_cached_decision_has_the_same_guess() {
+    let with = model()
+        .with_belief(&at("tests/data/belief/net.safetensors"))
+        .unwrap();
+    let mut seats = Seat::ALL.map(|_| with.new_seat());
+    let (mut last, mut seen) = (None, 0);
+    replay(3, |deal, _, game, _| {
+        if last.replace(deal) != Some(deal) {
+            seats = Seat::ALL.map(|_| with.new_seat());
+        }
+        let (view, seat) = (view_of(game), game.to_act().unwrap());
+        let cached = OneDecision::cached(&with, &mut seats[seat.index()], &view).unwrap();
+        let whole = OneDecision::whole(&with, &view).unwrap();
+        let bits = |d: &OneDecision| {
+            d.card_rows()
+                .iter()
+                .map(|x| x.to_bits())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(bits(&cached), bits(&whole));
+        seen += 1;
+    });
+    assert!(seen > 100, "{seen} decisions");
+}
+
 #[test]
 fn c15_a_wrong_file_is_refused() {
     let playing = at("../../models/tarok-c5/model.safetensors");

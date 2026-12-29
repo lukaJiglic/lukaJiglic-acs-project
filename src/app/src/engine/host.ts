@@ -39,7 +39,8 @@ export interface EngineModule {
   calculateDeal(sheet: string): string
   /** The deal of a date YYYYMMDD, as JSON. */
   dailyDeal(date: number): string
-  NetModel: new (bytes: Uint8Array) => ModelHandle
+  /** `belief`: the weights of the belief network beside it (spec 054). */
+  NetModel: new (bytes: Uint8Array, belief?: Uint8Array) => ModelHandle
   Adviser: {
     new (dealer: number, radelci: Uint8Array, rules?: string): AdviserHandle
     restore(snapshot: string): AdviserHandle
@@ -179,11 +180,11 @@ export class EngineHost {
   constructor(private mod: EngineModule) {}
 
   /** Loads the weights once (spec 022, criterion 17). The bytes stay in the worker. */
-  setModel(bytes: Uint8Array, name: string, sha256: string, signals: ModelSignals): ModelInfo {
+  setModel(bytes: Uint8Array, name: string, sha256: string, signals: ModelSignals, belief?: Uint8Array): ModelInfo {
     if (this.model) return { ...this.model.info }
     let handle: ModelHandle
     try {
-      handle = new this.mod.NetModel(bytes)
+      handle = new this.mod.NetModel(bytes, belief)
     } catch (err) {
       throw new HostError(err instanceof Error ? err.message : String(err), 'noModel')
     }

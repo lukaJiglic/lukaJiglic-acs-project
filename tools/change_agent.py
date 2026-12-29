@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from report_data import shipped_model  # noqa: E402
+from report_data import SHIPPED, shipped_model  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = ["model.safetensors", "MODEL.md", "strength.json", "signals.json", "coach.json"]
@@ -32,6 +32,8 @@ CODE = ["src/app/src/model/shipped.ts", "src/app/scripts/*.mjs", "src/app/tests/
         "src/bots/tests/attribution.rs"]
 # The test that holds the lines of the levels screen, one per step.
 LEVEL_LINES = "src/app/tests/unit/net-level.test.ts"
+# The line of the belief network, where a release has one (spec 054).
+BELIEF = re.compile(r"^(export const SHIPPED_BELIEF: URL \| null = ).*", re.M)
 LEVEL_LINE = re.compile(r"'[^'\n]* točke na igro proti Pravilom [^'\n]*'")
 # Records of what was: they keep the old name.
 HISTORY = ("docs/progress.md", "docs/planning/", "docs/specs/", "docs/eval/", "docs/build-plan.md", "models/",
@@ -60,6 +62,11 @@ def check_release(root: Path, name: str) -> str:
         sys.exit(f"models/{name}/signals.json was measured on other weights")
     if sha not in (folder / "MODEL.md").read_text(encoding="utf-8"):
         sys.exit(f"models/{name}/MODEL.md does not name the weights' SHA-256 {sha}")
+    belief = folder / "belief.safetensors"
+    if belief.is_file():
+        second = hashlib.sha256(belief.read_bytes()).hexdigest()
+        if second not in (folder / "MODEL.md").read_text(encoding="utf-8"):
+            sys.exit(f"models/{name}/MODEL.md does not name the SHA-256 of belief.safetensors, {second}")
     return sha
 
 
@@ -99,6 +106,12 @@ def change(root: Path, new: str, dry: bool = False) -> list[str]:
             for was, now in zip(held, lines):
                 text = text.replace(was, now)
         text = named(old).sub(new, text).replace(old_sha, sha)
+        if name == SHIPPED:
+            there = (root / "models" / new / "belief.safetensors").is_file()
+            line = f"new URL('../../../../models/{new}/belief.safetensors', import.meta.url)" if there else "null"
+            text, n = BELIEF.subn(lambda m: m.group(1) + line, text)
+            if there and n != 1:
+                sys.exit(f"{name} has {n} lines SHIPPED_BELIEF for the belief network")
         if text != before:
             texts[name] = text
     if not dry:

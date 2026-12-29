@@ -192,8 +192,16 @@ impl<'m> Asker<'m> {
         }
     }
 
+    /// The network's policy at `view`. The search cannot go on from it where
+    /// the model has a belief network: see [`Asker::ask_with_guess`].
     fn ask(&mut self, view: &BotView<'_>) -> OneDecision {
-        OneDecision::cached_by_order(self.model, &mut self.seats, view)
+        OneDecision::cached_by_order(self.model, &mut self.seats, view, false)
+            .expect("the network reads a view of a game")
+    }
+
+    /// The decision as the bot reads it.
+    fn ask_with_guess(&mut self, view: &BotView<'_>) -> OneDecision {
+        OneDecision::cached_by_order(self.model, &mut self.seats, view, true)
             .expect("the network reads a view of a game")
     }
 }
@@ -208,7 +216,7 @@ fn pi(decision: &OneDecision, action: Action) -> f64 {
 
 /// The agent's action at `view`: in card play the network and the search.
 pub fn agent_action(model: &Model, view: &BotView<'_>) -> Action {
-    agent_choice(&Asker::new(model).ask(view), view)
+    agent_choice(&Asker::new(model).ask_with_guess(view), view)
 }
 
 /// What each card of the hand is worth to the network's `choice`, in the
@@ -296,11 +304,10 @@ pub fn counterfactual(model: &Model, view: &BotView<'_>, wanted: Action) -> Opti
         if !changed.legal().contains(wanted) {
             continue;
         }
-        let decision = asker.ask(&changed);
-        if decision.most_likely() != wanted {
+        if asker.ask(&changed).most_likely() != wanted {
             continue;
         }
-        if agent_choice(&decision, &changed) == wanted {
+        if agent_choice(&asker.ask_with_guess(&changed), &changed) == wanted {
             return Some(swap);
         }
         runs += 1;
@@ -444,5 +451,108 @@ mod tests {
             calls == 12 && asked >= 100 && reordered >= 6,
             "{calls} king calls, {asked} asked, {reordered} with a new order"
         );
+    }
+
+    /// The playing network with a small belief network beside it.
+    fn with_belief() -> Model {
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/belief/net.safetensors");
+        model()
+            .with_belief(&std::fs::read(path).unwrap())
+            .expect("loads")
+    }
+
+    /// Decisions of card play with a choice, and what the network plays.
+    fn card_decisions(model: &Model, seeds: std::ops::Range<u64>, every: usize) -> Vec<Game> {
+        let mut out = Vec::new();
+        for n in seeds {
+            let mut game = Game::new(&Deal::from_seed(n), Seat::ALL[(n % 4) as usize]);
+            let mut step = 0;
+            while game.phase() != Phase::Over {
+                if game.phase() == Phase::Play && game.legal_actions().len() > 2 {
+                    step += 1;
+                    if step % every == 0 {
+                        out.push(game.clone());
+                    }
+                }
+                let action = OneDecision::whole(model, &view(&game))
+                    .unwrap()
+                    .most_likely();
+                game.apply(action).unwrap();
+            }
+        }
+        out
+    }
+
+    /// With a belief network the attribution gives the numbers of whole
+    /// decisions, bit for bit, and those of the playing network alone.
+    #[test]
+    fn a_belief_network_does_not_change_the_attribution() {
+        let (plain, with) = (model(), with_belief());
+        let mut rows = 0;
+        for game in card_decisions(&plain, 27_700..27_704, 7) {
+            let seen = view(&game);
+            let choice = OneDecision::whole(&plain, &seen).unwrap().most_likely();
+            let got = attribution(&with, &seen, choice);
+            assert_eq!(got, attribution(&plain, &seen, choice));
+            let whole = |v: &BotView<'_>| pi(&OneDecision::whole(&with, v).unwrap(), choice);
+            for row in &got {
+                assert!((row.with - whole(&seen)).abs() < 1e-6);
+                let sum: f64 = (row.replacements.iter())
+                    .map(|&into| {
+                        let swap = Swap {
+                            out: row.card,
+                            into,
+                        };
+                        whole(&view(&changed_hand(&seen, &[swap]).unwrap()))
+                    })
+                    .sum();
+                assert!((row.without - sum / row.replacements.len() as f64).abs() < 1e-6);
+                rows += 1;
+            }
+        }
+        assert!(rows > 50, "{rows} rows");
+    }
+
+    /// The counterfactual is the one of whole decisions: where the full
+    /// choice is asked, it is the bot's, by the belief network's guess.
+    #[test]
+    fn a_counterfactual_goes_by_the_belief_networks_guess() {
+        let with = with_belief();
+        let (mut found, mut asked) = (0, 0);
+        for game in card_decisions(&with, 27_710..27_716, 5) {
+            let seen = view(&game);
+            let own = agent_action(&with, &seen);
+            let Some(wanted) = seen.legal().iter().find(|a| *a != own) else {
+                continue;
+            };
+            asked += 1;
+            let mut runs = 0;
+            let slow = candidates(&seen, wanted).into_iter().find(|&swap| {
+                if runs == FULL_RUNS {
+                    return false;
+                }
+                let game = changed_hand(&seen, &[swap]).unwrap();
+                let changed = view(&game);
+                let decision = OneDecision::whole(&with, &changed).unwrap();
+                if !changed.legal().contains(wanted) || decision.most_likely() != wanted {
+                    return false;
+                }
+                runs += 1;
+                agent_choice(&decision, &changed) == wanted
+            });
+            assert_eq!(counterfactual(&with, &seen, wanted), slow);
+            found += usize::from(slow.is_some());
+        }
+        assert!(asked > 20 && found > 5, "{found} of {asked}");
+    }
+
+    /// A changed hand is read without the guess, and the search refuses it.
+    #[test]
+    #[should_panic(expected = "read without the guess")]
+    fn a_decision_without_the_guess_is_refused_by_the_search() {
+        let with = with_belief();
+        let game = card_decisions(&with, 27_700..27_701, 7).remove(0);
+        let _ = agent_choice(&Asker::new(&with).ask(&view(&game)), &view(&game));
     }
 }

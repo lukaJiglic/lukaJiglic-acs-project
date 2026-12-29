@@ -101,3 +101,15 @@ export class Picker {
     return Number(out % BigInt(n))
   }
 }
+
+/** The crate's `parity::Digest`: FNV-1a over 16-bit values. */
+export function digest(vs: number[]): string {
+  let h = 0xcbf29ce484222325n
+  for (const v of vs) {
+    for (const byte of [v & 0xff, (v >> 8) & 0xff]) {
+      h ^= BigInt(byte)
+      h = (h * 0x100000001b3n) & MASK
+    }
+  }
+  return h.toString(16).padStart(16, '0')
+}

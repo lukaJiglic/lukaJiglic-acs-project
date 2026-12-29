@@ -159,6 +159,10 @@ A single deal is played outside a session: `Session::single` in `engine-wasm/src
 
 `engine-wasm/src/calculator.rs` computes what each player writes from what players count at a table: the contract, the points of a side, the bonuses, the kontras. It is apart from the engine's scorer, which needs every trick, and is held to it by 50,000 random deals, 10,000 of each preset and 10,000 under random rules (`tests/calculator.rs`). The worker's request is `calculate`; it needs no model and no session. `src/lib/calculator.ts` holds the form, `src/stores/calculator.ts` the evening (`tarok.calculator` on the device), `views/CalculatorView.vue` the screen (`#/racunalo`).
 
+### A second weight file — built, switched off (spec 054)
+
+A release may hold `belief.safetensors` beside `model.safetensors`: the network of spec 044 that guesses the hidden cards. `src/model/shipped.ts` names it or says `null`. `src/engine/load-agent.ts` loads both in the worker; without the second the agent plays as the first alone. The SHA-256 that a stored session holds is then `model+belief`, so it does not go on with another pair. The build check and the precache check know both files.
+
 ### Two languages — built (spec 053)
 
 - `src/i18n/sl.ts` is the source of the keys. `en.ts` is typed `Record<keyof typeof sl, string>`, so a missing text does not compile; `tests/unit/english.test.ts` compares the parameters. `t()` and `tn()` read the ref `language`, so every text changes at once. Number forms, decimals, percent and dates follow it too.

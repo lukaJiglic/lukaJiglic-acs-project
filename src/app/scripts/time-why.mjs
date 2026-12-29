@@ -8,7 +8,9 @@
 // The learner plays the agent's choice against the rule bots.
 // Run from src/app after the module is built:
 //   node scripts/time-why.mjs [model folder] [seed ...]
-import { readFileSync } from 'node:fs'
+// The release's belief network is used where there is one (spec 054); set
+// BELIEF to try another file.
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NetModel, Session, initSync } from '../src/engine/pkg/tarok_wasm.js'
@@ -23,7 +25,8 @@ const LIMIT = 2000
 const DISCARD = 23
 
 initSync({ module: readFileSync(join(APP, 'src/engine/pkg/tarok_wasm_bg.wasm')) })
-const model = new NetModel(readFileSync(join(APP, '../../models', name, 'model.safetensors')))
+const belief = process.env.BELIEF ?? [join(APP, '../../models', name, 'belief.safetensors')].find((f) => existsSync(f))
+const model = new NetModel(readFileSync(join(APP, '../../models', name, 'model.safetensors')), belief && readFileSync(belief))
 
 /** { kind, phase, ms } of every number asked for. */
 const times = []

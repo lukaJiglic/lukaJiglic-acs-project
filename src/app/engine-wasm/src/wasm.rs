@@ -1031,14 +1031,18 @@ pub struct WasmModel {
 
 #[wasm_bindgen(js_class = NetModel)]
 impl WasmModel {
+    /// `belief`: the weights of a belief network, by whose guess the search
+    /// then draws the hidden hands (specs 044 and 054).
     #[wasm_bindgen(constructor)]
-    pub fn new(bytes: &[u8]) -> Result<WasmModel, JsError> {
+    pub fn new(bytes: &[u8], belief: Option<Vec<u8>>) -> Result<WasmModel, JsError> {
+        let mut model = agent::Model::from_bytes(bytes)
+            .map_err(err)?
+            .with_home_suits();
+        if let Some(belief) = belief {
+            model = model.with_belief(&belief).map_err(err)?;
+        }
         Ok(WasmModel {
-            inner: Arc::new(
-                agent::Model::from_bytes(bytes)
-                    .map_err(err)?
-                    .with_home_suits(),
-            ),
+            inner: Arc::new(model),
         })
     }
 

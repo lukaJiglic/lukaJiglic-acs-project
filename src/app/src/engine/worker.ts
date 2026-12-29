@@ -3,7 +3,8 @@
 import init, * as mod from './pkg/tarok_wasm.js'
 import { fetchWeights } from './fetch-weights'
 import { EngineHost, HostError } from './host'
-import { MODEL_NAME, MODEL_SIGNALS, MODEL_URL, sha256 } from './model'
+import { loadAgent } from './load-agent'
+import { MODEL_BELIEF, MODEL_NAME, MODEL_SIGNALS, MODEL_URL } from './model'
 import type { ModelInfo, Reply, Request } from './protocol'
 
 interface WorkerScope {
@@ -20,10 +21,8 @@ const host = new EngineHost(mod)
 // the service worker's cache when it holds them (D64).
 let loading: Promise<ModelInfo> | null = null
 function loadModel(): Promise<ModelInfo> {
-  loading ??= (async () => {
-    const bytes = await fetchWeights(MODEL_URL)
-    return host.setModel(bytes, MODEL_NAME, await sha256(bytes), MODEL_SIGNALS)
-  })().catch((err: unknown) => {
+  const files = { name: MODEL_NAME, signals: MODEL_SIGNALS, model: MODEL_URL, belief: MODEL_BELIEF }
+  loading ??= loadAgent(host, files, fetchWeights).catch((err: unknown) => {
     loading = null
     throw err instanceof HostError ? err : new HostError(err instanceof Error ? err.message : String(err), 'noModel')
   })

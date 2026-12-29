@@ -69,6 +69,33 @@ class ChangeAgent(unittest.TestCase):
                          f'const SHA: &str = "{SHA[NEW]}";\nname: "{NEW}-copy"\n')
         self.assertIn("src/app/src/model/shipped.ts", changed)
 
+    def test_a_belief_network_of_the_release_is_named_and_taken_away_again(self):
+        # Spec 054, criterion 7.
+        shipped = "src/app/src/model/shipped.ts"
+        self.write(shipped, self.read(shipped) + "export const SHIPPED_BELIEF: URL | null = null\n")
+        folder = self.root / "models" / NEW
+        (folder / "belief.safetensors").write_bytes(b"guess")
+        with self.assertRaisesRegex(SystemExit, "MODEL.md does not name"):
+            ca.change(self.root, NEW)
+        with (folder / "MODEL.md").open("a", encoding="utf-8") as f:
+            f.write(hashlib.sha256(b"guess").hexdigest())
+        ca.change(self.root, NEW)
+        self.assertIn("export const SHIPPED_BELIEF: URL | null = "
+                      f"new URL('../../../../models/{NEW}/belief.safetensors', import.meta.url)\n", self.read(shipped))
+        ca.change(self.root, OLD)
+        self.assertIn("export const SHIPPED_BELIEF: URL | null = null\n", self.read(shipped))
+        self.assertNotIn(NEW, self.read(shipped))
+
+    def test_a_shipped_file_without_the_line_is_refused(self):
+        path = self.root / "models" / NEW / "belief.safetensors"
+        path.write_bytes(b"guess")
+        with (path.parent / "MODEL.md").open("a", encoding="utf-8") as f:
+            f.write(hashlib.sha256(b"guess").hexdigest())
+        before = self.read("src/app/src/model/shipped.ts")
+        with self.assertRaisesRegex(SystemExit, "SHIPPED_BELIEF"):
+            ca.change(self.root, NEW)
+        self.assertEqual(self.read("src/app/src/model/shipped.ts"), before)
+
     def test_the_level_lines_are_written_from_strength_json(self):
         ca.change(self.root, NEW)
         text = self.read(ca.LEVEL_LINES)

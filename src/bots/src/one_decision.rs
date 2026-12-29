@@ -99,6 +99,9 @@ pub struct OneDecision {
     /// The raw card rows of the belief network, by real card, where the
     /// model has one and the search asks for a guess (spec 044, part 2).
     belief: Option<Vec<f32>>,
+    /// The model has a belief network whose guess the search would ask for
+    /// here, and it was not asked: [`OneDecision::card_rows`] refuses.
+    guess_left_out: bool,
     /// The network that ends the drawn deals, if the model has one.
     finisher: Option<Arc<Finisher>>,
 }
@@ -112,20 +115,23 @@ impl OneDecision {
         view: &BotView<'_>,
     ) -> Result<OneDecision, NetError> {
         match reading_order(model, view) {
-            None => {
-                OneDecision::king_call(view, |order| OneDecision::read(model, seat, view, order))
-            }
-            Some(order) => OneDecision::read(model, seat, view, order),
+            None => OneDecision::king_call(view, |order| {
+                OneDecision::read(model, seat, view, order, true)
+            }),
+            Some(order) => OneDecision::read(model, seat, view, order, true),
         }
     }
 
     /// As [`OneDecision::cached`], with a seat for every suit order, for many
     /// views of one decision: a seat that changes the order reads the whole
-    /// public play anew, and the king call changes it for every king.
+    /// public play anew, and the king call changes it for every king. The
+    /// belief network is asked only with `guess`; without it the decision
+    /// has the policy but cannot feed the search.
     pub(crate) fn cached_by_order(
         model: &Model,
         seats: &mut Vec<(SuitOrder, SeatAgent)>,
         view: &BotView<'_>,
+        guess: bool,
     ) -> Result<OneDecision, NetError> {
         let mut read = |order: SuitOrder| {
             let at = seats
@@ -135,7 +141,7 @@ impl OneDecision {
                     seats.push((order, model.new_seat()));
                     seats.len() - 1
                 });
-            OneDecision::read(model, &mut seats[at].1, view, order)
+            OneDecision::read(model, &mut seats[at].1, view, order, guess)
         };
         match reading_order(model, view) {
             None => OneDecision::king_call(view, read),
@@ -143,12 +149,14 @@ impl OneDecision {
         }
     }
 
-    /// The decision read in the suit order `order`.
+    /// The decision read in the suit order `order`; with `guess` the belief
+    /// network answers too, where the search would ask it.
     fn read(
         model: &Model,
         seat: &mut SeatAgent,
         view: &BotView<'_>,
         order: SuitOrder,
+        guess: bool,
     ) -> Result<OneDecision, NetError> {
         seat.read_in(order);
         let o = observation(model, view, order);
@@ -159,9 +167,9 @@ impl OneDecision {
             .iter()
             .map(|a| order.action(a))
             .collect();
-        let belief = model
-            .belief()
-            .filter(|_| guesses(view))
+        let asked = model.belief().filter(|_| guesses(view));
+        let belief = asked
+            .filter(|_| guess)
             .map(|net| net.answer(&o.tokens, o.n_tokens, &o.state))
             .transpose()?
             .map(|mut rows| {
@@ -172,6 +180,7 @@ impl OneDecision {
             order,
             legal,
             out,
+            guess_left_out: asked.is_some() && !guess,
             belief,
             finisher: model.finisher().cloned(),
         })
@@ -220,6 +229,7 @@ impl OneDecision {
             legal: view.legal(),
             out,
             belief: None,
+            guess_left_out: false,
             finisher: None,
         })
     }
@@ -246,6 +256,10 @@ impl OneDecision {
     /// The raw card rows the draws of the search go by, four per real card:
     /// the belief network's, else the network's own.
     pub fn card_rows(&self) -> Vec<f32> {
+        assert!(
+            !self.guess_left_out,
+            "this decision was read without the guess of the belief network"
+        );
         match &self.belief {
             Some(rows) => rows.clone(),
             None => self.outputs().split_off(OUTPUT_LEN - 216),

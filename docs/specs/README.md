@@ -82,3 +82,4 @@ Tool and model: ...
 | 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
 | 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |
 | 053 | [The app in English](053-english.md) | done 2026-12-28; the user corrects the texts |
+| 054 | [A second weight file for the app's agent](054-second-weight-file.md) | done 2026-12-29 (D405); switched off |

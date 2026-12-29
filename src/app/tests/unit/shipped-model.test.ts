@@ -103,9 +103,37 @@ describe('criterion 11: the build check', () => {
     s.weights.sha256 = createHash('sha256').update(weights).digest('hex')
     writeFileSync(file('signals.json'), JSON.stringify(s))
     const shipped = join(root, 'shipped.ts')
-    writeFileSync(shipped, readFileSync(SHIPPED, 'utf8').replaceAll('tarok-c6', 'tarok-x1'))
+    // The release of these tests has no belief network, whatever the app ships.
+    const none = readFileSync(SHIPPED, 'utf8').replace(/(SHIPPED_BELIEF: URL \| null = ).*/, '$1null')
+    writeFileSync(shipped, none.replaceAll('tarok-c6', 'tarok-x1'))
+    writeFileSync(file('MODEL.md'), `SHA-256 ${createHash('sha256').update('x').digest('hex')}`)
     return { shipped, models, file }
   }
+
+  it('spec 054, criterion 6: a belief network in the folder is named, and a named one is there', () => {
+    const named = (r: ReturnType<typeof release>) => {
+      const text = readFileSync(r.shipped, 'utf8')
+      const none = 'export const SHIPPED_BELIEF: URL | null = null'
+      expect(text).toContain(none)
+      writeFileSync(r.shipped, text.replace(none, "export const SHIPPED_BELIEF: URL | null = new URL('../../../../models/tarok-x1/belief.safetensors', import.meta.url)"))
+    }
+    const forgotten = release()
+    writeFileSync(forgotten.file('belief.safetensors'), 'x')
+    expect(() => checkShipped(forgotten.shipped, forgotten.models)).toThrow(/belief\.safetensors.*SHIPPED_BELIEF/)
+    named(forgotten)
+    expect(checkShipped(forgotten.shipped, forgotten.models)).toBe('tarok-x1')
+    // Another file than the measured one, which MODEL.md names.
+    writeFileSync(forgotten.file('belief.safetensors'), 'y')
+    expect(() => checkShipped(forgotten.shipped, forgotten.models)).toThrow(/MODEL\.md does not name/)
+    // A line that is only a comment names nothing.
+    const comment = release()
+    writeFileSync(comment.file('belief.safetensors'), 'x')
+    writeFileSync(comment.shipped, `${readFileSync(comment.shipped, 'utf8')}\n// export const SHIPPED_BELIEF: URL | null = new URL('../../../../models/tarok-x1/belief.safetensors', import.meta.url)\n`)
+    expect(() => checkShipped(comment.shipped, comment.models)).toThrow(/does not name it/)
+    const missing = release()
+    named(missing)
+    expect(() => checkShipped(missing.shipped, missing.models)).toThrow(/belief\.safetensors is missing/)
+  })
 
   it('passes for the shipped model, and runs in the build only', () => {
     expect(checkShipped(SHIPPED, MODELS)).toBe('tarok-c6')

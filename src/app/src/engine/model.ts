@@ -2,10 +2,11 @@
 // into the build under a name with its hash, and the service worker
 // precaches it (D53, D64). Only the engine worker imports this file: the
 // page never holds the bytes. src/model/shipped.ts says which model it is.
-import { SHIPPED_NAME, SHIPPED_SIGNALS, SHIPPED_WEIGHTS } from '../model/shipped'
+import { SHIPPED_BELIEF, SHIPPED_NAME, SHIPPED_SIGNALS, SHIPPED_WEIGHTS } from '../model/shipped'
 
 export const MODEL_NAME = SHIPPED_NAME
 export const MODEL_URL = SHIPPED_WEIGHTS
+export const MODEL_BELIEF = SHIPPED_BELIEF
 export const MODEL_SIGNALS = SHIPPED_SIGNALS
 
 /** The SHA-256 of the bytes, as 64 lower-case hex digits. */

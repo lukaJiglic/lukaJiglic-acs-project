@@ -27,7 +27,15 @@ fn load(name: &str) -> Result<Arc<Model>, String> {
         .join("model.safetensors");
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let model = Model::from_bytes(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(Arc::new(model.with_home_suits()))
+    let model = model.with_home_suits();
+    // The release's belief network beside it (spec 054).
+    let beside = path.with_file_name("belief.safetensors");
+    if !beside.is_file() {
+        return Ok(Arc::new(model));
+    }
+    let bytes = std::fs::read(&beside).map_err(|e| format!("{}: {e}", beside.display()))?;
+    let model = (model.with_belief(&bytes)).map_err(|e| format!("{}: {e}", beside.display()))?;
+    Ok(Arc::new(model))
 }
 
 fn find(args: &[String]) -> Result<bool, String> {

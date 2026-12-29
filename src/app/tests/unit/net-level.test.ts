@@ -11,26 +11,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { engineVersion, initSync, NetModel, Session } from '../../src/engine/pkg/tarok_wasm.js'
 import { decimal, shownTemperature, stepLine, stepOf, STEPS, thousands } from '../../src/game/strength'
 import { t, type Key } from '../../src/i18n'
-import { MODEL_PATH, Picker } from './engine-helper'
+import { digest, MODEL_PATH, Picker } from './engine-helper'
 
 const APP = join(__dirname, '..', '..')
 const ROOT = join(APP, '..', '..')
 const golden = JSON.parse(readFileSync(join(APP, 'engine-wasm', 'tests', 'golden', 'net-parity.json'), 'utf8'))
 const strength = JSON.parse(readFileSync(join(ROOT, 'models', 'tarok-c6', 'strength.json'), 'utf8'))
-const MASK = (1n << 64n) - 1n
 const USER = 0
-
-/** The crate's `parity::Digest`: FNV-1a over 16-bit values. */
-function digest(vs: number[]): string {
-  let h = 0xcbf29ce484222325n
-  for (const v of vs) {
-    for (const byte of [v & 0xff, (v >> 8) & 0xff]) {
-      h ^= BigInt(byte)
-      h = (h * 0x100000001b3n) & MASK
-    }
-  }
-  return h.toString(16).padStart(16, '0')
-}
 
 let bytes: Uint8Array
 let sha: string

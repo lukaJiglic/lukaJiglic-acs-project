@@ -211,6 +211,20 @@ describe('spec 022, criteria 12 and 13: "Nadaljuj" at the level net', () => {
     expect(await store.loadCurrent()).toBeUndefined()
     expect((await store.kept()).map((k) => k.status)).toEqual(['closed'])
   })
+
+  it('spec 054: a session of the agent with its belief network stays open while that network is missing', async () => {
+    const store = idbStore(`net-${++db}`)
+    setSessionStore(store)
+    const { cur } = await storedNetSession(store)
+    const both = `${modelFile().sha256}+${'0'.repeat(64)}`
+    const snapshot = JSON.stringify({ ...JSON.parse(cur.snapshot), model: { name: 'tarok-c6', sha256: both } })
+    await store.saveCurrent({ ...cur, snapshot })
+    const { game } = await ready()
+    await game.loadModel()
+    expect(await game.resume()).toBe(false)
+    expect(game.notice).toBe('model.unavailable')
+    expect((await store.loadCurrent())!.snapshot).toBe(snapshot)
+  })
 })
 
 describe('review of spec 022: the wait, the retry and the move times', () => {

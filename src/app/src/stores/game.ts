@@ -232,7 +232,7 @@ export const useGameStore = defineStore('game', {
       /** The loaded model's rule lists (spec 036, reading 14), for the D98 note. */
       rules: null as ModelRules | null,
     },
-    /** The SHA-256 of the loaded model's file: stored grades belong to it (spec 051). */
+    /** The SHA-256 of the loaded model's file, `model+belief` with two files (spec 054): stored grades belong to it (spec 051). */
     modelSha: null as string | null,
     /** The loaded model's measured signals (spec 025), for the explanation panel. */
     signals: null as ModelSignals | null,
@@ -423,6 +423,12 @@ export const useGameStore = defineStore('game', {
       return this.restore(cur)
     },
 
+    /** The session's agent is the loaded one with a belief network beside it. */
+    lacksBelief(snapshot: string): boolean {
+      const sha = (JSON.parse(snapshot) as { model?: { sha256?: string } }).model?.sha256
+      return !!sha && !!this.modelSha && sha.startsWith(`${this.modelSha}+`)
+    },
+
     /** Puts a stored session on the table; an unreadable one is closed and kept (D135). */
     async restore(cur: StoredSession): Promise<boolean> {
       try {
@@ -440,8 +446,9 @@ export const useGameStore = defineStore('game', {
         return true
       } catch (err) {
         if (!(err instanceof EngineError)) throw err
-        if (err.code === 'noModel') {
-          // Not closed: it resumes once the model is there (criterion 13).
+        if (err.code === 'noModel' || (err.code === 'otherModel' && this.lacksBelief(cur.snapshot))) {
+          // Not closed: it resumes once the model is there (criterion 13), or
+          // its belief network, which did not load this time (spec 054).
           this.notice = 'model.unavailable'
           return false
         }
