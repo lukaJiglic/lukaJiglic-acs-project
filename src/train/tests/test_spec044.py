@@ -403,8 +403,24 @@ def test_c15_the_golden_answers_are_those_of_pytorch(observer, deals, tmp_path):
         B.save(B.build(cfg), cfg, GOLDEN, 0).replace(GOLDEN / "written")
         (GOLDEN / "written").replace(weights)
         B.predict(B.load(weights)[0], observer, deals[:4], GOLDEN / "answers.bin", torch.device("cpu"))
-    path = tmp_path / "answers.bin"
-    assert B.predict(B.load(weights)[0], observer, deals[:4], path, torch.device("cpu")) > 50
-    ours, golden = (np.frombuffer(p.read_bytes()[4:], dtype=B.PREDICTION_DTYPE) for p in (path, GOLDEN / "answers.bin"))
-    assert np.array_equal(ours["deal"], golden["deal"]) and np.array_equal(ours["decision"], golden["decision"])
-    assert np.abs(ours["logits"] - golden["logits"]).max() < 1e-4
+    packed = GOLDEN / "packed.safetensors"
+    if os.environ.get("TAROK_WRITE_GOLDEN") in ("1", "packed"):
+        B.main(["pack", str(weights), str(packed)])
+        B.predict(B.load(packed)[0], observer, deals[:4], GOLDEN / "packed-answers.bin", torch.device("cpu"))
+    for file, answers in ((weights, "answers.bin"), (packed, "packed-answers.bin")):
+        path = tmp_path / answers
+        assert B.predict(B.load(file)[0], observer, deals[:4], path, torch.device("cpu")) > 50
+        ours, golden = (np.frombuffer(p.read_bytes()[4:], dtype=B.PREDICTION_DTYPE) for p in (path, GOLDEN / answers))
+        assert np.array_equal(ours["deal"], golden["deal"]) and np.array_equal(ours["decision"], golden["decision"])
+        assert np.abs(ours["logits"] - golden["logits"]).max() < 1e-4
+
+
+def test_c15_a_packed_weight_is_off_by_half_a_step_at_most():
+    x = np.random.default_rng(3).normal(size=(5, 40)).astype(np.float32)
+    x[2] = 0
+    packed = B.pack({"a.weight": x, "a.bias": x[0]})
+    assert packed["a.weight"].dtype == np.int8 and np.abs(packed["a.weight"]).max() == 127
+    assert np.array_equal(packed["a.bias"], x[0])
+    back = B.unpack(packed)
+    assert set(back) == {"a.weight", "a.bias"} and np.array_equal(back["a.weight"][2], x[2])
+    assert (np.abs(back["a.weight"] - x) <= 0.501 * packed["a.weight.scale"][:, None]).all()

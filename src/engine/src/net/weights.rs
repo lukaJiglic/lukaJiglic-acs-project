@@ -20,6 +20,7 @@ pub enum Dtype {
     F16,
     I32,
     I16,
+    I8,
     U8,
 }
 
@@ -30,6 +31,7 @@ impl Dtype {
             Dtype::F16 => "F16",
             Dtype::I32 => "I32",
             Dtype::I16 => "I16",
+            Dtype::I8 => "I8",
             Dtype::U8 => "U8",
         }
     }
@@ -38,14 +40,21 @@ impl Dtype {
         match self {
             Dtype::F32 | Dtype::I32 => 4,
             Dtype::F16 | Dtype::I16 => 2,
-            Dtype::U8 => 1,
+            Dtype::I8 | Dtype::U8 => 1,
         }
     }
 
     fn from_name(name: &str) -> Option<Dtype> {
-        [Dtype::F32, Dtype::F16, Dtype::I32, Dtype::I16, Dtype::U8]
-            .into_iter()
-            .find(|d| d.name() == name)
+        [
+            Dtype::F32,
+            Dtype::F16,
+            Dtype::I32,
+            Dtype::I16,
+            Dtype::I8,
+            Dtype::U8,
+        ]
+        .into_iter()
+        .find(|d| d.name() == name)
     }
 }
 
@@ -141,6 +150,7 @@ impl Tensor {
                 .collect(),
             Dtype::I32 => self.to_i64().into_iter().map(|v| v as f32).collect(),
             Dtype::I16 => self.to_i64().into_iter().map(|v| v as f32).collect(),
+            Dtype::I8 => self.bytes.iter().map(|&b| f32::from(b as i8)).collect(),
             Dtype::U8 => self.bytes.iter().map(|&b| f32::from(b)).collect(),
         }
     }
@@ -159,6 +169,7 @@ impl Tensor {
                 .chunks_exact(2)
                 .map(|b| i64::from(i16::from_le_bytes([b[0], b[1]])))
                 .collect(),
+            Dtype::I8 => self.bytes.iter().map(|&b| i64::from(b as i8)).collect(),
             Dtype::U8 => self.bytes.iter().map(|&b| i64::from(b)).collect(),
             Dtype::F32 | Dtype::F16 => Vec::new(),
         }

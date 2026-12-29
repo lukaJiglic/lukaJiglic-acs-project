@@ -70,9 +70,10 @@ fn same_as_today(want: usize) {
                             return;
                         }
                         let view = view_of(game);
-                        // Only the size of the pool tells them apart.
+                        // Only the pool and its mark tell them apart.
                         let today = PlayChoice {
                             pool: REDRAWS,
+                            guessed: true,
                             ..choose_card(decision, &view).unwrap()
                         };
                         let even = choose_card_likely(decision, &view, REDRAWS, likely(REDRAWS, 0));
@@ -390,6 +391,7 @@ fn the_names_of_the_rule() {
 /// The coach and the bots ask the rule itself for the card (criterion 18).
 #[test]
 fn a_rule_gives_the_card_of_its_search() {
+    let said = |c: Option<PlayChoice>| c.map(|c| c.guessed);
     let new = ChoiceRule::from_name("likely-512-0.5").unwrap();
     let mut seen = 0;
     cards(4_409_300, 0, |game, decision| {
@@ -399,6 +401,8 @@ fn a_rule_gives_the_card_of_its_search() {
         let fits = choose_card_likely(decision, &view, REDRAWS, likely(512, 50));
         assert!(fits.is_some());
         assert_eq!(card(new), fits);
+        assert_eq!(said(card(new)), Some(true));
+        assert_eq!(said(card(ChoiceRule::Search)), Some(false));
         assert_eq!(card(ChoiceRule::LikelyEverywhere), None);
         seen += 1;
     });

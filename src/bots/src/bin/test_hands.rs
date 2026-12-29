@@ -29,7 +29,7 @@ use tarok_bots::{Bot, BotView, Key, Letter, Model, NetBot, RuleBot};
 use tarok_engine::encode::N_ACTIONS;
 use tarok_engine::{Action, VERSION as ENGINE_VERSION};
 
-const USAGE: &str = "usage: test_hands --model <file> --label <name> --out <file.json> [--hands <hands.txt>] [--choice <rule>]";
+const USAGE: &str = "usage: test_hands --model <file>[+<belief file>] --label <name> --out <file.json> [--hands <hands.txt>] [--choice <rule>]";
 
 const BUDGETS: [Budget; 2] = [
     Budget {
@@ -86,12 +86,21 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let (net, in_app) = match std::fs::read(&model_path)
-        .map_err(|e| e.to_string())
-        .and_then(|b| {
-            let read = || Model::from_bytes(&b).map_err(|e| e.to_string());
-            Ok((read()?, read()?))
-        }) {
+    // `FILE+BELIEF` adds a belief network for the search of the app.
+    let files = model_path.to_string_lossy().into_owned();
+    let (file, belief) = match files.split_once('+') {
+        Some((file, belief)) => (file, Some(belief)),
+        None => (files.as_str(), None),
+    };
+    let bytes = |path: &str| std::fs::read(path).map_err(|e| e.to_string());
+    let (net, in_app) = match bytes(file).and_then(|b| {
+        let read = || Model::from_bytes(&b).map_err(|e| e.to_string());
+        let (net, mut in_app) = (read()?, read()?);
+        if let Some(belief) = belief {
+            in_app = (in_app.with_belief(&bytes(belief)?)).map_err(|e| e.to_string())?;
+        }
+        Ok((net, in_app))
+    }) {
         Ok((m, in_app)) => (Arc::new(m), Arc::new(in_app.with_home_suits())),
         Err(e) => {
             eprintln!("{}: {e}", model_path.display());

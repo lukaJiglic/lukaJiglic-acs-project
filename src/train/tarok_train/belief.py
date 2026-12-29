@@ -14,6 +14,7 @@ gets no share in any form.
 Run, from `src/train`:
     python -m tarok_train.belief train CONFIG --out FOLDER [--steps N] [--deals N] [--seed N] [--resume]
     python -m tarok_train.belief predict WEIGHTS DEALS COUNT FILE [--over T]
+    python -m tarok_train.belief pack WEIGHTS FILE
 """
 
 from __future__ import annotations
@@ -238,8 +239,35 @@ def stop_rules(check: dict, steps: int, m: dict, spent: float, timed: int) -> No
         raise RunStopped(f"step {m['step']}: {spent / timed:.3f} s per step, the limit is {limit:.3f}")
 
 
+SCALE = ".scale"
+
+
+def pack(tensors: dict) -> dict:
+    """8 bits a weight: a matrix as whole numbers from -127 to 127 and one scale per row
+    (`NAME.scale`); the rest stays in float32. `src/engine/src/net/belief.rs` reads it."""
+    out = {}
+    for name, x in tensors.items():
+        x = np.asarray(x, dtype=np.float32)
+        if x.ndim != 2:
+            out[name] = x
+            continue
+        scale = (np.abs(x).max(axis=1) / 127).astype(np.float32)
+        out[name] = np.rint(x / np.where(scale > 0, scale, 1)[:, None]).astype(np.int8)
+        out[name + SCALE] = scale
+    return out
+
+
+def unpack(tensors: dict) -> dict:
+    return {
+        name: x.astype(np.float32) * tensors[name + SCALE][:, None] if x.dtype == np.int8 else x
+        for name, x in tensors.items()
+        if not (name.endswith(SCALE) and name[: -len(SCALE)] in tensors)
+    }
+
+
 def load(path) -> tuple[nn.Module, dict]:
     tensors, meta = W.read(path)
+    tensors = unpack(tensors)
     cfg = json.loads(meta["config"])
     net = build(cfg)
     net.load_state_dict({k: torch.from_numpy(np.array(v)) for k, v in tensors.items()})
@@ -444,10 +472,18 @@ def main(argv=None) -> int:
     p.add_argument("count", type=int)
     p.add_argument("file")
     p.add_argument("--over", type=float, default=1.0, help="divide the logits by this number")
+    k = sub.add_parser("pack", help="8 bits a weight, for the app")
+    k.add_argument("weights")
+    k.add_argument("file")
     args = parser.parse_args(argv)
     if args.command == "train":
         summary = train(load_config(args.config), Path(args.out), args.steps, args.deals, args.seed, args.resume)
         print(json.dumps({**summary, "held": summary["held"][-1:]}, indent=2))
+        return 0
+    if args.command == "pack":
+        tensors, meta = W.read(args.weights)
+        W.write(args.file, pack(tensors), {**meta, "packed": "8 bits"})
+        print(f"{Path(args.weights).stat().st_size} -> {Path(args.file).stat().st_size} bytes")
         return 0
     if args.weights.endswith(".toml"):
         cfg = load_config(args.weights)

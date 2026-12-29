@@ -242,7 +242,7 @@ fn c01_the_choice_is_fixed_and_reads_the_view_only() {
             let view = view_of(game);
             let choice = choose_card_exact(decision, &view, 64, 0.5, 2.0).expect("a search");
             assert_eq!(choice.draws, 64);
-            assert_eq!(choice.pool, 0);
+            assert!(choice.pool == 0 && choice.guessed);
             assert_eq!(
                 Some(&choice),
                 choose_card_exact(decision, &view, 64, 0.5, 2.0).as_ref()

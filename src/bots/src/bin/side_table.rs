@@ -8,7 +8,8 @@
 //! `BASE` is the base network's file, `MODE` natural, klop or berac, and
 //! each `LINE` is `defence=STYLE` or `declarer=STYLE`, a style being
 //! `random`, `rule`, `net:FILE`, `search:FILE` or `likely-P-A:FILE` (spec
-//! 044: a pool of P draws, weighted to the power A); `FILE+BELIEF` weights
+//! 044: a pool of P draws, weighted to the power A) or `exact-A-N-L:FILE`
+//! (spec 046: N hands straight from the guess); `FILE+BELIEF` weights
 //! them by a belief network. The other side plays as
 //! `net:BASE`, or as `other=STYLE` says (criterion 17 of spec 044: against
 //! `rule-v0`); all lines are then of one side. In klop `defence=STYLE` is one seat. See

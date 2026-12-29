@@ -19,6 +19,8 @@ use crate::encode::{EVENT_GROUPS, MAX_TOKENS, STATE_BLOCKS, STATE_FEATURES, TOKE
 
 /// The format name in the file's metadata.
 pub const FORMAT: &str = "tarok-belief";
+/// The end of the name of a packed matrix's scales.
+const SCALE: &str = ".scale";
 /// Numbers per card, per seat and for the table.
 pub const CARD_WIDTH: usize = 46;
 pub const SEAT_WIDTH: usize = 41;
@@ -201,7 +203,11 @@ pub struct BeliefNet {
 }
 
 impl BeliefNet {
-    /// From the bytes of a weight file of `tarok_train.belief`, f32 or f16.
+    /// From the bytes of a weight file of `tarok_train.belief`: f32, f16, or
+    /// packed with 8 bits a weight (`python -m tarok_train.belief pack`). In
+    /// a packed file a matrix holds whole numbers from -127 to 127 (I8) and
+    /// `NAME.scale` one f32 per row; a weight is their product, worked out
+    /// once here.
     pub fn from_bytes(bytes: &[u8]) -> Result<BeliefNet, NetError> {
         let file = weights::parse(bytes).map_err(|e| NetError::Format(e.0))?;
         let wrong = |what: String| Err(NetError::Format(what));
@@ -224,12 +230,18 @@ impl BeliefNet {
         }
         let mut values: BTreeMap<String, Vec<f32>> = BTreeMap::new();
         let expected = expected_tensors(w, layers, ff);
-        if let Some(name) = (file.tensors.keys()).find(|n| !expected.iter().any(|(e, _)| e == *n)) {
-            return Err(NetError::Extra(name.clone()));
+        let packed = |name: &str| (file.tensors.get(name)).is_some_and(|t| t.dtype() == Dtype::I8);
+        for name in file.tensors.keys() {
+            let of = name.strip_suffix(SCALE).filter(|of| packed(of));
+            let of = of.unwrap_or(name);
+            if !expected.iter().any(|(e, _)| e == of) {
+                return Err(NetError::Extra(name.clone()));
+            }
         }
         for (name, shape) in expected {
             let tensor = (file.tensors.get(&name)).ok_or(NetError::Missing(name.clone()))?;
-            if !matches!(tensor.dtype(), Dtype::F32 | Dtype::F16) {
+            let is_packed = tensor.dtype() == Dtype::I8 && shape.len() == 2;
+            if !(is_packed || matches!(tensor.dtype(), Dtype::F32 | Dtype::F16)) {
                 let found = tensor.dtype().to_string();
                 return Err(NetError::Dtype { name, found });
             }
@@ -240,7 +252,30 @@ impl BeliefNet {
                     found: tensor.shape().to_vec(),
                 });
             }
-            values.insert(name, tensor.to_f32());
+            let mut numbers = tensor.to_f32();
+            if is_packed {
+                let scale_name = format!("{name}{SCALE}");
+                let scale =
+                    (file.tensors.get(&scale_name)).ok_or(NetError::Missing(scale_name.clone()))?;
+                if scale.dtype() != Dtype::F32 {
+                    let found = scale.dtype().to_string();
+                    return Err(NetError::Dtype {
+                        name: scale_name,
+                        found,
+                    });
+                }
+                if scale.shape() != &shape[..1] {
+                    return Err(NetError::Shape {
+                        name: scale_name,
+                        expected: shape[..1].to_vec(),
+                        found: scale.shape().to_vec(),
+                    });
+                }
+                for (row, scale) in numbers.chunks_exact_mut(shape[1]).zip(scale.to_f32()) {
+                    row.iter_mut().for_each(|x| *x *= scale);
+                }
+            }
+            values.insert(name, numbers);
         }
         let v = &mut values;
         Ok(BeliefNet {

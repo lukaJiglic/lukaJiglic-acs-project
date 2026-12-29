@@ -22,7 +22,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **The match of criterion 16: passed** (16,000 deals x 8 seatings, cut from 20,000 before any look). The search with the belief network against today's search: +0.36 points per seat and deal (0.21 to 0.50).
 
-**Next (D394, what makes the agents stronger goes first):** the match of the exact draws with the larger network, with early stops; the checks a release needs; then 60,000 wide deals and a short run on them. The finisher only if time is left.
+**The match of spec 046: passed at the first look** (4,000 deals x 8 seatings). The exact draws with the larger network, packed to 3.3 MB, against today's app: +0.73 points per seat and deal (0.41 to 1.06, 2.29 standard errors).
+
+**Next (D394, what makes the agents stronger goes first):** the checks a release needs, and the user's word; then 60,000 wide deals and a short run on them. The finisher only if time is left.
 
 **The larger belief network (10:06):** 0.219 bits saved per hidden card on 10,000 held-back deals, against 0.181 of the smaller one. Hypothesis: 0.01 to 0.02 more; it is 0.038 more. On the deals with a player it has never seen it is only 0.007 better (0.002 to 0.011), no more than two small seeds differ. It is too sure of itself there: with its logits divided by 1.5 it is about 0.02 better.
 

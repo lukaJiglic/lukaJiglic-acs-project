@@ -24,12 +24,12 @@ from .model import MLPNet, TransformerNet
 
 FORMAT = "tarok-weights"
 FORMAT_VERSION = "1"
-DTYPES = {"F32": np.float32, "F16": np.float16, "I32": np.int32, "I16": np.int16, "U8": np.uint8}
+DTYPES = {"F32": np.float32, "F16": np.float16, "I32": np.int32, "I16": np.int16, "I8": np.int8, "U8": np.uint8}
 NAMES = {np.dtype(v): k for k, v in DTYPES.items()}
 
 
 def write(path, tensors: dict, metadata: dict | None = None) -> None:
-    """tensors: name -> NumPy array (float32, float16, int32, int16 or uint8), in this order."""
+    """tensors: name -> NumPy array (float32, float16, int32, int16, int8 or uint8), in this order."""
     header, offset, blobs = {}, 0, []
     if metadata:
         header["__metadata__"] = {str(k): str(v) for k, v in metadata.items()}

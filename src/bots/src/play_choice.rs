@@ -85,6 +85,9 @@ pub struct PlayChoice {
     /// The even draws that `draws` were taken from by weight (spec 044); 0
     /// where the even draws themselves are used.
     pub pool: usize,
+    /// The hands followed the network's guess: taken from a pool by weight
+    /// (`pool` above 0) or dealt straight from it (`pool` 0).
+    pub guessed: bool,
     /// The draws on which `action` did better, and worse, than `network`.
     pub better: usize,
     pub worse: usize,
@@ -337,6 +340,7 @@ fn choose(
             network,
             draws: 0,
             pool: 0,
+            guessed: false,
             better: 0,
             worse: 0,
             cards: Vec::new(),
@@ -382,6 +386,7 @@ fn choose(
         network,
         draws: eval.draws(),
         pool,
+        guessed: !matches!(hands, Hands::Even),
         better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
         worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
         cards: actions

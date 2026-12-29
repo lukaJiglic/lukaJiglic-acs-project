@@ -185,6 +185,31 @@ class Spec032Criterion28Steps(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit):
                 ws.strength(arena_file(Path(d), "t.json", bad), MODEL)
 
+    def test_the_exact_search_with_a_belief_network(self):
+        self.assertEqual(ws.hundredths_of_choice("exact-0.67-128-2"), 0)
+        for wrong in ("exact-0.67-128", "exact-0.670-128-2", "exact-0.67-0-2", "exact-0.67-128-2-1", "exact-x-128-2"):
+            self.assertIsNone(ws.hundredths_of_choice(wrong), wrong)
+        with tempfile.TemporaryDirectory() as d:
+            model = Path(d) / "tarok-c1"
+            model.mkdir()
+            (model / "MODEL.md").write_text((MODEL / "MODEL.md").read_text(encoding="utf-8"), encoding="utf-8")
+            used = Path(d) / "packed.safetensors"
+            used.write_bytes(b"guess")
+            name = f"net:models/tarok-c1/model.safetensors+{used.as_posix()}:home-suits:exact-0.67-128-2"
+            path = arena_file(Path(d), "t.json", name)
+            with self.assertRaises(SystemExit):  # the folder has no belief network
+                ws.strength(path, model)
+            (model / "belief.safetensors").write_bytes(b"another")
+            with self.assertRaises(SystemExit):
+                ws.strength(path, model)
+            (model / "belief.safetensors").write_bytes(b"guess")
+            self.assertEqual(ws.strength(path, model)["choice"], "exact-0.67-128-2")
+            without = arena_file(Path(d), "w.json", f"{NET}:home-suits:exact-0.67-128-2")
+            with self.assertRaises(SystemExit):  # the folder has one, the match had none
+                ws.strength(without, model)
+            step = arena_file(Path(d), "s.json", f"{NET}:home-suits:tempered-1.5")
+            self.assertEqual(ws.strength(step, model)["choice"], "tempered-1.5")
+
     def test_the_steps_are_written_strongest_first(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)

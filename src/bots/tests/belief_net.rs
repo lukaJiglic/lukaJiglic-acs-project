@@ -5,7 +5,9 @@
 //! `data/belief/net.safetensors` is a small untrained network and
 //! `answers.bin` its answers in PyTorch, written by
 //! `test_c15_the_golden_answers_are_those_of_pytorch` in
-//! `src/train/tests/test_spec044.py`.
+//! `src/train/tests/test_spec044.py`. `packed.safetensors` is the same
+//! network with 8 bits a weight, as the app would load it, and
+//! `packed-answers.bin` its answers there.
 
 mod common;
 
@@ -16,6 +18,7 @@ use tarok_bots::belief_deals::{DEAL_BYTES, Who};
 use tarok_bots::{Model, OneDecision};
 use tarok_engine::net::NetError;
 use tarok_engine::net::belief::BeliefNet;
+use tarok_engine::net::weights;
 use tarok_engine::{Action, Deal, Game, Phase, Rules, Seat};
 
 const ROWS: usize = 216;
@@ -32,8 +35,8 @@ fn model() -> Model {
 }
 
 /// The decisions of PyTorch's file: deal, decision and the answer.
-fn golden() -> Vec<(u32, u8, Vec<f32>)> {
-    let data = at("tests/data/belief/answers.bin");
+fn golden(answers: &str) -> Vec<(u32, u8, Vec<f32>)> {
+    let data = at(&format!("tests/data/belief/{answers}"));
     assert_eq!(&data[..4], b"S44P");
     data[4..]
         .chunks_exact(8 + 4 * ROWS)
@@ -74,10 +77,22 @@ fn replay(count: usize, mut show: impl FnMut(u32, u8, &Game, bool)) {
 
 #[test]
 fn c15_the_answers_are_those_of_pytorch() {
+    the_answers_are("net.safetensors", "answers.bin");
+}
+
+#[test]
+fn c15_the_answers_of_the_packed_file_are_those_of_pytorch() {
+    the_answers_are("packed.safetensors", "packed-answers.bin");
+    let (whole, packed) = ("net.safetensors", "packed.safetensors");
+    let size = |f: &str| at(&format!("tests/data/belief/{f}")).len();
+    assert!(size(packed) < size(whole));
+}
+
+fn the_answers_are(net: &str, answers: &str) {
     let model = model()
-        .with_belief(&at("tests/data/belief/net.safetensors"))
+        .with_belief(&at(&format!("tests/data/belief/{net}")))
         .expect("a belief network");
-    let mut golden = golden().into_iter().peekable();
+    let mut golden = golden(answers).into_iter().peekable();
     let (mut seen, mut worst) = (0, 0f32);
     replay(4, |deal, decision, game, agent| {
         let negative = (game.public().contract()).is_some_and(|c| c.is_negative());
@@ -126,4 +141,20 @@ fn c15_a_wrong_file_is_refused() {
     let mut cut = at("tests/data/belief/net.safetensors");
     cut.truncate(cut.len() - 4);
     assert!(BeliefNet::from_bytes(&cut).is_err());
+
+    // A packed file without the scales of a matrix, and scales with no use.
+    let bytes = |f: &weights::File| {
+        let tensors: Vec<_> = f.tensors.clone().into_iter().collect();
+        weights::write(&tensors, &f.metadata)
+    };
+    let packed = weights::parse(&at("tests/data/belief/packed.safetensors")).unwrap();
+    let mut without = packed.clone();
+    without.tensors.remove("names.scale").expect("there");
+    let refused = BeliefNet::from_bytes(&bytes(&without));
+    assert!(matches!(refused, Err(NetError::Missing(n)) if n == "names.scale"));
+    let mut extra = weights::parse(&at("tests/data/belief/net.safetensors")).unwrap();
+    let scale = packed.tensors["names.scale"].clone();
+    extra.tensors.insert("names.scale".into(), scale);
+    let refused = BeliefNet::from_bytes(&bytes(&extra));
+    assert!(matches!(refused, Err(NetError::Extra(n)) if n == "names.scale"));
 }

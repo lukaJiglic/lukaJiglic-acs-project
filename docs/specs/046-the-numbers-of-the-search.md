@@ -1,6 +1,6 @@
 # 046 — The numbers of the search
 
-Status: **changed** 2026-12-29 (D393). Planned under D385 and D389 (the agent session improves the agents). The screening of 28 December was never run. In its place stands "Hands drawn straight from the guess" below: built and tested, its comparison in play is planned. The app changes only on the user's word.
+Status: **changed** 2026-12-29 (D393). Planned under D385 and D389 (the agent session improves the agents). The screening of 28 December was never run. In its place stands "Hands drawn straight from the guess" below: built and tested. In a match against today's app it is ahead by 0.73 points per seat and deal (0.41 to 1.06). The app changes only on the user's word.
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -60,7 +60,29 @@ The passes of the networks come on top: about 5 ms a card with the small belief 
    - It passes at the first look at which that interval lies wholly above 0, and stops there. If it lies wholly below 0, it stops as lost. After the third look without either the result is "not shown".
    - The gain at an early stop is a little too high on average. The number that is reported names the looks.
    - It credits the guess and the draws together. Beside it stands the match of spec 044: the small network with a pool of 8,192, +0.36 (0.21 to 0.50). Whether the exact draws beat that pool is not measured.
-4. Before a release: criterion 17 of spec 044 (against `rule-v0`) with the same rule, the time of a card and of "Zakaj?" in the app, the text of "Zakaj?" (it names a pool today), and the user's word.
+
+   **Passed at the first look** (2026-12-29, 13:40, `match-4450061`, 4,000 deals x 8 seatings): **+0.73 points per seat and deal** (0.41 to 1.06, with 2.29 standard errors). A match that stops at its first look shows a little too much on average. By the lower end the gain is larger than that of the likely draws in December (0.19).
+
+4. **The belief file for the app** has 8 bits a weight (`python -m tarok_train.belief pack`): a matrix as whole numbers from -127 to 127 and one scale per row. The larger network shrinks from 12.9 to 3.3 MB. Rust and PyTorch give the same answers on a small golden file. On 300 held-back deals (`packed-held-300`) the packed file saves as many bits as the full one (difference 0.0001 or less). The match and all checks below play with the packed file itself.
+5. **The checks before a release**, fixed before they run. `tarok-c6` with the packed file (`s044-large/cards-46/packed.safetensors`) and `exact-0.67-128-2`, against `likely-512-0.5` with no belief network.
+   - Against players of another kind (criterion 17 of spec 044): `side_table` with `other=rule`, 20,000 deals for the defence (seed 4450071) and 20,000 for the declarer's side (seed 4450072). Spec 044 has 40,000; half is taken because the PC is not free for long (D394). The interval is about 1.4 times wider, so a small loss would be seen less well. That is why the rule is stricter: it fails if the new search is worse with the whole interval on either side, or if its mean is worse by more than 0.5 points on either side.
+   - The coach (criterion 18): `play_search coach`, 600 deals, seed 89001. The limits of 6, 9 and 13 points stay if each of their three groups has a mean above 3 and an interval above 0.
+   - The 20 test hands: no fewer pass than with `likely-512-0.5` (16).
+   - Težko against `rule-v0`: 10,000 deals x 8 seatings, seed 40100, for `strength.json`. Its interval lies above that of Srednje (6.09).
+   - The time of a card and of "Zakaj?" in the module (done by the app session, results below), and the six lessons.
+   - Then the user's word. The text of "Zakaj?" names a pool today; `PlayChoice` says with `guessed` that the hands follow the guess.
+
+**The time in the module** (app session, 2026-12-29, quiet PC, WASM under Node, commit 8c2cb44, 40 deals, ms for one card with all networks):
+
+| Way, belief network | Median | p95 | of it the belief network (mean) |
+|---|---|---|---|
+| `likely-512-0.5`, none (today) | 21 | 44 | 0 |
+| `likely-512-0.5`, larger | 43 | 65 | 23 |
+| `exact-0.67-128-2`, small | 24 | 46 | 6 |
+| `exact-0.67-128-2`, larger | 41 | 62 | 23 |
+| `exact-0.67-512-2`, larger (15 deals) | 61 | 170 | 23 |
+
+With the factor 4 for a phone and the reading of the deal, a card takes at most about 336 ms at p95 (limit 500 ms). That is an estimate, not a measurement on a phone. All six lessons hold with the new way.
 
 ## The screening of 28 December (never run)
 
