@@ -53,3 +53,21 @@ Spec 044 trained a network that guesses where the hidden cards lie. The search t
 **The other way round is not covered:** a session begun while the belief network was missing is closed, and kept, once it is there.
 
 **Suites:** app 785 passed and 2 skipped; `src/bots` 276 passed and 12 ignored; `src/app/engine-wasm` 113 passed and 3 ignored; `tools/tests` 153 passed. Clippy, format, types and style are clean.
+
+## The draws of spec 046 in the module (2026-12-29)
+
+Measured for the agents session, which chooses the next search. A throwaway build of its commit `8c2cb44` with a clock inside, the module still built for size, on a quiet PC, under Node. Small is `s044-long/cards-44`, large is `s044-large/cards-46`, both in f32. In ms, 40 deals, the same decisions for every line; the two lines `exact-0.67-512-2` come from another run of 15 deals.
+
+| Way, belief network | Median | p95 | Most | Belief pass, mean |
+|---|---|---|---|---|
+| `likely-512-0.5`, none (today) | 21 | 44 | 62 | 0 |
+| `likely-512-0.5`, small | 26 | 47 | 67 | 6.1 |
+| `likely-512-0.5`, large | 43 | 65 | 84 | 22.7 |
+| `exact-0.67-128-2`, small | 24 | 46 | 58 | 6.1 |
+| `exact-0.67-128-2`, large | 41 | 62 | 75 | 22.7 |
+| `exact-0.67-512-2`, small | 40 | 152 | 161 | 6.0 |
+| `exact-0.67-512-2`, large | 61 | 170 | 195 | 22.5 |
+
+The first reading of the deal so far comes on top: median 12, p95 22. With `exact-0.67-128-2` and the large network the six lessons hold.
+
+**Built for speed (D407).** The module was compiled for size. With `opt-level = 3` it has 1,099,548 bytes in place of 1,075,678 (gzipped 400,852 and 362,246). `time-play.mjs` over 30 deals, three runs of each build in turn, today's agent: median 11.1 to 12.5 ms before and 7.8 to 8.2 after, p95 34 to 41 and 22 to 25. The line `exact-0.67-128-2`, large: median 32 and p95 41, the first reading 10.1 and 18.5. Times 4 for a phone that is 0.24 s at p95, if both fall together. "Zakaj?" gains little, 6 to 12% at the median. The phone itself is not measured.

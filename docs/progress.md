@@ -12,13 +12,23 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — the module is built for speed, and the times of the next search (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The engine module is compiled for speed in place of size (D407). The candidates for the next search were timed in the module for the agents session (table at the end of `docs/specs/054-second-weight-file.md`).
+
+**Measurements:** On a quiet PC under Node: a card of today's agent median 11.1 to 12.5 ms before and 7.8 to 8.2 after, p95 34 to 41 and 22 to 25; the module 39 kB larger, gzipped. App suite: 785 passed, 2 skipped.
+
+**Broken:** Nothing known. The draws from the guess (`exact-…`, spec 046) report no pool, so "Zakaj?" would use the sentence of the even draws. They need a mark of their own before a release.
+
+**Next:** The agents session picks the search and the network. Then the new sentence, and the steps of `docs/final-agent.md`.
+
 ## 2026-12-29 — the third merge, and the games of people (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
 
 **Done:** The third merge is in `main` and published (D406): "Začni" stays in its place when the agent has loaded (247 px before, 0 now, checked on the public page). For goal G18 there are instructions for the two people (`docs/manual-tests/people.md`) and `tools/human_games.py`, which gives their points per deal with the standard error. `user_games` gives only the cost of single moves.
 
 **Broken:** Nothing known. The review of the tool found that deals with a hint were mixed into the main number and that cards seen at another level still counted; both corrected.
 
-**Next:** The time of a card with the stronger search of spec 044, on a quiet PC.
+**Next:** Done the same day, see the entry above.
 
 ## 2026-12-29 — spec 054: a second weight file, switched off (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 

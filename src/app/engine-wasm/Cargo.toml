@@ -31,7 +31,9 @@ serde_json = "=1.0.154"
 sha2 = "=0.11.1"
 
 [profile.release]
-opt-level = "s"
+# For speed, not size: a card of today's agent takes a third less time for 24 kB
+# more, 39 kB gzipped (D407).
+opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
