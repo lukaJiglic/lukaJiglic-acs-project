@@ -20,7 +20,13 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** nothing known.
 
-**Next:** The match (20,000 deals x 8 seatings, about 11 hours). The larger belief network ends at about 10:30 and is judged on the held-back deals. Then the labels of spec 045 go on.
+**Next:** The match (20,000 deals x 8 seatings, about 11 hours). Then the comparison in play of the larger network, 150,000 wide deals, and the wide run (D392). Then the labels of spec 045 go on.
+
+**The larger belief network (10:06):** 0.219 bits saved per hidden card on 10,000 held-back deals, against 0.181 of the smaller one. Hypothesis: 0.01 to 0.02 more; it is 0.038 more. On the deals with a player it has never seen it is only 0.007 better (0.002 to 0.011), no more than two small seeds differ. It is too sure of itself there: with its logits divided by 1.5 it is about 0.02 better.
+
+**A lesson:** The held-back deals had the same kinds of players as the training deals. The number on them did not show how the network does among strangers. Every belief run now measures the strangers' deals beside them.
+
+**Run log:** `s044-cards-8-passes` (seed 47, the small network, 25,000 steps) started at 10:22, about 3.5 hours. Question: did size or passes make the gain? Hypothesis: size made most of it.
 
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 

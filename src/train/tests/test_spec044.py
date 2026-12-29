@@ -60,7 +60,7 @@ def on_the_fixture(form):
 
 def test_c07_the_file_form(deals):
     assert D.DEAL_DTYPE.itemsize == 266
-    four_agents = (deals["who"] == D.MIXED_AGENT).all(1)
+    four_agents = (deals["who"] == D.AGENTS[0]).all(1)
     assert np.array_equal(four_agents, np.arange(32) % 2 == 0)
     assert np.all((deals["places"] == D.OUT).sum(1) == 6)
     for seat in range(4):
@@ -271,6 +271,9 @@ def test_c09_a_short_run_learns_and_its_file_gives_the_same_answers(form, observ
     for i in np.flatnonzero(agent)[::9]:
         k = np.flatnonzero((out["deal"] == rows.deal[i]) & (out["decision"] == rows.decision[i]))
         assert np.allclose(out["logits"][k[0]], want[i][rows.net_card[i]], atol=1e-4)
+    B.predict(net, observer, deals[:6], path, torch.device("cpu"), per_batch=4, over=2.0)
+    half = np.frombuffer(path.read_bytes()[4:], dtype=B.PREDICTION_DTYPE)
+    assert np.allclose(half["logits"], out["logits"] / 2, atol=1e-6)
 
 
 def test_c09_a_step_in_parts_is_the_whole_step(rows):
@@ -361,6 +364,26 @@ def test_a_stopped_run_goes_on_as_if_nothing_had_happened(tmp_path, monkeypatch)
     assert on["held"][-1]["bits"] == pytest.approx(whole["held"][-1]["bits"], abs=1e-4)
     old = B.train(config(), tmp_path / "old", steps=12, resume=True)
     assert old["restarted_without_optimiser_at"] == 4 and old["steps_timed"] == 8
+
+
+def test_c21_a_run_goes_on_from_finished_weights_with_a_second_folder(observer, deals, tmp_path):
+    cfg = on_the_fixture("cards")
+    B.train(cfg, tmp_path / "first", steps=6)
+    data = cfg["run"]["train"]
+    more = copy.deepcopy(cfg)
+    more["run"].update(train_deals=20, more=data, more_deals=8, start=tmp_path / "first" / "weights.safetensors", stranger=data)
+    more["check"]["stranger_deals"] = 2
+    both = B.training_deals(more["run"])
+    assert np.array_equal(both, np.concatenate([deals[:20], deals[:8]]))
+    more["run"]["start"] = str(more["run"]["start"])
+    more["learn"].update(lr=0.0, lr_end=0.0)
+    summary = B.train(more, tmp_path / "second", steps=1)
+    # With no learning rate the weights are those it started from.
+    first, _ = B.load(tmp_path / "first" / "weights.safetensors")
+    second, _ = B.load(tmp_path / "second" / "weights.safetensors")
+    assert all(torch.equal(a, b) for a, b in zip(first.parameters(), second.parameters(), strict=True))
+    assert summary["train_deals"] == 28
+    assert summary["held"][0]["stranger_bits"] == pytest.approx(B.measure(first, observer, deals[:2], torch.device("cpu"), 4)["bits"], abs=1e-6)
 
 
 # ---- the forward pass in Rust (criterion 15) ----

@@ -9,6 +9,11 @@
 //! in four of an agent is the network's own draw, as in spec 042, so the
 //! deals also cover positions after a worse card.
 //!
+//! [`Set::Wide`] is the second lot: the agent of the app, `tarok-c6` with the
+//! search on likely hands, among many more kinds of players ([`WIDE`]). The
+//! first larger network gained less beside a player it had not seen, and was
+//! too sure of itself there (spec 044, "More kinds of players").
+//!
 //! A deal is kept as its actions and the place of every card when the first
 //! card is led. An unseen card lies there until it is played, so that is the
 //! true answer at every card decision. The file ([`write_part`]) is read by
@@ -22,7 +27,7 @@ use crate::arena::deal_of;
 use crate::labels::{MAX_DEAL_ACTIONS, NO_SLOT, OWN_SHARE};
 use crate::net::{ChoiceRule, Model, NetBot, draw, uniform};
 use crate::one_decision::OneDecision;
-use crate::play_choice::choose_card;
+use crate::play_choice::{agent_card, choose_card};
 use crate::random::{Key, Letter, mix};
 use crate::rule_v0::RuleBot;
 use crate::view::{Bot, BotView};
@@ -50,10 +55,51 @@ pub enum Who {
     Rule = 6,
     /// `rule-v0` with a random legal card in one trick out of four.
     RandomTricks = 7,
+    /// The agent of the app: `tarok-c6` with the search on likely hands.
+    Latest = 8,
+    /// The network of `tarok-c6`, every action drawn at T = 1.
+    LatestDrawn = 9,
+    /// The same with its cards drawn at T = 2, its bids the most likely ones:
+    /// a player that is often unsure.
+    LatestLoose = 10,
+    /// `tarok-c5`, its most likely action, with no search.
+    C5 = 11,
+    /// The older networks, every action drawn at T = 1.
+    C1Drawn = 12,
+    C2Drawn = 13,
+    C3Drawn = 14,
+    C4Drawn = 15,
 }
 
 /// The others of the mixed half, each with the same chance.
 pub const OTHERS: [Who; 6] = [Who::Drawn, Who::C1, Who::C2, Who::C3, Who::C4, Who::Rule];
+
+/// The others of the wide set, each with the same chance; `rule-v0` stands
+/// there three times, because nothing else plays by rules. The player of
+/// [`Set::Stranger`] is not in it, so those deals stay a fair test.
+pub const WIDE: [Who; 16] = [
+    Who::Agent,
+    Who::Drawn,
+    Who::LatestDrawn,
+    Who::LatestLoose,
+    Who::C1,
+    Who::C2,
+    Who::C3,
+    Who::C4,
+    Who::C5,
+    Who::C1Drawn,
+    Who::C2Drawn,
+    Who::C3Drawn,
+    Who::C4Drawn,
+    Who::Rule,
+    Who::Rule,
+    Who::Rule,
+];
+
+/// Is the seat played by an agent with a search, the one whose guess counts.
+pub fn is_agent(who: u8) -> bool {
+    who == Who::Agent as u8 || who == Who::Latest as u8
+}
 
 /// Which deals are made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,6 +108,10 @@ pub enum Set {
     Mixed,
     /// One to three seats are [`Who::RandomTricks`].
     Stranger,
+    /// Every third deal: four times [`Who::Latest`]. The others: one to
+    /// three of [`WIDE`] beside it. In every second deal of both kinds the
+    /// agents play their own cards only, with no card drawn from the network.
+    Wide,
 }
 
 impl Set {
@@ -69,6 +119,7 @@ impl Set {
         match text {
             "mixed" => Some(Set::Mixed),
             "stranger" => Some(Set::Stranger),
+            "wide" => Some(Set::Wide),
             _ => None,
         }
     }
@@ -79,6 +130,8 @@ pub struct Players {
     pub agent: Arc<Model>,
     /// `tarok-c1` to `tarok-c4`.
     pub older: [Arc<Model>; 4],
+    /// `tarok-c6`, for [`Set::Wide`].
+    pub latest: Arc<Model>,
 }
 
 /// One deal, from its first bid to its last card.
@@ -101,8 +154,13 @@ fn stream_of(base_seed: u64, index: u64) -> u64 {
 
 /// Who plays the four seats of deal `index`.
 pub fn seats_of(set: Set, base_seed: u64, index: u64) -> [Who; 4] {
-    let mut who = [Who::Agent; 4];
-    if set == Set::Mixed && index.is_multiple_of(2) {
+    let (agent, alone) = match set {
+        Set::Mixed => (Who::Agent, index.is_multiple_of(2)),
+        Set::Stranger => (Who::Agent, false),
+        Set::Wide => (Who::Latest, index.is_multiple_of(3)),
+    };
+    let mut who = [agent; 4];
+    if alone {
         return who;
     }
     let stream = mix(stream_of(base_seed, index) ^ 0x5EA7);
@@ -113,6 +171,7 @@ pub fn seats_of(set: Set, base_seed: u64, index: u64) -> [Who; 4] {
         who[seat] = match set {
             Set::Mixed => OTHERS[below(OTHERS.len(), 2 + 2 * k)],
             Set::Stranger => Who::RandomTricks,
+            Set::Wide => WIDE[below(WIDE.len(), 2 + 2 * k)],
         };
     }
     who
@@ -124,7 +183,17 @@ pub fn play_deal(players: &Players, set: Set, base_seed: u64, index: u64) -> Bel
     let who = seats_of(set, base_seed, index);
     let stream = stream_of(base_seed, index);
     let mut game = Game::with_rules(&deal, dealer, [0; 4], Rules::DEFAULT);
-    let mut caches: Vec<_> = Seat::ALL.iter().map(|_| players.agent.new_seat()).collect();
+    let own_share = if set == Set::Wide && index.is_multiple_of(2) {
+        0.0
+    } else {
+        OWN_SHARE
+    };
+    // The network of an agent's seat.
+    let model_of = |who: Who| match who {
+        Who::Latest => &players.latest,
+        _ => &players.agent,
+    };
+    let mut caches: Vec<_> = who.iter().map(|&w| model_of(w).new_seat()).collect();
     let mut bots: Vec<Box<dyn Bot>> = Seat::ALL
         .iter()
         .map(|&s| {
@@ -138,13 +207,23 @@ pub fn play_deal(players: &Players, set: Set, base_seed: u64, index: u64) -> Bel
                 Box::new(NetBot::with_rule(Arc::clone(model), key, rule))
             };
             let older = |i: usize| net(&players.older[i], ChoiceRule::LikelyEverywhere);
+            let drawn = |i: usize| net(&players.older[i], ChoiceRule::Draw);
             match who[s.index()] {
                 Who::Drawn => net(&players.agent, ChoiceRule::Draw),
                 Who::C1 => older(0),
                 Who::C2 => older(1),
                 Who::C3 => older(2),
                 Who::C4 => older(3),
-                Who::Agent | Who::Rule | Who::RandomTricks => Box::new(RuleBot::new()),
+                Who::LatestDrawn => net(&players.latest, ChoiceRule::Draw),
+                Who::LatestLoose => net(&players.latest, ChoiceRule::Tempered(200)),
+                Who::C5 => net(&players.agent, ChoiceRule::LikelyEverywhere),
+                Who::C1Drawn => drawn(0),
+                Who::C2Drawn => drawn(1),
+                Who::C3Drawn => drawn(2),
+                Who::C4Drawn => drawn(3),
+                Who::Agent | Who::Latest | Who::Rule | Who::RandomTricks => {
+                    Box::new(RuleBot::new())
+                }
             }
         })
         .collect();
@@ -165,15 +244,19 @@ pub fn play_deal(players: &Players, set: Set, base_seed: u64, index: u64) -> Bel
         let view = BotView::new(game.public(), game.private(seat), game.legal_actions());
         let trick = view.public().tricks().len() as u64;
         let action = match who[seat.index()] {
-            Who::Agent => {
+            kind @ (Who::Agent | Who::Latest) => {
                 let cache = &mut caches[seat.index()];
-                let decision = OneDecision::cached(&players.agent, cache, &view)
+                let decision = OneDecision::cached(model_of(kind), cache, &view)
                     .expect("the network reads the engine's own encoding");
-                if play && uniform(stream, n) < OWN_SHARE {
+                if play && uniform(stream, n) < own_share {
                     let u = uniform(stream ^ 0x0D2A_0000_0000_0044, n);
                     decision.pick(|logits, legal| draw(logits, legal, u))
                 } else {
-                    choose_card(&decision, &view).map_or(decision.most_likely(), |c| c.action)
+                    let choice = match kind {
+                        Who::Latest => agent_card(&decision, &view),
+                        _ => choose_card(&decision, &view),
+                    };
+                    choice.map_or(decision.most_likely(), |c| c.action)
                 }
             }
             Who::RandomTricks if play && uniform(stream ^ 0x2A2D, trick) < 0.25 => {

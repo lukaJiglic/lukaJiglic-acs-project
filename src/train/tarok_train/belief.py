@@ -13,7 +13,7 @@ gets no share in any form.
 
 Run, from `src/train`:
     python -m tarok_train.belief train CONFIG --out FOLDER [--steps N] [--deals N] [--seed N] [--resume]
-    python -m tarok_train.belief predict WEIGHTS DEALS COUNT FILE
+    python -m tarok_train.belief predict WEIGHTS DEALS COUNT FILE [--over T]
 """
 
 from __future__ import annotations
@@ -170,6 +170,15 @@ def load_config(path) -> dict:
     return cfg
 
 
+def training_deals(run: dict) -> np.ndarray:
+    """The first `train_deals` of `train` and, where the config names it, the first `more_deals` of
+    the second folder `more`."""
+    deals = D.read_deals(ROOT / run["train"], run["train_deals"])
+    if "more" in run:
+        deals = np.concatenate([deals, D.read_deals(ROOT / run["more"], run["more_deals"])])
+    return deals
+
+
 def deal_order(n: int, steps: int, per_batch: int, seed: int) -> np.ndarray:
     """The deals of every step: passes over all deals, each in its own order. The same for every
     form with the same seed."""
@@ -280,7 +289,7 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
     run, learn = cfg["run"], cfg["learn"]
     run["seed"] = run["seed"] if seed is None else seed
     learn["steps"] = steps = learn["steps"] if steps is None else steps
-    run["train_deals"] = count = run["train_deals"] if count is None else count
+    run["train_deals"] = run["train_deals"] if count is None else count
     if (out / "log.jsonl").exists() and not resume:
         raise FileExistsError(f"{out} holds a run already")
     if (out / "summary.json").exists():
@@ -292,13 +301,18 @@ def train(cfg: dict, out: Path, steps: int | None = None, count: int | None = No
 
 def train_in(cfg: dict, out: Path, resume: bool) -> dict:
     run, learn, check = cfg["run"], cfg["learn"], cfg["check"]
-    steps, count = learn["steps"], run["train_deals"]
+    steps = learn["steps"]
     device = torch.device(run["device"] if torch.cuda.is_available() else "cpu")
     torch.manual_seed(run["seed"])
     net = build(cfg).to(device).train()
     observer = observer_of(ROOT / run["model"])
-    deals = D.read_deals(ROOT / run["train"], count)
+    if "start" in run and not resume:  # the weights of a finished run of the same shape
+        net.load_state_dict(load(ROOT / run["start"])[0].state_dict())
+    deals = training_deals(run)
+    count = len(deals)
     held = D.read_deals(ROOT / run["held"], check["deals"])
+    # Deals with a player no training deal has: watched only, no stop and no choice depends on them.
+    strange = D.read_deals(ROOT / run["stranger"], check["stranger_deals"]) if "stranger" in run else None
     learned = [p for p in net.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(learned, lr=learn["lr"], weight_decay=learn["weight_decay"])
     per_batch = learn["deals_per_batch"]
@@ -361,6 +375,8 @@ def train_in(cfg: dict, out: Path, resume: bool) -> dict:
                 write({"step": step + 1, "bits": value / math.log(2), "even_bits": even / math.log(2), "grad_norm": float(norm), "seconds": time.time() - started})
             if (step + 1) % check["every"] == 0 or step + 1 == steps:
                 m = {"step": step + 1, **measure(net, observer, held, device, per_batch)}
+                if strange is not None:
+                    m["stranger_bits"] = measure(net, observer, strange, device, per_batch)["bits"]
                 measures.append(m)
                 write({"held": m})
                 save(net, cfg, out, step + 1)
@@ -390,9 +406,10 @@ def train_in(cfg: dict, out: Path, resume: bool) -> dict:
 
 
 @torch.no_grad()
-def predict(net, observer, deals, path, device, per_batch: int = 64) -> int:
+def predict(net, observer, deals, path, device, per_batch: int = 64, over: float = 1.0) -> int:
     """Writes the raw card rows, by real card, at every card decision of an agent with two or more
-    legal cards outside klop and berač: where the search uses the guess."""
+    legal cards outside klop and berač: where the search uses the guess. `over` divides them: above 1
+    the network is less sure of itself."""
     written = 0
     net = net.to(device).eval()
     with open(path, "wb") as handle:
@@ -401,11 +418,11 @@ def predict(net, observer, deals, path, device, per_batch: int = 64) -> int:
             part = deals[i : i + per_batch]
             rows = D.make_rows(observer, part)
             logits = np.concatenate([net(p.to(device)).float().cpu().numpy() for p in rows.parts(ROWS_PER_PASS)])
-            use = (rows.legal >= 2) & (part["who"][rows.deal, rows.seat] == D.MIXED_AGENT) & (part["negative"][rows.deal] == 0)
+            use = (rows.legal >= 2) & np.isin(part["who"][rows.deal, rows.seat], D.AGENTS) & (part["negative"][rows.deal] == 0)
             out = np.zeros(int(use.sum()), dtype=PREDICTION_DTYPE)
             out["deal"] = part["index"][rows.deal[use]]
             out["decision"] = rows.decision[use]
-            out["logits"] = np.take_along_axis(logits[use], rows.net_card[use][:, :, None], axis=1)
+            out["logits"] = np.take_along_axis(logits[use], rows.net_card[use][:, :, None], axis=1) / over
             handle.write(out[np.lexsort((out["decision"], out["deal"]))].tobytes())
             written += len(out)
     return written
@@ -426,6 +443,7 @@ def main(argv=None) -> int:
     p.add_argument("deals")
     p.add_argument("count", type=int)
     p.add_argument("file")
+    p.add_argument("--over", type=float, default=1.0, help="divide the logits by this number")
     args = parser.parse_args(argv)
     if args.command == "train":
         summary = train(load_config(args.config), Path(args.out), args.steps, args.deals, args.seed, args.resume)
@@ -437,7 +455,7 @@ def main(argv=None) -> int:
     else:
         net, cfg = load(args.weights)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    n = predict(net, observer_of(ROOT / cfg["run"]["model"]), D.read_deals(args.deals, args.count), args.file, device)
+    n = predict(net, observer_of(ROOT / cfg["run"]["model"]), D.read_deals(args.deals, args.count), args.file, device, over=args.over)
     print(f"{n} decisions")
     return 0
 

@@ -28,7 +28,7 @@ use std::process::ExitCode;
 use rayon::prelude::*;
 use serde_json::{Value, json};
 use tarok_bots::BotView;
-use tarok_bots::belief_deals::{DEAL_BYTES, MAGIC, VERSION, Who, place_for};
+use tarok_bots::belief_deals::{DEAL_BYTES, MAGIC, VERSION, is_agent, place_for};
 use tarok_bots::guess_judge::{
     bits, brier, drawn_shares, even_draws, even_guess, ratio, smoothed, weights,
 };
@@ -91,7 +91,7 @@ fn read_deals(folder: &str, count: usize) -> Vec<Played> {
                 seed: u64::from_le_bytes(r[4..12].try_into().expect("eight bytes")),
                 dealer: Seat::new(r[12]).expect("a seat"),
                 negative: r[14] != 0,
-                agent: std::array::from_fn(|s| r[16 + s] == Who::Agent as u8),
+                agent: std::array::from_fn(|s| is_agent(r[16 + s])),
                 places: r[20..74].try_into().expect("54 places"),
                 actions: r[74..74 + usize::from(r[13])]
                     .iter()
