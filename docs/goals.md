@@ -25,5 +25,5 @@ Status is `met`, `not met` or `not measured`.
 | G15 | Coached play, review and adviser each complete a full deal in the app | not measured | Built. The manual tests on the phone are open. | `docs/manual-tests/phone-checks.md` |
 | G16 | A full deal entered in the adviser in at most 6 minutes | not measured | Built. The timed test on the phone is open. | `docs/manual-tests/029-adviser.md` |
 | G17 | ≥ 3 lessons and ≥ 8 rule cards in Slovenian | met | 6 lessons and 11 rule cards. The texts wait for the user's corrections (criterion 13 of spec 028). | `docs/specs/028-lessons-and-rule-cards.md` |
-| G18 | ≥ 30 deals against the agent by ≥ 2 people | not measured | Not started. The user collects the deals over the winter break (D363). | — |
+| G18 | ≥ 30 deals against the agent by ≥ 2 people | not measured | No deals yet. The user collects them over the winter break (D363). The instructions and the tool that counts them are ready. | `docs/manual-tests/people.md`; `tools/human_games.py` |
 | G19 | 100 % of commits on `main` carry the trailer; an AI-log row per session; README lists every tool with a pinned tag | not met | 436 of 437 commits carry `Produced-by:` (2026-12-28); the one without is `5b6c1f1` of 2026-11-09. The README lists every model tag with its dates. | `git log origin/main`; `tools/check_trailers.py` |

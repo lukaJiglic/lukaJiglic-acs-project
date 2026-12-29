@@ -12,6 +12,14 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-29 — the third merge, and the games of people (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The third merge is in `main` and published (D406): "Začni" stays in its place when the agent has loaded (247 px before, 0 now, checked on the public page). For goal G18 there are instructions for the two people (`docs/manual-tests/people.md`) and `tools/human_games.py`, which gives their points per deal with the standard error. `user_games` gives only the cost of single moves.
+
+**Broken:** Nothing known. The review of the tool found that deals with a hint were mixed into the main number and that cards seen at another level still counted; both corrected.
+
+**Next:** The time of a card with the stronger search of spec 044, on a quiet PC.
+
 ## 2026-12-29 — spec 054: a second weight file, switched off (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 
 **Done:** The app can load a belief network beside the playing one, if a release brings it (D405). Today none is named, and nothing changes. If the file does not come, the agent plays without it, and a session stored with it stays open for the next start. "Zakaj?" asks the belief network only before the agent's full choice (`src/bots/src/one_decision.rs`, agreed with the agents session).

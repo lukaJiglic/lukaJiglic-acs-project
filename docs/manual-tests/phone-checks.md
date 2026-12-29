@@ -55,3 +55,5 @@ Specs 050 to 053. About 10 minutes.
 | 22 | Učenje, "Uganke": solve one of your mistakes. Then "Vadba licitiranja", one round. | The questions are clear, and nothing gives the answer away. |
 | 23 | "Računalo": enter one real deal from the table. | The four entries are what you would write. Note each label that is not clear. |
 | 24 | Nastavitve, English. Go through a few screens and one lesson. | Note wrong or odd sentences: screen, sentence, better sentence. |
+
+The games of two people against the agent (G18) are in `people.md`.
