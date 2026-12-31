@@ -72,6 +72,19 @@ The passes of the networks come on top: about 5 ms a card with the small belief 
    - The time of a card and of "Zakaj?" in the module (done by the app session, results below), and the six lessons.
    - Then the user's word. The text of "Zakaj?" names a pool today; `PlayChoice` says with `guessed` that the hands follow the guess.
 
+**Against `rule-v0` on the other side: passed** (2026-12-29, `defence-rule-4450071` and `declarer-rule-4450072`, 20,000 deals each). The new search minus today's, in points of the declarer's entry per deal:
+
+| Side with the search | Declarer with a partner | Declarer alone | **All** |
+|---|---|---|---|
+| defence; below 0 is better | -2.30 (-2.91 to -1.70) | -4.69 (-6.05 to -3.33) | **-2.90 (-3.46 to -2.33)** |
+| declarer's side; above 0 is better | +1.42 (+0.82 to +2.01) | +1.79 (+0.42 to +3.17) | **+1.51 (+0.95 to +2.07)** |
+
+So the gain holds against a player that does not play as the network does. The belief network has seen `rule-v0` in its deals, so this is not a player it does not know.
+
+**The 20 test hands: passed.** 16 pass, as with `likely-512-0.5` (`test-hands`).
+
+Paused from 29 December, 14:35, to 31 December, 10:23, on the user's word. The coach and the three steps run after it.
+
 **The time in the module** (app session, 2026-12-29, quiet PC, WASM under Node, commit 8c2cb44, 40 deals, ms for one card with all networks):
 
 | Way, belief network | Median | p95 | of it the belief network (mean) |

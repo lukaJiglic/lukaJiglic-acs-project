@@ -1,0 +1,148 @@
+{
+  "base": "models/tarok-c6/model.safetensors",
+  "comparisons": [
+    {
+      "deals": 14982,
+      "group": "with a partner",
+      "high": 2.0110727711460052,
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "low": 0.8216598413222902,
+      "mean": 1.4163663062341476,
+      "minus": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors"
+    },
+    {
+      "deals": 5018,
+      "group": "alone",
+      "high": 3.171323309952011,
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "low": 0.4157631786888818,
+      "mean": 1.7935432443204464,
+      "minus": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors"
+    },
+    {
+      "deals": 20000,
+      "group": "all",
+      "high": 2.074868384018888,
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "low": 0.9471316159811115,
+      "mean": 1.511,
+      "minus": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors"
+    }
+  ],
+  "deals": 20000,
+  "lines": [
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 14982,
+      "group": "with a partner",
+      "line": "declarer=base against rule",
+      "mean": 42.81704712321452,
+      "won_percent": 83.77386196769457
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 5018,
+      "group": "alone",
+      "line": "declarer=base against rule",
+      "mean": 28.68074930251096,
+      "won_percent": 67.457154244719
+    },
+    {
+      "against_base": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0
+      },
+      "deals": 20000,
+      "group": "all",
+      "line": "declarer=base against rule",
+      "mean": 39.27025,
+      "won_percent": 79.68
+    },
+    {
+      "against_base": {
+        "high": 8.11280889919792,
+        "low": 6.64690275478686,
+        "mean": 7.379855826992391
+      },
+      "deals": 14982,
+      "group": "with a partner",
+      "line": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors",
+      "mean": 50.19690295020691,
+      "won_percent": 87.90548658390068
+    },
+    {
+      "against_base": {
+        "high": 10.551429388667435,
+        "low": 6.660607279327783,
+        "mean": 8.606018333997609
+      },
+      "deals": 5018,
+      "group": "alone",
+      "line": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors",
+      "mean": 37.28676763650857,
+      "won_percent": 72.08051016341172
+    },
+    {
+      "against_base": {
+        "high": 8.422156637216482,
+        "low": 6.9528433627835176,
+        "mean": 7.6875
+      },
+      "deals": 20000,
+      "group": "all",
+      "line": "declarer=likely-512-0.5:models/tarok-c6/model.safetensors",
+      "mean": 46.95775,
+      "won_percent": 83.935
+    },
+    {
+      "against_base": {
+        "high": 9.55347021341086,
+        "low": 8.03897405304222,
+        "mean": 8.79622213322654
+      },
+      "deals": 14982,
+      "group": "with a partner",
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "mean": 51.613269256441065,
+      "won_percent": 88.71312241356294
+    },
+    {
+      "against_base": {
+        "high": 12.420097119518303,
+        "low": 8.379026037117807,
+        "mean": 10.399561578318055
+      },
+      "deals": 5018,
+      "group": "alone",
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "mean": 39.08031088082902,
+      "won_percent": 72.81785571941012
+    },
+    {
+      "against_base": {
+        "high": 9.959307114680977,
+        "low": 8.437692885319022,
+        "mean": 9.1985
+      },
+      "deals": 20000,
+      "group": "all",
+      "line": "declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors",
+      "mean": 48.46875,
+      "won_percent": 84.725
+    }
+  ],
+  "mode": "natural",
+  "note": "the declarer's mean entry (in klop the style seat's); the other side plays as other_side says",
+  "other_side": "rule",
+  "seconds": 1455.3378613,
+  "seed": 4450072
+}

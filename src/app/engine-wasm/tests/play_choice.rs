@@ -43,7 +43,8 @@ fn c07_only_the_strongest_step_searches() {
         }
         .rule()
     };
-    assert_eq!(rule(0).name(), "likely-512-0.5");
+    assert_eq!(rule(0), ChoiceRule::AGENT);
+    assert_eq!(ChoiceRule::agent_of(&model()).name(), "likely-512-0.5");
     assert_eq!(rule(150), ChoiceRule::Tempered(150));
     assert_eq!(rule(300), ChoiceRule::Tempered(300));
 }

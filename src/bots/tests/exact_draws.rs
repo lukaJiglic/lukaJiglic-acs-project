@@ -7,10 +7,13 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use common::view_of;
+use tarok_bots::attribution::agent_action;
 use tarok_bots::exact_draws::ExactDraws;
 use tarok_bots::likely_hands::Guess;
 use tarok_bots::net::{ChoiceRule, exp_neg, uniform};
-use tarok_bots::play_choice::{choose_card, choose_card_exact, view_stream};
+use tarok_bots::play_choice::{
+    agent_card, agent_choice, choose_card, choose_card_exact, view_stream,
+};
 use tarok_bots::redraw::{PLACES, Redrawer};
 use tarok_bots::search::{draw_stream, evaluate_exact, rule_playout};
 use tarok_bots::{Model, OneDecision};
@@ -321,4 +324,60 @@ fn c01_the_rule_and_its_name() {
         game.apply(decision.most_likely()).unwrap();
     }
     assert!(n > 10, "{n}");
+}
+
+/// With a belief network every function that says what the agent does takes
+/// the exact draws; before the first card, in klop and with one legal card
+/// nothing changes.
+#[test]
+fn c06_an_agent_with_a_belief_network_plays_the_exact_draws() {
+    let at = |path: &str| {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(path);
+        std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    };
+    let with = Model::from_bytes(&at("../../models/tarok-c6/model.safetensors"))
+        .expect("loads")
+        .with_home_suits()
+        .with_belief(&at("tests/data/belief/packed.safetensors"))
+        .expect("a belief network");
+    let rule = ChoiceRule::agent_of(&with);
+    assert_eq!(rule.name(), "exact-0.67-128-2");
+    assert_eq!(ChoiceRule::from_name(&rule.name()), Some(rule));
+    assert_eq!(ChoiceRule::agent_of(&model()).name(), "likely-512-0.5");
+    let (mut seen, mut other) = (0, 0);
+    for n in 0..3 {
+        cards(n, |game, plain| {
+            let view = view_of(game);
+            let decision = OneDecision::whole(&with, &view).unwrap();
+            let exact = choose_card_exact(&decision, &view, 128, 0.67, 2.0).unwrap();
+            assert_eq!(agent_card(&decision, &view), Some(exact.clone()));
+            assert_eq!(
+                ChoiceRule::AGENT.card(&decision, &view),
+                Some(exact.clone())
+            );
+            assert_eq!(agent_choice(&decision, &view), exact.action);
+            assert_eq!(agent_action(&with, &view), exact.action);
+            // The network of the fixture is untrained: it guesses otherwise.
+            other += u32::from(agent_choice(plain, &view) != exact.action);
+            seen += 1;
+        });
+    }
+    assert!(seen > 50 && other > 0, "{seen} {other}");
+    // From the first bid on, and in klop.
+    let start = Game::new(&Deal::from_seed(4_409_401), Seat::ALL[0]);
+    let mut kept = 0;
+    for mut game in [start, contract_game(4_409_500, Contract::Klop)] {
+        while game.phase() != Phase::Over {
+            let view = view_of(&game);
+            let decision = OneDecision::whole(&with, &view).unwrap();
+            if !decision.has_belief() {
+                let today = OneDecision::whole(&model(), &view).unwrap();
+                assert_eq!(agent_card(&decision, &view), agent_card(&today, &view));
+                assert_eq!(agent_choice(&decision, &view), agent_choice(&today, &view));
+                kept += 1;
+            }
+            game.apply(decision.most_likely()).unwrap();
+        }
+    }
+    assert!(kept > 60, "{kept}");
 }

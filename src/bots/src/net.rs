@@ -29,8 +29,8 @@ use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
 use crate::play_choice::{
-    LIKELY, PlayChoice, REDRAWS, choose_card_exact, choose_card_likely, choose_card_tuned,
-    choose_card_with,
+    EXACT_POWER, LAMBDA, LIKELY, PlayChoice, REDRAWS, agent_card, choose_card_exact,
+    choose_card_likely, choose_card_tuned, choose_card_with,
 };
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
@@ -565,6 +565,10 @@ pub enum ChoiceRule {
         draws: u16,
         lambda: u16,
     },
+    /// What the app's agent does, [`agent_card`]: which search it is depends
+    /// on the model ([`ChoiceRule::agent_of`]). Matches name that search
+    /// itself. Not in [`ChoiceRule::ALL`].
+    Agent,
     /// `Search` on hands drawn straight from the network's guess (spec 046):
     /// the power a in hundredths, the draws, and the weight of the network's
     /// opinion in hundredths. Not in [`ChoiceRule::ALL`].
@@ -572,9 +576,23 @@ pub enum ChoiceRule {
 }
 
 impl ChoiceRule {
-    /// The rule of the app's strongest step, `likely-512-0.5` (D384): the
-    /// card of [`crate::play_choice::agent_card`].
-    pub const AGENT: ChoiceRule = ChoiceRule::Likely(LIKELY.pool as u16, LIKELY.hundredths);
+    /// The rule of the app's strongest step: [`ChoiceRule::Agent`].
+    pub const AGENT: ChoiceRule = ChoiceRule::Agent;
+
+    /// The rule that [`ChoiceRule::Agent`] is for `model`, by its own name:
+    /// `exact-0.67-128-2` with a belief network (spec 046), else
+    /// `likely-512-0.5` (D384).
+    pub fn agent_of(model: &Model) -> ChoiceRule {
+        if model.belief().is_some() {
+            ChoiceRule::Exact {
+                power: (EXACT_POWER * 100.0).round() as u16,
+                draws: REDRAWS as u16,
+                lambda: (LAMBDA * 100.0).round() as u16,
+            }
+        } else {
+            ChoiceRule::Likely(LIKELY.pool as u16, LIKELY.hundredths)
+        }
+    }
 
     pub const ALL: [ChoiceRule; 4] = [
         ChoiceRule::Draw,
@@ -593,6 +611,7 @@ impl ChoiceRule {
             ChoiceRule::DropUnder10 => "drop-under-10".into(),
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
             ChoiceRule::Search => "search".into(),
+            ChoiceRule::Agent => "agent".into(),
             ChoiceRule::SearchWith(n) => format!("search-{n}"),
             ChoiceRule::Likely(pool, a) => format!("likely-{pool}-{}", format_hundredths(a)),
             ChoiceRule::Tuned {
@@ -620,7 +639,7 @@ impl ChoiceRule {
     /// The draws per card decision of a rule that searches.
     pub fn draws(self) -> Option<usize> {
         match self {
-            ChoiceRule::Search | ChoiceRule::Likely(..) => Some(REDRAWS),
+            ChoiceRule::Search | ChoiceRule::Agent | ChoiceRule::Likely(..) => Some(REDRAWS),
             ChoiceRule::SearchWith(n) => Some(usize::from(n)),
             ChoiceRule::Tuned { draws, .. } | ChoiceRule::Exact { draws, .. } => {
                 Some(usize::from(draws))
@@ -634,6 +653,7 @@ impl ChoiceRule {
     pub fn card(self, decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
         let draws = self.draws()?;
         match self {
+            ChoiceRule::Agent => agent_card(decision, view),
             ChoiceRule::Likely(pool, hundredths) => {
                 let pool = usize::from(pool);
                 choose_card_likely(decision, view, draws, Likely { pool, hundredths })
@@ -750,6 +770,7 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         | ChoiceRule::SearchWith(_)
         | ChoiceRule::Tuned { .. }
         | ChoiceRule::Exact { .. }
+        | ChoiceRule::Agent
         | ChoiceRule::Likely(..) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),

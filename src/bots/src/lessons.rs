@@ -387,6 +387,8 @@ pub struct Found {
     pub play_draws: usize,
     pub check_draws: usize,
     pub agent_draws: usize,
+    /// The search of the agent that was asked for the taught move.
+    pub agent: String,
     pub candidates: Vec<Candidate>,
 }
 
@@ -489,6 +491,7 @@ impl Finder {
             play_draws: self.play_draws,
             check_draws: self.check_draws,
             agent_draws: self.agent_draws,
+            agent: ChoiceRule::agent_of(&self.shipped).name(),
             candidates: each.into_iter().flatten().collect(),
         }
     }
@@ -696,7 +699,7 @@ impl Found {
             "check_draws": self.check_draws,
             "agent_draws": self.agent_draws,
             // Who was asked for the taught move (D384).
-            "agent": ChoiceRule::AGENT.name(),
+            "agent": self.agent,
             "candidates": candidates,
             "records": records,
         })

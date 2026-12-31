@@ -22,7 +22,6 @@ const golden = (file: string) =>
     n_actions: number
     entries: number[]
   }[]
-const SEED = golden('belief-parity.json')[0].seed
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex')
 
 const urls = { model: new URL('https://x/model.safetensors'), belief: new URL('https://x/belief.safetensors') }
@@ -114,7 +113,9 @@ describe('criterion 3: a second file that does not come', () => {
     expect(info.sha256).toBe(modelFile().sha256)
     expect(warned).toHaveBeenCalledTimes(1)
     const plain = await agent({ model: modelFile().bytes }, null)
-    expect(deal(host, SEED)).toEqual(deal(plain.host, SEED))
+    // A deal that the agent with the network plays otherwise.
+    const told = golden('belief-parity.json').find((d) => deal(plain.host, d.seed).actions !== d.actions)!
+    expect(deal(host, told.seed)).toEqual(deal(plain.host, told.seed))
   })
 
   it('does not come at all: the agent waits a while after the first file, then goes on', async () => {

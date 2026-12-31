@@ -327,8 +327,10 @@ fn loaded_with_belief(file: &str) -> LoadedModel {
     }
 }
 
-/// The deals of the two golden files below, played at T = 0 with it.
-const BELIEF_SESSIONS: u64 = 16;
+/// The deals of the two golden files below, played at T = 0 with it. Only
+/// deals played to the last trick count: the picker bids up to berač, where
+/// the network is not asked, and valat, which ends after a few cards.
+const BELIEF_SESSIONS: usize = 16;
 
 #[test]
 fn s054_c2_the_belief_network_plays_as_in_the_parity_file() {
@@ -343,11 +345,14 @@ fn s054_c2_the_packed_belief_network_plays_as_in_its_parity_file() {
 
 fn belief_parity(file: &str, golden: &str) {
     let with = loaded_with_belief(file);
-    let now: Vec<NetDeal> = (0..BELIEF_SESSIONS)
-        .map(|i| net_deal_of(with.clone(), 22_054_000 + i, DEFAULT_TEMPERATURE))
+    let without: Vec<NetDeal> = (22_054_000..)
+        .map(|seed| net_deal_of(loaded(), seed, DEFAULT_TEMPERATURE))
+        .filter(|deal| deal.n_actions > 48)
+        .take(BELIEF_SESSIONS)
         .collect();
-    let without: Vec<NetDeal> = (0..BELIEF_SESSIONS)
-        .map(|i| net_deal_of(loaded(), 22_054_000 + i, DEFAULT_TEMPERATURE))
+    let now: Vec<NetDeal> = without
+        .iter()
+        .map(|deal| net_deal_of(with.clone(), deal.seed, DEFAULT_TEMPERATURE))
         .collect();
     let other = now.iter().zip(&without).filter(|(a, b)| a != b).count();
     assert!(

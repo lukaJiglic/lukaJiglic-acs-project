@@ -27,7 +27,7 @@ use crate::arena::deal_of;
 use crate::labels::{MAX_DEAL_ACTIONS, NO_SLOT, OWN_SHARE};
 use crate::net::{ChoiceRule, Model, NetBot, draw, uniform};
 use crate::one_decision::OneDecision;
-use crate::play_choice::{agent_card, choose_card};
+use crate::play_choice::{LIKELY, REDRAWS, choose_card, choose_card_likely};
 use crate::random::{Key, Letter, mix};
 use crate::rule_v0::RuleBot;
 use crate::view::{Bot, BotView};
@@ -55,7 +55,8 @@ pub enum Who {
     Rule = 6,
     /// `rule-v0` with a random legal card in one trick out of four.
     RandomTricks = 7,
-    /// The agent of the app: `tarok-c6` with the search on likely hands.
+    /// The agent of the app since D384: `tarok-c6` with the search on likely
+    /// hands, without a belief network.
     Latest = 8,
     /// The network of `tarok-c6`, every action drawn at T = 1.
     LatestDrawn = 9,
@@ -253,7 +254,7 @@ pub fn play_deal(players: &Players, set: Set, base_seed: u64, index: u64) -> Bel
                     decision.pick(|logits, legal| draw(logits, legal, u))
                 } else {
                     let choice = match kind {
-                        Who::Latest => agent_card(&decision, &view),
+                        Who::Latest => choose_card_likely(&decision, &view, REDRAWS, LIKELY),
                         _ => choose_card(&decision, &view),
                     };
                     choice.map_or(decision.most_likely(), |c| c.action)
