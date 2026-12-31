@@ -178,6 +178,7 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // Spec 044: compares ways to pick a card and finishes the deal after
         // the cards are chosen; the seats are net bots.
         src.join("one_step.rs"),
+        src.join("bin").join("ahead_step.rs"),
         // Spec 045: writes the labels of open positions; the seats are net
         // bots.
         src.join("open_value.rs"),

@@ -29,8 +29,8 @@ use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
 use crate::play_choice::{
-    EXACT_POWER, LAMBDA, LIKELY, PlayChoice, REDRAWS, agent_card, choose_card_exact,
-    choose_card_likely, choose_card_tuned, choose_card_with,
+    AHEAD, EXACT_POWER, LAMBDA, LIKELY, PlayChoice, REDRAWS, agent_card, choose_ahead,
+    choose_card_exact, choose_card_likely, choose_card_tuned, choose_card_with,
 };
 use crate::random::{Key, mix};
 use crate::view::{Bot, BotView, Choice};
@@ -569,6 +569,10 @@ pub enum ChoiceRule {
     /// on the model ([`ChoiceRule::agent_of`]). Matches name that search
     /// itself. Not in [`ChoiceRule::ALL`].
     Agent,
+    /// The app's agent, and a search before the first card too (spec 047,
+    /// [`choose_ahead`]): the phases as bits, the hands, and the weight of the
+    /// network's opinion there in hundredths. Not in [`ChoiceRule::ALL`].
+    Ahead { phases: u8, draws: u16, lambda: u16 },
     /// `Search` on hands drawn straight from the network's guess (spec 046):
     /// the power a in hundredths, the draws, and the weight of the network's
     /// opinion in hundredths. Not in [`ChoiceRule::ALL`].
@@ -612,6 +616,15 @@ impl ChoiceRule {
             ChoiceRule::Tempered(t) => format!("tempered-{}", format_hundredths(t)),
             ChoiceRule::Search => "search".into(),
             ChoiceRule::Agent => "agent".into(),
+            ChoiceRule::Ahead {
+                phases,
+                draws,
+                lambda,
+            } => {
+                let on = (AHEAD.iter().enumerate()).filter(|(i, _)| phases & (1 << i) != 0);
+                let letters: String = on.map(|(_, (letter, _))| letter).collect();
+                format!("ahead-{letters}-{draws}-{}", format_hundredths(lambda))
+            }
             ChoiceRule::SearchWith(n) => format!("search-{n}"),
             ChoiceRule::Likely(pool, a) => format!("likely-{pool}-{}", format_hundredths(a)),
             ChoiceRule::Tuned {
@@ -639,7 +652,10 @@ impl ChoiceRule {
     /// The draws per card decision of a rule that searches.
     pub fn draws(self) -> Option<usize> {
         match self {
-            ChoiceRule::Search | ChoiceRule::Agent | ChoiceRule::Likely(..) => Some(REDRAWS),
+            ChoiceRule::Search
+            | ChoiceRule::Agent
+            | ChoiceRule::Ahead { .. }
+            | ChoiceRule::Likely(..) => Some(REDRAWS),
             ChoiceRule::SearchWith(n) => Some(usize::from(n)),
             ChoiceRule::Tuned { draws, .. } | ChoiceRule::Exact { draws, .. } => {
                 Some(usize::from(draws))
@@ -653,7 +669,7 @@ impl ChoiceRule {
     pub fn card(self, decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
         let draws = self.draws()?;
         match self {
-            ChoiceRule::Agent => agent_card(decision, view),
+            ChoiceRule::Agent | ChoiceRule::Ahead { .. } => agent_card(decision, view),
             ChoiceRule::Likely(pool, hundredths) => {
                 let pool = usize::from(pool);
                 choose_card_likely(decision, view, draws, Likely { pool, hundredths })
@@ -703,6 +719,9 @@ impl ChoiceRule {
         if let Some(rest) = name.strip_prefix("tuned-") {
             return tuned_from(rest).filter(|r| r.name() == name);
         }
+        if let Some(rest) = name.strip_prefix("ahead-") {
+            return ahead_from(rest).filter(|r| r.name() == name);
+        }
         if let Some(rest) = name.strip_prefix("exact-") {
             return exact_from(rest).filter(|r| r.name() == name);
         }
@@ -738,6 +757,22 @@ fn tuned_from(rest: &str) -> Option<ChoiceRule> {
     (next().is_none() && draws <= pool).then_some(rule)
 }
 
+/// The parts of `ahead-PHASES-N-L`.
+fn ahead_from(rest: &str) -> Option<ChoiceRule> {
+    let mut parts = rest.split('-');
+    let letters = parts.next()?;
+    let mut phases = 0;
+    for letter in letters.chars() {
+        phases |= 1 << AHEAD.iter().position(|&(l, _)| l == letter)?;
+    }
+    let rule = ChoiceRule::Ahead {
+        phases,
+        draws: parts.next()?.parse().ok().filter(|&n| n > 0)?,
+        lambda: parse_hundredths(parts.next()?)?,
+    };
+    (parts.next().is_none() && phases != 0).then_some(rule)
+}
+
 /// The three numbers of `exact-A-N-L`.
 fn exact_from(rest: &str) -> Option<ChoiceRule> {
     let mut parts = rest.split('-');
@@ -771,6 +806,7 @@ pub fn choose(rule: ChoiceRule, phase: Phase, logits: &[f32], legal: ActionSet, 
         | ChoiceRule::Tuned { .. }
         | ChoiceRule::Exact { .. }
         | ChoiceRule::Agent
+        | ChoiceRule::Ahead { .. }
         | ChoiceRule::Likely(..) => most_likely(logits, legal),
         ChoiceRule::DropUnder10 => draw_above(logits, legal, u, 0.10),
         ChoiceRule::Tempered(t) if phase == Phase::Play => draw_tempered(logits, legal, u, t),
@@ -848,6 +884,21 @@ impl Bot for NetBot {
                 action: card.action,
                 line: None,
             };
+        }
+        if let ChoiceRule::Ahead {
+            phases,
+            draws,
+            lambda,
+        } = self.rule
+            && let Some(action) = choose_ahead(
+                &decision,
+                view,
+                phases,
+                usize::from(draws),
+                f64::from(lambda) / 100.0,
+            )
+        {
+            return Choice { action, line: None };
         }
         // The choice is made in the network's order, so a version 2 bot
         // chooses the same in a suit-permuted deal, draws and ties included

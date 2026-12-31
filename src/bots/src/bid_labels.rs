@@ -30,6 +30,17 @@ use crate::view::{Bot, BotView};
 
 /// Draws per card decision while the labels are made.
 pub const BID_DRAWS: u16 = 32;
+/// How the cards are played while the labels are made: by the search on
+/// [`BID_DRAWS`] even draws, or, with a belief network, just as the agent of
+/// the app plays them (spec 048).
+pub fn card_rule(model: &Model) -> ChoiceRule {
+    if model.belief().is_some() {
+        ChoiceRule::AGENT
+    } else {
+        ChoiceRule::SearchWith(BID_DRAWS)
+    }
+}
+
 /// The least share of an option that is tried (reading 1).
 pub const MIN_SHARE: f64 = 0.02;
 /// The most options of a row: pass and the bids of the Default preset.
@@ -126,7 +137,7 @@ pub(crate) fn finish(model: &Arc<Model>, mut game: Game, actions: &mut Vec<Actio
                 seat: seat.index() as u8,
                 letter: Letter::A,
             };
-            NetBot::with_rule(Arc::clone(model), key, ChoiceRule::SearchWith(BID_DRAWS))
+            NetBot::with_rule(Arc::clone(model), key, card_rule(model))
         })
         .collect();
     while let Some(seat) = game.to_act() {

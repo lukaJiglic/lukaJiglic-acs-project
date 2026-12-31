@@ -32,7 +32,7 @@ use crate::net::observe_views;
 use crate::one_decision::{OneDecision, guesses};
 use crate::random::mix;
 use crate::rule_v0::trick_winner;
-use crate::search::{evaluate_by, evaluate_exact, evaluate_likely};
+use crate::search::{evaluate_by, evaluate_exact, evaluate_likely, rule_playout};
 use crate::view::BotView;
 
 /// Draws per decision in the app (D343; 32 before it).
@@ -282,6 +282,80 @@ pub fn choose_card_exact(
     lambda: f64,
 ) -> Option<PlayChoice> {
     choose_by(decision, view, redraws, Hands::Exact(power), lambda)
+}
+
+/// The decisions before the first card that [`choose_ahead`] can search, each
+/// with its letter in the name of the rule.
+pub const AHEAD: [(char, Phase); 4] = [
+    ('k', Phase::KingCall),
+    ('t', Phase::TalonPick),
+    ('d', Phase::Discard),
+    ('o', Phase::Announcements),
+];
+
+/// The search for a decision before the first card (spec 047): the hidden
+/// cards are dealt evenly `redraws` times, every option is played out by
+/// `rule-v0` in all seats, and the best mean plus `lambda` times ln(the
+/// network's probability) decides. `phases` has a bit per entry of
+/// [`AHEAD`]. In the announcements only kontras are weighed against saying
+/// nothing: `rule-v0` throws an announced pagat away, so its playouts say
+/// nothing about a bonus. `None` where the network decides alone.
+pub fn choose_ahead(
+    decision: &OneDecision,
+    view: &BotView<'_>,
+    phases: u8,
+    redraws: usize,
+    lambda: f64,
+) -> Option<Action> {
+    let phase = view.public().phase();
+    let on = (AHEAD.iter().enumerate()).any(|(i, &(_, p))| p == phase && phases & (1 << i) != 0);
+    on.then(|| Ahead::new(decision, view, redraws))?
+        .map(|a| a.best(lambda))
+}
+
+/// The options of a decision before the first card, each with the network's
+/// probability and its mean over the dealt hands, the network's choice first.
+pub struct Ahead(pub Vec<(Action, f64, f64)>);
+
+impl Ahead {
+    /// The option with the best mean plus `lambda` times ln(the network's
+    /// probability); the network's choice in a tie.
+    pub fn best(&self, lambda: f64) -> Action {
+        let score = |&(_, p, mean): &(Action, f64, f64)| mean + lambda * p.max(1e-6).ln();
+        let mut best = &self.0[0];
+        for option in &self.0[1..] {
+            if score(option) > score(best) {
+                best = option;
+            }
+        }
+        best.0
+    }
+
+    /// `None` where the network decides alone ([`choose_ahead`]).
+    pub fn new(decision: &OneDecision, view: &BotView<'_>, redraws: usize) -> Option<Ahead> {
+        let phase = view.public().phase();
+        if !AHEAD.iter().any(|&(_, p)| p == phase) {
+            return None;
+        }
+        let network = decision.most_likely();
+        let weighed = |a: Action| {
+            phase != Phase::Announcements || matches!(a, Action::Done | Action::Kontra(_))
+        };
+        let mut policy = decision.probabilities();
+        policy.retain(|&(a, _)| weighed(a));
+        if policy.len() < 2 || !weighed(network) {
+            return None;
+        }
+        // The network's choice leads in a tie.
+        policy.sort_by_key(|&(a, _)| (a != network, a.slot()));
+        let actions: Vec<Action> = policy.iter().map(|p| p.0).collect();
+        let eval = evaluate_by(view, &actions, redraws, view_stream(view), rule_playout);
+        if eval.draws() == 0 {
+            return None;
+        }
+        let options = policy.iter().zip(eval.means());
+        Some(Ahead(options.map(|(&(a, p), mean)| (a, p, mean)).collect()))
+    }
 }
 
 /// Where the hands of a decision come from.

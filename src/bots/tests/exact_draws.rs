@@ -12,7 +12,7 @@ use tarok_bots::exact_draws::ExactDraws;
 use tarok_bots::likely_hands::Guess;
 use tarok_bots::net::{ChoiceRule, exp_neg, uniform};
 use tarok_bots::play_choice::{
-    agent_card, agent_choice, choose_card, choose_card_exact, view_stream,
+    AHEAD, agent_card, agent_choice, choose_ahead, choose_card, choose_card_exact, view_stream,
 };
 use tarok_bots::redraw::{PLACES, Redrawer};
 use tarok_bots::search::{draw_stream, evaluate_exact, rule_playout};
@@ -380,4 +380,54 @@ fn c06_an_agent_with_a_belief_network_plays_the_exact_draws() {
         }
     }
     assert!(kept > 60, "{kept}");
+}
+
+/// Spec 047: the search before the first card weighs what the network may
+/// choose, is asked in its phases only, and reads the seat's view only.
+#[test]
+fn s047_the_search_before_the_first_card() {
+    let rule = ChoiceRule::from_name("ahead-td-256-1").expect("a rule");
+    assert_eq!(rule.name(), "ahead-td-256-1");
+    for wrong in [
+        "ahead",
+        "ahead-td",
+        "ahead--256-1",
+        "ahead-dt-256-1",
+        "ahead-x-256-1",
+        "ahead-t-0-1",
+    ] {
+        assert_eq!(ChoiceRule::from_name(wrong), None, "{wrong}");
+    }
+    let (mut asked, mut changed) = ([0; 4], 0);
+    for n in 0..12u64 {
+        let mut game = Game::new(&Deal::from_seed(4_409_600 + n), Seat::ALL[(n % 4) as usize]);
+        while game.phase() != Phase::Play {
+            let view = view_of(&game);
+            let decision = OneDecision::whole(&model(), &view).unwrap();
+            assert_eq!(choose_ahead(&decision, &view, 0, 32, 1.0), None);
+            let phase = AHEAD.iter().position(|&(_, p)| p == game.phase());
+            let found = choose_ahead(&decision, &view, 15, 32, 1.0);
+            if let Some(action) = found {
+                let phase = phase.expect("a phase of the list");
+                asked[phase] += 1;
+                assert!(decision.probabilities().iter().any(|&(a, _)| a == action));
+                assert_eq!(choose_ahead(&decision, &view, 1 << phase, 32, 1.0), found);
+                // So much weight on the network leaves its choice.
+                let own = choose_ahead(&decision, &view, 15, 32, 1e9);
+                assert_eq!(own, Some(decision.most_likely()));
+                let mut redrawer = Redrawer::from_view(game.public(), game.private(view.seat()));
+                let other = redrawer.draw(draw_stream(5, n)).unwrap().game;
+                assert_eq!(
+                    choose_ahead(&decision, &view_of(&other), 15, 32, 1.0),
+                    found
+                );
+                changed += u32::from(action != decision.most_likely());
+            }
+            game.apply(decision.most_likely()).unwrap();
+        }
+    }
+    assert!(
+        asked[0] > 0 && asked[1] > 0 && asked[2] > 0 && changed > 3,
+        "{asked:?} {changed}"
+    );
 }

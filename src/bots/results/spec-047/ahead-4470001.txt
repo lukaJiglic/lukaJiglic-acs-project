@@ -1,0 +1,16 @@
+3000 deals, seed 4470001, 256 hands, 1276 s; points per deal, one changed decision at a time
+k KingCall, weight 0.5: -1.101 (-3.007 to +0.804), 1478 changed
+k KingCall, weight 1: -1.104 (-3.010 to +0.801), 1477 changed
+k KingCall, weight 2: -1.107 (-3.012 to +0.799), 1473 changed
+k KingCall, weight 4: -1.012 (-2.912 to +0.888), 1467 changed
+k KingCall, weight 8: -0.967 (-2.860 to +0.927), 1451 changed
+t TalonPick, weight 0.5: +0.706 (+0.012 to +1.400), 435 changed
+t TalonPick, weight 1: +0.628 (+0.027 to +1.230), 308 changed
+t TalonPick, weight 2: +0.589 (+0.041 to +1.138), 196 changed
+t TalonPick, weight 4: +0.596 (+0.150 to +1.041), 106 changed
+t TalonPick, weight 8: +0.109 (-0.067 to +0.286), 55 changed
+d Discard, weight 0.5: +1.137 (-0.042 to +2.316), 1031 changed
+d Discard, weight 1: +1.133 (+0.058 to +2.208), 768 changed
+d Discard, weight 2: +0.651 (-0.307 to +1.610), 526 changed
+d Discard, weight 4: +0.367 (-0.454 to +1.187), 321 changed
+d Discard, weight 8: +0.461 (-0.085 to +1.008), 182 changed
