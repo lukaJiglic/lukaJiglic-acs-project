@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-31 — spec 047: the agent searches at the talon and the discards (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** The search before the first card won its match and is part of the agent (D398), only with a belief network. `agent_ahead` gives its numbers to the app. The bid labels of spec 048 are being made by this agent.
+
+**Measurements:** `ahead-td-256-1` against `tarok-c7` as it was: +0.24 points per seat and deal (0.02 to 0.46, 9,000 deals x 8). The king call lost in the screening (-1.0) and the kontras lost in a short look, so both stay with the network.
+
+**Broken:** nothing known. The time of the new search on a phone is not measured yet.
+
+**Next:** the wide belief network (spec 044) when its training ends, then the new bids (spec 048).
+
 ## 2026-12-31 — spec 046: tarok-c7 is ready for the user's word (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** After a pause (29 December, 14:35, to 31 December, 10:23) the last checks before a release ran. `models/tarok-c7` is put together: the playing network of `tarok-c6`, a belief network of 3.3 MB and the exact draws. `agent_card` takes the new search only when the model has a belief network, so the app plays as before until it ships the file.

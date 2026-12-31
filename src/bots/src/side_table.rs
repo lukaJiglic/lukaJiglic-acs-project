@@ -43,7 +43,8 @@ pub enum Style {
 
 impl Style {
     /// `random`, `rule`, `net:FILE`, `search:FILE`, `likely-P-A:FILE` (spec
-    /// 044) or `exact-A-N-L:FILE` (spec 046); the network reads home suits. `FILE+BELIEF` adds a belief
+    /// 044), `exact-A-N-L:FILE` (spec 046) or `ahead-PHASES-N-L:FILE` (spec
+    /// 047; only its cards count here); the network reads home suits. `FILE+BELIEF` adds a belief
     /// network ([`read_model`]).
     pub fn parse(text: &str) -> Result<Style, String> {
         let load = |path: &str| read_model(path).map(|m| Arc::new(m.with_home_suits()));
@@ -58,11 +59,22 @@ impl Style {
                 model: load(path)?,
                 rule: ChoiceRule::Search,
             }),
-            Some((name, path)) if name.starts_with("likely-") || name.starts_with("exact-") => {
+            Some((name, path))
+                if ["likely-", "exact-", "ahead-"]
+                    .iter()
+                    .any(|x| name.starts_with(x)) =>
+            {
                 Ok(Style::Net {
                     model: load(path)?,
                     rule: ChoiceRule::from_name(name)
-                        .filter(|r| matches!(r, ChoiceRule::Likely(..) | ChoiceRule::Exact { .. }))
+                        .filter(|r| {
+                            matches!(
+                                r,
+                                ChoiceRule::Likely(..)
+                                    | ChoiceRule::Exact { .. }
+                                    | ChoiceRule::Ahead { .. }
+                            )
+                        })
                         .ok_or(format!(
                             "unknown draws '{name}': likely-POOL-POWER or exact-POWER-HANDS-WEIGHT"
                         ))?,

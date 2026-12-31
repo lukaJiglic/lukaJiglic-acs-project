@@ -29,7 +29,7 @@ use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
 use crate::play_choice::{
-    AHEAD, EXACT_POWER, LAMBDA, LIKELY, PlayChoice, REDRAWS, agent_card, choose_ahead,
+    AGENT_AHEAD, AHEAD, LIKELY, PlayChoice, REDRAWS, agent_card, agent_choice, choose_ahead,
     choose_card_exact, choose_card_likely, choose_card_tuned, choose_card_with,
 };
 use crate::random::{Key, mix};
@@ -584,14 +584,15 @@ impl ChoiceRule {
     pub const AGENT: ChoiceRule = ChoiceRule::Agent;
 
     /// The rule that [`ChoiceRule::Agent`] is for `model`, by its own name:
-    /// `exact-0.67-128-2` with a belief network (spec 046), else
-    /// `likely-512-0.5` (D384).
+    /// `ahead-td-256-1` with a belief network (spec 047; its cards are those
+    /// of `exact-0.67-128-2`, spec 046), else `likely-512-0.5` (D384).
     pub fn agent_of(model: &Model) -> ChoiceRule {
         if model.belief().is_some() {
-            ChoiceRule::Exact {
-                power: (EXACT_POWER * 100.0).round() as u16,
-                draws: REDRAWS as u16,
-                lambda: (LAMBDA * 100.0).round() as u16,
+            let (phases, draws, lambda) = AGENT_AHEAD;
+            ChoiceRule::Ahead {
+                phases,
+                draws: draws as u16,
+                lambda: (lambda * 100.0).round() as u16,
             }
         } else {
             ChoiceRule::Likely(LIKELY.pool as u16, LIKELY.hundredths)
@@ -882,6 +883,12 @@ impl Bot for NetBot {
         if let Some(card) = self.rule.card(&decision, view) {
             return Choice {
                 action: card.action,
+                line: None,
+            };
+        }
+        if self.rule == ChoiceRule::Agent {
+            return Choice {
+                action: agent_choice(&decision, view),
                 line: None,
             };
         }

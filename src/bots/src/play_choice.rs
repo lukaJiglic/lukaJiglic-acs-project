@@ -46,6 +46,11 @@ pub const LIKELY: Likely = Likely {
 /// The power of the shares of a belief network in the hands of the app's agent
 /// (spec 046, criterion 3): `exact-0.67-128-2`.
 pub const EXACT_POWER: f64 = 0.67;
+/// The search of the app's agent before the first card (spec 047,
+/// `ahead-td-256-1`): the talon pick and the discards as bits of [`AHEAD`],
+/// the hands, and the weight of ln(the network's probability). Only with a
+/// belief network, like [`EXACT_POWER`].
+pub const AGENT_AHEAD: (u8, usize, f64) = (0b0110, 256, 1.0);
 /// The weight of ln(the network's probability), in relative points.
 pub const LAMBDA: f64 = 2.0;
 /// Standard errors by which a card must beat the card of the points rule.
@@ -205,10 +210,26 @@ pub fn agent_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoi
     }
 }
 
-/// The action of the app's agent: [`agent_card`] in card play, else the
-/// network's most likely one.
+/// The action of the app's agent: [`agent_card`] in card play, the search of
+/// [`AGENT_AHEAD`] at the talon pick and the discards if there is a belief
+/// network, else the network's most likely one.
 pub fn agent_choice(decision: &OneDecision, view: &BotView<'_>) -> Action {
-    agent_card(decision, view).map_or_else(|| decision.most_likely(), |c| c.action)
+    if let Some(card) = agent_card(decision, view) {
+        return card.action;
+    }
+    agent_ahead(decision, view).map_or_else(|| decision.most_likely(), |c| c.action)
+}
+
+/// The agent's search before the first card, with its numbers in the form of
+/// [`agent_card`]: every option against the chosen one on the same hands.
+/// `None` where the network decides alone: outside the phases of
+/// [`AGENT_AHEAD`], with one option, and in a model without a belief network.
+pub fn agent_ahead(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    let (phases, redraws, lambda) = AGENT_AHEAD;
+    if !decision.model_has_belief() || !searched_ahead(view, phases) {
+        return None;
+    }
+    Some(Ahead::new(decision, view, redraws)?.choice(lambda))
 }
 
 /// The same choice on even draws, as the app played it before D384. `None`
@@ -307,28 +328,72 @@ pub fn choose_ahead(
     redraws: usize,
     lambda: f64,
 ) -> Option<Action> {
-    let phase = view.public().phase();
-    let on = (AHEAD.iter().enumerate()).any(|(i, &(_, p))| p == phase && phases & (1 << i) != 0);
-    on.then(|| Ahead::new(decision, view, redraws))?
+    searched_ahead(view, phases)
+        .then(|| Ahead::new(decision, view, redraws))?
         .map(|a| a.best(lambda))
 }
 
-/// The options of a decision before the first card, each with the network's
-/// probability and its mean over the dealt hands, the network's choice first.
-pub struct Ahead(pub Vec<(Action, f64, f64)>);
+/// Is the phase of `view` one of the bits `phases` of [`AHEAD`]?
+fn searched_ahead(view: &BotView<'_>, phases: u8) -> bool {
+    let phase = view.public().phase();
+    (AHEAD.iter().enumerate()).any(|(i, &(_, p))| p == phase && phases & (1 << i) != 0)
+}
+
+/// The options of a decision before the first card, the network's choice
+/// first.
+pub struct Ahead {
+    /// Each with the network's probability and its mean over the dealt hands.
+    options: Vec<(Action, f64, f64)>,
+    /// The result of each on every dealt hand.
+    values: Vec<Vec<f64>>,
+}
 
 impl Ahead {
     /// The option with the best mean plus `lambda` times ln(the network's
     /// probability); the network's choice in a tie.
     pub fn best(&self, lambda: f64) -> Action {
+        self.options[self.best_at(lambda)].0
+    }
+
+    /// [`Ahead::best`] with the numbers of every option, the likeliest first.
+    pub fn choice(&self, lambda: f64) -> PlayChoice {
+        let best = self.best_at(lambda);
+        let (chosen, network) = (&self.values[best], self.options[0].0);
+        let (better, worse) = wins(chosen, &self.values[0]);
+        let mut order: Vec<usize> = (0..self.options.len()).collect();
+        order.sort_by(|&a, &b| self.options[b].1.total_cmp(&self.options[a].1));
+        PlayChoice {
+            action: self.options[best].0,
+            decider: if best == 0 {
+                Decider::Network
+            } else {
+                Decider::Search
+            },
+            network,
+            draws: chosen.len(),
+            pool: 0,
+            guessed: false,
+            better,
+            worse,
+            cards: order
+                .into_iter()
+                .map(|i| {
+                    let draws = chosen.len() as f64;
+                    against(self.options[i].0, &self.values[i], chosen, draws)
+                })
+                .collect(),
+        }
+    }
+
+    fn best_at(&self, lambda: f64) -> usize {
         let score = |&(_, p, mean): &(Action, f64, f64)| mean + lambda * p.max(1e-6).ln();
-        let mut best = &self.0[0];
-        for option in &self.0[1..] {
-            if score(option) > score(best) {
-                best = option;
+        let mut best = 0;
+        for i in 1..self.options.len() {
+            if score(&self.options[i]) > score(&self.options[best]) {
+                best = i;
             }
         }
-        best.0
+        best
     }
 
     /// `None` where the network decides alone ([`choose_ahead`]).
@@ -354,7 +419,10 @@ impl Ahead {
             return None;
         }
         let options = policy.iter().zip(eval.means());
-        Some(Ahead(options.map(|(&(a, p), mean)| (a, p, mean)).collect()))
+        Some(Ahead {
+            options: options.map(|(&(a, p), mean)| (a, p, mean)).collect(),
+            values: eval.values,
+        })
     }
 }
 
@@ -463,6 +531,7 @@ fn choose(
     let action = actions[best];
     let chosen = &eval.values[best];
     let before = &eval.values[at(&actions, network)];
+    let (better, worse) = wins(chosen, before);
     let choice = PlayChoice {
         action,
         decider: if action == network {
@@ -474,24 +543,34 @@ fn choose(
         draws: eval.draws(),
         pool,
         guessed: !matches!(hands, Hands::Even),
-        better: chosen.iter().zip(before).filter(|(a, b)| a > b).count(),
-        worse: chosen.iter().zip(before).filter(|(a, b)| a < b).count(),
+        better,
+        worse,
         cards: actions
             .iter()
             .zip(&eval.values)
-            .map(|(&action, values)| {
-                let (loss, error) = difference(chosen, values, effective);
-                Against {
-                    action,
-                    loss,
-                    error,
-                    better: values.iter().zip(chosen).filter(|(a, b)| a > b).count(),
-                    worse: values.iter().zip(chosen).filter(|(a, b)| a < b).count(),
-                }
-            })
+            .map(|(&action, values)| against(action, values, chosen, effective))
             .collect(),
     };
     Some((choice, means))
+}
+
+/// The draws on which `a` did better, and worse, than `b`.
+fn wins(a: &[f64], b: &[f64]) -> (usize, usize) {
+    let count = |f: fn(&f64, &f64) -> bool| a.iter().zip(b).filter(|(x, y)| f(x, y)).count();
+    (count(|x, y| x > y), count(|x, y| x < y))
+}
+
+/// `action` with its results `values` against the chosen option's.
+fn against(action: Action, values: &[f64], chosen: &[f64], effective: f64) -> Against {
+    let (loss, error) = difference(chosen, values, effective);
+    let (better, worse) = wins(values, chosen);
+    Against {
+        action,
+        loss,
+        error,
+        better,
+        worse,
+    }
 }
 
 fn at(actions: &[Action], action: Action) -> usize {

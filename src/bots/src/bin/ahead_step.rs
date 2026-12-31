@@ -62,7 +62,10 @@ fn play(model: &Model, seed: u64, deal: u64, hands: usize, phases: &str) -> Row 
         }
         let v = view(&game);
         let decision = OneDecision::cached(model, &mut seats[seat.index()], &v).expect("an answer");
-        let network = agent_choice(&decision, &v);
+        // The search is measured against the network's own choice. The rest of
+        // the deal is played by the agent, which searches the later discards
+        // itself since D398; the table of spec 047 is from before that.
+        let network = decision.most_likely();
         let at = (AHEAD.iter()).position(|&(l, p)| p == game.phase() && phases.contains(l));
         if let Some(at) = at
             && let Some(ahead) = Ahead::new(&decision, &v, hands)

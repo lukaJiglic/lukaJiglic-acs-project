@@ -111,7 +111,7 @@ fn played(action: Action) -> Option<Card> {
 }
 
 /// What the agent of `model` does at the decision of `view`, as in the app:
-/// the search in card play, else the network's most likely action.
+/// the search where the agent searches, else the network's most likely action.
 pub fn choice_of(model: &Model, view: &BotView<'_>) -> Action {
     let decision = OneDecision::whole(model, view).expect("the network answers");
     agent_choice(&decision, view)
