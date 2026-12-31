@@ -102,6 +102,15 @@ function mates(e: Explanation): [number, number][] {
   return open.map((s) => [s, of(s) / total])
 }
 
+/** The network's likelier move at the talon or the discards, if the agent makes another. */
+function leftBefore(e: Explanation) {
+  if (e.phase !== 'talonPick' && e.phase !== 'discard') return undefined
+  const mine = e.actions.find((a) => a.slot === e.choice)!
+  const [top] = [...e.actions].sort((a, b) => b.pi - a.pi)
+  if (!(top.pi > mine.pi)) return undefined
+  return { slot: top.slot, laid: (e.discardChain ?? []).some((l) => 23 + l.card === top.slot) }
+}
+
 /** Layer 1 and the notes as the spec's table of templates gives them. */
 function wanted(e: Explanation): Said[] {
   const out: Said[] = []
@@ -118,6 +127,10 @@ function wanted(e: Explanation): Said[] {
     const slots = e.actions.map((a) => a.slot).sort((a, b) => a - b)
     if (p.decider === 'search') say('T10', p.pool ? 'explain.T10.likely' : p.guessed ? 'explain.T10.guess' : 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse, ...(p.pool ? { pool: p.pool } : {}) })
     else say('T11', e.choice === slots[slots.length - 1] ? 'explain.T11.mate' : 'explain.T11.opponent', { action })
+  } else if (leftBefore(e)) {
+    // Spec 047: before the first card the search says no counts.
+    const { slot, laid } = leftBefore(e)!
+    if (!laid) say('T12', 'explain.T12', { action: name(e, slot) })
   } else if (e.actions.length > 1) {
     if (!(mine.pi < 0.9)) say('T3', 'explain.T3', { pi: pct(mine.pi) })
     if (!(mine.pi >= 0.5)) say('T4', 'explain.T4', { pi: pct(mine.pi) })

@@ -156,11 +156,13 @@ fn c05_a_discard_set_equals_explain_after_each_card() {
                 let choice = e.actions.iter().find(|a| a.slot == e.choice).unwrap();
                 assert_eq!((step.pi, step.q), (a.pi, a.q), "seed {seed}");
                 assert_eq!((step.choice, step.choice_q), (e.choice, choice.q));
-                // The most likely of the cards that are left.
+                // The agent's card if it is left, else the most likely one.
+                assert_eq!(step.slot == e.choice, left.contains(&e.choice));
                 assert!(
-                    e.actions
-                        .iter()
-                        .all(|b| !left.contains(&b.slot) || b.pi <= a.pi)
+                    step.slot == e.choice
+                        || e.actions
+                            .iter()
+                            .all(|b| !left.contains(&b.slot) || b.pi <= a.pi)
                 );
                 assert!(left.remove(&step.slot));
                 apply(&mut copy, step.slot);

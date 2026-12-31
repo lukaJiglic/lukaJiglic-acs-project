@@ -155,6 +155,38 @@ describe('spec 040, criterion 11: the card is not the network’s own', () => {
   })
 })
 
+describe('spec 047: a search before the first card left the network’s move', () => {
+  const ts = (over: Partial<Explanation>) => ids(over).filter((x) => x.startsWith('T') || x === 'D1')
+  const talon = { phase: 'talonPick' as const, actions: [act(17, 0.6, 9), act(18, 0.3, 2), act(19, 0.1, 1)] }
+  const link = (card: number, pi: number) => ({ card, pi })
+
+  it('T12 names the network’s move, and its certainty and margins stay out', () => {
+    expect(text({ ...talon, choice: 18 }, 'T12')).toBe(
+      `Mreža sama bi izbrala: ${slotLabel(17).toLowerCase()}. Agent je skrite karte večkrat razdelil na novo in odigral vse možnosti do konca. Njegova poteza je bila v povprečju boljša.`,
+    )
+    expect(ts({ ...talon, choice: 18 })).toEqual(['T1', 'T12', 'T9'])
+    expect(ts({ ...talon, choice: 17 })).toEqual(['T1', 'T5', 'T9'])
+  })
+
+  it('a tie in the network is no other move', () => {
+    const tie = { ...talon, actions: [act(17, 0.5, 9), act(18, 0.5, 9)] }
+    expect(ts({ ...tie, choice: 18 })).not.toContain('T12')
+  })
+
+  it('a phase without a search has no such sentence', () => {
+    expect(ts({ ...talon, phase: 'kingCall', choice: 18 })).not.toContain('T12')
+  })
+
+  it('a discard: only where the network’s first card stays in the hand', () => {
+    const actions = [act(23, 0.7, 5), act(24, 0.2, 4), act(25, 0.1, 3)]
+    const lay = (...cards: number[]) => ({ phase: 'discard' as const, actions, choice: 23 + cards[0], discardChain: cards.map((c) => link(c, 0.2)) })
+    expect(ts(lay(1, 2))).toEqual(['T1', 'D1', 'T12', 'T9'])
+    // Laid away too, only later: nothing is said about the network's own order.
+    expect(ts(lay(1, 0))).toEqual(['T1', 'D1', 'T9'])
+    expect(ts(lay(1))).toEqual(['T1', 'T12', 'T9'])
+  })
+})
+
 describe('criterion 26: the partner and the facts', () => {
   it('P1 shares the possible seats only; a name from 50 % on', () => {
     expect(panel().partner.map((b) => [b.seat, b.share])).toEqual([

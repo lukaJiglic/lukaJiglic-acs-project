@@ -59,6 +59,7 @@ describe('the English texts (criterion 1)', () => {
     for (const k of ['explain.T10', 'explain.T10.likely', 'explain.T10.guess', 'explain.T11.mate', 'explain.T11.opponent'] as const) {
       expect(t(k, { action: cardLabel(29), n: 100, pool: 400, better: 60, worse: 20 })).toMatch(/^The network alone would play king of hearts\. /)
     }
+    expect(t('explain.T12', { action: 'packet 2' })).toMatch(/^The network alone would choose packet 2\. /)
   })
 
   it('a text of the rules screen for every group, row and option', () => {

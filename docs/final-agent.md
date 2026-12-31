@@ -24,6 +24,7 @@ The training commands run in `src\train` with the venv active.
 - [ ] `python tools\change_agent.py NAME --dry-run`, then without `--dry-run`. It refuses a folder whose files do not fit together. It writes the name, the SHA-256 and the lines of the levels screen into 37 files, and the line of the belief network, and lists the documents that still name the old agent.
 - [ ] `GRADES_VERSION` in `src\app\src\explain\stored-grades.ts` goes up when the search changes. Stored grades go by the SHA-256 of the files, and without the belief network that is the same as before.
 - [ ] With a belief network the agent searches by `exact-0.67-128-2` without any change of the code (`agent_card`, spec 046). Then the sentence about 128 deals in `docs\demo.md` changes.
+- [ ] If the agent also searches at the talon and the discards (spec 047), no app code changes: the hint, the panel, the coach and the grades ask `agent_choice`. The times of "Namig" and "Zakaj?" at a discard of three cards are measured, because each card is a search of its own.
 - [ ] The golden files of the sessions: in `src\app\engine-wasm`, `set TAROK_WRITE_GOLDEN=1`, then `cargo test --release --test net_level`. Close the window after it, so that the variable is gone.
 - [ ] The lessons: in `src\bots`, `cargo run --release --bin lessons -- check ..\app\src\lessons\klop.json` and the other five. Exit code 0 means that the new agent plays every taught move. If it does not, the step needs another deal or another text.
 - [ ] The module: in `src\app`, `npm run wasm`.

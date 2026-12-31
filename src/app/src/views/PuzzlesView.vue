@@ -13,6 +13,7 @@ import { gradeWord } from '../explain/grades'
 import { useStudy } from '../explain/useStudy'
 import { useWhatIf } from '../explain/useReview'
 import { t, type Key } from '../i18n'
+import { SLOT } from '../game/slots'
 import { goBack } from '../lib/router'
 import { sharedOfRecord } from '../lib/single'
 import { useGameStore } from '../stores/game'
@@ -49,7 +50,10 @@ const question = computed(() => {
   return t(`adviser.own.${v.phase}` as Key, { n: v.phase === 'discard' ? (v.packetSize ?? 0) : v.tricks.length + 1 })
 })
 const stage = computed(() => (store.answer ? 'answered' : store.table && !store.failed ? 'ask' : 'idle'))
-const marks = computed(() => store.answer?.judgement.steps.map((s) => s.choice) ?? [])
+const marks = computed(() => {
+  const j = store.answer?.judgement
+  return j ? (j.ownSet?.map(SLOT.discard) ?? [j.explanation.choice]) : []
+})
 
 const feedback = computed(() => (store.answer ? answerText(store.answer.judgement, store.answer.verdict) : ''))
 const outcome = computed(() => t(store.answer?.solved ? 'puzzles.solved' : 'puzzles.notYet'))

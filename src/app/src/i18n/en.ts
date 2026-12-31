@@ -729,6 +729,7 @@ export const en: Record<keyof typeof sl, string> = {
   'explain.T10.guess': "The network alone would play {action}. The agent dealt the hidden cards anew {n} times, so that likelier deals came up more often, and played every option to the end. The agent's card did better in {better} of them, worse in {worse}, otherwise the same.",
   'explain.T11.mate': 'The network alone would play {action}. The trick goes to a teammate and this hand can no longer take it, so the most points.',
   'explain.T11.opponent': 'The network alone would play {action}. The trick goes to an opponent and this hand can no longer take it, so the fewest points.',
+  'explain.T12': "The network alone would choose {action}. The agent dealt the hidden cards anew many times and played every option to the end. Its move did better on average.",
   'explain.D1': 'The estimates below are for the first card: {action}.',
   'explain.R1': 'The move made: {action}.',
   'explain.A0': "What the network's choice depends on:",

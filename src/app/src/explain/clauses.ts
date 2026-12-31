@@ -28,7 +28,7 @@ const SHOWN_PARTS = 9
 
 /** D1: a discard, which card the numbers are about. R1: after the deal, what was played. */
 export type ClauseId =
-  | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10' | 'T11'
+  | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10' | 'T11' | 'T12'
   | 'P1' | 'F1' | 'F2' | 'F3' | 'M1' | 'M2' | 'D1' | 'R1'
   | 'A0' | 'A1' | 'A2' | 'K1' | 'K2' | 'K3' | 'C1'
 
@@ -161,7 +161,7 @@ const dealt = (p: PlayView): '.likely' | '.guess' | '' => (p.pool > 0 ? '.likely
  * Why the agent left the network's card (spec 040, criterion 11): T10 the
  * redrawn hands, T11 the points rule. Null where it kept it.
  */
-export function playClause(e: Explanation): Clause | null {
+function playClause(e: Explanation): Clause | null {
   const p = e.play
   if (!p || p.decider === 'network') return null
   if (p.decider === 'search') {
@@ -183,6 +183,31 @@ export function playClause(e: Explanation): Clause | null {
   }
 }
 
+/** The decisions before the first card that the agent searches (spec 047). */
+const AHEAD: readonly string[] = ['talonPick', 'discard']
+
+/** The network's move, where the search before the first card left it. */
+function leftMove(e: Explanation): ExplainedAction | null {
+  if (!AHEAD.includes(e.phase)) return null
+  const top = e.actions.reduce((a, b) => (b.pi > a.pi ? b : a))
+  const choice = e.actions.find((a) => a.slot === e.choice)!
+  return top.pi > choice.pi ? top : null
+}
+
+/**
+ * T12: the search left the network's move. The hands are not counted there,
+ * so the sentence has no numbers. Null also where the network's card is laid
+ * away too, only later.
+ */
+function aheadClause(e: Explanation): Clause | null {
+  const left = leftMove(e)
+  if (!left || e.discardChain?.some((l) => SLOT.discard(l.card) === left.slot)) return null
+  return { id: 'T12', key: 'explain.T12', params: { action: label(e, left.slot) }, used: { slot: left.slot, pi: left.pi } }
+}
+
+/** Why the agent's move is not the network's own: T10, T11 or T12. */
+export const searchClause = (e: Explanation): Clause | null => playClause(e) ?? aheadClause(e)
+
 function decision(e: Explanation, signals: ModelSignals): Clause[] {
   const out: Clause[] = []
   const add = (id: ClauseId, key: Key, params: Clause['params'], used: Clause['used']) => out.push({ id, key, params, used })
@@ -197,9 +222,9 @@ function decision(e: Explanation, signals: ModelSignals): Clause[] {
     if (set) add('D1', 'explain.D1', { action: label(e, e.choice) }, { slot: e.choice })
   }
   // The network's shares and estimates speak for its own card, not for this one.
-  const how = playClause(e)
+  const how = searchClause(e)
   if (how) out.push(how)
-  else if (e.actions.length > 1) {
+  else if (e.actions.length > 1 && !leftMove(e)) {
     if (choice.pi >= SURE) add('T3', 'explain.T3', { pi: percent(choice.pi) }, { pi: choice.pi })
     else if (choice.pi < HALF) add('T4', 'explain.T4', { pi: percent(choice.pi) }, { pi: choice.pi })
     const rest = others(e)

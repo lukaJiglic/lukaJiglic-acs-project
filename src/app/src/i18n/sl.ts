@@ -780,6 +780,7 @@ export const sl = {
   'explain.T10.guess': 'Mreža sama bi igrala: {action}. Agent je skrite karte {n}-krat razdelil na novo, tako da so bile verjetnejše razdelitve pogostejše, in odigral vse možnosti do konca. Njegova karta je bila boljša {better}-krat, slabša {worse}-krat, sicer enaka.',
   'explain.T11.mate': 'Mreža sama bi igrala: {action}. Štih gre soigralcu in ga ta roka ne more več vzeti, zato največ točk.',
   'explain.T11.opponent': 'Mreža sama bi igrala: {action}. Štih gre nasprotniku in ga ta roka ne more več vzeti, zato najmanj točk.',
+  'explain.T12': 'Mreža sama bi izbrala: {action}. Agent je skrite karte večkrat razdelil na novo in odigral vse možnosti do konca. Njegova poteza je bila v povprečju boljša.',
   'explain.D1': 'Ocene spodaj veljajo za prvo karto: {action}.',
   'explain.R1': 'Odigrano: {action}.',
   // Spec 027: drafts for the user to correct (D35).

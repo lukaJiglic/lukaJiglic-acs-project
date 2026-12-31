@@ -10,7 +10,8 @@
 use serde::Serialize;
 use tarok_bots::net::{OUTPUT_LEN, exp_neg};
 use tarok_bots::{
-    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, agent_card, possible_partners,
+    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, agent_card, agent_choice,
+    possible_partners,
 };
 use tarok_engine::encode::{N_ACTIONS, N_SCORE_PARTS};
 use tarok_engine::game::{PrivateView, PublicView};
@@ -221,13 +222,12 @@ pub struct Explanation {
     pub kontra: [u8; 6],
     /// Every legal action, in rising slot order.
     pub actions: Vec<ActionView>,
-    /// The agent's choice: a slot of `actions`. The network's most likely
-    /// action (reading 3); in card play the card of [`agent_card`] (specs
-    /// 040 and 044), as the bot plays it.
+    /// The agent's choice: a slot of `actions`, as the bot makes it
+    /// ([`agent_choice`]; specs 040, 044 and 047).
     pub choice: u16,
     /// How the card was found: card play with a choice only.
     pub play: Option<PlayView>,
-    /// Discard phase: the cards the network would still lay away, each its
+    /// Discard phase: the cards the agent would still lay away, each its
     /// choice after the one before. The first is `choice`.
     pub discard_chain: Option<Vec<ChainLink>>,
     /// The ten parts of the deal's estimated result, in relative points, in
@@ -404,22 +404,23 @@ pub(crate) fn action_views(view: &BotView<'_>, answered: &OneDecision) -> Vec<Ac
         .collect()
 }
 
-/// The network's discards from this decision to the end of the phase, on a
-/// copy of the game: each is its most likely one after those before.
+/// The agent's discards from this decision to the end of the phase, on a
+/// copy of the game: `choice`, then each its choice after those before.
 fn discard_chain(
     model: &Model,
     agent: &mut SeatAgent,
     game: &Game,
     first: &OneDecision,
+    choice: Action,
 ) -> Result<Vec<ChainLink>, TableError> {
     // A tarok laid down on the copy is a token; the seat's cache must not
     // keep it.
     let real = agent.len();
     let mut copy = game.clone();
     let mut decision = first.clone();
+    let mut action = choice;
     let mut chain = Vec::new();
     loop {
-        let action = decision.most_likely();
         let Action::Discard(card) = action else {
             unreachable!("only discards are legal in the discard phase");
         };
@@ -431,7 +432,9 @@ fn discard_chain(
         if copy.phase() != Phase::Discard {
             break;
         }
-        decision = answer(model, agent, &view_of(&copy)?)?;
+        let view = view_of(&copy)?;
+        decision = answer(model, agent, &view)?;
+        action = agent_choice(&decision, &view);
     }
     agent.truncate(real);
     Ok(chain)
@@ -453,12 +456,12 @@ pub fn explain_game(
     let play = agent_card(&answered, &view);
     let choice = play
         .as_ref()
-        .map_or_else(|| answered.most_likely(), |p| p.action);
+        .map_or_else(|| agent_choice(&answered, &view), |p| p.action);
     let out = answered.outputs();
     debug_assert_eq!(out.len(), OUTPUT_LEN);
     let actions = action_views(&view, &answered);
     let discard_chain = if public.phase() == Phase::Discard {
-        Some(discard_chain(model, agent, game, &answered)?)
+        Some(discard_chain(model, agent, game, &answered, choice)?)
     } else {
         None
     };

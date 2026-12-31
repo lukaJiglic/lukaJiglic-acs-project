@@ -9,8 +9,8 @@
 use std::sync::Arc;
 
 use serde::Serialize;
-use tarok_bots::{Model, SeatAgent};
-use tarok_engine::{Action, Game, Phase, Seat};
+use tarok_bots::{Model, SeatAgent, agent_choice};
+use tarok_engine::{Action, Card, Game, Phase, Seat};
 
 use crate::explain::{
     ActionView, Explanation, USER_LEVEL, action_views, answer, explain_game, view_of,
@@ -28,7 +28,7 @@ pub struct Step {
     pub q: f64,
     /// See [`ActionView::choosable`].
     pub choosable: bool,
-    /// What the network does at this step.
+    /// What the agent does at this step.
     pub choice: u16,
     pub choice_q: f64,
 }
@@ -43,7 +43,7 @@ pub struct Judgement {
     /// One step. For a discard set one per card, the most likely card first,
     /// each after the ones before it (reading 5).
     pub steps: Vec<Step>,
-    /// Discard phase: the cards the network would lay away, rising.
+    /// Discard phase: the cards the agent would lay away, rising.
     pub own_set: Option<Vec<u8>>,
     /// Announcements: the network says the same later in this turn (reading
     /// 6). Always false for "naprej".
@@ -80,7 +80,9 @@ fn likeliest(actions: &[ActionView], slots: &[u16]) -> Option<u16> {
     best.map(|a| a.slot)
 }
 
-/// The steps of a whole discard set, on a copy of the game.
+/// The steps of a whole discard set, on a copy of the game: the agent's card
+/// where it is in the set, else the likeliest one. While the set follows the
+/// agent's own discards, its next choice is known and not searched again.
 fn discard_steps(
     model: &Model,
     agent: &mut SeatAgent,
@@ -92,9 +94,15 @@ fn discard_steps(
     let mut copy = game.clone();
     let mut now = (first.actions.clone(), first.choice);
     let mut steps = Vec::with_capacity(slots.len());
+    let mut chain = first.discard_chain.iter().flatten().skip(1);
+    let mut follows = true;
     loop {
-        let slot = likeliest(&now.0, &left).ok_or(TableError::Illegal { slot: left[0] })?;
+        let own = left.contains(&now.1).then_some(now.1);
+        let slot = own
+            .or_else(|| likeliest(&now.0, &left))
+            .ok_or(TableError::Illegal { slot: left[0] })?;
         steps.push(step(&now.0, now.1, slot)?);
+        follows &= own.is_some();
         // One card only: a card named twice stays and is illegal next time.
         left.swap_remove(left.iter().position(|&s| s == slot).expect("taken from it"));
         copy.apply(Action::from_slot(usize::from(slot)).expect("a legal slot"))
@@ -107,14 +115,15 @@ fn discard_steps(
         }
         let view = view_of(&copy)?;
         let answered = answer(model, agent, &view)?;
-        now = (
-            action_views(&view, &answered),
-            answered.most_likely().slot() as u16,
-        );
+        let next = chain.next().filter(|_| follows);
+        let choice = next
+            .and_then(|link| Card::from_index(link.card))
+            .map_or_else(|| agent_choice(&answered, &view), Action::Discard);
+        now = (action_views(&view, &answered), choice.slot() as u16);
     }
 }
 
-/// True if the network, left to itself, takes `wanted` later in this turn.
+/// True if the agent, left to itself, takes `wanted` later in this turn.
 fn says_later(
     model: &Model,
     agent: &mut SeatAgent,
@@ -131,7 +140,8 @@ fn says_later(
         if action == Action::Done || copy.to_act() != seat || copy.phase() != game.phase() {
             return Ok(false);
         }
-        slot = answer(model, agent, &view_of(&copy)?)?.most_likely().slot() as u16;
+        let view = view_of(&copy)?;
+        slot = agent_choice(&answer(model, agent, &view)?, &view).slot() as u16;
         if slot == wanted {
             return Ok(true);
         }
