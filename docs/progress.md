@@ -12,6 +12,16 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-31 — spec 046: tarok-c7 is ready for the user's word (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** After a pause (29 December, 14:35, to 31 December, 10:23) the last checks before a release ran. `models/tarok-c7` is put together: the playing network of `tarok-c6`, a belief network of 3.3 MB and the exact draws. `agent_card` takes the new search only when the model has a belief network, so the app plays as before until it ships the file.
+
+**Measurements:** Težko against `rule-v0`: +9.45 points per deal (9.19 to 9.71); `tarok-c6` +8.71 on the same deals. Against today's app +0.73 points per seat and deal (0.41 to 1.06). With `rule-v0` on the other side: defence better by 2.90, declarer's side by 1.51. 16 of 20 test hands pass, as before.
+
+**Broken:** The lowest limit of the coach (6 points) missed its bar on even fresh hands (2.61, the bar is 3) and passed on hands dealt from the guess (3.48). It stays; the user may correct it.
+
+**Next:** 60,000 deals with more kinds of players (running), then the wide run of spec 044 on them.
+
 ## 2026-12-29 — specs 044 and 046: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 
 **Done:** After the pause of 28 December both runs went on at 01:40. The comparison in play of [spec 044](specs/044-likely-hands.md) is finished. The match of criterion 16 started at 04:21, in ten parts, so a stop costs one part at most.

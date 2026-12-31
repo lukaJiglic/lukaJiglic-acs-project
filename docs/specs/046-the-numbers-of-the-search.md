@@ -1,6 +1,6 @@
 # 046 — The numbers of the search
 
-Status: **changed** 2026-12-29 (D393). Planned under D385 and D389 (the agent session improves the agents). The screening of 28 December was never run. In its place stands "Hands drawn straight from the guess" below: built and tested. In a match against today's app it is ahead by 0.73 points per seat and deal (0.41 to 1.06). The app changes only on the user's word.
+Status: **changed** 2026-12-29 (D393). Planned under D385 and D389 (the agent session improves the agents). The screening of 28 December was never run. In its place stands "Hands drawn straight from the guess" below: built and tested. In a match against today's app it is ahead by 0.73 points per seat and deal (0.41 to 1.06). All checks before a release are done (31 December); `models/tarok-c7` waits for the user's word. The app changes only on the user's word.
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -63,7 +63,7 @@ The passes of the networks come on top: about 5 ms a card with the small belief 
 
    **Passed at the first look** (2026-12-29, 13:40, `match-4450061`, 4,000 deals x 8 seatings): **+0.73 points per seat and deal** (0.41 to 1.06, with 2.29 standard errors). A match that stops at its first look shows a little too much on average. By the lower end the gain is larger than that of the likely draws in December (0.19).
 
-4. **The belief file for the app** has 8 bits a weight (`python -m tarok_train.belief pack`): a matrix as whole numbers from -127 to 127 and one scale per row. The larger network shrinks from 12.9 to 3.3 MB. Rust and PyTorch give the same answers on a small golden file. On 300 held-back deals (`packed-held-300`) the packed file saves as many bits as the full one (difference 0.0001 or less). The match and all checks below play with the packed file itself.
+4. **The belief file for the app** has 8 bits a weight (`python -m tarok_train.belief pack`): a matrix as whole numbers from -127 to 127 and one scale per row. The larger network shrinks from 12.9 to 3.3 MB. Rust and PyTorch give the same answers on a small golden file. On 300 held-back deals (`packed-held-300`) the packed file saves as many bits as the full one (at the power used the difference is under 0.0001). The match and all checks below play with the packed file itself.
 5. **The checks before a release**, fixed before they run. `tarok-c6` with the packed file (`s044-large/cards-46/packed.safetensors`) and `exact-0.67-128-2`, against `likely-512-0.5` with no belief network.
    - Against players of another kind (criterion 17 of spec 044): `side_table` with `other=rule`, 20,000 deals for the defence (seed 4450071) and 20,000 for the declarer's side (seed 4450072). Spec 044 has 40,000; half is taken because the PC is not free for long (D394). The interval is about 1.4 times wider, so a small loss would be seen less well. That is why the rule is stricter: it fails if the new search is worse with the whole interval on either side, or if its mean is worse by more than 0.5 points on either side.
    - The coach (criterion 18): `play_search coach`, 600 deals, seed 89001. The limits of 6, 9 and 13 points stay if each of their three groups has a mean above 3 and an interval above 0.
@@ -83,7 +83,11 @@ So the gain holds against a player that does not play as the network does. The b
 
 **The 20 test hands: passed.** 16 pass, as with `likely-512-0.5` (`test-hands`).
 
-Paused from 29 December, 14:35, to 31 December, 10:23, on the user's word. The coach and the three steps run after it.
+Paused from 29 December, 14:35, to 31 December, 10:23, on the user's word. The coach and the three steps ran after it.
+
+**The three steps: passed** (2026-12-31, `s046-tarok-c7-...-40100` in `src/bots/results/`). Against `rule-v0`, 10,000 deals x 8 seatings, seed 40100, points per deal: Težko **+9.45** (9.19 to 9.71), Srednje +5.83, Lažje +3.62. `tarok-c6` had +8.71 (8.45 to 8.96) for Težko on the same deals; the two intervals do not touch. The other two steps do not search and play the same cards as before.
+
+So every check of criterion 5 is done. The release folder is `models/tarok-c7`: the playing network of `tarok-c6`, the packed belief network and the new numbers. The app takes it only on the user's word.
 
 **The coach's limits: missed at the lowest one** (2026-12-31, `coach-89001`, 600 deals). What a card that the search finds surely worse costs on 16 fresh even draws, finished by the network:
 

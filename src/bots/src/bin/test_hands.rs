@@ -2,8 +2,9 @@
 //! test hands, per kind of position. A hand is passed if the model's most
 //! likely action is the named one. The same for `rule-v0` and for the
 //! playout bot at the two budgets of G6 (criterion 16), and for the model
-//! as the app's strongest step plays it (`app`: the search on likely hands in
-//! card play and the called suit read as pik, specs 040 and 044). The hands are in
+//! as the app's strongest step plays it (`app`: its search in card play,
+//! `ChoiceRule::Agent`, and the called suit read as pik, specs 040, 044 and
+//! 046). The hands are in
 //! `tests/test_hands/hands.txt`; their check by playouts is the test
 //! `tests/test_hands/main.rs`. `--choice` names another search for `app`,
 //! such as `search`, the one before D384.
