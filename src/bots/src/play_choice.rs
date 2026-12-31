@@ -17,9 +17,11 @@
 //! adviser and the review choose the same card for the same view (reading 2).
 //!
 //! [`choose_card_likely`] is the same choice on draws that fit the network's
-//! guess about the hidden cards ([`crate::likely_hands`], spec 044). The app
-//! plays it since D384: [`agent_card`] is the one function that every place
-//! asks. [`choose_card`] keeps the even draws for the labels, the deals and
+//! guess about the hidden cards ([`crate::likely_hands`], spec 044), and
+//! [`choose_card_exact`] on hands dealt straight from the guess
+//! ([`crate::exact_draws`], spec 046). [`agent_card`] is the one function that
+//! every place of the app asks: the exact draws for an agent with a belief
+//! network, the likely ones (D384) for one without. [`choose_card`] keeps the even draws for the labels, the deals and
 //! the measurements that were made with them.
 
 use tarok_engine::{Action, Card, Contract, Phase};

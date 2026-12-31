@@ -12,6 +12,24 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Next:** the next step.
 ```
 
+## 2026-12-31 — the agent's search comes with its second file (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
+
+**Done:** The agents' branch is merged into the app's twice. The new search (`exact-0.67-128-2`) works only with the belief network's file, which the app does not ship, so today's agent plays as before. `models/tarok-c7` is in the folder and not in the app.
+
+**Broken:** Two tests of spec 054 were too weak: most of their deals were berač or valat, where the belief network has little or no say, and the test of a second file that does not come could not fail. Both now use deals that the network changes.
+
+**Next:** A rehearsal of the whole release in a copy, then the user's word.
+
+## 2026-12-31 — spec 046: tarok-c7 is ready for the user's word (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
+
+**Done:** After a pause (29 December, 14:35, to 31 December, 10:23) the last checks before a release ran. `models/tarok-c7` is put together: the playing network of `tarok-c6`, a belief network of 3.3 MB and the exact draws. `agent_card` takes the new search only when the model has a belief network, so the app plays as before until it ships the file.
+
+**Measurements:** Težko against `rule-v0`: +9.45 points per deal (9.19 to 9.71); `tarok-c6` +8.71 on the same deals. Against today's app +0.73 points per seat and deal (0.41 to 1.06). With `rule-v0` on the other side: defence better by 2.90, declarer's side by 1.51. 16 of 20 test hands pass, as before.
+
+**Broken:** The lowest limit of the coach (6 points) missed its bar on even fresh hands (2.61, the bar is 3) and passed on hands dealt from the guess (3.48). It stays; the user may correct it.
+
+**Next:** 60,000 deals with more kinds of players (running), then the wide run of spec 044 on them.
+
 ## 2026-12-29 — the app is ready for the next search (parallel session of session 3, Claude Code 2.1.358, claude-opus-5-6; ai-log row 12q)
 
 **Done:** The branch of the agents session (`285052e`) is merged into the app's branch. "Zakaj?" has a sentence for hands dealt straight from the guess, and a golden test plays 16 deals with a belief network of 8 bits a weight, native and in WASM. Today's agent plays and speaks as before.
