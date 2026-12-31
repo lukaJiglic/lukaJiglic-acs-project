@@ -157,29 +157,21 @@ describe('spec 040, criterion 11: the card is not the network’s own', () => {
 
 describe('spec 047: a search before the first card left the network’s move', () => {
   const ts = (over: Partial<Explanation>) => ids(over).filter((x) => x.startsWith('T') || x === 'D1')
-  const talon = { phase: 'talonPick' as const, actions: [act(17, 0.6, 9), act(18, 0.3, 2), act(19, 0.1, 1)] }
+  const talon = { phase: 'talonPick' as const, actions: [act(17, 0.6, 9), act(18, 0.3, 2), act(19, 0.1, 1)], play: { ...found('search', 17), draws: 256 } }
   const link = (card: number, pi: number) => ({ card, pi })
 
   it('T12 names the network’s move, and its certainty and margins stay out', () => {
     expect(text({ ...talon, choice: 18 }, 'T12')).toBe(
-      `Mreža sama bi izbrala: ${slotLabel(17).toLowerCase()}. Agent je skrite karte večkrat razdelil na novo in odigral vse možnosti do konca. Njegova poteza je bila v povprečju boljša.`,
+      `Mreža sama bi izbrala: ${slotLabel(17).toLowerCase()}. Agent je skrite karte 256-krat razdelil na novo in odigral vse možnosti do konca. Njegova poteza je bila boljša 12-krat, slabša 4-krat, sicer enaka.`,
     )
     expect(ts({ ...talon, choice: 18 })).toEqual(['T1', 'T12', 'T9'])
-    expect(ts({ ...talon, choice: 17 })).toEqual(['T1', 'T5', 'T9'])
-  })
-
-  it('a tie in the network is no other move', () => {
-    const tie = { ...talon, actions: [act(17, 0.5, 9), act(18, 0.5, 9)] }
-    expect(ts({ ...tie, choice: 18 })).not.toContain('T12')
-  })
-
-  it('a phase without a search has no such sentence', () => {
-    expect(ts({ ...talon, phase: 'kingCall', choice: 18 })).not.toContain('T12')
+    expect(ts({ ...talon, choice: 17, play: found('network', 17) })).toEqual(['T1', 'T9'])
+    expect(ts({ ...talon, choice: 17, play: null })).toEqual(['T1', 'T5', 'T9'])
   })
 
   it('a discard: only where the network’s first card stays in the hand', () => {
     const actions = [act(23, 0.7, 5), act(24, 0.2, 4), act(25, 0.1, 3)]
-    const lay = (...cards: number[]) => ({ phase: 'discard' as const, actions, choice: 23 + cards[0], discardChain: cards.map((c) => link(c, 0.2)) })
+    const lay = (...cards: number[]) => ({ phase: 'discard' as const, actions, play: found('search', 23), choice: 23 + cards[0], discardChain: cards.map((c) => link(c, 0.2)) })
     expect(ts(lay(1, 2))).toEqual(['T1', 'D1', 'T12', 'T9'])
     // Laid away too, only later: nothing is said about the network's own order.
     expect(ts(lay(1, 0))).toEqual(['T1', 'D1', 'T9'])
@@ -315,14 +307,14 @@ describe('D365 (Batch 69 B): card play shows no points per move and no differenc
       ['29 %', null],
       ['1 %', null],
     ])
-    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo agent izbere.')
+    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo mreža izbere.')
     expect(p.parts.length).toBeGreaterThan(0)
   })
 
   it('every other phase keeps both', () => {
     const p = panel(EARLY)
     expect(p.actions.every((r) => r.q !== null)).toBe(true)
-    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo agent izbere. Na koncu vrstice ocenjeni izid v točkah.')
+    expect(t(p.actionsNote)).toBe('V odstotkih, kako pogosto jo mreža izbere. Na koncu vrstice ocenjeni izid v točkah.')
   })
 })
 

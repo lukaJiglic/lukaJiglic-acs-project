@@ -227,7 +227,7 @@ export interface Explanation {
 }
 
 /**
- * How the agent's card was found: the network proposes, then the hidden
+ * How the agent's card, or its move at the talon and the discards, was found: the network proposes, then the hidden
  * cards are dealt again and every legal card is played out on `draws` hands.
  * The hands are the likelier ones of `pool`, or, with `pool` 0, dealt straight
  * from the network's guess (`guessed`) or evenly.
@@ -318,6 +318,8 @@ export interface JudgedStep {
   /** What the agent does at this step. */
   choice: number
   choiceQ: number
+  /** A discard against the agent's on the same dealt hands (spec 047); null for the agent's own card and without a search. */
+  against: CardAgainst | null
 }
 
 export interface DiscardLink {

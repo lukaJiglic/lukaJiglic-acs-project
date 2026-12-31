@@ -24,7 +24,7 @@ The training commands run in `src\train` with the venv active.
 - [ ] `python tools\change_agent.py NAME --dry-run`, then without `--dry-run`. It refuses a folder whose files do not fit together. It writes the name, the SHA-256 and the lines of the levels screen into 37 files, and the line of the belief network, and lists the documents that still name the old agent.
 - [ ] `GRADES_VERSION` in `src\app\src\explain\stored-grades.ts` goes up when the search changes. Stored grades go by the SHA-256 of the files, and without the belief network that is the same as before.
 - [ ] With a belief network the agent searches by `exact-0.67-128-2` without any change of the code (`agent_card`, spec 046). Then the sentence about 128 deals in `docs\demo.md` changes.
-- [ ] If the agent also searches at the talon and the discards (spec 047), no app code changes: the hint, the panel, the coach and the grades ask `agent_choice`. The times of "Namig" and "Zakaj?" at a discard of three cards are measured, because each card is a search of its own.
+- [ ] If the agent also searches at the talon and the discards (spec 047), no app code changes: the hint, the panel, the coach and the grades take its search. The coach's limits were measured in card play only, not for these moves. `node scripts/time-play.mjs 60 NAME` gives the time of the hint at the talon and the discards on a line of its own; each discarded card is a search of its own. On a busy PC it was 75 ms in the median, an upper bound.
 - [ ] The golden files of the sessions: in `src\app\engine-wasm`, `set TAROK_WRITE_GOLDEN=1`, then `cargo test --release --test net_level`. Close the window after it, so that the variable is gone.
 - [ ] The lessons: in `src\bots`, `cargo run --release --bin lessons -- check ..\app\src\lessons\klop.json` and the other five. Exit code 0 means that the new agent plays every taught move. If it does not, the step needs another deal or another text.
 - [ ] The module: in `src\app`, `npm run wasm`.
@@ -68,7 +68,7 @@ The order matters: `--final` refuses a commit after the counted one that changes
 1. [ ] By hand: the sentences around the numbers in `results.tex` and `limitations.tex`, the 12,444 sentences of G13, the goals named in `abstract.tex` and the reasons in the paragraph "Goals" of `results.tex`, and the names in `README.md`, `models\README.md`, `docs\architecture.md` and `docs\encoding.md`. The agent's numbers and the counts of the goals come by themselves. A number that no longer fits its sentence is written as TODO.
 2. [ ] The user: name and e-mail on the title page, the date and form of the lecturer's confirmation (R2), the lists of the AI-use declaration.
 3. [ ] The name of the demo tag, `demo-2027-01-11`, in `report\sections\references.tex`.
-4. [ ] A separate review of the diff, CI green on the branch, the user's word, the merge into `main`.
+4. [ ] The merge also brings b0ce620, 8c686e5 and 54c0038 (D409). A separate review of the diff, CI green on the branch, the user's word, the merge into `main`.
 5. [ ] On the merge: `python tools\report_data.py`, a commit of `report\generated\` alone, the tag on that commit, the push of `main` and the tag.
 6. [ ] `python tools\build_report.py`, then `python tools\check_report.py --final`: 0 failures. It finds every TODO, also in the generated files.
 7. [ ] CI green on `main`, a look at the published page. The demo phone must be online once, so that the new version is stored.

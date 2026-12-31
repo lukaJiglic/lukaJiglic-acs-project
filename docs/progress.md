@@ -20,7 +20,7 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Rehearsal:** `tarok-c7` was put into a copy of the app. The golden files, the six lessons, the module's crate and both demo seeds pass. It was stopped before the unit and browser tests ended (D408); CI runs them at the release. The report now takes goal G9 from `docs/eval/g9-NAME.json` for an agent with a belief network.
 
-**Spec 047 prepared:** The hint, the panel, the coach and the grades take the agent's choice before the first card from `agent_choice`, as the bots do. A new sentence (T12) says when the search left the network's move. Nothing changes for today's agent.
+**Spec 047 in the app:** With a belief network the hint, the panel, the coach and the grades use the agent's search at the talon and the discards, as the bots do. A new sentence (T12) says when it left the network's move. These moves are graded by the dealt hands, as cards are. The coach's limits were not measured for them. Nothing changes for today's agent. Time of the hint with `tarok-c7` at the talon and the discards, on a PC full of other work, so an upper bound only: median 75 ms, p95 369 ms (54 decisions of 60 deals; cards in the same run 50 and 319 ms). It is measured again on a quiet PC at the release (`scripts/time-play.mjs`).
 
 **Next:** The best agent at the freeze goes into the app on 4 or 5 January, on the user's word.
 

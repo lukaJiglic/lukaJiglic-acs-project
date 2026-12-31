@@ -51,11 +51,12 @@ async function agent(files: { model: Uint8Array; belief?: Uint8Array | Error }, 
 }
 const ask = <T>(h: EngineHost, body: RequestBody) => structuredClone(h.handle({ ...body, id: 1 })) as T
 
-/** The actions of a seeded deal of three agents; the user takes the picker's slot, as in the native test. */
+/** The actions of a seeded deal of three agents; the user passes where it can, else takes the picker's slot, as in the native test. */
 function deal(h: EngineHost, seed: number) {
   let s = ask<TableState>(h, { kind: 'start', seed: String(seed), level: 'net', temperature: 0 })
   const pick = new Picker(BigInt(seed))
-  while (!s.isOver) s = s.toAct === 0 ? ask(h, { kind: 'apply', slots: [s.legal[pick.index(s.legal.length)]] }) : ask(h, { kind: 'botStep' })
+  const slot = (legal: number[]) => (legal.includes(0) ? 0 : legal[pick.index(legal.length)])
+  while (!s.isOver) s = s.toAct === 0 ? ask(h, { kind: 'apply', slots: [slot(s.legal)] }) : ask(h, { kind: 'botStep' })
   const actions = JSON.parse(s.snapshot).current.actions as number[]
   return { seed, temperature: 0, actions: digest(actions), n_actions: actions.length, entries: s.result!.entries }
 }

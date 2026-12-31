@@ -266,8 +266,8 @@ describe('criterion 12: the banner with a number', () => {
     // Spec 047: so does a search before the first card.
     const [first, second] = [SLOT.packet(0), SLOT.packet(1)]
     const actions = [{ slot: first, pi: 0.7, q: 3, choosable: true }, { slot: second, pi: 0.3, q: 2, choosable: true }]
-    const talon = { ...j.explanation, phase: 'talonPick' as const, play: null, actions, choice: second }
-    expect(banner({ ...j, explanation: talon, steps: [{ ...step, slot: first, choice: second }] }, v)).toMatch(/^Agent bi .*Mreža sama bi izbrala: .*v povprečju boljša\. Tvoja poteza: /)
+    const talon = { ...j.explanation, phase: 'talonPick' as const, play: { ...changed.explanation.play, network: first }, actions, choice: second }
+    expect(banner({ ...j, explanation: talon, steps: [{ ...step, slot: first, choice: second }] }, v)).toMatch(/^Agent bi .*Mreža sama bi izbrala: .*boljša 11-krat, slabša 5-krat, sicer enaka\. Tvoja poteza: /)
   }, SLOW)
 })
 

@@ -123,6 +123,9 @@ describe('K1 to C1: the learner’s move against the agent’s', () => {
     expect(said(guessed, why(), [134]).contrast[1]).toBe(
       'Na 128 razdelitvah skritih kart, med katerimi so verjetnejše pogostejše, je bila tvoja karta boljša 10-krat, agentova 40-krat.',
     )
+    // Before the first card (spec 047): a move, and no points of the network beside the counts.
+    const talon = bidding({ phase: 'talonPick', actions: [act(17, 0.2, -3), act(18, 0.8, 2.4)], choice: 18, play: { ...searched([[17, 90, 120], [18, 0, 0]]), draws: 256, pool: 0, guessed: false } })
+    expect(said(talon, why(), [17]).contrast.slice(1)).toEqual(['Na 256 razdelitvah skritih kart je bila tvoja poteza boljša 90-krat, agentova 120-krat.'])
     const none = play({ play: { ...searched([]), draws: 0, decider: 'network' } })
     expect(ids(none, why(), [134])).toEqual(['K1'])
   })

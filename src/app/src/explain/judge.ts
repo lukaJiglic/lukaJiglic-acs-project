@@ -8,8 +8,9 @@
 // Card play is judged by the draws, not by the network's estimates (spec 040,
 // criterion 12): the gap is what the card lost against the agent's card on
 // the same redrawn hands, if that is sure. Cards that are not surely worse
-// count as equal (reading 7).
-import type { Judgement, PlayView } from '../engine/types'
+// count as equal (reading 7). The talon pick and the discards are judged the
+// same way where the agent searches there (spec 047).
+import type { CardAgainst, JudgedStep, Judgement, PlayView } from '../engine/types'
 import { slotCard } from '../game/slots'
 
 export type Strictness = 'mild' | 'medium' | 'strict'
@@ -28,7 +29,7 @@ export const GRADES: readonly Grade[] = ['best', 'good', 'inaccuracy', 'mistake'
 /** The gap from which each grade after `best` starts (D308). */
 const GRADE_POINTS: readonly number[] = [3, 6, 11, 22]
 
-/** Card play: a loss is sure from this many standard errors on. */
+/** On the redrawn hands a loss is sure from this many standard errors on. */
 const SURE = 2
 
 /** What the rules say about one judged decision. */
@@ -58,14 +59,31 @@ function gradeOf(gap: number): number {
   return GRADE_POINTS.filter((from) => gap >= from).length
 }
 
-/** Card play: the verdict on one card from the redrawn hands. */
+/** The points of a loss before the first card; none for the best grade. */
+const shown = (gap: number): number | null => (gradeOf(gap) > 0 ? Math.round(gap) : null)
+
+/** What a move surely lost on the redrawn hands. */
+const sureLoss = (it: CardAgainst): number => (it.loss > SURE * it.error ? Math.max(0, it.loss) : 0)
+
+/** One move, a card or a packet: the verdict from the redrawn hands. */
 function playVerdict(play: PlayView, slot: number): Verdict {
   const it = play.cards.find((c) => c.slot === slot)
   const other = { kind: 'other', rare: false, points: null } as const
   // No draw could be made: nothing is known against the card.
   if (!it) return { ...other, gap: 0, grade: null }
-  const gap = it.loss > SURE * it.error ? Math.max(0, it.loss) : 0
+  const gap = sureLoss(it)
   return { ...other, gap, grade: GRADES[gradeOf(gap)] }
+}
+
+/**
+ * A discard set on the dealt hands: the sure losses of the cards that the
+ * agent would keep. A card that it lays away too, only in another order,
+ * costs nothing.
+ */
+function setVerdict(steps: readonly JudgedStep[], own: readonly number[]): Verdict {
+  const lost = steps.filter((s) => !own.includes(slotCard(s.slot)))
+  const gap = lost.reduce((sum, s) => sum + (s.against ? sureLoss(s.against) : 0), 0)
+  return { kind: 'other', rare: false, points: shown(gap), gap, grade: GRADES[gradeOf(gap)] }
 }
 
 export function verdict(j: Judgement): Verdict {
@@ -83,7 +101,11 @@ export function verdict(j: Judgement): Verdict {
     : steps[0].slot === steps[0].choice || j.sameLater
   if (same) return { kind: 'same', grade: 'best', ...none }
   if (steps.some((s) => !s.choosable)) return { kind: 'unjudged', grade: null, ...none }
-  if (explanation.play) return playVerdict(explanation.play, steps[0].slot)
+  if (j.ownSet && steps.some((s) => s.against)) return setVerdict(steps, j.ownSet)
+  if (explanation.play) {
+    const v = playVerdict(explanation.play, steps[0].slot)
+    return explanation.phase === 'play' ? v : { ...v, points: shown(v.gap) }
+  }
   const gap = steps.reduce((sum, s) => sum + Math.max(0, s.choiceQ - s.q), 0)
   const rare = steps.some((s) => s.slot !== s.choice && s.pi < RARE)
   const grade = GRADES[rare ? Math.max(GRADES.indexOf('mistake'), gradeOf(gap)) : gradeOf(gap)]

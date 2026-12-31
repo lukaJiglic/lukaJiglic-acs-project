@@ -163,7 +163,7 @@ const dealt = (p: PlayView): '.likely' | '.guess' | '' => (p.pool > 0 ? '.likely
  */
 function playClause(e: Explanation): Clause | null {
   const p = e.play
-  if (!p || p.decider === 'network') return null
+  if (!p || p.decider === 'network' || e.phase !== 'play') return null
   if (p.decider === 'search') {
     const { network, draws, pool, better, worse } = p
     return {
@@ -183,26 +183,23 @@ function playClause(e: Explanation): Clause | null {
   }
 }
 
-/** The decisions before the first card that the agent searches (spec 047). */
-const AHEAD: readonly string[] = ['talonPick', 'discard']
-
-/** The network's move, where the search before the first card left it. */
-function leftMove(e: Explanation): ExplainedAction | null {
-  if (!AHEAD.includes(e.phase)) return null
-  const top = e.actions.reduce((a, b) => (b.pi > a.pi ? b : a))
-  const choice = e.actions.find((a) => a.slot === e.choice)!
-  return top.pi > choice.pi ? top : null
-}
+/** The search at the talon or the discards left the network's move (spec 047). */
+const leftAhead = (e: Explanation): boolean => e.phase !== 'play' && e.play?.decider === 'search'
 
 /**
- * T12: the search left the network's move. The hands are not counted there,
- * so the sentence has no numbers. Null also where the network's card is laid
- * away too, only later.
+ * T12: that search, with its counts. Null also where the network's card is
+ * laid away too, only later.
  */
 function aheadClause(e: Explanation): Clause | null {
-  const left = leftMove(e)
-  if (!left || e.discardChain?.some((l) => SLOT.discard(l.card) === left.slot)) return null
-  return { id: 'T12', key: 'explain.T12', params: { action: label(e, left.slot) }, used: { slot: left.slot, pi: left.pi } }
+  if (!e.play || !leftAhead(e)) return null
+  const { network, draws, better, worse } = e.play
+  if (e.discardChain?.some((l) => SLOT.discard(l.card) === network)) return null
+  return {
+    id: 'T12',
+    key: 'explain.T12',
+    params: { action: label(e, network), n: draws, better, worse },
+    used: { slot: network, draws, better, worse },
+  }
 }
 
 /** Why the agent's move is not the network's own: T10, T11 or T12. */
@@ -224,12 +221,13 @@ function decision(e: Explanation, signals: ModelSignals): Clause[] {
   // The network's shares and estimates speak for its own card, not for this one.
   const how = searchClause(e)
   if (how) out.push(how)
-  else if (e.actions.length > 1 && !leftMove(e)) {
+  else if (e.actions.length > 1 && !leftAhead(e)) {
     if (choice.pi >= SURE) add('T3', 'explain.T3', { pi: percent(choice.pi) }, { pi: choice.pi })
     else if (choice.pi < HALF) add('T4', 'explain.T4', { pi: percent(choice.pi) }, { pi: choice.pi })
     const rest = others(e)
     if (!rest.length) add('T8', 'explain.T8', {}, {})
-    else if (perMove(e)) {
+    // Where hands were dealt, the network's estimates did not decide (spec 047).
+    else if (perMove(e) && !e.play?.draws) {
       const best = rest.reduce((a, b) => (b.q > a.q ? b : a))
       const m = choice.q - best.q
       const params = { action: label(e, best.slot) }
@@ -403,14 +401,14 @@ export function whyClauses(e: Explanation, why: Why | null, own?: readonly numbe
     const { better, worse } = against
     contrast.push({
       id: 'K2',
-      key: `explain.K2${dealt(e.play)}`,
+      key: e.phase === 'play' ? `explain.K2${dealt(e.play)}` : 'explain.K2.move',
       params: { n: draws, better, worse, ...(pool > 0 && { pool }) },
       used: { slot, draws, pool, better, worse },
     })
   }
-  // Points per move only before the first card (D365), and only where both estimates are reliable.
+  // Points per move only before the first card (D365), where no hands were dealt, and only where both estimates are reliable.
   const m = choice.q - move.q
-  if (perMove(e) && move.pi >= RARE && choice.pi >= RARE && whole(m) > 0)
+  if (perMove(e) && !e.play?.draws && move.pi >= RARE && choice.pi >= RARE && whole(m) > 0)
     contrast.push({ id: 'K3', key: 'explain.K3', params: { points: byPoints(m) }, used: { m, slot } })
   const changed = why?.counterfactual
   if (changed)

@@ -26,20 +26,24 @@ const model = new NetModel(bytes, belief && readFileSync(belief))
 const sha = createHash('sha256').update(bytes).digest('hex')
 
 const times = []
+/** The hint at the talon and the discards, where the agent searches there (spec 047); a set takes a search per card. */
+const ahead = []
 for (let seed = 0; seed < deals; seed++) {
   const s = Session.startWithModel(BigInt(40_000 + seed), 'net', model, name, sha, 0)
   while (!s.isOver()) {
     const t = performance.now()
     if (s.toAct() === 0) {
       const e = JSON.parse(s.explain(model))
-      if (e.play) times.push(performance.now() - t)
+      if (e.play) (e.phase === 'play' ? times : ahead).push(performance.now() - t)
       s.apply(e.choice)
     } else s.botStep()
   }
   s.free()
 }
-times.sort((a, b) => a - b)
-const at = (q) => times[Math.min(times.length - 1, Math.floor(q * times.length))]
-console.log(`${name}, ${deals} deals, ${times.length} cards: median ${at(0.5).toFixed(1)} ms, p95 ${at(0.95).toFixed(1)} ms, most ${at(1).toFixed(1)} ms`)
+for (const list of [times, ahead]) list.sort((a, b) => a - b)
+const at = (q, list = times) => list[Math.min(list.length - 1, Math.floor(q * list.length))]
+const line = (list) => `median ${at(0.5, list).toFixed(1)} ms, p95 ${at(0.95, list).toFixed(1)} ms, most ${at(1, list).toFixed(1)} ms`
+console.log(`${name}, ${deals} deals, ${times.length} cards: ${line(times)}`)
+if (ahead.length) console.log(`${ahead.length} talon picks and discards: ${line(ahead)}`)
 console.log(`${PHONE} x p95 = ${(PHONE * at(0.95)).toFixed(0)} ms, limit ${LIMIT} ms`)
 process.exit(PHONE * at(0.95) <= LIMIT ? 0 : 1)

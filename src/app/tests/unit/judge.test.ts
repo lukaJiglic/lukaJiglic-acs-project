@@ -8,7 +8,7 @@ import { SLOT } from '../../src/game/slots'
 const act = (slot: number): ExplainedAction => ({ slot, pi: 0.3, q: 0, choosable: true })
 
 function judgement(phase: Explanation['phase'], steps: Partial<JudgedStep>[], over: Partial<Judgement> = {}, decision = 10): Judgement {
-  const full = steps.map((s, i) => ({ slot: 100 + i, pi: 0.2, q: 0, choosable: true, choice: 140, choiceQ: 0, ...s }))
+  const full = steps.map((s, i) => ({ slot: 100 + i, pi: 0.2, q: 0, choosable: true, choice: 140, choiceQ: 0, against: null, ...s }))
   return {
     explanation: {
       decision,
@@ -52,6 +52,31 @@ function loses(gap: number, phase: Explanation['phase'] = 'bidding', pi = 0.2, d
   return j
 }
 const stopped = (j: Judgement, s: Strictness = DEFAULT_STRICTNESS) => stops(verdict(j), s)
+
+describe('spec 047: a discard judged on the dealt hands', () => {
+  const lay = (card: number, loss: number, error = 1, pi = 0.2) => {
+    const slot = SLOT.discard(card)
+    return { slot, pi, q: 50, choice: SLOT.discard(1), against: { slot, loss, error, better: 1, worse: 2 } }
+  }
+  const set = (...steps: Partial<JudgedStep>[]) => verdict(judgement('discard', steps, { ownSet: [1, 2] }))
+
+  it('sums the sure losses of the cards that the agent keeps, whatever the network estimates', () => {
+    expect(set(lay(3, 7), lay(4, 8))).toMatchObject({ kind: 'other', gap: 15, grade: 'mistake', points: 15, rare: false })
+    // Not sure from two standard errors on.
+    expect(set(lay(3, 7), lay(4, 8, 4))).toMatchObject({ gap: 7, grade: 'inaccuracy' })
+    expect(set(lay(3, -2), lay(4, 1))).toMatchObject({ gap: 0, grade: 'best', points: null })
+  })
+
+  it('charges nothing for a card that the agent lays away too, and calls no move rare', () => {
+    expect(set(lay(2, 30, 1, 0.001), lay(3, 4))).toMatchObject({ gap: 4, rare: false, grade: 'good' })
+  })
+
+  it('a talon pick is judged on its hands as a card is', () => {
+    const j = loses(7, 'play')
+    j.explanation.phase = 'talonPick'
+    expect(verdict(j)).toMatchObject({ gap: 7, points: 7, grade: 'inaccuracy' })
+  })
+})
 
 describe('criterion 9: the coach', () => {
   it('stops from the threshold on, the threshold included', () => {

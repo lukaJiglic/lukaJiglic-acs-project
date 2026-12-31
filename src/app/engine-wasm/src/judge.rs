@@ -13,7 +13,8 @@ use tarok_bots::{Model, SeatAgent, agent_choice};
 use tarok_engine::{Action, Card, Game, Phase, Seat};
 
 use crate::explain::{
-    ActionView, Explanation, USER_LEVEL, action_views, answer, explain_game, view_of,
+    ActionView, CardAgainst, Explanation, PlayView, USER_LEVEL, action_views, answer, explain_game,
+    searched, view_of,
 };
 use crate::review::{Replayed, ReviewError, replayed};
 use crate::table::{TableError, USER};
@@ -31,6 +32,9 @@ pub struct Step {
     /// What the agent does at this step.
     pub choice: u16,
     pub choice_q: f64,
+    /// A discard against the agent's on the same dealt hands (spec 047).
+    /// `None` for the agent's own card and where it did not search.
+    pub against: Option<CardAgainst>,
 }
 
 /// The JSON of `judge`, and one entry of `judgeRecord`.
@@ -66,6 +70,7 @@ fn step(actions: &[ActionView], choice: u16, slot: u16) -> Result<Step, TableErr
         choosable: it.choosable,
         choice,
         choice_q: find(choice).expect("the choice is legal").q,
+        against: None,
     })
 }
 
@@ -93,6 +98,7 @@ fn discard_steps(
     let mut left = slots.to_vec();
     let mut copy = game.clone();
     let mut now = (first.actions.clone(), first.choice);
+    let mut play = first.play.clone();
     let mut steps = Vec::with_capacity(slots.len());
     let mut chain = first.discard_chain.iter().flatten().skip(1);
     let mut follows = true;
@@ -101,7 +107,11 @@ fn discard_steps(
         let slot = own
             .or_else(|| likeliest(&now.0, &left))
             .ok_or(TableError::Illegal { slot: left[0] })?;
-        steps.push(step(&now.0, now.1, slot)?);
+        let cards = play.iter().flat_map(|p| &p.cards);
+        steps.push(Step {
+            against: cards.copied().find(|c| c.slot == slot && slot != now.1),
+            ..step(&now.0, now.1, slot)?
+        });
         follows &= own.is_some();
         // One card only: a card named twice stays and is illegal next time.
         left.swap_remove(left.iter().position(|&s| s == slot).expect("taken from it"));
@@ -115,11 +125,22 @@ fn discard_steps(
         }
         let view = view_of(&copy)?;
         let answered = answer(model, agent, &view)?;
-        let next = chain.next().filter(|_| follows);
-        let choice = next
+        let known = chain
+            .next()
+            .filter(|_| follows)
             .and_then(|link| Card::from_index(link.card))
-            .map_or_else(|| agent_choice(&answered, &view), Action::Discard);
-        now = (action_views(&view, &answered), choice.slot() as u16);
+            .map(|card| Action::Discard(card).slot() as u16)
+            .filter(|slot| left.contains(slot));
+        let choice = if let Some(slot) = known {
+            play = None;
+            slot
+        } else {
+            let search = searched(&answered, &view);
+            play = search.as_ref().map(PlayView::of);
+            let action = search.map_or_else(|| answered.most_likely(), |p| p.action);
+            action.slot() as u16
+        };
+        now = (action_views(&view, &answered), choice);
     }
 }
 

@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
-use tarok_engine::Rules;
+use tarok_engine::{Phase, Rules};
 
 use serde::{Deserialize, Serialize};
 use tarok_bots::net::{ChoiceRule, MAX_TEMPERATURE_HUNDREDTHS};
@@ -265,6 +265,10 @@ fn net_deal(i: u64, temperature: u16) -> NetDeal {
 fn net_deal_of(agent: LoadedModel, seed: u64, temperature: u16) -> NetDeal {
     let mut s = Session::new_with(seed, Level::Net, Some(agent), temperature).unwrap();
     play_out(&mut s, &mut Picker::new(seed));
+    deal_of(&s, seed, temperature)
+}
+
+fn deal_of(s: &Session, seed: u64, temperature: u16) -> NetDeal {
     let actions = s.table().actions();
     let mut d = Digest::default();
     d.extend(&actions);
@@ -327,10 +331,35 @@ fn loaded_with_belief(file: &str) -> LoadedModel {
     }
 }
 
-/// The deals of the two golden files below, played at T = 0 with it. Only
-/// deals played to the last trick count: the picker bids up to berač, where
-/// the network is not asked, and valat, which ends after a few cards.
+/// The deals of the two golden files below, played at T = 0 with it. The user
+/// passes where that is legal, so that a bot declares and searches at the
+/// talon and the discards (spec 047); else it takes the picker's slot. Only
+/// deals played to the last trick count.
 const BELIEF_SESSIONS: usize = 16;
+
+/// A deal of the golden files, and how often a bot chose at the talon or the
+/// discards.
+fn belief_deal(agent: LoadedModel, seed: u64) -> (NetDeal, usize) {
+    let mut s = Session::new_with(seed, Level::Net, Some(agent), DEFAULT_TEMPERATURE).unwrap();
+    let (mut pick, mut ahead) = (Picker::new(seed), 0);
+    while !s.table().is_over() {
+        if s.table().to_act() == Some(USER) {
+            let legal = s.table().legal();
+            let pass = legal.contains(&0);
+            let slot = if pass {
+                0
+            } else {
+                legal[pick.index(legal.len())]
+            };
+            s.apply_user(slot).unwrap();
+        } else {
+            let phase = s.table().game().phase();
+            ahead += usize::from(matches!(phase, Phase::TalonPick | Phase::Discard));
+            s.bot_step().unwrap();
+        }
+    }
+    (deal_of(&s, seed, DEFAULT_TEMPERATURE), ahead)
+}
 
 #[test]
 fn s054_c2_the_belief_network_plays_as_in_the_parity_file() {
@@ -346,13 +375,14 @@ fn s054_c2_the_packed_belief_network_plays_as_in_its_parity_file() {
 fn belief_parity(file: &str, golden: &str) {
     let with = loaded_with_belief(file);
     let without: Vec<NetDeal> = (22_054_000..)
-        .map(|seed| net_deal_of(loaded(), seed, DEFAULT_TEMPERATURE))
-        .filter(|deal| deal.n_actions > 48)
+        .map(|seed| belief_deal(loaded(), seed))
+        .filter(|(deal, ahead)| deal.n_actions > 48 && *ahead > 0)
+        .map(|(deal, _)| deal)
         .take(BELIEF_SESSIONS)
         .collect();
     let now: Vec<NetDeal> = without
         .iter()
-        .map(|deal| net_deal_of(with.clone(), deal.seed, DEFAULT_TEMPERATURE))
+        .map(|deal| belief_deal(with.clone(), deal.seed).0)
         .collect();
     let other = now.iter().zip(&without).filter(|(a, b)| a != b).count();
     assert!(

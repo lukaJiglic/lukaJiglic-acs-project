@@ -10,8 +10,8 @@
 use serde::Serialize;
 use tarok_bots::net::{OUTPUT_LEN, exp_neg};
 use tarok_bots::{
-    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, agent_card, agent_choice,
-    possible_partners,
+    BotView, Decider, Model, OneDecision, PlayChoice, SeatAgent, agent_ahead, agent_card,
+    agent_choice, possible_partners,
 };
 use tarok_engine::encode::{N_ACTIONS, N_SCORE_PARTS};
 use tarok_engine::game::{PrivateView, PublicView};
@@ -64,8 +64,9 @@ pub struct CardAgainst {
     pub worse: u32,
 }
 
-/// How the agent's card was found (spec 040). Only in card play with two or
-/// more legal cards.
+/// How the agent's move was found (spec 040). Only where it searched: in card
+/// play with two or more legal cards, and with a belief network at the talon
+/// pick and the discards (spec 047).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayView {
@@ -92,7 +93,7 @@ pub struct PlayView {
 }
 
 impl PlayView {
-    fn of(choice: &PlayChoice) -> PlayView {
+    pub(crate) fn of(choice: &PlayChoice) -> PlayView {
         let mut cards: Vec<CardAgainst> = choice
             .cards
             .iter()
@@ -225,7 +226,7 @@ pub struct Explanation {
     /// The agent's choice: a slot of `actions`, as the bot makes it
     /// ([`agent_choice`]; specs 040, 044 and 047).
     pub choice: u16,
-    /// How the card was found: card play with a choice only.
+    /// How the move was found, where the agent searched.
     pub play: Option<PlayView>,
     /// Discard phase: the cards the agent would still lay away, each its
     /// choice after the one before. The first is `choice`.
@@ -380,6 +381,13 @@ pub(crate) fn warm_game(
     answer(model, agent, &view_of(game)?).map(|_| ())
 }
 
+/// The agent's search at the decision of `view`, with its numbers: in card
+/// play, at the talon pick and at the discards. `None` where the network
+/// decides alone; with it this is [`agent_choice`].
+pub(crate) fn searched(answered: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
+    agent_card(answered, view).or_else(|| agent_ahead(answered, view))
+}
+
 /// The policy of one action.
 fn pi_of(policy: &[(Action, f64)], action: Action) -> Option<f64> {
     policy.iter().find(|(a, _)| *a == action).map(|&(_, p)| p)
@@ -453,10 +461,10 @@ pub fn explain_game(
     let view = view_of(game)?;
     let (public, own) = (view.public(), view.own());
     let answered = answer(model, agent, &view)?;
-    let play = agent_card(&answered, &view);
+    let play = searched(&answered, &view);
     let choice = play
         .as_ref()
-        .map_or_else(|| agent_choice(&answered, &view), |p| p.action);
+        .map_or_else(|| answered.most_likely(), |p| p.action);
     let out = answered.outputs();
     debug_assert_eq!(out.len(), OUTPUT_LEN);
     let actions = action_views(&view, &answered);

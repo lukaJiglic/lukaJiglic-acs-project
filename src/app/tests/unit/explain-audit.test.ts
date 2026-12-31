@@ -102,15 +102,6 @@ function mates(e: Explanation): [number, number][] {
   return open.map((s) => [s, of(s) / total])
 }
 
-/** The network's likelier move at the talon or the discards, if the agent makes another. */
-function leftBefore(e: Explanation) {
-  if (e.phase !== 'talonPick' && e.phase !== 'discard') return undefined
-  const mine = e.actions.find((a) => a.slot === e.choice)!
-  const [top] = [...e.actions].sort((a, b) => b.pi - a.pi)
-  if (!(top.pi > mine.pi)) return undefined
-  return { slot: top.slot, laid: (e.discardChain ?? []).some((l) => 23 + l.card === top.slot) }
-}
-
 /** Layer 1 and the notes as the spec's table of templates gives them. */
 function wanted(e: Explanation): Said[] {
   const out: Said[] = []
@@ -125,12 +116,12 @@ function wanted(e: Explanation): Said[] {
     // Spec 040, criterion 11: the sentence of who changed the card.
     const action = name(e, p.network)
     const slots = e.actions.map((a) => a.slot).sort((a, b) => a - b)
-    if (p.decider === 'search') say('T10', p.pool ? 'explain.T10.likely' : p.guessed ? 'explain.T10.guess' : 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse, ...(p.pool ? { pool: p.pool } : {}) })
+    const laid = (e.discardChain ?? []).some((l) => 23 + l.card === p.network)
+    if (e.phase !== 'play') {
+      // Spec 047: the talon and the discards. A card laid away later is not another move.
+      if (!laid) say('T12', 'explain.T12', { action, n: p.draws, better: p.better, worse: p.worse })
+    } else if (p.decider === 'search') say('T10', p.pool ? 'explain.T10.likely' : p.guessed ? 'explain.T10.guess' : 'explain.T10', { action, n: p.draws, better: p.better, worse: p.worse, ...(p.pool ? { pool: p.pool } : {}) })
     else say('T11', e.choice === slots[slots.length - 1] ? 'explain.T11.mate' : 'explain.T11.opponent', { action })
-  } else if (leftBefore(e)) {
-    // Spec 047: before the first card the search says no counts.
-    const { slot, laid } = leftBefore(e)!
-    if (!laid) say('T12', 'explain.T12', { action: name(e, slot) })
   } else if (e.actions.length > 1) {
     if (!(mine.pi < 0.9)) say('T3', 'explain.T3', { pi: pct(mine.pi) })
     if (!(mine.pi >= 0.5)) say('T4', 'explain.T4', { pi: pct(mine.pi) })
@@ -140,7 +131,7 @@ function wanted(e: Explanation): Said[] {
       const m = mine.q - read[0].q
       const action = name(e, read[0].slot)
       // D365: card play states no difference.
-      const early = e.phase !== 'play'
+      const early = e.phase !== 'play' && !e.play?.draws
       if (early && m >= 6) say('T5', 'explain.T5', { m: by(m), action })
       if (early && Math.abs(m) < 6) say('T6', 'explain.T6', { action })
       if (early && m <= -6) say('T7', 'explain.T7', { m: by(-m), action })
@@ -431,10 +422,10 @@ function wantedWhy(e: Explanation, why: Why, own: number | undefined): { weights
   if (e.play && e.play.draws > 0 && drawn) {
     const { draws: n, pool, guessed } = e.play
     const params = { n, better: drawn.better, worse: drawn.worse, ...(pool ? { pool } : {}) }
-    contrast.push({ id: 'K2', key: pool ? 'explain.K2.likely' : guessed ? 'explain.K2.guess' : 'explain.K2', params })
+    contrast.push({ id: 'K2', key: e.phase !== 'play' ? 'explain.K2.move' : pool ? 'explain.K2.likely' : guessed ? 'explain.K2.guess' : 'explain.K2', params })
   }
   const gap = choice.q - move.q
-  if (e.phase !== 'play' && move.pi >= 0.01 && choice.pi >= 0.01 && round(gap) > 0) say('K3', { points: by(gap) })
+  if (e.phase !== 'play' && !e.play?.draws && move.pi >= 0.01 && choice.pi >= 0.01 && round(gap) > 0) say('K3', { points: by(gap) })
   if (why.counterfactual) say('C1', { out: card(why.counterfactual.out), into: card(why.counterfactual.into) })
   return { weights, contrast }
 }
