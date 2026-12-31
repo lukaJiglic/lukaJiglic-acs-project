@@ -12,6 +12,8 @@
 
 \paragraph{Speed.} The training pipeline did not reach its goal (G3): the full-length runs played 4,798 to 4,972 decisions per second with the transformer, against 10,000 at first and 5,000 after the goal was lowered. The smoke run reached 6,506. Speed was set aside on purpose: a stronger agent was worth more than a faster run.
 
-\paragraph{Process.} Waiting for answers to batches held the work up, so since 28 December the agent decides and the student corrects. A push after running only the new tests made CI red once; the whole suite a change touches now runs before a push. Timed tests failed on a PC that was also running matches. One early commit has no trailer (G19). The generated counts of this report have to be written again after every merge. The log holds the day a session began, not the days it worked, so the table of models is now read from the commits too.
+\paragraph{Process.} Waiting for answers to batches held the work up, so since 28 December the agent decides and the student corrects. A push after running only the new tests made CI red. The whole suite a change touches then ran before each push, until the student asked for less on 31 December; since then CI finds such faults after the push. Timed tests failed on a PC that was also running matches. One early commit has no trailer (G19). The generated counts of this report have to be written again after every merge. The log holds the day a session began, not the days it worked, so the table of models is now read from the commits too.
 
+\begin{sloppypar}
 \paragraph{Next steps.} For the product: games of more people against the agent, ten more rule switches, playing styles, and online play. For the agent: the bids with weak hands and the guess of the hidden cards. For the process: give a goal its range when it is written (G5 never had one), and let the agent decide small things from the first day, with the student correcting them.
+\end{sloppypar}
