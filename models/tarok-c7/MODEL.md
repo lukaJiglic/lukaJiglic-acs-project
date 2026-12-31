@@ -74,6 +74,7 @@ These are the outputs of the playing network alone, whose file did not change; `
 
 - G8, the partner head before the called king falls: declarer 66.9% (65.8 to 68.0), chance 33.3%; opponent 84.5% (83.8 to 85.2), chance 50%. Met for both roles. The head is that of `tarok-c5` (71.1% and 87.2%); the bids, and so the declarers' hands, are others. This cause is inferred, not measured.
 - G9, the card-location head: 6.4% (6.3 to 6.4). Not met (needs 10%). Calibration error 0.015.
+- G9 with the belief network where the agent asks it, else the head: 9.2% (9.1 to 9.3). Not met. In the card play outside klop and berač, where the search uses the guess: 14.0% (13.9 to 14.2), the head 8.1% on the same cards. The same 5,000 deals; `docs/eval/g9-tarok-c7.json`.
 - G10, Q of the action taken against the deal's result: mean error +1.2 (+0.8 to +1.5), mean absolute error 26.5 (25.6 to 27.5), correlation 0.58 (0.54 to 0.63), over 242,054 decisions with a choice. Per phase the mean error is largest in contract choice, +7.3.
 - Q of actions not taken, against 32 playouts for each of 1,000 decisions: Q does not follow the playouts for any kind of action, as with `tarok-c5`. It is above them by +9.7 (+7.0 to +12.4) for the best action by Q.
 - The first measurement, on 2026-12-21 on the GPU with 5 threads on the file of the checks (same tensors), gave numbers inside these intervals: G8 67.9% and 85.0%, G10 mean absolute error 26.1. The network samples its moves, and the device and the thread count differed, so the deals differ. This cause is inferred, not measured.

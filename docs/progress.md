@@ -20,7 +20,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** The lowest limit of the coach (6 points) missed its bar on even fresh hands (2.61, the bar is 3) and passed on hands dealt from the guess (3.48). It stays; the user may correct it.
 
-**Next:** 60,000 deals with more kinds of players (running), then the wide run of spec 044 on them.
+**G9 with the belief network** (`docs/eval/g9-tarok-c7.json`, 5,000 deals of `signals.py`): the Brier score over every decision that G9 counts is 9.2% better than an even guess (9.1 to 9.3), so G9 stays not met. Where the search uses the guess, in the card play, it is 14.0% (13.9 to 14.2); the head of `tarok-c6` has 8.1% on the same cards. The head alone gives the number of `signals.json` again, 6.4%.
+
+**Next:** 150,000 deals with more kinds of players (D395, running), then the wide run of spec 044 on them.
 
 ## 2026-12-29 — specs 044 and 046: the new guess wins points in play (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 

@@ -506,8 +506,8 @@ With the best T of each, the larger network is about 0.02 bits better among stra
 
 **The wide run, planned before it runs** (2026-12-29, D392).
 
-- Deals: 60,000 of the wide set (first planned: 150,000; D394), seed 4450040, on the processor. About 3 to 4 hours (estimated from 210 s per 1,000 deals of the first set).
-- Run: the larger network goes on from `cards-46` with 60,000 of the old deals and the 60,000 new ones, four passes, learning rate from 3e-4 down to 1e-5, seed 48. About 3.5 hours at 1.6 s a step. It has seen the old deals eight times already; they stay in so that it does not forget them.
+- Deals: 150,000 of the wide set, seed 4450040, on the processor. D394 had cut them to 60,000 by an estimate of 210 s per 1,000 deals. On 31 December they take 40 s, so all 150,000 cost less than two hours and are made (before the run, no number seen).
+- Run: the larger network goes on from `cards-46` with 60,000 of the old deals and the 150,000 new ones, 7,500 steps (2.3 passes), learning rate from 3e-4 down to 1e-5, seed 48. About 3.5 hours at 1.6 s a step. It has seen the old deals eight times already; they stay in so that it does not forget them.
 - Judged on new deals: 2,000 wide ones (seed 4450041), 2,000 of the stranger (seed 4450042), and the 10,000 held-back ones. The wide ones also show how the guess does among agents that play on likely draws, as the app does; until now no judge deal had them.
 - The new network is read as it is (T = 1). Hypothesis: on the strangers' deals 0.03 bits better than `cards-46` as it is, so about 0.01 better than `cards-46` at T = 1.5.
 - The cheap rival: `cards-46` with its logits divided by T = 1.5 costs nothing (`predict --over 1.5`). The run is worth its place only if it beats that too.
@@ -525,6 +525,6 @@ With the best T of each, the larger network is about 0.02 bits better among stra
 
 **Criterion 16 for part 2: met** (`match-4450021`, 16,000 deals x 8 seatings). The search with the belief network against today's search: h = **+0.36 points per seat and deal** (0.21 to 0.50). The likely draws of part 1 had won 0.19 (0.07 to 0.31) over the search before them. So a better guess of the hidden cards wins points in the whole game, not only one card at a time.
 
-**Cut on the same day** (D394): the small network with eight passes was stopped at step 17,100 of 25,000 (it can go on, `state.pt`), and a deeper network, planned for the night, does not start. Both answer how large a network has to be, not how strong the agent gets; 8 bits a weight solve the size of the file. The wide run gets 60,000 deals in place of 150,000 and 7,500 steps in place of 16,400.
+**Cut on the same day** (D394): the small network with eight passes was stopped at step 17,100 of 25,000 (it can go on, `state.pt`), and a deeper network, planned for the night, does not start. Both answer how large a network has to be, not how strong the agent gets; 8 bits a weight solve the size of the file. The wide run gets 7,500 steps in place of 16,400.
 
 **A second weight file in the app** (asked by the app session, 2026-12-29). App features freeze on 7 January in the evening (D377), so the app must know early whether it has to load a belief network or a finisher. The match after the comparison in play gives the first sign. The app session is told as soon as one of them is likely, and on 3 January in any case: which file, its format and size, and how the search uses it.
