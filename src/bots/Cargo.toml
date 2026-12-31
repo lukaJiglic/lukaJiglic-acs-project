@@ -264,6 +264,10 @@ name = "belief_net"
 required-features = ["arena"]
 
 [[bin]]
+name = "ahead_step"
+required-features = ["arena"]
+
+[[bin]]
 name = "one_step"
 required-features = ["arena"]
 
