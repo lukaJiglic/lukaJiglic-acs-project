@@ -513,6 +513,19 @@ With the best T of each, the larger network is about 0.02 bits better among stra
 - The cheap rival: `cards-46` with its logits divided by T = 1.5 costs nothing (`predict --over 1.5`). The run is worth its place only if it beats that too.
 - What the result means. It takes the place of `cards-46` if two things hold. On the new strangers' deals the interval of its lead over `cards-46` at T = 1.5 lies wholly above 0. On the held-back deals it is at most 0.003 behind `cards-46` at T = 1. Otherwise `cards-46` stays, with a T or a lower power for the search.
 
+**The wide run, judged** (2026-12-31, `wide-*.json`). It ran all 7,500 steps on 210,000 deals. `cards-48` does not take the place of `cards-46`: the first condition failed. Bits per hidden card over an even guess, the difference with 95% intervals by whole deals:
+
+| Deals | `cards-48` | minus `cards-46` | minus `cards-46` at T = 1.5 |
+|---|---|---|---|
+| new strangers (2,000) | 0.120 | +0.0092 (0.0077 to 0.0107) | **-0.0124 (-0.0149 to -0.0099)** |
+| wide deals (2,000) | 0.224 | +0.0067 (0.0060 to 0.0075) | +0.0199 (0.0187 to 0.0210) |
+| held-back deals (10,000) | 0.229 | +0.0030 (0.0027 to 0.0033) | +0.0177 (0.0172 to 0.0182) |
+
+- The hypothesis was 0.03 on the strangers' deals; it is 0.009. More kinds of players made the network a little better everywhere. They did not cure its trust in itself among strangers.
+- The rule compares the shares as they are. The agent takes them to the power 0.67, and in that form `cards-48` leads both rivals on all three sets: by 0.0063, 0.0047 and 0.0021 over `cards-46`. This was seen after the fact and does not change the outcome of the rule.
+- No match is played for it. The step from the small to the larger network was about 0.04 bits. A lead of 0.002 to 0.006 is too small to show in a match of 12,000 deals (about 0.2 points either way).
+- What was missing: the network still learns whom it sits with only from the play itself. More deals of the same kind will not change that much, so this line of runs ends here.
+
 **The small network with eight passes, planned before it runs** (2026-12-29).
 
 - Why: the app has room for the small network, not for the larger one in half precision (reading of G14; the user may change the limit). If the passes made most of the gain, the small one with more passes is nearly as good and four times cheaper to run.

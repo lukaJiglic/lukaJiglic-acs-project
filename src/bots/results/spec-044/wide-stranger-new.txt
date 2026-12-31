@@ -1,0 +1,333 @@
+all: 2000 deals, 701741 unseen cards
+  48         shares    +0.1198 (+0.1130 to +0.1267), Brier against an even guess +11.0%
+  48         a = 0.5   +0.0490 (+0.0452 to +0.0527), Brier against an even guess +6.0%
+  48         exact 0.25 +0.0973 (+0.0950 to +0.0996), Brier against an even guess +8.9%
+  48         exact 0.5 +0.1301 (+0.1263 to +0.1340), Brier against an even guess +10.8%
+  48         exact 0.67 +0.1330 (+0.1282 to +0.1377), Brier against an even guess +11.0%
+  48         exact 1   +0.1181 (+0.1119 to +0.1242), Brier against an even guess +10.4%
+  46         shares    +0.1106 (+0.1036 to +0.1177), Brier against an even guess +10.6%
+  46         a = 0.5   +0.0438 (+0.0400 to +0.0477), Brier against an even guess +5.6%
+  46         exact 0.25 +0.0945 (+0.0923 to +0.0968), Brier against an even guess +8.7%
+  46         exact 0.5 +0.1251 (+0.1212 to +0.1290), Brier against an even guess +10.4%
+  46         exact 0.67 +0.1267 (+0.1219 to +0.1315), Brier against an even guess +10.6%
+  46         exact 1   +0.1098 (+0.1036 to +0.1160), Brier against an even guess +9.9%
+  46-over-1.5 shares    +0.1322 (+0.1273 to +0.1371), Brier against an even guess +11.1%
+  46-over-1.5 a = 0.5   +0.0758 (+0.0731 to +0.0784), Brier against an even guess +7.5%
+  46-over-1.5 exact 0.25 +0.0740 (+0.0723 to +0.0758), Brier against an even guess +7.4%
+  46-over-1.5 exact 0.5 +0.1108 (+0.1079 to +0.1137), Brier against an even guess +9.6%
+  46-over-1.5 exact 0.67 +0.1224 (+0.1188 to +0.1260), Brier against an even guess +10.3%
+  46-over-1.5 exact 1   +0.1268 (+0.1220 to +0.1316), Brier against an even guess +10.6%
+  48 minus 46, shares: +0.0092 (+0.0077 to +0.0107)
+  48 minus 46-over-1.5, shares: -0.0124 (-0.0149 to -0.0099)
+  48 minus 46, a = 0.5: +0.0051 (+0.0041 to +0.0062)
+  48 minus 46-over-1.5, a = 0.5: -0.0268 (-0.0285 to -0.0251)
+  48 minus 46, exact 0.25: +0.0028 (+0.0023 to +0.0032)
+  48 minus 46-over-1.5, exact 0.25: +0.0233 (+0.0226 to +0.0240)
+  48 minus 46, exact 0.5: +0.0050 (+0.0042 to +0.0058)
+  48 minus 46-over-1.5, exact 0.5: +0.0193 (+0.0181 to +0.0205)
+  48 minus 46, exact 0.67: +0.0063 (+0.0053 to +0.0073)
+  48 minus 46-over-1.5, exact 0.67: +0.0106 (+0.0091 to +0.0121)
+  48 minus 46, exact 1: +0.0083 (+0.0070 to +0.0096)
+  48 minus 46-over-1.5, exact 1: -0.0088 (-0.0106 to -0.0069)
+  46 minus 46-over-1.5, shares: -0.0216 (-0.0239 to -0.0192)
+  46 minus 46-over-1.5, a = 0.5: -0.0319 (-0.0336 to -0.0303)
+  46 minus 46-over-1.5, exact 0.25: +0.0205 (+0.0199 to +0.0212)
+  46 minus 46-over-1.5, exact 0.5: +0.0143 (+0.0132 to +0.0154)
+  46 minus 46-over-1.5, exact 0.67: +0.0043 (+0.0030 to +0.0056)
+  46 minus 46-over-1.5, exact 1: -0.0170 (-0.0187 to -0.0154)
+with other players: 2000 deals, 701741 unseen cards
+  48         shares    +0.1198 (+0.1130 to +0.1267), Brier against an even guess +11.0%
+  48         a = 0.5   +0.0490 (+0.0452 to +0.0527), Brier against an even guess +6.0%
+  48         exact 0.25 +0.0973 (+0.0950 to +0.0996), Brier against an even guess +8.9%
+  48         exact 0.5 +0.1301 (+0.1263 to +0.1340), Brier against an even guess +10.8%
+  48         exact 0.67 +0.1330 (+0.1282 to +0.1377), Brier against an even guess +11.0%
+  48         exact 1   +0.1181 (+0.1119 to +0.1242), Brier against an even guess +10.4%
+  46         shares    +0.1106 (+0.1036 to +0.1177), Brier against an even guess +10.6%
+  46         a = 0.5   +0.0438 (+0.0400 to +0.0477), Brier against an even guess +5.6%
+  46         exact 0.25 +0.0945 (+0.0923 to +0.0968), Brier against an even guess +8.7%
+  46         exact 0.5 +0.1251 (+0.1212 to +0.1290), Brier against an even guess +10.4%
+  46         exact 0.67 +0.1267 (+0.1219 to +0.1315), Brier against an even guess +10.6%
+  46         exact 1   +0.1098 (+0.1036 to +0.1160), Brier against an even guess +9.9%
+  46-over-1.5 shares    +0.1322 (+0.1273 to +0.1371), Brier against an even guess +11.1%
+  46-over-1.5 a = 0.5   +0.0758 (+0.0731 to +0.0784), Brier against an even guess +7.5%
+  46-over-1.5 exact 0.25 +0.0740 (+0.0723 to +0.0758), Brier against an even guess +7.4%
+  46-over-1.5 exact 0.5 +0.1108 (+0.1079 to +0.1137), Brier against an even guess +9.6%
+  46-over-1.5 exact 0.67 +0.1224 (+0.1188 to +0.1260), Brier against an even guess +10.3%
+  46-over-1.5 exact 1   +0.1268 (+0.1220 to +0.1316), Brier against an even guess +10.6%
+  48 minus 46, shares: +0.0092 (+0.0077 to +0.0107)
+  48 minus 46-over-1.5, shares: -0.0124 (-0.0149 to -0.0099)
+  48 minus 46, a = 0.5: +0.0051 (+0.0041 to +0.0062)
+  48 minus 46-over-1.5, a = 0.5: -0.0268 (-0.0285 to -0.0251)
+  48 minus 46, exact 0.25: +0.0028 (+0.0023 to +0.0032)
+  48 minus 46-over-1.5, exact 0.25: +0.0233 (+0.0226 to +0.0240)
+  48 minus 46, exact 0.5: +0.0050 (+0.0042 to +0.0058)
+  48 minus 46-over-1.5, exact 0.5: +0.0193 (+0.0181 to +0.0205)
+  48 minus 46, exact 0.67: +0.0063 (+0.0053 to +0.0073)
+  48 minus 46-over-1.5, exact 0.67: +0.0106 (+0.0091 to +0.0121)
+  48 minus 46, exact 1: +0.0083 (+0.0070 to +0.0096)
+  48 minus 46-over-1.5, exact 1: -0.0088 (-0.0106 to -0.0069)
+  46 minus 46-over-1.5, shares: -0.0216 (-0.0239 to -0.0192)
+  46 minus 46-over-1.5, a = 0.5: -0.0319 (-0.0336 to -0.0303)
+  46 minus 46-over-1.5, exact 0.25: +0.0205 (+0.0199 to +0.0212)
+  46 minus 46-over-1.5, exact 0.5: +0.0143 (+0.0132 to +0.0154)
+  46 minus 46-over-1.5, exact 0.67: +0.0043 (+0.0030 to +0.0056)
+  46 minus 46-over-1.5, exact 1: -0.0170 (-0.0187 to -0.0154)
+declarer's side: 1796 deals, 405281 unseen cards
+  48         shares    +0.0776 (+0.0698 to +0.0854), Brier against an even guess +8.1%
+  48         a = 0.5   +0.0445 (+0.0403 to +0.0487), Brier against an even guess +4.8%
+  48         exact 0.25 +0.0764 (+0.0739 to +0.0789), Brier against an even guess +6.8%
+  48         exact 0.5 +0.0984 (+0.0942 to +0.1026), Brier against an even guess +8.2%
+  48         exact 0.67 +0.0974 (+0.0922 to +0.1026), Brier against an even guess +8.3%
+  48         exact 1   +0.0790 (+0.0724 to +0.0857), Brier against an even guess +7.5%
+  46         shares    +0.0677 (+0.0596 to +0.0759), Brier against an even guess +7.7%
+  46         a = 0.5   +0.0391 (+0.0348 to +0.0435), Brier against an even guess +4.5%
+  46         exact 0.25 +0.0735 (+0.0709 to +0.0760), Brier against an even guess +6.6%
+  46         exact 0.5 +0.0933 (+0.0890 to +0.0975), Brier against an even guess +7.9%
+  46         exact 0.67 +0.0908 (+0.0856 to +0.0961), Brier against an even guess +7.9%
+  46         exact 1   +0.0707 (+0.0639 to +0.0775), Brier against an even guess +7.0%
+  46-over-1.5 shares    +0.0961 (+0.0906 to +0.1016), Brier against an even guess +8.4%
+  46-over-1.5 a = 0.5   +0.0619 (+0.0588 to +0.0649), Brier against an even guess +5.8%
+  46-over-1.5 exact 0.25 +0.0578 (+0.0559 to +0.0597), Brier against an even guess +5.5%
+  46-over-1.5 exact 0.5 +0.0849 (+0.0817 to +0.0881), Brier against an even guess +7.3%
+  46-over-1.5 exact 0.67 +0.0921 (+0.0881 to +0.0960), Brier against an even guess +7.8%
+  46-over-1.5 exact 1   +0.0909 (+0.0857 to +0.0962), Brier against an even guess +7.9%
+  48 minus 46, shares: +0.0098 (+0.0080 to +0.0117)
+  48 minus 46-over-1.5, shares: -0.0185 (-0.0214 to -0.0156)
+  48 minus 46, a = 0.5: +0.0054 (+0.0042 to +0.0066)
+  48 minus 46-over-1.5, a = 0.5: -0.0174 (-0.0192 to -0.0155)
+  48 minus 46, exact 0.25: +0.0029 (+0.0024 to +0.0034)
+  48 minus 46-over-1.5, exact 0.25: +0.0186 (+0.0178 to +0.0194)
+  48 minus 46, exact 0.5: +0.0051 (+0.0042 to +0.0061)
+  48 minus 46-over-1.5, exact 0.5: +0.0135 (+0.0121 to +0.0149)
+  48 minus 46, exact 0.67: +0.0066 (+0.0054 to +0.0078)
+  48 minus 46-over-1.5, exact 0.67: +0.0054 (+0.0037 to +0.0070)
+  48 minus 46, exact 1: +0.0083 (+0.0067 to +0.0099)
+  48 minus 46-over-1.5, exact 1: -0.0119 (-0.0140 to -0.0098)
+  46 minus 46-over-1.5, shares: -0.0284 (-0.0312 to -0.0256)
+  46 minus 46-over-1.5, a = 0.5: -0.0227 (-0.0246 to -0.0209)
+  46 minus 46-over-1.5, exact 0.25: +0.0157 (+0.0150 to +0.0164)
+  46 minus 46-over-1.5, exact 0.5: +0.0084 (+0.0071 to +0.0096)
+  46 minus 46-over-1.5, exact 0.67: -0.0012 (-0.0027 to +0.0003)
+  46 minus 46-over-1.5, exact 1: -0.0202 (-0.0220 to -0.0184)
+defence: 1330 deals, 296460 unseen cards
+  48         shares    +0.1776 (+0.1689 to +0.1862), Brier against an even guess +14.7%
+  48         a = 0.5   +0.0551 (+0.0497 to +0.0605), Brier against an even guess +7.5%
+  48         exact 0.25 +0.1259 (+0.1227 to +0.1291), Brier against an even guess +11.6%
+  48         exact 0.5 +0.1735 (+0.1682 to +0.1788), Brier against an even guess +14.0%
+  48         exact 0.67 +0.1816 (+0.1752 to +0.1880), Brier against an even guess +14.5%
+  48         exact 1   +0.1715 (+0.1632 to +0.1797), Brier against an even guess +14.1%
+  46         shares    +0.1692 (+0.1605 to +0.1780), Brier against an even guess +14.3%
+  46         a = 0.5   +0.0503 (+0.0449 to +0.0558), Brier against an even guess +7.2%
+  46         exact 0.25 +0.1234 (+0.1201 to +0.1266), Brier against an even guess +11.4%
+  46         exact 0.5 +0.1687 (+0.1634 to +0.1740), Brier against an even guess +13.7%
+  46         exact 0.67 +0.1758 (+0.1693 to +0.1822), Brier against an even guess +14.1%
+  46         exact 1   +0.1632 (+0.1549 to +0.1715), Brier against an even guess +13.6%
+  46-over-1.5 shares    +0.1815 (+0.1753 to +0.1878), Brier against an even guess +14.5%
+  46-over-1.5 a = 0.5   +0.0948 (+0.0911 to +0.0984), Brier against an even guess +9.6%
+  46-over-1.5 exact 0.25 +0.0963 (+0.0937 to +0.0988), Brier against an even guess +9.8%
+  46-over-1.5 exact 0.5 +0.1463 (+0.1422 to +0.1503), Brier against an even guess +12.6%
+  46-over-1.5 exact 0.67 +0.1639 (+0.1590 to +0.1689), Brier against an even guess +13.5%
+  46-over-1.5 exact 1   +0.1759 (+0.1694 to +0.1823), Brier against an even guess +14.1%
+  48 minus 46, shares: +0.0083 (+0.0063 to +0.0103)
+  48 minus 46-over-1.5, shares: -0.0040 (-0.0071 to -0.0008)
+  48 minus 46, a = 0.5: +0.0048 (+0.0033 to +0.0063)
+  48 minus 46-over-1.5, a = 0.5: -0.0397 (-0.0424 to -0.0369)
+  48 minus 46, exact 0.25: +0.0026 (+0.0019 to +0.0032)
+  48 minus 46-over-1.5, exact 0.25: +0.0297 (+0.0287 to +0.0307)
+  48 minus 46, exact 0.5: +0.0048 (+0.0037 to +0.0059)
+  48 minus 46-over-1.5, exact 0.5: +0.0272 (+0.0255 to +0.0289)
+  48 minus 46, exact 0.67: +0.0059 (+0.0045 to +0.0073)
+  48 minus 46-over-1.5, exact 0.67: +0.0177 (+0.0156 to +0.0198)
+  48 minus 46, exact 1: +0.0083 (+0.0064 to +0.0102)
+  48 minus 46-over-1.5, exact 1: -0.0044 (-0.0071 to -0.0018)
+  46 minus 46-over-1.5, shares: -0.0123 (-0.0151 to -0.0095)
+  46 minus 46-over-1.5, a = 0.5: -0.0445 (-0.0471 to -0.0419)
+  46 minus 46-over-1.5, exact 0.25: +0.0271 (+0.0262 to +0.0280)
+  46 minus 46-over-1.5, exact 0.5: +0.0224 (+0.0210 to +0.0239)
+  46 minus 46-over-1.5, exact 0.67: +0.0118 (+0.0101 to +0.0136)
+  46 minus 46-over-1.5, exact 1: -0.0127 (-0.0149 to -0.0105)
+a suit another seat led: 2000 deals, 160844 unseen cards
+  48         shares    +0.2168 (+0.2032 to +0.2303), Brier against an even guess +22.2%
+  48         a = 0.5   +0.1377 (+0.1295 to +0.1459), Brier against an even guess +16.4%
+  48         exact 0.25 +0.1631 (+0.1581 to +0.1680), Brier against an even guess +18.1%
+  48         exact 0.5 +0.2206 (+0.2123 to +0.2288), Brier against an even guess +21.6%
+  48         exact 0.67 +0.2285 (+0.2184 to +0.2386), Brier against an even guess +22.1%
+  48         exact 1   +0.2102 (+0.1971 to +0.2232), Brier against an even guess +21.4%
+  46         shares    +0.2022 (+0.1883 to +0.2160), Brier against an even guess +21.4%
+  46         a = 0.5   +0.1305 (+0.1222 to +0.1388), Brier against an even guess +15.9%
+  46         exact 0.25 +0.1581 (+0.1531 to +0.1631), Brier against an even guess +17.7%
+  46         exact 0.5 +0.2120 (+0.2037 to +0.2203), Brier against an even guess +21.0%
+  46         exact 0.67 +0.2174 (+0.2073 to +0.2276), Brier against an even guess +21.4%
+  46         exact 1   +0.1963 (+0.1832 to +0.2094), Brier against an even guess +20.6%
+  46-over-1.5 shares    +0.2218 (+0.2119 to +0.2317), Brier against an even guess +21.7%
+  46-over-1.5 a = 0.5   +0.1500 (+0.1439 to +0.1560), Brier against an even guess +17.0%
+  46-over-1.5 exact 0.25 +0.1238 (+0.1200 to +0.1276), Brier against an even guess +15.4%
+  46-over-1.5 exact 0.5 +0.1863 (+0.1801 to +0.1926), Brier against an even guess +19.4%
+  46-over-1.5 exact 0.67 +0.2070 (+0.1993 to +0.2147), Brier against an even guess +20.7%
+  46-over-1.5 exact 1   +0.2177 (+0.2076 to +0.2279), Brier against an even guess +21.4%
+  48 minus 46, shares: +0.0146 (+0.0114 to +0.0179)
+  48 minus 46-over-1.5, shares: -0.0050 (-0.0099 to -0.0001)
+  48 minus 46, a = 0.5: +0.0072 (+0.0053 to +0.0091)
+  48 minus 46-over-1.5, a = 0.5: -0.0122 (-0.0153 to -0.0092)
+  48 minus 46, exact 0.25: +0.0049 (+0.0040 to +0.0059)
+  48 minus 46-over-1.5, exact 0.25: +0.0393 (+0.0377 to +0.0409)
+  48 minus 46, exact 0.5: +0.0086 (+0.0068 to +0.0103)
+  48 minus 46-over-1.5, exact 0.5: +0.0343 (+0.0316 to +0.0370)
+  48 minus 46, exact 0.67: +0.0111 (+0.0089 to +0.0133)
+  48 minus 46-over-1.5, exact 0.67: +0.0215 (+0.0182 to +0.0248)
+  48 minus 46, exact 1: +0.0138 (+0.0108 to +0.0168)
+  48 minus 46-over-1.5, exact 1: -0.0076 (-0.0118 to -0.0034)
+  46 minus 46-over-1.5, shares: -0.0196 (-0.0242 to -0.0151)
+  46 minus 46-over-1.5, a = 0.5: -0.0194 (-0.0222 to -0.0167)
+  46 minus 46-over-1.5, exact 0.25: +0.0344 (+0.0330 to +0.0357)
+  46 minus 46-over-1.5, exact 0.5: +0.0257 (+0.0234 to +0.0280)
+  46 minus 46-over-1.5, exact 0.67: +0.0104 (+0.0076 to +0.0132)
+  46 minus 46-over-1.5, exact 1: -0.0214 (-0.0249 to -0.0179)
+a king that stayed out: 788 deals, 6163 unseen cards
+  48         shares    +0.1593 (+0.0627 to +0.2560), Brier against an even guess +28.1%
+  48         a = 0.5   +0.2458 (+0.1943 to +0.2974), Brier against an even guess +29.4%
+  48         exact 0.25 +0.2337 (+0.2030 to +0.2644), Brier against an even guess +28.7%
+  48         exact 0.5 +0.2762 (+0.2237 to +0.3287), Brier against an even guess +32.3%
+  48         exact 0.67 +0.2594 (+0.1949 to +0.3239), Brier against an even guess +31.3%
+  48         exact 1   +0.2010 (+0.1190 to +0.2829), Brier against an even guess +28.2%
+  46         shares    +0.0959 (-0.0101 to +0.2018), Brier against an even guess +25.5%
+  46         a = 0.5   +0.2290 (+0.1740 to +0.2840), Brier against an even guess +28.2%
+  46         exact 0.25 +0.2317 (+0.1994 to +0.2639), Brier against an even guess +28.6%
+  46         exact 0.5 +0.2577 (+0.2022 to +0.3131), Brier against an even guess +30.7%
+  46         exact 0.67 +0.2300 (+0.1616 to +0.2984), Brier against an even guess +29.2%
+  46         exact 1   +0.1661 (+0.0805 to +0.2517), Brier against an even guess +25.9%
+  46-over-1.5 shares    +0.2265 (+0.1537 to +0.2993), Brier against an even guess +29.4%
+  46-over-1.5 a = 0.5   +0.2452 (+0.2036 to +0.2868), Brier against an even guess +29.2%
+  46-over-1.5 exact 0.25 +0.1966 (+0.1719 to +0.2214), Brier against an even guess +25.2%
+  46-over-1.5 exact 0.5 +0.2602 (+0.2187 to +0.3017), Brier against an even guess +30.7%
+  46-over-1.5 exact 0.67 +0.2637 (+0.2120 to +0.3154), Brier against an even guess +31.0%
+  46-over-1.5 exact 1   +0.2310 (+0.1626 to +0.2993), Brier against an even guess +29.3%
+  48 minus 46, shares: +0.0635 (+0.0325 to +0.0944)
+  48 minus 46-over-1.5, shares: -0.0672 (-0.1015 to -0.0329)
+  48 minus 46, a = 0.5: +0.0168 (+0.0036 to +0.0300)
+  48 minus 46-over-1.5, a = 0.5: +0.0007 (-0.0146 to +0.0160)
+  48 minus 46, exact 0.25: +0.0020 (-0.0050 to +0.0090)
+  48 minus 46-over-1.5, exact 0.25: +0.0371 (+0.0280 to +0.0461)
+  48 minus 46, exact 0.5: +0.0185 (+0.0048 to +0.0322)
+  48 minus 46-over-1.5, exact 0.5: +0.0160 (-0.0006 to +0.0325)
+  48 minus 46, exact 0.67: +0.0294 (+0.0122 to +0.0465)
+  48 minus 46-over-1.5, exact 0.67: -0.0043 (-0.0240 to +0.0155)
+  48 minus 46, exact 1: +0.0349 (+0.0130 to +0.0567)
+  48 minus 46-over-1.5, exact 1: -0.0300 (-0.0541 to -0.0060)
+  46 minus 46-over-1.5, shares: -0.1306 (-0.1658 to -0.0955)
+  46 minus 46-over-1.5, a = 0.5: -0.0162 (-0.0309 to -0.0014)
+  46 minus 46-over-1.5, exact 0.25: +0.0350 (+0.0263 to +0.0438)
+  46 minus 46-over-1.5, exact 0.5: -0.0025 (-0.0181 to +0.0130)
+  46 minus 46-over-1.5, exact 0.67: -0.0336 (-0.0522 to -0.0151)
+  46 minus 46-over-1.5, exact 1: -0.0649 (-0.0845 to -0.0453)
+the XX, the mond and the škis: 1973 deals, 33335 unseen cards
+  48         shares    +0.2601 (+0.2298 to +0.2904), Brier against an even guess +17.5%
+  48         a = 0.5   +0.1980 (+0.1800 to +0.2160), Brier against an even guess +12.2%
+  48         exact 0.25 +0.1928 (+0.1816 to +0.2040), Brier against an even guess +12.1%
+  48         exact 0.5 +0.2648 (+0.2467 to +0.2830), Brier against an even guess +16.7%
+  48         exact 0.67 +0.2773 (+0.2554 to +0.2992), Brier against an even guess +17.6%
+  48         exact 1   +0.2632 (+0.2353 to +0.2911), Brier against an even guess +17.1%
+  46         shares    +0.2515 (+0.2211 to +0.2819), Brier against an even guess +17.0%
+  46         a = 0.5   +0.1897 (+0.1716 to +0.2078), Brier against an even guess +11.6%
+  46         exact 0.25 +0.1887 (+0.1773 to +0.2001), Brier against an even guess +11.8%
+  46         exact 0.5 +0.2576 (+0.2394 to +0.2759), Brier against an even guess +16.2%
+  46         exact 0.67 +0.2689 (+0.2469 to +0.2908), Brier against an even guess +17.0%
+  46         exact 1   +0.2545 (+0.2267 to +0.2824), Brier against an even guess +16.6%
+  46-over-1.5 shares    +0.2793 (+0.2569 to +0.3017), Brier against an even guess +17.6%
+  46-over-1.5 a = 0.5   +0.1964 (+0.1823 to +0.2105), Brier against an even guess +12.1%
+  46-over-1.5 exact 0.25 +0.1485 (+0.1395 to +0.1576), Brier against an even guess +9.1%
+  46-over-1.5 exact 0.5 +0.2251 (+0.2108 to +0.2395), Brier against an even guess +14.1%
+  46-over-1.5 exact 0.67 +0.2516 (+0.2345 to +0.2688), Brier against an even guess +15.8%
+  46-over-1.5 exact 1   +0.2693 (+0.2474 to +0.2913), Brier against an even guess +17.0%
+  48 minus 46, shares: +0.0086 (+0.0021 to +0.0151)
+  48 minus 46-over-1.5, shares: -0.0192 (-0.0297 to -0.0086)
+  48 minus 46, a = 0.5: +0.0083 (+0.0047 to +0.0119)
+  48 minus 46-over-1.5, a = 0.5: +0.0016 (-0.0041 to +0.0074)
+  48 minus 46, exact 0.25: +0.0042 (+0.0020 to +0.0063)
+  48 minus 46-over-1.5, exact 0.25: +0.0443 (+0.0410 to +0.0476)
+  48 minus 46, exact 0.5: +0.0072 (+0.0037 to +0.0107)
+  48 minus 46-over-1.5, exact 0.5: +0.0397 (+0.0341 to +0.0453)
+  48 minus 46, exact 0.67: +0.0084 (+0.0041 to +0.0128)
+  48 minus 46-over-1.5, exact 0.67: +0.0257 (+0.0188 to +0.0325)
+  48 minus 46, exact 1: +0.0087 (+0.0029 to +0.0144)
+  48 minus 46-over-1.5, exact 1: -0.0061 (-0.0149 to +0.0026)
+  46 minus 46-over-1.5, shares: -0.0278 (-0.0368 to -0.0187)
+  46 minus 46-over-1.5, a = 0.5: -0.0067 (-0.0116 to -0.0018)
+  46 minus 46-over-1.5, exact 0.25: +0.0402 (+0.0372 to +0.0431)
+  46 minus 46-over-1.5, exact 0.5: +0.0325 (+0.0277 to +0.0372)
+  46 minus 46-over-1.5, exact 0.67: +0.0172 (+0.0115 to +0.0229)
+  46 minus 46-over-1.5, exact 1: -0.0148 (-0.0218 to -0.0079)
+taroks, seen by the defence: 1330 deals, 122112 unseen cards
+  48         shares    +0.1264 (+0.1129 to +0.1400), Brier against an even guess +10.0%
+  48         a = 0.5   +0.0443 (+0.0366 to +0.0520), Brier against an even guess +3.0%
+  48         exact 0.25 +0.1107 (+0.1056 to +0.1157), Brier against an even guess +7.2%
+  48         exact 0.5 +0.1462 (+0.1380 to +0.1543), Brier against an even guess +9.6%
+  48         exact 0.67 +0.1479 (+0.1382 to +0.1577), Brier against an even guess +9.9%
+  48         exact 1   +0.1306 (+0.1184 to +0.1428), Brier against an even guess +9.3%
+  46         shares    +0.1183 (+0.1046 to +0.1319), Brier against an even guess +9.4%
+  46         a = 0.5   +0.0378 (+0.0301 to +0.0454), Brier against an even guess +2.5%
+  46         exact 0.25 +0.1071 (+0.1020 to +0.1122), Brier against an even guess +7.0%
+  46         exact 0.5 +0.1403 (+0.1321 to +0.1484), Brier against an even guess +9.2%
+  46         exact 0.67 +0.1415 (+0.1318 to +0.1513), Brier against an even guess +9.5%
+  46         exact 1   +0.1228 (+0.1106 to +0.1350), Brier against an even guess +8.8%
+  46-over-1.5 shares    +0.1486 (+0.1386 to +0.1585), Brier against an even guess +10.1%
+  46-over-1.5 a = 0.5   +0.0818 (+0.0761 to +0.0875), Brier against an even guess +5.2%
+  46-over-1.5 exact 0.25 +0.0843 (+0.0803 to +0.0882), Brier against an even guess +5.4%
+  46-over-1.5 exact 0.5 +0.1247 (+0.1184 to +0.1310), Brier against an even guess +8.1%
+  46-over-1.5 exact 0.67 +0.1373 (+0.1297 to +0.1449), Brier against an even guess +9.0%
+  46-over-1.5 exact 1   +0.1416 (+0.1319 to +0.1514), Brier against an even guess +9.5%
+  48 minus 46, shares: +0.0082 (+0.0050 to +0.0114)
+  48 minus 46-over-1.5, shares: -0.0221 (-0.0271 to -0.0172)
+  48 minus 46, a = 0.5: +0.0066 (+0.0046 to +0.0085)
+  48 minus 46-over-1.5, a = 0.5: -0.0375 (-0.0407 to -0.0343)
+  48 minus 46, exact 0.25: +0.0036 (+0.0027 to +0.0045)
+  48 minus 46-over-1.5, exact 0.25: +0.0264 (+0.0249 to +0.0279)
+  48 minus 46, exact 0.5: +0.0059 (+0.0043 to +0.0075)
+  48 minus 46-over-1.5, exact 0.5: +0.0215 (+0.0190 to +0.0240)
+  48 minus 46, exact 0.67: +0.0064 (+0.0044 to +0.0084)
+  48 minus 46-over-1.5, exact 0.67: +0.0106 (+0.0076 to +0.0136)
+  48 minus 46, exact 1: +0.0078 (+0.0051 to +0.0105)
+  48 minus 46-over-1.5, exact 1: -0.0110 (-0.0147 to -0.0073)
+  46 minus 46-over-1.5, shares: -0.0303 (-0.0346 to -0.0261)
+  46 minus 46-over-1.5, a = 0.5: -0.0441 (-0.0469 to -0.0412)
+  46 minus 46-over-1.5, exact 0.25: +0.0228 (+0.0215 to +0.0241)
+  46 minus 46-over-1.5, exact 0.5: +0.0156 (+0.0134 to +0.0177)
+  46 minus 46-over-1.5, exact 0.67: +0.0042 (+0.0017 to +0.0067)
+  46 minus 46-over-1.5, exact 1: -0.0188 (-0.0218 to -0.0158)
+the called king: 1227 deals, 6366 unseen cards
+  48         shares    +0.3734 (+0.2496 to +0.4972), Brier against an even guess +39.1%
+  48         a = 0.5   +0.5068 (+0.4449 to +0.5687), Brier against an even guess +40.7%
+  48         exact 0.25 +0.4278 (+0.3904 to +0.4651), Brier against an even guess +36.7%
+  48         exact 0.5 +0.5228 (+0.4605 to +0.5851), Brier against an even guess +41.9%
+  48         exact 0.67 +0.5136 (+0.4385 to +0.5887), Brier against an even guess +41.5%
+  48         exact 1   +0.4641 (+0.3735 to +0.5548), Brier against an even guess +39.5%
+  46         shares    +0.3207 (+0.1906 to +0.4508), Brier against an even guess +37.8%
+  46         a = 0.5   +0.4957 (+0.4321 to +0.5592), Brier against an even guess +40.0%
+  46         exact 0.25 +0.4276 (+0.3896 to +0.4655), Brier against an even guess +36.6%
+  46         exact 0.5 +0.5110 (+0.4472 to +0.5749), Brier against an even guess +41.1%
+  46         exact 0.67 +0.4937 (+0.4162 to +0.5711), Brier against an even guess +40.5%
+  46         exact 1   +0.4402 (+0.3477 to +0.5327), Brier against an even guess +38.4%
+  46-over-1.5 shares    +0.4772 (+0.3882 to +0.5662), Brier against an even guess +40.4%
+  46-over-1.5 a = 0.5   +0.4947 (+0.4444 to +0.5450), Brier against an even guess +39.9%
+  46-over-1.5 exact 0.25 +0.3787 (+0.3478 to +0.4097), Brier against an even guess +33.1%
+  46-over-1.5 exact 0.5 +0.5031 (+0.4528 to +0.5534), Brier against an even guess +40.5%
+  46-over-1.5 exact 0.67 +0.5193 (+0.4582 to +0.5804), Brier against an even guess +41.2%
+  46-over-1.5 exact 1   +0.4965 (+0.4187 to +0.5742), Brier against an even guess +40.5%
+  48 minus 46, shares: +0.0527 (+0.0275 to +0.0779)
+  48 minus 46-over-1.5, shares: -0.1038 (-0.1455 to -0.0621)
+  48 minus 46, a = 0.5: +0.0111 (+0.0017 to +0.0206)
+  48 minus 46-over-1.5, a = 0.5: +0.0121 (-0.0033 to +0.0275)
+  48 minus 46, exact 0.25: +0.0002 (-0.0049 to +0.0052)
+  48 minus 46-over-1.5, exact 0.25: +0.0490 (+0.0394 to +0.0586)
+  48 minus 46, exact 0.5: +0.0117 (+0.0019 to +0.0216)
+  48 minus 46-over-1.5, exact 0.5: +0.0197 (+0.0036 to +0.0358)
+  48 minus 46, exact 0.67: +0.0200 (+0.0074 to +0.0325)
+  48 minus 46-over-1.5, exact 0.67: -0.0057 (-0.0240 to +0.0126)
+  48 minus 46, exact 1: +0.0239 (+0.0083 to +0.0395)
+  48 minus 46-over-1.5, exact 1: -0.0323 (-0.0513 to -0.0133)
+  46 minus 46-over-1.5, shares: -0.1565 (-0.1994 to -0.1136)
+  46 minus 46-over-1.5, a = 0.5: +0.0010 (-0.0143 to +0.0163)
+  46 minus 46-over-1.5, exact 0.25: +0.0488 (+0.0396 to +0.0581)
+  46 minus 46-over-1.5, exact 0.5: +0.0080 (-0.0079 to +0.0238)
+  46 minus 46-over-1.5, exact 0.67: -0.0256 (-0.0442 to -0.0070)
+  46 minus 46-over-1.5, exact 1: -0.0562 (-0.0737 to -0.0387)
