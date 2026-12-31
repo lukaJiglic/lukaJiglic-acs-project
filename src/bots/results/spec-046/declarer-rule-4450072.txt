@@ -1,0 +1,22 @@
+2000 of 20000 deals, 150 s
+4000 of 20000 deals, 301 s
+6000 of 20000 deals, 454 s
+8000 of 20000 deals, 601 s
+10000 of 20000 deals, 743 s
+12000 of 20000 deals, 885 s
+14000 of 20000 deals, 1029 s
+16000 of 20000 deals, 1170 s
+18000 of 20000 deals, 1313 s
+20000 of 20000 deals, 1455 s
+declarer=base against rule                   with a partner   14982 deals:  +42.82, won  83.8% | against the base +0.00 (+0.00 to +0.00)
+declarer=base against rule                   alone             5018 deals:  +28.68, won  67.5% | against the base +0.00 (+0.00 to +0.00)
+declarer=base against rule                   all              20000 deals:  +39.27, won  79.7% | against the base +0.00 (+0.00 to +0.00)
+declarer=likely-512-0.5:models/tarok-c6/model.safetensors with a partner   14982 deals:  +50.20, won  87.9% | against the base +7.38 (+6.65 to +8.11)
+declarer=likely-512-0.5:models/tarok-c6/model.safetensors alone             5018 deals:  +37.29, won  72.1% | against the base +8.61 (+6.66 to +10.55)
+declarer=likely-512-0.5:models/tarok-c6/model.safetensors all              20000 deals:  +46.96, won  83.9% | against the base +7.69 (+6.95 to +8.42)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors with a partner   14982 deals:  +51.61, won  88.7% | against the base +8.80 (+8.04 to +9.55)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors alone             5018 deals:  +39.08, won  72.8% | against the base +10.40 (+8.38 to +12.42)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors all              20000 deals:  +48.47, won  84.7% | against the base +9.20 (+8.44 to +9.96)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors minus declarer=likely-512-0.5:models/tarok-c6/model.safetensors, with a partner: +1.42 (+0.82 to +2.01)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors minus declarer=likely-512-0.5:models/tarok-c6/model.safetensors, alone: +1.79 (+0.42 to +3.17)
+declarer=exact-0.67-128-2:models/tarok-c6/model.safetensors+src/train/runs/s044-large/cards-46/packed.safetensors minus declarer=likely-512-0.5:models/tarok-c6/model.safetensors, all: +1.51 (+0.95 to +2.07)
