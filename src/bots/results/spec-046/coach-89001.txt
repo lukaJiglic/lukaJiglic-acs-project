@@ -1,0 +1,9 @@
+20558 decisions searched, 0 without a redraw
+cards the search turned down, on 16 fresh redraws finished by the network, 600 deals, seed 89001, exact-0.67-128-2
+  not sure (under 2 standard errors)   +0.66 (+0.25 to +1.06), 694 cards
+  sure, under 3 points                 +1.11 (+0.57 to +1.64), 174 cards
+  sure, 3 to 6                         +2.44 (+1.48 to +3.39), 168 cards
+  sure, 6 to 9                         +2.61 (+1.09 to +4.13), 104 cards
+  sure, 9 to 13                        +3.33 (+0.99 to +5.67), 58 cards
+  sure, 13 to 22                       +8.90 (+5.15 to +12.66), 69 cards
+  sure, 22 and more                    +27.67 (+19.73 to +35.60), 85 cards

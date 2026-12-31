@@ -409,12 +409,13 @@ fn a_rule_gives_the_card_of_its_search() {
     assert!(seen > 20);
 }
 
-/// D384: the functions that say what the agent does take the new search. The
+/// D384: the functions that say what the agent does take the likely search,
+/// for an agent with no belief network. The
 /// positions hold cards where the old one chooses another card. The changed
 /// hands of "Zakaj?" are checked in `attribution.rs`.
 #[test]
 fn the_agent_plays_the_likely_search_everywhere() {
-    assert_eq!(ChoiceRule::AGENT.name(), "likely-512-0.5");
+    assert_eq!(ChoiceRule::agent_of(&model()).name(), "likely-512-0.5");
     let (mut seen, mut other) = (0, 0);
     for n in 0..4 {
         cards(4_409_400, n, |game, decision| {

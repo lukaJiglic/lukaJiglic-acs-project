@@ -41,6 +41,9 @@ pub const LIKELY: Likely = Likely {
     pool: POOL,
     hundredths: 50,
 };
+/// The power of the shares of a belief network in the hands of the app's agent
+/// (spec 046, criterion 3): `exact-0.67-128-2`.
+pub const EXACT_POWER: f64 = 0.67;
 /// The weight of ln(the network's probability), in relative points.
 pub const LAMBDA: f64 = 2.0;
 /// Standard errors by which a card must beat the card of the points rule.
@@ -188,8 +191,16 @@ fn difference(a: &[f64], b: &[f64], effective: f64) -> (f64, f64) {
 /// The card of the app's agent: the bots of the strongest step, the hint,
 /// the coach, the adviser, the review, "Zakaj?" and the lessons all ask
 /// here. `None` outside the card play and with one legal card.
+///
+/// With a belief network the hands are dealt straight from its guess
+/// ([`EXACT_POWER`], spec 046). Without one the search stays that of D384, so
+/// the app plays on if the file of the belief network does not load.
 pub fn agent_card(decision: &OneDecision, view: &BotView<'_>) -> Option<PlayChoice> {
-    choose_card_likely(decision, view, REDRAWS, LIKELY)
+    if decision.has_belief() {
+        choose_card_exact(decision, view, REDRAWS, EXACT_POWER, LAMBDA)
+    } else {
+        choose_card_likely(decision, view, REDRAWS, LIKELY)
+    }
 }
 
 /// The action of the app's agent: [`agent_card`] in card play, else the

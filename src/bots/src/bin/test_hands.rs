@@ -107,6 +107,9 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if choice == ChoiceRule::AGENT {
+        choice = ChoiceRule::agent_of(&in_app);
+    }
     let hands = match std::fs::read_to_string(&hands_path)
         .map_err(|e| e.to_string())
         .and_then(|t| load(&t))

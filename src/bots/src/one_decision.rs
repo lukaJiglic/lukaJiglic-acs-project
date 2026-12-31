@@ -243,6 +243,12 @@ impl OneDecision {
         self.finisher.as_deref()
     }
 
+    /// Does a belief network's guess come with this decision? Never outside
+    /// the choices of [`guesses`].
+    pub fn has_belief(&self) -> bool {
+        self.belief.is_some()
+    }
+
     /// The raw card rows the draws of the search go by, four per real card:
     /// the belief network's, else the network's own.
     pub fn card_rows(&self) -> Vec<f32> {
