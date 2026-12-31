@@ -102,6 +102,8 @@ pub struct OneDecision {
     /// The model has a belief network whose guess the search would ask for
     /// here, and it was not asked: [`OneDecision::card_rows`] refuses.
     guess_left_out: bool,
+    /// The model has a belief network, whatever the phase.
+    with_belief: bool,
     /// The network that ends the drawn deals, if the model has one.
     finisher: Option<Arc<Finisher>>,
 }
@@ -182,6 +184,7 @@ impl OneDecision {
             out,
             guess_left_out: asked.is_some() && !guess,
             belief,
+            with_belief: model.belief().is_some(),
             finisher: model.finisher().cloned(),
         })
     }
@@ -230,6 +233,7 @@ impl OneDecision {
             out,
             belief: None,
             guess_left_out: false,
+            with_belief: false,
             finisher: None,
         })
     }
@@ -257,6 +261,12 @@ impl OneDecision {
     /// the choices of [`guesses`].
     pub fn has_belief(&self) -> bool {
         self.belief.is_some()
+    }
+
+    /// Does the model have a belief network? True before the first card too,
+    /// where no guess is asked for (spec 047).
+    pub fn model_has_belief(&self) -> bool {
+        self.with_belief
     }
 
     /// The raw card rows the draws of the search go by, four per real card:

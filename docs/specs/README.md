@@ -77,7 +77,9 @@ Tool and model: ...
 | 043 | [The bids learn from whole deals](043-bids-from-whole-deals.md) | the run (D344, D346) and three more rounds (D347) done 2026-12-21: criterion 6 missed; the network of round 2 won the match of criterion 4 all the same (D348); released as `tarok-c6`, the app's agent since 2026-12-22 (D350, D351) |
 | 044 | [The search draws likely hands, and a network that guesses the hidden cards](044-likely-hands.md) | approved 2026-12-22 (D380 to D383); part 1 built, criteria 4 and 16 to 18 passed, in the app since D384 and in `main` since D388; part 2 built, first stage done, the five long runs started 2026-12-28 (D385) |
 | 045 | [The end of a drawn deal](045-the-end-of-a-drawn-deal.md) | in work since 2026-12-28 under D385: a small network that ends the search's drawn deals in place of `rule-v0`; not in the app |
-| 046 | [The numbers of the search](046-the-numbers-of-the-search.md) | planned 2026-12-28 under D385 and D389: more draws, a larger pool, other weights; no training; nothing has run |
+| 046 | [The numbers of the search](046-the-numbers-of-the-search.md) | done 2026-12-31: `models/tarok-c7` is ready; released only on the user's word |
+| 047 | [The search before the first card](047-search-before-the-first-card.md) | won its match 2026-12-31 (D398); the checks before a release are open |
+| 048 | [Bids for the stronger card play](048-bids-for-the-stronger-cards.md) | in work 2026-12-31 |
 | 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
 | 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
 | 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |

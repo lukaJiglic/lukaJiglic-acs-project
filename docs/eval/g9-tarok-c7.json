@@ -41,8 +41,5 @@
    "high": 0.0644233764963956
   }
  },
- "met": {
-  "card_play": true,
-  "release": false
- }
+ "met": false
 }

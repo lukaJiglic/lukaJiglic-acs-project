@@ -1,7 +1,7 @@
 //! The labels of spec 043, written on the processor. From `src\bots`:
 //!
 //! ```text
-//! cargo run --release --features arena --bin bid_labels -- MODEL OUT BASE_SEED ROWS THREADS [CHUNK]
+//! cargo run --release --features arena --bin bid_labels -- MODEL[+BELIEF] OUT BASE_SEED ROWS THREADS [CHUNK]
 //! ```
 //!
 //! Deal `i` is `arena::deal_of(BASE_SEED, i)` under the Default rules.
@@ -18,8 +18,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use rayon::prelude::*;
-use tarok_bots::Model;
-use tarok_bots::arena::deal_of;
+use tarok_bots::arena::{deal_of, read_model};
 use tarok_bots::bid_labels::{BidDeal, HEADER_BYTES, MAGIC, bid_deal, pick_stream, write_part};
 
 const USAGE: &str = "usage: bid_labels MODEL OUT BASE_SEED ROWS THREADS [CHUNK]";
@@ -33,12 +32,7 @@ fn main() -> ExitCode {
     };
     let (base, want, threads) = (numbers[0], numbers[1], numbers[2]);
     let chunk = numbers.get(3).copied().unwrap_or(1_000);
-    let bytes = std::fs::read(&args[0]).expect("the model file");
-    let model = Arc::new(
-        Model::from_bytes(&bytes)
-            .expect("a model")
-            .with_home_suits(),
-    );
+    let model = Arc::new(read_model(&args[0]).expect("a model").with_home_suits());
     let out = PathBuf::from(&args[1]);
     std::fs::create_dir_all(&out).expect("the output folder");
     rayon::ThreadPoolBuilder::new()
