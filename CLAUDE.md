@@ -6,7 +6,7 @@ Project: Tarok trener, a self-play-trained tarok agent with a web app around it.
 
 - `docs/planning/README.md`: read order for the planning files and what to do next. Read it first.
 - `docs/planning/decisions.md`: every decision with its number (D…), date and who made it. Do not re-ask decided items.
-- `docs/planning/open-questions.md`: open batches and clarifications.
+- `docs/planning/open-questions.md`: open clarifications (older batches are closed).
 - `docs/build-plan.md`: order of the specs.
 - `docs/specs/`: one file per task. `docs/progress.md`: one entry per session. `docs/architecture.md`: the architecture as built.
 - `docs/planning/ai-log.md`: one row per session. Needed for the graded AI-use declaration.
@@ -18,8 +18,9 @@ End: update `docs/progress.md`, the spec status and `docs/planning/ai-log.md`; c
 
 ## Ask, do not assume
 
-- Every decision goes to the user. Ask in batches; give options, one recommendation and the reason for each item.
-- Record answers in `decisions.md` with the next D number, then update the plan and the open questions.
+- No batches (D379). The agent takes its recommended option and records it in `decisions.md` with the next D number, marked "decided by agent, open to correction". It sends the user one short line per decision. The user corrects what they do not agree with.
+- Merges into `main`, releasing a model to the app and anything irreversible still need the user's word.
+- Record the user's answers and corrections in `decisions.md`, then update the plan and the open questions.
 - For research, say what was checked in a source and what is inferred.
 - A spec is executed only after the user approved its acceptance criteria (D70, D73). Tests are written from the criteria before the code.
 
