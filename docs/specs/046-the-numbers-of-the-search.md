@@ -85,6 +85,30 @@ So the gain holds against a player that does not play as the network does. The b
 
 Paused from 29 December, 14:35, to 31 December, 10:23, on the user's word. The coach and the three steps run after it.
 
+**The coach's limits: missed at the lowest one** (2026-12-31, `coach-89001`, 600 deals). What a card that the search finds surely worse costs on 16 fresh even draws, finished by the network:
+
+| Surely worse by | `exact-0.67-128-2` | Cards | `likely-512-0.5` (23 December) | Cards |
+|---|---|---|---|---|
+| 6 to 9 points | **+2.61 (1.09 to 4.13)** | 104 | +4.01 (2.61 to 5.42) | 99 |
+| 9 to 13 | +3.33 (0.99 to 5.67) | 58 | +5.45 (3.04 to 7.86) | 56 |
+| 13 to 22 | +8.90 (5.15 to 12.66) | 69 | +9.25 (5.20 to 13.31) | 73 |
+
+The rule asks for a mean above 3 in each group. The group from 6 to 9 has 2.61, so the limit of 6 does not pass. The other two pass, the middle one narrowly.
+
+One cause lies in the check itself. It judges on even hands, and the new search knows more than even hands say. A card that is worse only because of where the cards probably lie looks less bad there. The better the guess, the more this check takes away. It was made for a search that dealt evenly.
+
+**A second check, fixed before it runs.** The same 600 deals and the same rule for the three groups, but the fresh hands are dealt from the guess (`fresh=guess`, power 0.67). They are other hands than those the search chose by, and the network finishes them, not `rule-v0`. It is added after the first result was seen, and it trusts the guess, whose quality is measured apart (spec 044). Both results are reported. If the group from 6 to 9 misses the 3 points here too, the strictest coach stops from 9 points on, or the user picks another limit. The strength of the agent does not depend on it.
+
+**The second check: passed** (`coach-guess-89001`, the same 600 deals and the same cards):
+
+| Surely worse by | On hands dealt from the guess | On even hands |
+|---|---|---|
+| 6 to 9 points | **+3.48 (2.06 to 4.89)** | +2.61 (1.09 to 4.13) |
+| 9 to 13 | **+4.42 (1.47 to 7.38)** | +3.33 (0.99 to 5.67) |
+| 13 to 22 | **+12.66 (8.54 to 16.79)** | +8.90 (5.15 to 12.66) |
+
+The limits of 6, 9 and 13 points stay. The lowest one stands on weak ground: it passes only where the guess is believed, by half a point, and by a check that was added after the first one had missed. All three groups cost more than nothing with their whole interval in both checks.
+
 **The time in the module** (app session, 2026-12-29, quiet PC, WASM under Node, commit 8c2cb44, 40 deals, ms for one card with all networks):
 
 | Way, belief network | Median | p95 | of it the belief network (mean) |

@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! cargo run --release --features arena --bin play_search -- gain  MODEL DEALS SEED THREADS
-//! cargo run --release --features arena --bin play_search -- coach MODEL DEALS SEED THREADS [RULE]
+//! cargo run --release --features arena --bin play_search -- coach MODEL DEALS SEED THREADS [RULE [fresh=guess]]
 //! ```
 //!
 //! `gain`: every deal is played once by the network alone in all seats, and
@@ -18,7 +18,9 @@
 //! also counts the decisions, and those where no redraw was made and the
 //! base card was played (criterion 6). `RULE` is the search that plays and
 //! turns down, `search` if not named, or another one, such as
-//! `likely-512-0.5` (spec 044, criterion 18). `MODEL` may be `FILE+BELIEF`. The fresh redraws are even under both.
+//! `likely-512-0.5` (spec 044, criterion 18). `MODEL` may be `FILE+BELIEF`. The fresh redraws are even, or with
+//! `fresh=guess` dealt from the guess of the network, as `exact-0.67-…` deals
+//! them (spec 046): even hands leave out what the search knows.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -26,7 +28,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use rayon::prelude::*;
 use tarok_bots::arena::{Interval, interval, play_seating, read_model};
-use tarok_bots::net::ChoiceRule;
+use tarok_bots::likely_hands::Guess;
+use tarok_bots::net::{ChoiceRule, exp_neg};
+use tarok_bots::one_decision::guesses;
+use tarok_bots::play_choice::EXACT_POWER;
 use tarok_bots::random::Letter;
 use tarok_bots::redraw::Redrawer;
 use tarok_bots::search::draw_stream;
@@ -34,8 +39,7 @@ use tarok_bots::{Bot, BotView, Key, Model, NetBot, NetMaker, OneDecision};
 use tarok_engine::encode::rewards;
 use tarok_engine::{Contract, Game, Phase, Seat};
 
-const USAGE: &str =
-    "usage: play_search gain MODEL DEALS SEED THREADS | coach MODEL DEALS SEED THREADS [RULE]";
+const USAGE: &str = "usage: play_search gain MODEL DEALS SEED THREADS | coach MODEL DEALS SEED THREADS [RULE [fresh=guess]]";
 const ROLES: [&str; 5] = [
     "declarer",
     "called partner",
@@ -153,7 +157,7 @@ fn finish(model: &Arc<Model>, game: &Game, key: Key, seat: Seat) -> f64 {
 /// Fresh draws per measured card, and measured decisions per deal.
 const DRAWS: u64 = 16;
 
-fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule) {
+fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule, by_guess: bool) {
     let (searched, drawless) = (AtomicU64::new(0), AtomicU64::new(0));
     // Per deal and group: the sum of the measured losses and their number.
     let rows: Vec<[(f64, f64); 7]> = (0..deals)
@@ -194,9 +198,22 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule) {
                             }
                             taken[g] = true;
                             let mut redrawer = Redrawer::from_view(v.public(), v.own());
+                            let table = (by_guess && guesses(&v))
+                                .then(|| {
+                                    let guess = Guess::new(&decision, &v);
+                                    redrawer.exact(|x, p| exp_neg(EXACT_POWER * guess.ln_at(x, p)))
+                                })
+                                .flatten();
                             let (mut sum, mut made) = (0.0, 0.0);
                             for k in 0..DRAWS {
-                                let Ok(r) = redrawer.draw(draw_stream(look, k ^ 0xC0AC)) else {
+                                let fresh = draw_stream(look, k ^ 0xC0AC);
+                                let drawn = match &table {
+                                    Some(table) => {
+                                        redrawer.draw_exact(table, fresh).map(|(r, _)| r)
+                                    }
+                                    None => redrawer.draw(fresh),
+                                };
+                                let Ok(r) = drawn else {
                                     continue;
                                 };
                                 let value = |a| {
@@ -225,7 +242,12 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule) {
         drawless.into_inner()
     );
     println!(
-        "cards the search turned down, on {DRAWS} fresh redraws finished by the network, {deals} deals, seed {seed}, {}",
+        "cards the search turned down, on {DRAWS} fresh {} finished by the network, {deals} deals, seed {seed}, {}",
+        if by_guess {
+            "hands by the guess"
+        } else {
+            "redraws"
+        },
         rule.name()
     );
     for (g, name) in GROUPS.iter().enumerate() {
@@ -254,7 +276,10 @@ fn coach(model: &Arc<Model>, deals: u64, seed: u64, rule: ChoiceRule) {
 
 fn main() -> ExitCode {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let (a, rule) = match a.as_slice() {
+    // Without the word the fresh redraws are even.
+    let by_guess = a.last().is_some_and(|x| x == "fresh=guess");
+    let a = &a[..a.len() - usize::from(by_guess)];
+    let (a, rule) = match a {
         [first @ .., name] if first.len() == 5 && first[0] == "coach" => {
             (first, ChoiceRule::from_name(name))
         }
@@ -284,7 +309,7 @@ fn main() -> ExitCode {
         .expect("the threads");
     match what.as_str() {
         "gain" => gain(&model, deals, seed),
-        "coach" => coach(&model, deals, seed, rule),
+        "coach" => coach(&model, deals, seed, rule, by_guess),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
