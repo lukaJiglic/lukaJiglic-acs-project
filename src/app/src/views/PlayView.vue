@@ -112,16 +112,21 @@ async function start() {
         </button>
         <p class="note" data-test="rules-note">{{ t('setup.rulesNext') }}</p>
 
-        <p v-if="coached && !netReady" class="note" data-test="coach-no-model">{{ coachState }}</p>
         <button type="button" class="btn btn-primary start" data-test="start" :disabled="starting || !canStart" @click="start">
           {{ t('setup.start') }}
         </button>
+        <!-- Below the button; its line stays when the text goes, so that nothing moves. -->
+        <div v-if="coached" class="note model" role="status"><span v-if="!netReady" data-test="coach-no-model">{{ coachState }}</span></div>
       </section>
     </main>
   </div>
 </template>
 
 <style scoped>
+.model {
+  min-height: 1lh;
+}
+
 /* Spec 035, criterion 12 and template C3-B: no box around the setup;
    space first, then tint for the choices, then a line for the rules. */
 .page {

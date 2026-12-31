@@ -728,6 +728,8 @@ function home() {
 }
 
 .strip-row {
+  /* As high as "Namig", which comes with the agent and at the user's turn. */
+  min-height: var(--target);
   display: flex;
   align-items: center;
   justify-content: space-between;

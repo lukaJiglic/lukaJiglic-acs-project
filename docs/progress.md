@@ -33,6 +33,25 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 **Hands drawn straight from the guess (spec 046, D393):** The pool of even draws loses much of a sharp guess and costs a replay per draw. The new rule `exact-A-N-L` works out the exact chance of every place and draws from it. Tests: a small position by chi-square, 20 real positions against 40,000 weighted even draws. A card with 128 hands takes less time than today's search (6.6 against 9.8 ms, native, a loaded PC). It is not yet measured in play.
 
 **Run log:** `s044-cards-8-passes` (seed 47, the small network, 25,000 steps) started at 10:22 and was stopped at step 17,100 (D394). It would only have said whether size or passes made the gain.
+## 2026-12-29 — a tap on "Začni" that was lost (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** A browser test hung once in CI. It was a fault of the app: when the agent had loaded, its three steps appeared above "Začni" and pushed the button 247 points down. A tap in that moment was lost or fell on a step. The steps now stand there from the start, disabled until the agent is there. The notes about the model on coached play and "Igra dneva" stand below their button and keep their line. At the table the row of "Namig" has its height from the start, and in "Svetovalec" the note keeps its line until the next entry. A test holds nine pages still while the agent loads, also scrolled to their end, and one the hand at the table. CI keeps the page of a failed browser test.
+
+**Measurements:** The start alone, in WebKit: 8 of 940 starts lost before the change. After it, the new tests and the browser tests of the touched pages pass in both browsers (100).
+
+**Broken:** Nothing known.
+
+## 2026-12-29 — ready for the final agent (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
+
+**Done:** `docs/final-agent.md` lists every step from the release to the demo, with who does it and what shows that it is done. `tools/change_agent.py` writes a new release into the 37 files of code, lessons and tests that name the agent. The report takes the agent's numbers from the shipped folder and the counts of the goals from `docs/goals.md`; a number that no longer fits its sentence becomes a TODO. The scan for the demo seeds is part of the repository (`src/app/engine-wasm/tests/demo_seeds.rs`).
+
+**Measurements:** The tool was tried on `tarok-c5` and undone: the level lines it wrote are those of the release of 2026-12-20, and the tests of the shipped model passed. The scan of 300 and 600 seeds takes 5 s and still lists the demo seeds 92 and 18. 151 tests of the tools pass. The report has 5 pages, with the goals and their reasons and a figure of the app.
+
+**Broken:** Nothing known.
+
+**"Zakaj?" on a quiet PC (01:35, load 1 to 2%):** p95 of 184 decisions 89 ms for the cards and 371 to 415 ms with the counterfactual; times 4 at most 1.7 s, limit 2 s. Criterion 9 of spec 027 is met. The king call takes 0.3 s in place of 0.9 s.
+
+**Next:** The final agent; the phone checks of the user.
 
 ## 2026-12-28 — the app's features merged into `main` (parallel session of session 3, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12q)
 

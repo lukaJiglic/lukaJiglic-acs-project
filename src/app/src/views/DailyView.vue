@@ -114,8 +114,9 @@ async function play() {
         </template>
         <template v-else>
           <p>{{ t('daily.text') }}</p>
-          <p v-if="modelText" class="soft" data-test="daily-no-model" role="status">{{ modelText }}</p>
           <button type="button" class="btn btn-primary" data-test="daily-play" :disabled="busy || game.model.state !== 'ready'" @click="play">{{ t('daily.play') }}</button>
+          <!-- Its line stays when the text goes, so that nothing moves. -->
+          <div class="soft model" role="status"><span v-if="modelText" data-test="daily-no-model">{{ modelText }}</span></div>
         </template>
       </section>
 
@@ -174,6 +175,10 @@ h2 {
 .soft {
   font-size: var(--t-s);
   color: var(--text-soft);
+}
+
+.model {
+  min-height: 1lh;
 }
 
 .entries {

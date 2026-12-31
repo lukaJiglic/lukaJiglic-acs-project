@@ -1,6 +1,6 @@
 # 027 — What the choice depends on, and the counterfactual
 
-Status: **approved** (2026-12-22, D361; drafted 2026-12-21). Built on 2026-12-22; criterion 9 not met.
+Status: **approved** (2026-12-22, D361; drafted 2026-12-21). Built on 2026-12-22; criterion 9 met on 2026-12-29.
 
 Tool and model: Claude Code, side session, claude-sonnet-5-6.
 
@@ -105,7 +105,7 @@ Slovenian texts are drafts for the user to correct (D35).
 | 5, 6 | Met. `tarok-c6` (2026-12-22): `docs/eval/attribution-tarok-c6.json`, 680 decisions, base seed 270200, Spearman 0.076 ± 0.031, deletion area difference −0.111 ± 0.016. `tarok-c5`: `docs/eval/attribution-tarok-c5.json`: 680 decisions, 48 deals, base seed 270100. Spearman 0.106 ± 0.032 (below 0.3). Deletion area difference −0.103 ± 0.015 (below 0). The rows are shown. |
 | 7 | Met. Counterfactual found: bidding 55 of 58, discard 3 of 4, king call 8 of 8, card play 165 of 318, talon 2 of 6. |
 | 8 | Met with one difference: a request of its own (`why`, `whyRecord`, `adviserWhy`) instead of new fields. Layer 1 waits for nothing new. |
-| 9 | **Not met.** Measured on the PC under full load from other work, in WASM: median 0.29 s and p95 1.4 s for the cards; 0.68 s and 3.8 s with the counterfactual; worst 15 s at the king call (42 decisions, seeds 98, 48, 3). Times 4 is far over 2 s. "računam" shows meanwhile. Not measured on a quiet PC or a phone. |
+| 9 | **Met on 2026-12-29** (below). On 2026-12-22 not met: measured on the PC under full load from other work, in WASM: median 0.29 s and p95 1.4 s for the cards; 0.68 s and 3.8 s with the counterfactual; worst 15 s at the king call (42 decisions, seeds 98, 48, 3). Times 4 is far over 2 s. "računam" shows meanwhile. Not measured on a quiet PC or a phone. |
 | 10, 11 | Met. Unit tests and `tests/e2e/why.spec.ts`. |
 | 12 | Met. 500 decisions, 1,975 clauses of this spec, 0 wrong. The three planted faults are caught. "C1 without verification" is caught as a C1 the answer does not hold; the check itself is criterion 3. |
 | 13 | Met. `engine-wasm/tests/why.rs`. |
@@ -129,4 +129,14 @@ Slovenian texts are drafts for the user to correct (D35).
 
 So the criterion is met for the cards and not for the counterfactual. The king call takes longest: median 0.9 s for the cards and 1.1 to 2.0 s with the counterfactual (8 decisions). In card play p95 is 61 ms for the cards and 145 to 236 ms with the counterfactual, well inside the limit. The phone is still open.
 
-**The king call after that (the same evening):** the changed hands now share one cache per suit order, with the same bits (a test in `src/bots/src/attribution.rs`). With other work on the PC, 4 king calls before and after: the cards 1.7 s and 0.4 s (median), with the likeliest other move 2.0 s and 0.4 s, with the least likely 2.5 s and 0.6 s. To be measured again on a quiet PC; the table above is from before.
+**The king call after that (the same evening):** the changed hands now share one cache per suit order, with the same bits (a test in `src/bots/src/attribution.rs`). With other work on the PC, 4 king calls before and after: the cards 1.7 s and 0.4 s (median), with the likeliest other move 2.0 s and 0.4 s, with the least likely 2.5 s and 0.6 s. The table above is from before.
+
+**Criterion 9 is met (2026-12-29, 01:35, load 1 to 2%):** the same command and the same 184 decisions.
+
+| What | Median | p95 | Most | p95 × 4 |
+|---|---|---|---|---|
+| The cards | 52 ms | 89 ms | 0.3 s | 0.4 s |
+| With the counterfactual, the likeliest other move | 91 ms | 371 ms | 0.5 s | 1.5 s |
+| With the counterfactual, the least likely other move | 143 ms | 415 ms | 1.1 s | 1.7 s |
+
+The king call alone (8 decisions): the cards median 0.3 s; with the counterfactual 0.3 to 0.6 s, most 1.1 s. On its own it would still miss the limit; it is one decision in some of the deals. The phone is still open.

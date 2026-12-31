@@ -37,7 +37,7 @@ const lessons = computed(() => LESSONS.map(({ id }) => ({ id, title: lessonText(
     <main class="column page" data-test="page">
       <button v-for="e in entries" :key="e.id" type="button" class="entry" :data-test="`learn-${e.id}`" @click="navigate(e.to, e.at)">
         <span class="title">{{ t(e.title) }}</span>
-        <span class="line">{{ e.text ? t(e.text) : open }}</span>
+        <span class="line" :class="{ open: !e.text }">{{ e.text ? t(e.text) : open }}</span>
       </button>
       <section class="lessons" data-test="lessons" aria-labelledby="lessons-title">
         <h2 id="lessons-title">{{ t('learn.lessons') }}</h2>
@@ -92,6 +92,12 @@ const lessons = computed(() => LESSONS.map(({ id }) => ({ id, title: lessonText(
 .line {
   font-size: var(--t-s);
   color: var(--text-soft);
+}
+
+/* Its text changes while the deals are graded: two lines from the start, so
+   that the entries under it do not move. */
+.line.open {
+  min-height: 2lh;
 }
 
 .lessons {
