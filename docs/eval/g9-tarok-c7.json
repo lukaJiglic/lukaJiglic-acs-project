@@ -1,0 +1,48 @@
+{
+ "goal": "G9: the lower end of the interval of 1 - Brier / Brier of an even guess is at least 0.10",
+ "settings": {
+  "deals": 5000,
+  "tables": 500,
+  "seed": 24000,
+  "decisions": 1000,
+  "playouts": 32,
+  "threads": 4,
+  "resamples": 2000
+ },
+ "weights_sha256": "983dde41d28d2a8b6bff7f666c93d0dd0332d33a93f5a4a4f379cc26dfd31428",
+ "belief_sha256": "6703c11749fc3312d41f815e3f8de993284a7594fd243005afb1012ac153dc3a",
+ "card_play": {
+  "belief": {
+   "value": 0.1402681019303067,
+   "low": 0.13873227184690096,
+   "high": 0.14185542181948574
+  },
+  "head": {
+   "value": 0.0810128148392415,
+   "low": 0.07991882695313747,
+   "high": 0.08205097926028412
+  },
+  "decisions": 171746,
+  "cards": 3497495
+ },
+ "release": {
+  "belief": {
+   "value": 0.09202706787765969,
+   "low": 0.09114551968800104,
+   "high": 0.09290146594273235
+  },
+  "decisions": 310308,
+  "cards": 7157465
+ },
+ "head": {
+  "head": {
+   "value": 0.06371715215836571,
+   "low": 0.06299326200605755,
+   "high": 0.0644233764963956
+  }
+ },
+ "met": {
+  "card_play": true,
+  "release": false
+ }
+}
