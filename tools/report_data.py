@@ -151,8 +151,9 @@ def git(*args: str, cwd: Path = ROOT) -> str:
 
 
 def read_commits(until: str, cwd: Path = ROOT) -> list[str]:
-    """Bodies of all commits reachable from `until`, merges included."""
-    out = git("log", "--format=%B%x1e", until, cwd=cwd)
+    """Bodies of all commits reachable from `until`, merges included, each with a
+    line `Commit-date:` of the day it was written."""
+    out = git("log", "--format=%B%nCommit-date: %as%x1e", until, cwd=cwd)
     return [c.strip("\n") for c in out.split("\x1e") if c.strip()]
 
 
@@ -173,16 +174,30 @@ class Model:
     commits: int = 0
 
 
-def model_summary(rows: list[Row], classes: list[tuple[str, str | None]]) -> list[Model]:
+COMMIT_DATE = re.compile(r"^Commit-date: (\d{4}-\d{2}-\d{2})$", re.M)
+
+
+def model_summary(rows: list[Row], classes: list[tuple[str, str | None]],
+                  commits: list[str] = ()) -> list[Model]:
+    """`commits`, the bodies behind `classes`, add their dates and tool versions: a
+    log row has the day its session began, and a session can go on for days."""
     per_tag = Counter(t for kind, t in classes if kind == "tag")
+    named: dict[str, list[str]] = {}
+    for (kind, t), body in zip(classes, commits):
+        if kind == "tag":
+            named.setdefault(t, []).append(body)
     out = []
     for tag in log_tags(rows):
         used = sorted((r for r in rows if tag in r.tags), key=lambda r: row_key(r.id))
-        tools = sorted({f"{n} {v}" for r in used for n, v in TOOL_VERSION.findall(r.tool)})
+        bodies = named.get(tag, [])
+        dates = [d for b in bodies for d in COMMIT_DATE.findall(b)]
+        trailers = [ln for b in bodies for ln in b.splitlines() if ln.startswith("Produced-by:")]
+        tools = sorted({f"{n} {v}" for text in [r.tool for r in used] + trailers
+                        for n, v in TOOL_VERSION.findall(text)})
         out.append(Model(
             tag=tag,
-            first=min(r.first for r in used),
-            last=max(r.last for r in used),
+            first=min([r.first for r in used] + dates),
+            last=max([r.last for r in used] + dates),
             rows=[r.id for r in used],
             unconfirmed=[r.id for r in used if r.unconfirmed],
             tools=tools,
@@ -343,7 +358,7 @@ def render_models(models: list[Model], until: str) -> str:
     for m in models:
         rows = ", ".join(f"{r}$^{{*}}$" if r in m.unconfirmed else r for r in m.rows)
         any_unconfirmed |= bool(m.unconfirmed)
-        tools = ", ".join(m.tools) or "Claude Code"
+        tools = ", ".join(m.tools).replace(", Claude Code ", ", ") or "Claude Code"
         out.append(f"  \\texttt{{{m.tag}}} & {latex_escape(tools)} & {m.first} & {m.last} & "
                    f"{rows} & {m.commits} \\\\")
     out += [r"\hline", r"\end{tabular}"]
@@ -539,7 +554,7 @@ def render_all(root: Path, commits: list[str], until: str) -> dict[str, str]:
     return {
         "counts.tex": render_counts(compute_counts(root, classes), until) + render_goal_status(root),
         "goals.tex": render_goals(goals, until),
-        "models.tex": render_models(model_summary(rows, classes), until),
+        "models.tex": render_models(model_summary(rows, classes, commits), until),
         "signals.tex": render_signals(root, until),
     }
 

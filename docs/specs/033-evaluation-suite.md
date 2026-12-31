@@ -1,6 +1,6 @@
 # 033 — the evaluation suite
 
-Status: **approved** (2026-12-10, D255 to D260); **being built**: the redraw, E1, E3, E7 and E8 built 2026-12-10; E1 and E8 run for `tarok-c2` and `tarok-c1`, E3 and E7 for `tarok-c2`, 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6, E2, E4, E5 and E6 built 2026-12-12; G6 and E2 run for `tarok-c2`, E2 for `tarok-c1` (D288 D), E4 run and E6 written for both models, 2026-12-12. E5 waits for the user's export.
+Status: **approved** (2026-12-10, D255 to D260); **built**, but E5 is not run: the redraw, E1, E3, E7 and E8 built 2026-12-10; E1 and E8 run for `tarok-c2` and `tarok-c1`, E3 and E7 for `tarok-c2`, 2026-12-11. E2: 500 positions per kind, 16 redraws (D256). Test hands by Claude, read by the user (D257). Record export in Settings (D258). G6 at 32 and 128 redraws (D259). Order of the parts as open point F (D260). The playout bot and G6, E2, E4, E5 and E6 built 2026-12-12; G6 and E2 run for `tarok-c2`, E2 for `tarok-c1` (D288 D), E4 run and E6 written for both models, 2026-12-12. E5 waits for the user's export.
 
 Tool and model: Claude Code, main session, claude-opus-5-5 (D152).
 

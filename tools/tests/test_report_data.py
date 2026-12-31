@@ -211,6 +211,18 @@ class ModelsTable(unittest.TestCase):
     def test_c6_tool_versions(self):
         self.assertEqual(self.by_tag["claude-fable-5-1"].tools, ["Claude Code 2.1.306"])
 
+    def test_dates_and_versions_of_the_commits_count_too(self):
+        # A log row has the day its session began; the session goes on for days.
+        body = "feat: x\n\nProduced-by: Claude Code {}, model claude-opus-5-5\n\nCommit-date: {}"
+        commits = [body.format("2.1.306", "2026-12-01"), body.format("2.1.358", "2026-12-31"),
+                   "docs: y\n\nProduced-by: user\n\nCommit-date: 2027-01-05"]
+        by_tag = {m.tag: m for m in rd.model_summary(self.rows, rd.classify_commits(commits), commits)}
+        opus = by_tag["claude-opus-5-5"]
+        self.assertEqual((opus.first, opus.last), ("2026-11-25", "2026-12-31"))
+        self.assertEqual(opus.tools, ["Claude Code 2.1.306", "Claude Code 2.1.358"])
+        self.assertEqual(by_tag["claude-fable-5-1"].last, "2026-11-09")
+        self.assertIn("Claude Code 2.1.306, 2.1.358 &", rd.render_models([opus], UNTIL))
+
     def test_c6_rendered_table(self):
         tex = rd.render_models(self.models, UNTIL)
         for tag in ("claude-fable-5-1", "claude-fable-5-2", "claude-opus-5-5"):
