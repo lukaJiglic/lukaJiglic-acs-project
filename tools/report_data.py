@@ -21,6 +21,7 @@ Standard library only. Output is the same byte for byte on the same sources.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -480,9 +481,30 @@ def render_agent(root: Path) -> str:
     return "\n".join(out) + "\n"
 
 
+def g9_macros(root: Path, name: str, head: dict) -> list[tuple[str, str, str]]:
+    """G9 of the shipped agent. `head` is the playing network's own number. An agent with a
+    belief network (spec 054) has its own measurement, docs/eval/g9-NAME.json: every decision
+    that G9 counts, and the card play alone, where the search asks that network."""
+    skill, note, play = head, "G9, 1 - Brier(head) / Brier(uniform)", ""
+    belief = root / "models" / name / "belief.safetensors"
+    if belief.is_file():
+        path = root / f"docs/eval/g9-{name}.json"
+        if not path.is_file():
+            return [(m, "TODO", f"{path.name} is missing") for m in ("GNineSkill", "GNineSkillShort", "GNineCardPlay")]
+        d = json.loads(path.read_text(encoding="utf-8"))
+        if d["belief_sha256"] != hashlib.sha256(belief.read_bytes()).hexdigest():
+            raise ValueError(f"{path.name} was measured on another belief.safetensors than the one in models/{name}")
+        skill, note = d["release"]["belief"], "G9, 1 - Brier / Brier(uniform) of the guess the agent uses"
+        play = f" In card play, where a second network guesses for the search, it is {whole_percent(d['card_play']['belief'])} better."
+    return [("GNineSkill", _pct(skill), note),
+            ("GNineSkillShort", short_of_goal(skill, 0.10), "the same for running text, below the goal of 10%"),
+            ("GNineCardPlay", play, "a sentence, empty for an agent with one network")]
+
+
 def render_signals(root: Path, until: str) -> str:
     """\\agentName etc., and the main numbers of spec 024's signals file, as \\signalsGEightDeclarer etc."""
-    signals = f"models/{shipped_model(root)}/signals.json"
+    shipped = shipped_model(root)
+    signals = f"models/{shipped}/signals.json"
     out = [header(until), render_agent(root),
            f"% The signals of the release, from {signals} (spec 024). Relative points; 95% intervals."]
     path = root / signals
@@ -498,8 +520,7 @@ def render_signals(root: Path, until: str) -> str:
         ("GEightOpponent", _pct(d["g8"]["opponent"].get("accuracy")), "G8, an opponent"),
         ("GEightDeclarerShort", whole_percent(d["g8"]["declarer"].get("accuracy")), "the same for running text"),
         ("GEightOpponentShort", whole_percent(d["g8"]["opponent"].get("accuracy")), "the same for running text"),
-        ("GNineSkill", _pct(d["g9"]["skill"]), "G9, 1 - Brier(head) / Brier(uniform)"),
-        ("GNineSkillShort", short_of_goal(d["g9"]["skill"], 0.10), "the same for running text, below the goal of 10%"),
+        *g9_macros(root, shipped, d["g9"]["skill"]),
         ("GTenMAE", _pts(q["mae"]), "G10, mean absolute error of Q on the action taken"),
         ("GTenBias", _pts(q["bias"], sign=True), "G10, mean error of Q on the action taken"),
         ("GTenCorrelation", _corr(q["correlation"]), "G10, correlation"),

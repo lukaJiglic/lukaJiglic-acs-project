@@ -29,12 +29,13 @@ The training commands run in `src\train` with the venv active.
 - [ ] The module: in `src\app`, `npm run wasm`.
 - [ ] `python tools\report_data.py`: the generated files of the report name the agent, and CI compares them. Run it again after G11.
 
-## 3. The tests (the app session, about an hour)
+## 3. The tests (CI, about 20 minutes; D408)
 
-- [ ] `cargo test --release` in `src\bots` and in `src\app\engine-wasm`; `npm test`, `npm run lint`, `npm run typecheck` in `src\app`; `python -m unittest discover -s tools\tests`.
+- [ ] Commit, push the branch and let CI run every suite, the browser tests of both browsers included. On the PC only `npm run typecheck` in `src\app` and `python -m unittest discover -s tools\tests`, so that the processor stays free for the agents.
 - [ ] Tests that look for a certain deal can miss it with a new agent. In the last change this was the deal for the pagat lesson and the two seeds of `tests\e2e\why.spec.ts`. The test names the search it needs.
 - [ ] `src\app\tests\unit\rules.test.ts` and `src\app\engine-wasm\tests\rules.rs` say which rules the agent was trained and measured under. The tool writes the new name there; the lists must be those of the new `MODEL.md`.
-- [ ] `npm run e2e:build`, then `npm run e2e` in both browsers.
+
+Tried on 2026-12-31 with `tarok-c7` in a copy: the tool, the golden files, the six lessons, every test of the module's crate and both demo seeds (92 and 18) pass with no change by hand. The unit and browser tests of the app were not finished with it.
 
 ## 4. The numbers (the app session, about an hour, 15 minutes of it on a quiet PC)
 
@@ -43,6 +44,7 @@ The training commands run in `src\train` with the venv active.
 | G4 | in `strength.json` | `docs\goals.md`; the report takes it by itself |
 | G6 | run or not run for this agent | `docs\goals.md`, in one sentence |
 | G8, G9, G10 | in `signals.json` | `docs\goals.md`; the report takes G8 and G9 by itself |
+| G9 with a belief network | the agent session: `python -m tarok_train.belief_g9`, into `docs\eval\g9-NAME.json` | `docs\goals.md`, both numbers; the report takes them by itself and says TODO until the file is there |
 | G11 | in `src\bots`: `cargo run --release --bin attribution -- ..\..\models\NAME\model.safetensors 270200 600 ..\..\docs\eval\attribution-NAME.json` | `docs\goals.md`; the report takes it by itself and says TODO until the file is there |
 | G12 | in `src\bots`: `cargo test --release --test attribution c03 -- --nocapture` | `docs\goals.md` |
 | G13 | in `src\app`: `npx vitest run tests/unit/explain-audit.test.ts`; the clauses of specs 025 and 027 added | `docs\goals.md`; by hand into `report\sections\results.tex` |

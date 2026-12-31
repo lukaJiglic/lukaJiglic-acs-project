@@ -18,7 +18,9 @@ One entry per session (D71). Newest first. Measurements are numbers that were ac
 
 **Broken:** Two tests of spec 054 were too weak: most of their deals were berač or valat, where the belief network has little or no say, and the test of a second file that does not come could not fail. Both now use deals that the network changes.
 
-**Next:** A rehearsal of the whole release in a copy, then the user's word.
+**Rehearsal:** `tarok-c7` was put into a copy of the app. The golden files, the six lessons, the module's crate and both demo seeds pass. It was stopped before the unit and browser tests ended (D408); CI runs them at the release. The report now takes goal G9 from `docs/eval/g9-NAME.json` for an agent with a belief network.
+
+**Next:** The best agent at the freeze goes into the app on 4 or 5 January, on the user's word.
 
 ## 2026-12-31 — spec 046: tarok-c7 is ready for the user's word (side session, Claude Code 2.1.306, claude-opus-5-6; ai-log row 12p)
 

@@ -7,6 +7,7 @@ Standard library only.
 from __future__ import annotations
 
 import sys
+import hashlib
 import json
 import tempfile
 import unittest
@@ -389,6 +390,54 @@ class Signals(unittest.TestCase):
             tex = rd.render_signals(Path(t), UNTIL)
         for name in ("GEightDeclarer", "GEightOpponent", "GTenBias", "GTenCorrelation", "PlayoutOtherBias"):
             self.assertIn(r"\newcommand{\signals" + name + "}{n/a}", tex)
+
+
+class SecondNetwork(unittest.TestCase):
+    """G9 of a release with a belief network: the guess the agent uses, from docs/eval/g9-NAME.json."""
+
+    HEAD = {"value": 0.064, "low": 0.063, "high": 0.065}
+
+    def g9(self, tmp: Path, belief: bytes | None, **file) -> dict[str, str]:
+        folder = tmp / "models/tarok-x9"
+        folder.mkdir(parents=True)
+        if belief is not None:
+            (folder / "belief.safetensors").write_bytes(belief)
+        if file:
+            path = tmp / "docs/eval/g9-tarok-x9.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(file), encoding="utf-8")
+        return {name: value for name, value, _ in rd.g9_macros(tmp, "tarok-x9", self.HEAD)}
+
+    def measured(self, belief: bytes, release: float = 0.092) -> dict:
+        def ci(v):
+            return {"belief": {"value": v, "low": v - 0.001, "high": v + 0.001}}
+        return {"belief_sha256": hashlib.sha256(belief).hexdigest(), "release": ci(release), "card_play": ci(0.1403)}
+
+    def test_one_network_keeps_the_number_of_its_head(self):
+        with tempfile.TemporaryDirectory() as t:
+            got = self.g9(Path(t), None)
+        self.assertEqual(got, {"GNineSkill": r"6.4\% (6.3 to 6.5)", "GNineSkillShort": r"6\%", "GNineCardPlay": ""})
+
+    def test_with_a_second_one_every_decision_counts_and_the_card_play_is_named(self):
+        with tempfile.TemporaryDirectory() as t:
+            got = self.g9(Path(t), b"net", **self.measured(b"net"))
+        self.assertEqual(got["GNineSkill"], r"9.2\% (9.1 to 9.3)")
+        self.assertEqual(got["GNineSkillShort"], r"9\%")
+        self.assertIn(r"14\%", got["GNineCardPlay"])
+
+    def test_a_goal_that_is_reached_asks_for_other_words(self):
+        with tempfile.TemporaryDirectory() as t:
+            got = self.g9(Path(t), b"net", **self.measured(b"net", release=0.11))
+        self.assertEqual(got["GNineSkillShort"], "TODO")
+
+    def test_not_measured_yet_is_a_todo_and_not_the_number_of_the_head(self):
+        with tempfile.TemporaryDirectory() as t:
+            got = self.g9(Path(t), b"net")
+        self.assertEqual(set(got.values()), {"TODO"})
+
+    def test_the_measurement_of_another_file_is_refused(self):
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(ValueError):
+            self.g9(Path(t), b"net", **self.measured(b"another"))
 
 
 class ShippedAgent(unittest.TestCase):
