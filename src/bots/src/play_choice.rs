@@ -473,7 +473,7 @@ fn choose(
     let (eval, effective, pool) = match hands {
         Hands::Even => {
             let eval = evaluate_by(view, &actions, redraws, stream, |g, seat| {
-                drawn_value(decision.finisher(), g, seat)
+                drawn_value(decision, g, seat)
             });
             let draws = eval.draws() as f64;
             (eval, draws, 0)

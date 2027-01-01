@@ -11,6 +11,7 @@ use tarok_engine::net::NetError;
 use tarok_engine::{Action, ActionSet, CardSet, Phase, PublicPartner, Seat, Suit};
 
 use crate::finisher::Finisher;
+use crate::light::Light;
 use crate::net::{
     Model, OUTPUT_LEN, Observation, SeatAgent, most_likely, observe_for, order_for, probabilities,
     real_outputs,
@@ -103,6 +104,8 @@ pub struct OneDecision {
     with_belief: bool,
     /// The network that ends the drawn deals, if the model has one.
     finisher: Option<Arc<Finisher>>,
+    /// The light player that plays the drawn deals, if the model has one.
+    light: Option<Arc<Light>>,
 }
 
 impl OneDecision {
@@ -177,6 +180,7 @@ impl OneDecision {
             belief,
             with_belief: model.belief().is_some(),
             finisher: model.finisher().cloned(),
+            light: model.light().cloned(),
         })
     }
 
@@ -225,6 +229,7 @@ impl OneDecision {
             belief: None,
             with_belief: false,
             finisher: None,
+            light: None,
         })
     }
 
@@ -245,6 +250,11 @@ impl OneDecision {
     /// one ([`crate::finisher::drawn_value`]).
     pub fn finisher(&self) -> Option<&Finisher> {
         self.finisher.as_deref()
+    }
+
+    /// The light player that plays them to their end, if the model has one.
+    pub fn light(&self) -> Option<&Light> {
+        self.light.as_deref()
     }
 
     /// Does a belief network's guess come with this decision? Never outside

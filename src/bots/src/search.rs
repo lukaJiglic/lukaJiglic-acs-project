@@ -29,6 +29,7 @@ use tarok_engine::{Action, Game, Phase, Seat};
 
 use crate::exact_draws::Places;
 use crate::finisher::drawn_value;
+use crate::light::Light;
 use crate::likely_hands::{Guess, Likely, effective, resample};
 use crate::net::exp_neg;
 use crate::one_decision::OneDecision;
@@ -124,13 +125,21 @@ fn without(set: tarok_engine::ActionSet, action: Action) -> tarok_engine::Action
 /// Plays a game to its end with `rule-v0` in all seats; `seat`'s paper
 /// reward × 50.
 pub fn rule_playout(game: &Game, seat: Seat) -> f64 {
+    playout(None, game, seat)
+}
+
+/// [`rule_playout`] with the cards of the light player, where there is one and
+/// it knows the contract.
+pub(crate) fn playout(light: Option<&Light>, game: &Game, seat: Seat) -> f64 {
     let mut g = game.clone();
     let mut bot = RuleBot::new();
     while g.phase() != Phase::Over {
         let s = g.to_act().expect("a seat to act before the end");
         let view = BotView::new(g.public(), g.private(s), g.legal_actions());
-        let action = bot.act(&view).action;
-        g.apply(action).expect("rule-v0 plays legally");
+        let action = light
+            .and_then(|l| l.card(&view))
+            .unwrap_or_else(|| bot.act(&view).action);
+        g.apply(action).expect("a playout plays legally");
     }
     paper_points(&g, seat)
 }
@@ -267,7 +276,7 @@ pub fn evaluate_likely(
         for (i, &action) in actions.iter().enumerate() {
             let mut g = game.clone();
             g.apply(action).expect("a legal action of the seat");
-            let value = drawn_value(decision.finisher(), &g, seat);
+            let value = drawn_value(decision, &g, seat);
             values[i].extend(std::iter::repeat_n(value, count as usize));
         }
     }
@@ -309,7 +318,7 @@ pub fn evaluate_exact(
                 } else {
                     let mut g = r.game.clone();
                     g.apply(action).expect("a legal action of the seat");
-                    drawn_value(decision.finisher(), &g, seat)
+                    drawn_value(decision, &g, seat)
                 };
                 values[i].push(value);
             }

@@ -282,3 +282,8 @@ required-features = ["arena"]
 [[bin]]
 name = "value_labels"
 required-features = ["arena"]
+
+# Spec 049: the decisions the light player learns from.
+[[bin]]
+name = "light_rows"
+required-features = ["arena"]

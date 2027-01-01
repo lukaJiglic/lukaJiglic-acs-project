@@ -26,6 +26,7 @@ use tarok_engine::{
 };
 
 use crate::finisher;
+use crate::light;
 use crate::random::{Key, Letter};
 use crate::view::{Bot, BotView};
 use crate::{BotKind, Model, VERSION};
@@ -81,6 +82,7 @@ pub fn read_model(files: &str) -> Result<Model, String> {
             .metadata;
         model = match metadata.get("format").map(String::as_str) {
             Some(finisher::FORMAT) => model.with_finisher(&bytes),
+            Some(light::FORMAT) => model.with_light(&bytes),
             _ => model.with_belief(&bytes),
         }
         .map_err(|e| format!("{extra}: {e}"))?;

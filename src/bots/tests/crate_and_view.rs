@@ -183,6 +183,9 @@ fn c04_no_bot_source_names_the_game_or_the_deal() {
         // bots.
         src.join("open_value.rs"),
         src.join("bin").join("value_labels.rs"),
+        // Spec 049: replays finished deals to write what their seats saw; the
+        // light player itself, `light.rs`, is scanned.
+        src.join("bin").join("light_rows.rs"),
         // Spec 045: reads all hands of a deal that the search has drawn. Who
         // may ask it is scanned by the next test.
         src.join("finisher.rs"),

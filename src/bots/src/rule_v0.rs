@@ -28,7 +28,7 @@ impl RuleBot {
 
 /// Points: the card's value (king 5, queen 4, cavalier 3, jack 2, each
 /// trula card 5, every other card 1).
-fn points(card: Card) -> u8 {
+pub(crate) fn points(card: Card) -> u8 {
     card.value()
 }
 
@@ -36,7 +36,7 @@ fn points(card: Card) -> u8 {
 /// every suit card. Suit cards of one suit by their trick order, which is
 /// their card index. Suit cards of two suits: fewer points is weaker, then
 /// the lower card index.
-fn strength_key(card: Card) -> (u8, u8, u8) {
+pub(crate) fn strength_key(card: Card) -> (u8, u8, u8) {
     if card.is_tarok() {
         (1, card.index(), 0)
     } else {
@@ -537,19 +537,19 @@ pub fn wins_now(view: &BotView<'_>, card: Card) -> Option<bool> {
 }
 
 /// What the bot knows about the trick and the cards when it plays.
-struct Table<'a> {
-    public: PublicView<'a>,
-    own: PrivateView<'a>,
-    seat: Seat,
-    hand: CardSet,
-    legal: CardSet,
-    trick: &'a [Card],
-    leader: Seat,
-    unseen: CardSet,
+pub(crate) struct Table<'a> {
+    pub(crate) public: PublicView<'a>,
+    pub(crate) own: PrivateView<'a>,
+    pub(crate) seat: Seat,
+    pub(crate) hand: CardSet,
+    pub(crate) legal: CardSet,
+    pub(crate) trick: &'a [Card],
+    pub(crate) leader: Seat,
+    pub(crate) unseen: CardSet,
 }
 
 impl<'a> Table<'a> {
-    fn new(view: &BotView<'a>) -> Option<Table<'a>> {
+    pub(crate) fn new(view: &BotView<'a>) -> Option<Table<'a>> {
         let public = view.public();
         let own = view.own();
         let hand = own.hand();
@@ -590,14 +590,14 @@ impl<'a> Table<'a> {
 
     /// `card` would win the trick if played now, by the rules in force
     /// (S40 and barvni valat, spec 036 criterion 17).
-    fn wins_now(&self, card: Card) -> bool {
+    pub(crate) fn wins_now(&self, card: Card) -> bool {
         let mut cards = self.trick.to_vec();
         cards.push(card);
         trick_winner(self.public, &cards) == self.trick.len()
     }
 
     /// The seat that wins the trick now, and its card.
-    fn winner(&self) -> (Seat, Card) {
+    pub(crate) fn winner(&self) -> (Seat, Card) {
         let at = trick_winner(self.public, self.trick);
         (self.leader.plus(at), self.trick[at])
     }
@@ -714,7 +714,7 @@ fn barvni_valat_play(t: &Table<'_>) -> Option<Choice> {
 }
 
 /// Lines 19 to 27: the normal contracts, solo brez and valat.
-fn normal_play(t: &Table<'_>) -> Option<Choice> {
+pub(crate) fn normal_play(t: &Table<'_>) -> Option<Choice> {
     if t.leading() {
         // Line 19.
         if own_side(t.own) == Some(true)

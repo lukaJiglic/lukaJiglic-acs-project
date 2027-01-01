@@ -25,6 +25,7 @@ use tarok_engine::net::{Cache, NetError, Network, Outputs, Step};
 use tarok_engine::{Action, ActionSet, Phase};
 
 use crate::finisher::Finisher;
+use crate::light::Light;
 use crate::likely_hands::Likely;
 use crate::model_rules::{ModelRules, write_rule_inputs};
 use crate::one_decision::OneDecision;
@@ -153,6 +154,7 @@ pub struct Model {
     home_suits: bool,
     belief: Option<BeliefNet>,
     finisher: Option<Arc<Finisher>>,
+    light: Option<Arc<Light>>,
 }
 
 impl Model {
@@ -167,6 +169,7 @@ impl Model {
             home_suits: false,
             belief: None,
             finisher: None,
+            light: None,
         })
     }
 
@@ -185,6 +188,18 @@ impl Model {
     pub fn with_finisher(mut self, bytes: &[u8]) -> Result<Model, NetError> {
         self.finisher = Some(Arc::new(Finisher::from_bytes(bytes)?));
         Ok(self)
+    }
+
+    /// The same network with a light player that plays the drawn deals of the
+    /// search to their end in place of `rule-v0` ([`crate::light`]).
+    pub fn with_light(mut self, bytes: &[u8]) -> Result<Model, NetError> {
+        self.light = Some(Arc::new(Light::from_bytes(bytes)?));
+        Ok(self)
+    }
+
+    /// See [`Model::with_light`].
+    pub fn light(&self) -> Option<&Arc<Light>> {
+        self.light.as_ref()
     }
 
     /// See [`Model::with_finisher`].

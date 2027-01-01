@@ -22,6 +22,7 @@ pub mod bid_labels;
 pub mod exact_draws;
 pub mod finisher;
 pub mod labels;
+pub mod light;
 pub mod likely_hands;
 pub mod model_rules;
 pub mod net;

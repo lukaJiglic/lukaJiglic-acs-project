@@ -13,8 +13,9 @@ use tarok_engine::encode::rewards;
 use tarok_engine::net::{NetError, ops, weights};
 use tarok_engine::{Card, Game, Phase, Rules, Seat};
 
+use crate::one_decision::OneDecision;
 use crate::rule_v0::RuleBot;
-use crate::search::rule_playout;
+use crate::search::playout;
 use crate::view::{Bot, BotView};
 
 /// The format name in the file's metadata.
@@ -171,12 +172,14 @@ pub struct Finisher {
 const SCALE: f32 = 50.0;
 
 /// The value of a drawn deal after a card of `seat`: `rule-v0` plays it to
-/// the end, unless there is a network that ends such deals. Only the search
+/// the end, or the light player ([`crate::light`]) if the model has one, unless
+/// there is a network that ends such deals. Only the search
 /// may ask, about hands it has drawn itself.
-pub fn drawn_value(finisher: Option<&Finisher>, game: &Game, seat: Seat) -> f64 {
-    finisher
+pub(crate) fn drawn_value(decision: &OneDecision, game: &Game, seat: Seat) -> f64 {
+    decision
+        .finisher()
         .and_then(|f| f.value(game, seat))
-        .unwrap_or_else(|| rule_playout(game, seat))
+        .unwrap_or_else(|| playout(decision.light(), game, seat))
 }
 
 impl Finisher {
@@ -283,6 +286,7 @@ impl Finisher {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::search::rule_playout;
     use tarok_engine::Deal;
 
     /// A network that answers what `rule-v0` reaches.

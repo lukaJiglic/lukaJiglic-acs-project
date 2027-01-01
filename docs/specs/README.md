@@ -80,6 +80,7 @@ Tool and model: ...
 | 046 | [The numbers of the search](046-the-numbers-of-the-search.md) | done 2026-12-31: `models/tarok-c7` is ready; released only on the user's word |
 | 047 | [The search before the first card](047-search-before-the-first-card.md) | won its match 2026-12-31 (D398); the checks before a release are open |
 | 048 | [Bids for the stronger card play](048-bids-for-the-stronger-cards.md) | in work 2026-12-31 |
+| 049 | [The light player](049-the-light-player.md) | in work 2027-01-01 |
 | 050 | [Single deals: share, daily deal, what if, import and delete](050-single-deals.md) | done 2026-12-28 |
 | 051 | [Puzzles from own mistakes, bidding practice, progress](051-puzzles-and-progress.md) | done 2026-12-28 |
 | 052 | [Scoring calculator](052-scoring-calculator.md) | done 2026-12-28 |

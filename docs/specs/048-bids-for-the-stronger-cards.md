@@ -20,4 +20,8 @@ Config: `src/train/configs/bid-learn/s048.toml`. The fit takes about 20 minutes 
 
 1. Hypothesis: 0.1 to 0.5 points per seat and deal. The rounds of spec 043 together brought 0.56 (0.42 to 0.69).
 2. The fit goes on to the match if its gain on the held-back labels has a mean above 0.
-3. The match: `tarok-c7` with the new rows against `tarok-c7`, parts of 1,000 new deals x 8 seatings from seed 4480011, a look after each, 2.6 standard errors, at most 12 (D397). It replaces the old bids if the interval lies wholly above 0.
+3. The match: `tarok-c7` with the new rows against `tarok-c7`, both with the search of spec 047 (`ahead-td-256-1`), parts of 1,000 new deals x 8 seatings from seed 4480011, a look after each, 2.6 standard errors, at most 12 (D397). It replaces the old bids if the interval lies wholly above 0.
+
+## Results
+
+**The fit** (2027-01-01, `src/train/runs/s048`, 41 minutes): gain on the held-back labels **+0.43 points per open decision (0.03 to 0.84)**, each row weighted by its deal's open decisions; unweighted +0.48 (0.10 to 0.85). Cross-validation chose the smallest ridge, 0.01, again. 14.4% of the open decisions change: 1,163 bid less (+5.98, 1.24 to 10.73) and 1,716 bid more (+1.51, -1.48 to 4.49). The share of passes falls from 43.7 to 40.0%. So better card play makes more bids worth it. Criterion 2 is met and the match follows.
