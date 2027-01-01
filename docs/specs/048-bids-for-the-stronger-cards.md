@@ -1,6 +1,6 @@
 # 048 — Bids for the stronger card play
 
-Status: **in work** 2026-12-31. Under D385, D389 and D397. The app changes only on the user's word.
+Status: **done, the old bids stay** 2027-01-01. Under D385, D389 and D397. The app changes only on the user's word.
 
 Tool and model: Claude Code, side session, claude-opus-5-6.
 
@@ -25,3 +25,7 @@ Config: `src/train/configs/bid-learn/s048.toml`. The fit takes about 20 minutes 
 ## Results
 
 **The fit** (2027-01-01, `src/train/runs/s048`, 41 minutes): gain on the held-back labels **+0.43 points per open decision (0.03 to 0.84)**, each row weighted by its deal's open decisions; unweighted +0.48 (0.10 to 0.85). Cross-validation chose the smallest ridge, 0.01, again. 14.4% of the open decisions change: 1,163 bid less (+5.98, 1.24 to 10.73) and 1,716 bid more (+1.51, -1.48 to 4.49). The share of passes falls from 43.7 to 40.0%. So better card play makes more bids worth it. Criterion 2 is met and the match follows.
+
+**The match** (2027-01-01, `bids-s048`, all 12 looks, 12,000 deals x 8 seatings from seed 4480011, 4.6 hours of playing): **+0.02 points per seat and deal (-0.11 to 0.14)**. The interval is not above 0, so criterion 3 is not met and the bids of `tarok-c7` stay. The mean was highest at look 3 (+0.22) and fell after it.
+
+**What this says.** The hypothesis of 0.1 to 0.5 points is not borne out; a gain above 0.14 is unlikely. The gain on the labels did not carry over to whole games. Two likely reasons, neither tested: a label changes one bid while every later bid stays as the old network makes it, and the larger part of the changes (bid more) had a gain whose interval included 0. No second round of labels follows: it would cost about 9.5 hours of processor time and a match for a gain this small. The time goes to the search (spec 049).
